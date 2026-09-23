@@ -2,29 +2,44 @@ import type { StorybookConfig } from '@storybook/react-webpack5'
 import { DefinePlugin } from 'webpack'
 
 import { dirname, join, resolve } from 'path'
+import { isNodeDevelopmentEnv } from 'utilities/src/environment/nodeProcessEnv'
 
 // Keep Storybook env resolution aligned with CRA dev/test pipeline.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('../../../scripts/load-env-defaults.cjs')()
 
-const isDev = process.env.NODE_ENV === 'development'
-
-function buildStorybookClientEnv(): Record<string, string> {
-  const passthrough = Object.entries(process.env).filter(([key, value]) => key.startsWith('REACT_APP_') && value)
-  return {
-    NODE_ENV: process.env.NODE_ENV ?? 'development',
-    PUBLIC_URL: process.env.PUBLIC_URL ?? '',
-    STORYBOOK: '1',
-    ...(Object.fromEntries(passthrough) as Record<string, string>),
-  }
-}
+const isDev = isNodeDevelopmentEnv()
 
 // Same webpack pipeline as `craco start` / `craco build` (RN Reanimated, Expo packages with JSX
 // in `.js`, Tamagui, monorepo aliases). `@storybook/preset-create-react-app` only loads CRA rules.
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- craco is CommonJS
+/* eslint-disable @typescript-eslint/no-require-imports -- craco / cracoNodeEnv are CommonJS */
 const cracoWebpack = require('../craco.config.cjs').webpack as {
   configure: (config: any, ctx: Record<string, unknown>) => any
 }
+const {
+  createCracoNodeEnvContext,
+  applyMonorepoEnvFileOverridesToProcessEnv,
+  applyReactAppEnvDefinePluginContract,
+  resolveReactAppGitCommitHash,
+  webpackConfigHasRuntimeReactAppEnvDefine,
+} = require('../cracoNodeEnv.cjs') as {
+  createCracoNodeEnvContext: () => {
+    envDefaults: Record<string, string>
+    getEnvValue: (key: string) => string | undefined
+  }
+  applyMonorepoEnvFileOverridesToProcessEnv: (opts?: { skipInTest?: boolean }) => void
+  applyReactAppEnvDefinePluginContract: (
+    webpackConfig: { plugins?: unknown[] },
+    opts: {
+      envDefaults: Record<string, string>
+      getEnvValue: (key: string) => string | undefined
+      commitHash: string
+    },
+  ) => Record<string, string>
+  resolveReactAppGitCommitHash: (getEnvValue: (key: string) => string | undefined) => string
+  webpackConfigHasRuntimeReactAppEnvDefine: (webpackConfig: { plugins?: unknown[] }) => boolean
+}
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 /**
  * This function is used to resolve the absolute path of a package.
@@ -76,13 +91,31 @@ const config: StorybookConfig = {
     )
 
     const merged = cracoWebpack.configure(webpackConfig, {})
-    const storybookClientEnv = buildStorybookClientEnv()
+
+    // SSOT: same `cracoNodeEnv` contract as `craco start` / `craco build`.
+    // Do **not** inject a parallel `__RUNTIME_REACT_APP_ENV__` object (former buildStorybookClientEnv
+    // filtered empty strings and mixed NODE_ENV/PUBLIC_URL/STORYBOOK into the REACT_APP_* map).
+    // Commit hash sync onto `process.env` happens inside `applyReactAppEnvDefinePluginContract`
+    // (CJS) — same as production craco; avoids TS2540 on read-only ProcessEnv typings.
+    applyMonorepoEnvFileOverridesToProcessEnv({ skipInTest: false })
+    const { envDefaults, getEnvValue } = createCracoNodeEnvContext()
+    const commitHash = resolveReactAppGitCommitHash(getEnvValue)
+    applyReactAppEnvDefinePluginContract(merged, {
+      envDefaults,
+      getEnvValue,
+      commitHash,
+    })
+    if (!webpackConfigHasRuntimeReactAppEnvDefine(merged)) {
+      throw new Error(
+        '[storybook] expected __RUNTIME_REACT_APP_ENV__ after applyReactAppEnvDefinePluginContract',
+      )
+    }
 
     merged.plugins ??= []
+    // Storybook-only compile flag — not part of `__RUNTIME_REACT_APP_ENV__` (REACT_APP_* access layer).
     merged.plugins.push(
       new DefinePlugin({
         __DEV__: isDev,
-        __RUNTIME_REACT_APP_ENV__: JSON.stringify(storybookClientEnv),
       }),
     )
 

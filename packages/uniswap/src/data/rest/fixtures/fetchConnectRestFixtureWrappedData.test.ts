@@ -46,6 +46,8 @@ describe('fetchConnectRestFixtureWrappedData', () => {
       json: async () => ({ foo: 1 }),
     } as Response)
 
-    await expect(fetchConnectRestFixtureWrappedData('x.json')).rejects.toThrow('Connect REST fixture missing .data:')
+    await expect(fetchConnectRestFixtureWrappedData('x.json')).rejects.toThrow(
+      'Connect REST fixture missing .data:',
+    )
   })
 })

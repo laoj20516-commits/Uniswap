@@ -3,7 +3,10 @@ import { usePrepareSwap } from 'uniswap/src/features/transactions/swap/services/
 import { useWarningService } from 'uniswap/src/features/transactions/swap/services/hooks/useWarningService'
 import { useEvent } from 'utilities/src/react/hooks'
 
-type CallbackArgs = Record<'skipBridgingWarning' | 'skipTokenProtectionWarning' | 'skipMaxTransferWarning', boolean>
+type CallbackArgs = Record<
+  'skipBridgingWarning' | 'skipTokenProtectionWarning' | 'skipMaxTransferWarning',
+  boolean
+>
 
 export type OnReviewPress = (options: CallbackArgs) => void
 
@@ -28,7 +31,8 @@ type UseOnReviewPress = () => {
  * (eg if you skip bridging warning, you should also skip token protection warning)
  */
 export const useOnReviewPress: UseOnReviewPress = () => {
-  const { handleHideTokenWarningModal, handleHideMaxNativeTransferModal } = useSwapFormWarningState()
+  const { handleHideTokenWarningModal, handleHideMaxNativeTransferModal } =
+    useSwapFormWarningState()
 
   const warningService = useWarningService()
 

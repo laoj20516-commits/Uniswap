@@ -1,4 +1,6 @@
 import { BigNumber } from '@ethersproject/bignumber'
+import { Token as LaotlToken } from '@laotl5342/sdk-core'
+import { Pair, Route as V2RouteRaw } from '@laotl5342/v2-sdk'
 import {
   Pool,
   Position,
@@ -7,10 +9,8 @@ import {
   Route as V3RouteRaw,
 } from '@laotl5342/v3-sdk'
 import { CondensedAddLiquidityOptions, MixedRouteSDK, Protocol, TPool, Trade } from '@uniswap/router-sdk'
-import { Token as LaotlToken } from '@laotl5342/sdk-core'
 import { Currency, Fraction, Percent, Token, TradeType } from '@uniswap/sdk-core'
 import { SwapOptions as UniversalRouterSwapOptions, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
-import { Pair, Route as V2RouteRaw } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool, Route as V4RouteRaw } from '@uniswap/v4-sdk'
 
 import { SimulationStatus } from '../providers'
@@ -34,9 +34,9 @@ export class MixedRoute extends MixedRouteSDK<Currency, Currency> {
     pools: ConstructorParameters<typeof MixedRouteSDK<Currency, Currency>>[0],
     input: Currency,
     output: Currency,
-    _retainFakePools?: boolean
+    retainFakePools?: boolean
   ) {
-    super(pools, input, output)
+    super(pools, input, output, retainFakePools)
   }
 }
 export type SupportedRoutes = V4Route | V3Route | V2Route | MixedRoute

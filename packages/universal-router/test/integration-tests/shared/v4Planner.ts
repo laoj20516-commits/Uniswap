@@ -53,14 +53,17 @@ const PATH_KEY_STRUCT = '(address intermediateCurrency,uint256 fee,int24 tickSpa
 const SWAP_EXACT_IN_SINGLE_STRUCT =
   '(' + POOL_KEY_STRUCT + ' poolKey,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,bytes hookData)'
 
+// Matches lib/v4-periphery IV4Router.ExactInputParams (maxHopSlippage between path and amounts).
 const SWAP_EXACT_IN_STRUCT =
-  '(address currencyIn,' + PATH_KEY_STRUCT + '[] path,uint128 amountIn,uint128 amountOutMinimum)'
+  '(address currencyIn,' + PATH_KEY_STRUCT + '[] path,uint256[] maxHopSlippage,uint128 amountIn,uint128 amountOutMinimum)'
 
 const SWAP_EXACT_OUT_SINGLE_STRUCT =
   '(' + POOL_KEY_STRUCT + ' poolKey,bool zeroForOne,uint128 amountOut,uint128 amountInMaximum,bytes hookData)'
 
 const SWAP_EXACT_OUT_STRUCT =
-  '(address currencyOut,' + PATH_KEY_STRUCT + '[] path,uint128 amountOut,uint128 amountInMaximum)'
+  '(address currencyOut,' +
+  PATH_KEY_STRUCT +
+  '[] path,uint256[] maxHopSlippage,uint128 amountOut,uint128 amountInMaximum)'
 
 const ABI_DEFINITION: { [key in Actions]: string[] } = {
   // Liquidity commands
@@ -116,7 +119,24 @@ export type RouterAction = {
   encodedInput: string
 }
 
+/** Pad empty maxHopSlippage when callers omit it (same idea as V2/V3 minHopPriceX36 padding). */
+function normalizeV4SwapParameters(action: Actions, parameters: any[]): any[] {
+  if (action !== Actions.SWAP_EXACT_IN && action !== Actions.SWAP_EXACT_OUT) {
+    return parameters
+  }
+  const [swapParams, ...rest] = parameters
+  if (
+    swapParams &&
+    typeof swapParams === 'object' &&
+    !Array.isArray(swapParams) &&
+    swapParams.maxHopSlippage === undefined
+  ) {
+    return [{ ...swapParams, maxHopSlippage: [] }, ...rest]
+  }
+  return parameters
+}
+
 export function createAction(action: Actions, parameters: any[]): RouterAction {
-  const encodedInput = defaultAbiCoder.encode(ABI_DEFINITION[action], parameters)
+  const encodedInput = defaultAbiCoder.encode(ABI_DEFINITION[action], normalizeV4SwapParameters(action, parameters))
   return { action, encodedInput }
 }

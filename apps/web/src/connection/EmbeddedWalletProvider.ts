@@ -12,6 +12,7 @@ import {
   signTransactionWithPasskey,
   signTypedDataWithPasskey,
 } from 'uniswap/src/features/passkey/embeddedWallet'
+import { resolveEmbeddedWalletGetCapabilities } from 'uniswap/src/features/smartWallet/eip7702/walletGetCapabilities'
 import { getLogger } from 'utilities/src/logger/logger'
 import {
   Account,
@@ -21,6 +22,7 @@ import {
   fallback,
   getAddress,
   http,
+  ResourceUnavailableRpcError,
 } from 'viem'
 
 export type Listener = (payload: any) => void
@@ -120,6 +122,9 @@ export class EmbeddedWalletProvider {
   }
 
   private getRpcAccountAddresses(): readonly `0x${string}`[] {
+    if (!getEmbeddedWalletState().isConnected) {
+      return []
+    }
     return getEmbeddedWalletAccountAddresses().map((a) => getAddress(a as `0x${string}`))
   }
 
@@ -196,7 +201,7 @@ export class EmbeddedWalletProvider {
         return String(this.getChainId())
       /** EIP-1193：与 eth_accounts 一致（未连接时可为 []） */
       case 'eth_requestAccounts':
-        return this.getAccounts()
+        return this.requestAccounts()
       case 'eth_call':
         return this.call(args.params)
       case 'eth_estimateGas':
@@ -226,6 +231,9 @@ export class EmbeddedWalletProvider {
         return this.getBlockNumber()
       case 'eth_getCode':
         return this.getCode(args)
+      /** EIP-5792: wagmi probes on connect; EW has no wallet_sendCalls — return unsupported. */
+      case 'wallet_getCapabilities':
+        return resolveEmbeddedWalletGetCapabilities(args.params, this.chainId)
       default: {
         const method = args.method ?? '(missing)'
         getLogger().warn(
@@ -362,6 +370,16 @@ export class EmbeddedWalletProvider {
   }
 
   async getAccounts() {
+    return [...this.getRpcAccountAddresses()]
+  }
+
+  async requestAccounts() {
+    const { isConnected, walletAddress } = getEmbeddedWalletState()
+    if (!isConnected || walletAddress == null) {
+      throw new ResourceUnavailableRpcError(
+        new Error('Embedded wallet is not connected'),
+      )
+    }
     return [...this.getRpcAccountAddresses()]
   }
 

@@ -17,7 +17,9 @@ export function useNetworkColors(chainId: UniverseChainId): {
   const colors = useSporeColors()
   const colorKey = getNetworkColorKey(chainId)
   // Type assertion needed because not all chain IDs may be present in UseSporeColorsReturn
-  const chainColor = (colors as unknown as Record<string, { val: string; get: () => string; variable: string }>)[colorKey]
+  const chainColor = (
+    colors as unknown as Record<string, { val: string; get: () => string; variable: string }>
+  )[colorKey]
   const color = chainColor?.val
 
   const foreground = color
@@ -40,7 +42,10 @@ export function useNearestThemeColorFromImageUri(uri: string | undefined): {
   colorLight: string | undefined
 } {
   // extract color from image
-  const { colors: extractedImageColor } = useExtractedColors(uri, { colorStrategy: 'muted', fallback: 'accent1' })
+  const { colors: extractedImageColor } = useExtractedColors(uri, {
+    colorStrategy: 'muted',
+    fallback: 'accent1',
+  })
 
   // find nearest theme color and convert to darkest version from theme
   return useMemo(() => {
@@ -82,7 +87,8 @@ export function adjustColorVariant(
     return undefined
   }
 
-  const nextPostfix = colorPostfixes.indexOf(postfix) + (adjustmentType === AdjustmentType.Darken ? 1 : -1)
+  const nextPostfix =
+    colorPostfixes.indexOf(postfix) + (adjustmentType === AdjustmentType.Darken ? 1 : -1)
   const nextColor = colorName.replace(postfix, '') + colorPostfixes[nextPostfix]
 
   if (nextColor in GlobalColors) {
@@ -116,7 +122,10 @@ export function findNearestThemeColor(hexString: string): keyof GlobalPalette | 
 /**
  * Returns a number representing the difference between two colors. Lower means more similar.
  */
-export function getColorDiffScore(colorA: string | null, colorB: string | null): number | undefined {
+export function getColorDiffScore(
+  colorA: string | null,
+  colorB: string | null,
+): number | undefined {
   if (!colorA || !colorB) {
     return undefined
   }

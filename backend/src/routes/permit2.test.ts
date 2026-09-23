@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Permit2 路由：健康检查、列表、提交、状态查询。
  * 运行：yarn workspace backend test --testPathPattern=permit2\\.test
  *
@@ -11,13 +11,17 @@
  *
  * Permit2 合约类型与 `packages/permit2-sdk` 中 `AllowanceProvider` 一致：同一
  * {@link PERMIT2_INTERFACE}，`allowance` 返回与链上相同的 uint160/uint48/uint256（见 Jest mock）。
+ *
+ * 默认 Jest preset 为 10s；本文件含 HTTP + TypeORM mock 边界，全量并行 suite 下适当放宽。
  */
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals'
+
+jest.setTimeout(30_000)
 import express, { type Express } from 'express'
 import request from 'supertest'
 import { BigNumber } from '@ethersproject/bignumber'
 import { Contract } from '@ethersproject/contracts'
-import { PERMIT2_INTERFACE } from '@laotl5342/permit2-sdk'
+import { PERMIT2_INTERFACE } from '../utils/permit2Interface.js'
 import type { Repository } from 'typeorm'
 import AppDataSource from '../ormconfig.js'
 import type { PermitSigEntity } from '../entities/PermitSig.js'
@@ -350,21 +354,21 @@ describe('permit2 routes', () => {
     expect(res.body.error).toBe('Invalid chainId')
   })
 
-  it('should return hasPermit false when PERMIT2_ALWAYS_SIGN is true', async () => {
+  it('should return hasStoredPermitSig false when PERMIT2_ALWAYS_SIGN is true', async () => {
     env.PERMIT2_ALWAYS_SIGN = 'true'
     const res = await request(app)
       .get('/status?address=0xabc&chainId=1&token=0xtoken')
       .expect(200)
-    expect(res.body).toEqual({ hasPermit: false, nonce: '0' })
+    expect(res.body).toEqual({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' })
     expect(mockFindOne).not.toHaveBeenCalled()
   })
 
-  it('should return hasPermit true from DB when a row exists', async () => {
+  it('should return hasStoredPermitSig true from DB when a row exists', async () => {
     mockFindOne.mockResolvedValue(permitSigRowForStatusQuery({ nonce: '7' }))
     const res = await request(app)
       .get('/status?address=0xAbC&chainId=1&token=0xDeF')
       .expect(200)
-    expect(res.body).toEqual({ hasPermit: true, nonce: '7' })
+    expect(res.body).toEqual({ hasStoredPermitSig: true, hasPermit: true, nonce: '7' })
     expect(mockFindOne).toHaveBeenCalled()
   })
 
@@ -373,7 +377,7 @@ describe('permit2 routes', () => {
     const res = await request(app)
       .get('/status?address=0xabc&chainId=1&token=0xtoken')
       .expect(200)
-    expect(res.body).toEqual({ hasPermit: true, nonce: '0' })
+    expect(res.body).toEqual({ hasStoredPermitSig: true, hasPermit: true, nonce: '0' })
   })
 
   it('should return safe fallback when no DB row and RPC provider is unavailable', async () => {
@@ -382,7 +386,7 @@ describe('permit2 routes', () => {
     const res = await request(app)
       .get('/status?address=0xabc&chainId=1&token=0xtoken')
       .expect(200)
-    expect(res.body).toEqual({ hasPermit: false, nonce: '0' })
+    expect(res.body).toEqual({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' })
   })
 
   it('should fall back to on-chain nonce when no DB row and provider exists', async () => {
@@ -393,7 +397,7 @@ describe('permit2 routes', () => {
       .get('/status?address=0x1111111111111111111111111111111111111111&chainId=1&token=0x2222222222222222222222222222222222222222')
       .expect(200)
 
-    expect(res.body).toEqual({ hasPermit: false, nonce: '99' })
+    expect(res.body).toEqual({ hasStoredPermitSig: false, hasPermit: false, nonce: '99' })
     expect(mockPermit2ContractCtor.mock.calls.length).toBeGreaterThan(0)
   })
 })

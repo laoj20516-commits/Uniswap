@@ -1,6 +1,11 @@
 import { call, put, take } from 'typed-redux-saga'
 import { submitOrder } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
-import { DutchQuoteV2, DutchQuoteV3, PriorityQuote, Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
+import {
+  DutchQuoteV2,
+  DutchQuoteV3,
+  PriorityQuote,
+  Routing,
+} from 'uniswap/src/data/tradingApi/__generated__/index'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
@@ -87,24 +92,38 @@ export function* submitUniswapXOrder(params: SubmitUniswapXOrderParams) {
 
   // Wait for approval and/or wrap
   while (waitingForApproval || waitingForWrap) {
-    const { payload } = yield* take<ReturnType<typeof finalizeTransaction>>(finalizeTransaction.type)
+    const { payload } = yield* take<ReturnType<typeof finalizeTransaction>>(
+      finalizeTransaction.type,
+    )
 
     if (Date.now() - waitStartTime > ORDER_STALENESS_THRESHOLD) {
-      yield* put(transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.Stale }))
+      yield* put(
+        transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.Stale }),
+      )
       yield* call(onFailure)
       return
     }
 
     if (payload.hash === approveTxHash) {
       if (payload.status !== TransactionStatus.Success) {
-        yield* put(transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.ApprovalFailed }))
+        yield* put(
+          transactionActions.updateTransaction({
+            ...order,
+            queueStatus: QueuedOrderStatus.ApprovalFailed,
+          }),
+        )
         yield* call(onFailure)
         return
       }
       waitingForApproval = false
     } else if (payload.hash === wrapTxHash) {
       if (payload.status !== TransactionStatus.Success) {
-        yield* put(transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.WrapFailed }))
+        yield* put(
+          transactionActions.updateTransaction({
+            ...order,
+            queueStatus: QueuedOrderStatus.WrapFailed,
+          }),
+        )
         yield* call(onFailure)
         return
       }
@@ -115,7 +134,13 @@ export function* submitUniswapXOrder(params: SubmitUniswapXOrderParams) {
   // Submit transaction
   try {
     const addedTime = Date.now() // refresh the addedTime to match the actual submission time
-    yield* put(transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.Submitted, addedTime }))
+    yield* put(
+      transactionActions.updateTransaction({
+        ...order,
+        queueStatus: QueuedOrderStatus.Submitted,
+        addedTime,
+      }),
+    )
 
     const signerManager = yield* call(getSignerManager)
     const signer = yield* call([signerManager, 'getSignerForAccount'], account)
@@ -126,7 +151,12 @@ export function* submitUniswapXOrder(params: SubmitUniswapXOrderParams) {
   } catch {
     // In the rare event that submission fails, we update the order status to prompt the user.
     // If the app is closed before this catch block is reached, orderWatcherSaga will handle the failure upon reopening.
-    yield* put(transactionActions.updateTransaction({ ...order, queueStatus: QueuedOrderStatus.SubmissionFailed }))
+    yield* put(
+      transactionActions.updateTransaction({
+        ...order,
+        queueStatus: QueuedOrderStatus.SubmissionFailed,
+      }),
+    )
     yield* call(onFailure)
     return
   }
@@ -138,7 +168,9 @@ export function* submitUniswapXOrder(params: SubmitUniswapXOrderParams) {
   }
   yield* call(sendAnalyticsEvent, WalletEventName.SwapSubmitted, properties)
 
-  yield* put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+  yield* put(
+    pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }),
+  )
   // onSuccess does not need to be wrapped in yield* call() here, but doing so makes it easier to test call ordering in submitOrder.test.ts
   yield* call(onSuccess)
 }

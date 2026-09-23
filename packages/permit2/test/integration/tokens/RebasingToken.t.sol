@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.17;
 
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {MainnetTokenTest} from "../MainnetToken.t.sol";
@@ -12,6 +12,6 @@ contract RebasingTokenTest is MainnetTokenTest {
     function dealTokens(address to, uint256 amount) internal override {
         // large holder
         vm.prank(0xc3a947372191453Dd9dB02B0852d378dCCBDf271);
-        token().transfer(to, amount);
+        require(token().transfer(to, amount), "TRANSFER_FAILED");
     }
 }

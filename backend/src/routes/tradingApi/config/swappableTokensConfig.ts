@@ -44,6 +44,8 @@ import { getNativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeSymbolForChainId } from '../../../types/tradingApi.js'
 import { mapTradingApiChainIdToGraphqlChain, mapGraphqlChainToTradingApiChainId } from '../../../constants/chainAddresses.js'
 import { getLogger } from '../../../utils/logger.js'
+import { toTradingApiChainId } from '../utils/tradingApiChainId.js'
+import type { SwappableTokenChainId } from '../utils/tradingApiChainId.js'
 
 /**
  * Ethereum 主网 chainId。
@@ -85,7 +87,12 @@ export function getNativeTokenInfoForSwappableTokens(
   chainId: number,
   chain: Chain
 ): SwappableTokensNativeCurrencyInfo {
-  if (typeof chainId === 'number' && Object.prototype.hasOwnProperty.call(WETH9, chainId)) {
+  // Polygon native is POL; cross-network ETH row uses WETH via resolveCrossChainBridgingResponse.
+  if (
+    chainId !== POLYGON_CHAIN_ID &&
+    typeof chainId === 'number' &&
+    Object.prototype.hasOwnProperty.call(WETH9, chainId)
+  ) {
     const native = Ether.onChain(chainId)
     return {
       symbol: native.symbol ?? 'ETH',
@@ -93,7 +100,7 @@ export function getNativeTokenInfoForSwappableTokens(
       decimals: native.decimals ?? 18,
     }
   }
-  const nativeSymbol = getNativeSymbolForChainId(chainId as unknown as ChainId)
+  const nativeSymbol = getNativeSymbolForChainId(chainId)
   if (nativeSymbol === 'ETH') {
     return ETHER_MODEL
   }
@@ -103,16 +110,48 @@ export function getNativeTokenInfoForSwappableTokens(
 
 /** 判断 chainId 是否使用 Ether 模型（对应 SDK Ether.onChain，tradingApi CHAIN_ID_TO_NATIVE_SWAP_SYMBOL） */
 export function isEtherChain(chainId: number): boolean {
-  return getNativeSymbolForChainId(chainId as unknown as ChainId) === 'ETH'
+  return getNativeSymbolForChainId(chainId) === 'ETH'
 }
 
 /**
  * 判断链是否以 ETH 作为原生货币（用于跨网络兑换展示）
  * 使用 chainAddresses NATIVE_CURRENCY_BY_CHAIN_ID（与 chainInfo 一致），排除 Celo/CELO、Polygon/POL、Solana/SOL 等
  */
-function isChainWithEthAsNative(chainId: number): boolean {
+export function isChainWithEthAsNative(chainId: number): boolean {
   const symbol = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]?.symbol
   return symbol === NativeCurrencyName.ETHER || symbol === 'ETH'
+}
+
+/** Polygon PoS — cross-network ETH row uses canonical WETH, not native POL. */
+export const POLYGON_CHAIN_ID = 137
+
+/**
+ * Official app.uniswap.org cross-network ETH selector (11 chains).
+ * Order matches production GET /v1/swappable_tokens UI row (Arbitrum first).
+ * @see backend/src/routes/tradingApi/config/officialCrossChainEthBridging.ts
+ */
+export const OFFICIAL_CROSS_CHAIN_ETH_DISPLAY_CHAIN_IDS: readonly number[] = [
+  42161, // Arbitrum
+  10, // Optimism
+  8453, // Base
+  137, // Polygon (WETH)
+  324, // zkSync Era
+  59144, // Linea
+  7777777, // Zora
+  81457, // Blast
+  480, // World Chain
+  130, // Unichain
+  1868, // Soneium
+] as const
+
+/** UI cross-network row order (subset of configured chains; not bridgeInfo-only). */
+export function getMainnetNativeBridgingDisplayChainOrder(): readonly number[] {
+  return OFFICIAL_CROSS_CHAIN_ETH_DISPLAY_CHAIN_IDS
+}
+
+/** Expected GET /v1/swappable_tokens?tokenIn=0x0&tokenInChainId=1 chainId sequence. */
+export function getExpectedMainnetNativeSwappableChainOrder(): readonly number[] {
+  return [ETHEREUM_MAINNET_CHAIN_ID, ...OFFICIAL_CROSS_CHAIN_ETH_DISPLAY_CHAIN_IDS]
 }
 
 /**
@@ -155,7 +194,7 @@ export interface BridgingChainItem {
 export function getBridgingChainsFromLocalMappings(): BridgingChainItem[] {
   const result: BridgingChainItem[] = []
   for (const chainId of BRIDGING_CHAIN_IDS_FROM_LOCAL_MAPPINGS) {
-    const chain = mapTradingApiChainIdToGraphqlChain(chainId as unknown as ChainId)
+    const chain = mapTradingApiChainIdToGraphqlChain(chainId)
     if (chain) {
       result.push({ chainId, chainName: String(chain) })
     }
@@ -173,7 +212,7 @@ export { getBridgedChainIdsForToken, getBridgedVariantsFromBridgeInfo }
 export async function getChainOrderForBridgedToken(
   tokenAddress: string,
   sourceChainId: number,
-  configuredChainIds: readonly number[]
+  configuredChainIds: readonly number[] = DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS
 ): Promise<number[]> {
   const bridgedIds = new Set(await getBridgedChainIdsForToken(tokenAddress, sourceChainId))
   return configuredChainIds.filter((id) => bridgedIds.has(id))
@@ -277,10 +316,10 @@ function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
   for (const part of parts) {
     const num = parseInt(part, 10)
     if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) {continue}
-    const chain = mapTradingApiChainIdToGraphqlChain(num as unknown as ChainId)
+    const chain = mapTradingApiChainIdToGraphqlChain(num)
     if (!chain || isTestnetChain(chain)) {continue}
     seen.add(num)
-    result.push(num as unknown as ChainId)
+    result.push(num as ChainId)
   }
   return result.length > 0 ? result : null
 }
@@ -297,7 +336,7 @@ function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
   if (fromEnv != null && fromEnv.length > 0) {
     getLogger().info('Using CONFIGURED_SUBGRAPH_CHAIN_IDS from env (order preserved)', {
       count: fromEnv.length,
-      chainIds: fromEnv.map((id) => String(id as unknown as number)),
+      chainIds: fromEnv.map((id) => String(Number(id))),
     })
     return fromEnv
   }
@@ -329,7 +368,7 @@ function mapConfiguredChainIdsToChains(chainIds: ChainId[]): Chain[] {
   return chainIds.map((chainId) => {
     const chain = mapTradingApiChainIdToGraphqlChain(chainId)
     if (!chain) {
-      const chainIdNumber = chainId as unknown as number
+      const chainIdNumber = Number(chainId)
       throw new Error(`No Chain found for ChainId ${chainIdNumber}`)
     }
     return chain
@@ -354,7 +393,7 @@ export function validateSwappableTokensConfig(chainIds: ChainId[], chains: Chain
   for (let i = 0; i < chainIds.length; i++) {
     const chainId = chainIds[i]
     const chain = chains[i]
-    const chainIdNumber = chainId as unknown as number
+    const chainIdNumber = Number(chainId)
     if (!validateChainFromChainIdSafe(chainIdNumber)) {
       getLogger().warn(`ChainId ${chainIdNumber} at index ${i} is not recognized as a valid Chain by GraphQL validation.`)
     }
@@ -452,7 +491,7 @@ export function loadSwappableTokensConfig(): SwappableTokensConfig {
  * Map backend chain ID to frontend chain ID
  *
  * 前端 sdk-core / UniverseChainId 与后端一致，均使用生产环境 chainId
- * （130 Unichain, 480 Worldchain, 1868 Soneium, 196 Unichain Sepolia, 1301 Monad Testnet, 324 ZkSync 等）。
+ * （130 Unichain, 143 Monad, 480 Worldchain, 1868 Soneium, 196 X Layer, 1301 Unichain Sepolia, 324 ZkSync 等）。
  *
  * 因此，不需要进行 chainId 转换，直接返回后端的 chainId 即可。
  *
@@ -470,9 +509,9 @@ export function mapBackendChainIdToFrontendChainId(backendChainId: ChainId): Cha
 
 /**
  * 返回用于 SwappableToken 响应的 chainId（createSwappableToken 统一由此替换 chainId）。
- * Trading API 直接使用后端 chainId，当前为恒等；后续若有映射/校验可在此集中。
+ * Trading API ChainId 枚举与后端 numeric chainId 一一对应（见 types/tradingApi.ts / tradingApiChainId）。
  */
-export function getChainIdForSwappableTokenResponse(chainId: number): ChainId {
-  return chainId as unknown as ChainId
+export function getChainIdForSwappableTokenResponse(chainId: number): SwappableTokenChainId {
+  return toTradingApiChainId(chainId)
 }
 

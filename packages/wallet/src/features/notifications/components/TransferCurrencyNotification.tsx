@@ -3,7 +3,10 @@ import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { TransferCurrencyTxNotification } from 'uniswap/src/features/notifications/types'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
@@ -18,13 +21,24 @@ export function TransferCurrencyNotification({
   notification: TransferCurrencyTxNotification
 }): JSX.Element {
   const formatter = useLocalizationContext()
-  const { address, assetType, chainId, tokenAddress, currencyAmountRaw, txType, txStatus, hideDelay } = notification
-  const senderOrRecipient = txType === TransactionType.Send ? notification.recipient : notification.sender
+  const {
+    address,
+    assetType,
+    chainId,
+    tokenAddress,
+    currencyAmountRaw,
+    txType,
+    txStatus,
+    hideDelay,
+  } = notification
+  const senderOrRecipient =
+    txType === TransactionType.Send ? notification.recipient : notification.sender
   const { name: displayName, type: displayNameType } =
     useDisplayName(senderOrRecipient, { includeUnitagSuffix: false }) ?? {}
   const currencyInfo = useCurrencyInfo(buildCurrencyId(chainId, tokenAddress))
   // Transfer canceled title doesn't end with the display name
-  const showUnicon = txStatus !== TransactionStatus.Canceled && displayNameType === DisplayNameType.Unitag
+  const showUnicon =
+    txStatus !== TransactionStatus.Canceled && displayNameType === DisplayNameType.Unitag
 
   const title = formTransferCurrencyNotificationTitle(
     formatter,

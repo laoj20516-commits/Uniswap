@@ -13,7 +13,13 @@ export const TransactionWarning = ({
 
   return (
     <TouchableArea onPress={onShowWarning}>
-      <InlineWarningCard hideCtaIcon severity={severity} heading={title} description={message} learnMoreUrl={link} />
+      <InlineWarningCard
+        hideCtaIcon
+        severity={severity}
+        heading={title}
+        description={message}
+        learnMoreUrl={link}
+      />
     </TouchableArea>
   )
 }

@@ -12,18 +12,23 @@ export type { PoolTransaction } from './services/transactionsService.js'
 export {
   Chain,
   Currency,
-  HistoryDuration,
   HighLow,
+  HistoryDuration,
   PoolTransactionType,
-  ProtocolVersion,
   ProtectionAttackType,
   ProtectionResult,
+  ProtocolVersion,
   SafetyLevel,
   TokenSortableField,
 } from '../types/graphql.js'
 
 import type { Chain } from '../types/chain.js'
-import type { Currency, ProtectionAttackType, ProtectionResult, SafetyLevel } from '../types/graphql.js'
+import type {
+  Currency,
+  ProtectionAttackType,
+  ProtectionResult,
+  SafetyLevel,
+} from '../types/graphql.js'
 
 export interface TokenMetadata {
   logoUrl: string | null
@@ -237,13 +242,13 @@ export interface GetTokenQuery {
     id: string
     symbol: string
     name: string
-    decimals:  number
-    totalSupply:  number
-    priceUSD:  number
-    derivedETH:  number
-    totalValueLockedUSD:  number
-    volumeUSD:  number
-    feesUSD:  number
+    decimals: number
+    totalSupply: number
+    priceUSD: number
+    derivedETH: number
+    totalValueLockedUSD: number
+    volumeUSD: number
+    feesUSD: number
   }
 }
 
@@ -256,9 +261,9 @@ export interface GetTokenSimpleQuery {
     id: string
     symbol: string
     name: string
-    decimals:  number
-    priceUSD:  number
-    totalValueLockedUSD:  number
+    decimals: number
+    priceUSD: number
+    totalValueLockedUSD: number
   }
 }
 
@@ -271,9 +276,9 @@ export interface GetSwappableTokensQuery {
     id: string
     symbol: string
     name: string
-    decimals:  number
-    totalValueLockedUSD:  number
-    volumeUSD:  number
+    decimals: number
+    totalValueLockedUSD: number
+    volumeUSD: number
   }>
 }
 
@@ -284,8 +289,8 @@ export interface GetSwappableTokensQuery {
 export interface GetTokenFeeDataQuery {
   feeData: {
     id: string
-    sellFeeBps:  number
-    buyFeeBps:  number
+    sellFeeBps: number
+    buyFeeBps: number
     feeTakenOnTransfer: boolean
     externalTransferFailed: boolean
     sellReverted: boolean
@@ -421,9 +426,9 @@ export interface GetTokenV3BurnsToken1Query {
  */
 export interface V2Pair {
   id: string
-  reserveUSD:  number
-  volumeUSD:  number
-  txCount:  number
+  reserveUSD: number
+  volumeUSD: number
+  txCount: number
   token0: TokenMetadata
   token1: TokenMetadata
 }
@@ -493,7 +498,7 @@ export interface GetV4ProtocolVolumeQuery {
  */
 export interface V3V4ProtocolDayData {
   date: number
-  volumeUSD:  number
+  volumeUSD: number
 }
 
 /**
@@ -524,7 +529,8 @@ export interface HistoricalTVLPoint {
  * Used for storing historical TVL data in historicalTVL.json
  */
 export interface HistoricalTVLData {
-  [chainId: number]: {
+  /** JSON keys are stringified chainIds (e.g. "1"); keep string index for wire parity. */
+  [chainId: string]: {
     [tokenAddress: string]: HistoricalTVLPoint[]
   }
 }
@@ -540,13 +546,13 @@ export interface LocalToken {
   address: string
   symbol: string
   name: string
-  decimals:  number
-  totalSupply:  number
-  priceUSD:  number
-  derivedETH:  number
-  totalValueLockedUSD:  number
-  volumeUSD:  number
-  feesUSD:  number
+  decimals: number
+  totalSupply: number
+  priceUSD: number
+  derivedETH: number
+  totalValueLockedUSD: number
+  volumeUSD: number
+  feesUSD: number
   market: {
     totalValueLocked: Amount
     totalValueLockedUSD: Amount

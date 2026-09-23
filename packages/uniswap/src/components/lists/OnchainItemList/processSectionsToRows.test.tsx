@@ -5,8 +5,14 @@ import {
   ProcessedRowType,
   processSectionsToRows,
 } from 'uniswap/src/components/lists/OnchainItemList/processSectionsToRows'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
-import { OnchainItemListOptionType, type TokenOption } from 'uniswap/src/components/lists/items/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemListOptionType,
+  type TokenOption,
+} from 'uniswap/src/components/lists/items/types'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
 
@@ -45,10 +51,14 @@ describe('processSectionsToRows', () => {
   })
 
   // Type guard functions
-  const isHeaderRow = (row: ProcessedRow): row is Extract<ProcessedRow, { type: ProcessedRowType.Header }> =>
+  const isHeaderRow = (
+    row: ProcessedRow,
+  ): row is Extract<ProcessedRow, { type: ProcessedRowType.Header }> =>
     row.type === ProcessedRowType.Header
 
-  const isItemRow = (row: ProcessedRow): row is Extract<ProcessedRow, { type: ProcessedRowType.Item }> =>
+  const isItemRow = (
+    row: ProcessedRow,
+  ): row is Extract<ProcessedRow, { type: ProcessedRowType.Item }> =>
     row.type === ProcessedRowType.Item
 
   it('processes an empty array of sections', () => {
@@ -57,7 +67,11 @@ describe('processSectionsToRows', () => {
   })
 
   it('processes a single section with one item', () => {
-    const section = createMockTokenSection(OnchainItemSectionName.YourTokens, [mockTokenOption], 'Your Tokens')
+    const section = createMockTokenSection(
+      OnchainItemSectionName.YourTokens,
+      [mockTokenOption],
+      'Your Tokens',
+    )
     const result = processSectionsToRows([section])
 
     expect(result).toHaveLength(2) // Header + 1 Item
@@ -81,8 +95,16 @@ describe('processSectionsToRows', () => {
 
   it('processes multiple sections with multiple items', () => {
     const sections = [
-      createMockTokenSection(OnchainItemSectionName.YourTokens, [mockTokenOption, mockTokenOption], 'Your Tokens'),
-      createMockTokenSection(OnchainItemSectionName.TrendingTokens, [mockTokenOption], 'Trending Tokens'),
+      createMockTokenSection(
+        OnchainItemSectionName.YourTokens,
+        [mockTokenOption, mockTokenOption],
+        'Your Tokens',
+      ),
+      createMockTokenSection(
+        OnchainItemSectionName.TrendingTokens,
+        [mockTokenOption],
+        'Trending Tokens',
+      ),
     ]
 
     const result = processSectionsToRows(sections)
@@ -158,7 +180,10 @@ describe('processSectionsToRows', () => {
 
     items.forEach((item, index) => {
       expect(item.data.index).toBe(index)
-      if (!Array.isArray(item.data.item) && item.data.item.type === OnchainItemListOptionType.Token) {
+      if (
+        !Array.isArray(item.data.item) &&
+        item.data.item.type === OnchainItemListOptionType.Token
+      ) {
         expect(item.data.item.currencyInfo.currencyId).toBe(String(index + 1))
       }
     })

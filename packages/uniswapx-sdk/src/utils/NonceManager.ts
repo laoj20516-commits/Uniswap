@@ -21,15 +21,12 @@ export class NonceManager {
   constructor(
     private provider: BaseProvider,
     chainId: number,
-    permit2Address?: string
+    permit2Address?: string,
   ) {
     if (permit2Address) {
       this.permit2 = Permit2__factory.connect(permit2Address, provider);
     } else if (PERMIT2_MAPPING[chainId]) {
-      this.permit2 = Permit2__factory.connect(
-        PERMIT2_MAPPING[chainId],
-        this.provider
-      );
+      this.permit2 = Permit2__factory.connect(PERMIT2_MAPPING[chainId], this.provider);
     } else {
       throw new MissingConfiguration("permit2", chainId.toString());
     }
@@ -62,11 +59,8 @@ export class NonceManager {
 
   // Returns the first word that contains empty bits
   private async getNextOpenWord(address: string): Promise<NonceData> {
-    let currentWord: BigNumber =
-      this.currentWord.get(address) || BigNumber.from(0);
-    let bitmap =
-      this.currentBitmap.get(address) ||
-      (await this.permit2.nonceBitmap(address, currentWord));
+    let currentWord: BigNumber = this.currentWord.get(address) || BigNumber.from(0);
+    let bitmap = this.currentBitmap.get(address) || (await this.permit2.nonceBitmap(address, currentWord));
 
     while (bitmap.eq(ethers.constants.MaxUint256)) {
       currentWord = currentWord.add(1);
@@ -141,9 +135,7 @@ export function getCancelSingleParams(nonceToCancel: BigNumber): CancelParams {
 }
 
 // Get parameters to cancel multiple nonces
-export function getCancelMultipleParams(
-  noncesToCancel: BigNumber[]
-): CancelParams[] {
+export function getCancelMultipleParams(noncesToCancel: BigNumber[]): CancelParams[] {
   const splitNonces = noncesToCancel.map(splitNonce);
   const splitNoncesByWord: { [word: string]: SplitNonce[] } = {};
   splitNonces.forEach((splitNonce) => {

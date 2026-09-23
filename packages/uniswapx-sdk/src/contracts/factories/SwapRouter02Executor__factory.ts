@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   SwapRouter02Executor,
   SwapRouter02ExecutorInterface,
-} from "../SwapRouter02Executor.js";
+} from "../SwapRouter02Executor";
 
 const _abi = [
   {

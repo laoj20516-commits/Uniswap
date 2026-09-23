@@ -119,7 +119,8 @@ export function useRemoveLiquidityTxAndGasInfo({
       tokenId: positionInfo.tokenId ? Number(positionInfo.tokenId) : undefined,
       chainId: positionInfo.currency0Amount.currency.chainId,
       walletAddress: account,
-      liquidityPercentageToDecrease: Number(percent),
+      // UI percent is 0–100 (e.g. "50"); Trading API expects a fraction in (0, 1].
+      liquidityPercentageToDecrease: Number(percent) / 100,
       liquidity0:
         positionInfo.version === ProtocolVersion.V2
           ? positionInfo.currency0Amount.quotient.toString()

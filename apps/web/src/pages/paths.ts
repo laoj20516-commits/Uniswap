@@ -38,6 +38,7 @@ export const paths = [
   '/add/v2',
   '/add',
   '/increase',
+  '/increase/:tokenId',
   '/remove/v2/:currencyIdA/:currencyIdB',
   '/remove/:tokenId',
   '/migrate/v2',

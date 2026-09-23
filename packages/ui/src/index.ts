@@ -1,7 +1,8 @@
 /** Load Tamagui config + `declare module 'tamagui'` augmentation before any `tamagui` re-exports (avoids broken style props when subpaths skip this barrel). */
 import 'ui/src/tamagui.config'
 
-export { RemoveScroll } from '@tamagui/remove-scroll'
+export { RemoveScroll } from 'ui/src/components/RemoveScroll/RemoveScroll'
+export type { RemoveScrollProps } from 'ui/src/components/RemoveScroll/RemoveScroll'
 export {
   Accordion,
   Anchor,
@@ -24,7 +25,10 @@ export {
   Theme,
   View,
   VisuallyHidden,
+  XStack,
   YGroup,
+  YStack,
+  ZStack,
   createTamagui,
   getToken,
   getTokenValue,
@@ -35,10 +39,6 @@ export {
   usePropsAndStyle,
   useWindowDimensions,
 } from 'tamagui'
-export { AnimatePresence } from './tamagui/animatePresence'
-export { Portal } from './tamagui/portal'
-export { styled } from './tamagui/styled'
-export { useMedia } from './tamagui/useMedia'
 export type {
   Adapt,
   AnchorProps,
@@ -59,17 +59,12 @@ export type {
   ThemeName,
   Tokens,
   ViewProps,
+  XStackProps,
+  YStackProps,
+  ZStackProps,
 } from 'tamagui'
 export { LinearGradient } from 'tamagui/linear-gradient'
 export * from 'ui/src/animations'
-export * from './components/InlineCard/InlineCard'
-export { QRCodeDisplay } from './components/QRCode/QRCodeDisplay'
-export * from './components/SegmentedControl/SegmentedControl'
-export { Unicon } from './components/Unicon'
-export * from './components/Unicon/utils'
-export * from './components/UniversalImage/UniversalImage'
-export * from './components/UniversalImage/types'
-export * from './components/UniversalImage/utils'
 export { Button } from './components/buttons/Button/Button'
 export type { ButtonEmphasis, ButtonProps, ButtonVariant } from './components/buttons/Button/types'
 export { DropdownButton } from './components/buttons/DropdownButton/DropdownButton'
@@ -79,6 +74,7 @@ export * from './components/buttons/PlusMinusButton'
 export * from './components/checkbox'
 export * from './components/dropdownMenuSheet/DropdownMenuSheetItem'
 export type { GeneratedIcon, IconProps } from './components/factories/createIcon'
+export * from './components/InlineCard/InlineCard'
 export { Input, inputStyles } from './components/input/Input'
 export type { InputProps } from './components/input/Input'
 export { TextInput } from './components/input/TextInput'
@@ -97,12 +93,15 @@ export {
 } from './components/layout'
 export {
   AdaptiveWebModal,
-  type AdaptiveWebModalProps,
   ModalCloseIcon,
   WebBottomSheet,
+  type AdaptiveWebModalProps,
 } from './components/modal/AdaptiveWebModal'
+export { useWebSheetMountGate } from './components/modal/useWebSheetMountGate'
 export { AdaptiveWebPopoverContent } from './components/popover/AdaptiveWebPopoverContent'
+export { QRCodeDisplay } from './components/QRCode/QRCodeDisplay'
 export * from './components/radio/Radio'
+export * from './components/SegmentedControl/SegmentedControl'
 export { ClickableWithinGesture } from './components/swipeablecards/ClickableWithinGesture'
 export { SwipeableCardStack } from './components/swipeablecards/SwipeableCardStack'
 export { Switch } from './components/switch/Switch'
@@ -110,16 +109,25 @@ export { type SwitchProps } from './components/switch/types'
 export * from './components/text'
 export { Tooltip } from './components/tooltip/Tooltip'
 export * from './components/touchable'
+export { Unicon } from './components/Unicon'
+export * from './components/Unicon/utils'
+export * from './components/UniversalImage/types'
+export * from './components/UniversalImage/UniversalImage'
+export * from './components/UniversalImage/utils'
 export { MobileDeviceHeight } from './hooks/constants'
 export { useIsDarkMode } from './hooks/useIsDarkMode'
 export { useIsShortMobileDevice } from './hooks/useIsShortMobileDevice'
 export { useSporeColors, type DynamicColor } from './hooks/useSporeColors'
+export { AnimatePresence } from './tamagui/animatePresence'
+export { Portal } from './tamagui/portal'
+export { styled } from './tamagui/styled'
+export { useMedia } from './tamagui/useMedia'
 
 // Theme
 export * from './styles/ScrollbarStyles'
 export * from './theme/shadows'
-export * from './utils/colors'
 export * from './utils/coalesceTestIdProps'
+export * from './utils/colors'
 export * from './utils/resolveHostTestableFrameAnimation'
 export * from './utils/tamagui'
 

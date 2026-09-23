@@ -13,6 +13,7 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { GetPairConfig, loadGetPairConfig } from './config/getPairConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, clearExpiredEntries } from '../graphql/utils/graphQLcache.js'
@@ -435,8 +436,8 @@ export async function initializeGetPairCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeGetPairCleanup()
   }, 2000)

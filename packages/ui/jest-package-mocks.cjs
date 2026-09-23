@@ -43,4 +43,6 @@ if (process.env.JEST_MOCK_REACT_NATIVE_SKIA !== 'false') {
   jest.mock('@shopify/react-native-skia', () => createShopifyReactNativeSkiaManualMock())
 }
 
-jest.mock('ui/src/hooks/useDeviceInsets', () => jest.requireActual('ui/src/hooks/useDeviceInsets.web.ts'))
+jest.mock('ui/src/hooks/useDeviceInsets', () =>
+  jest.requireActual('ui/src/hooks/useDeviceInsets.web.ts'),
+)

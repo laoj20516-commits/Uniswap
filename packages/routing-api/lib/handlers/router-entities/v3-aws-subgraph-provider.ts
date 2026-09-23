@@ -74,7 +74,7 @@ export class V3AWSSubgraphProviderWithFallback extends V3SubgraphProvider implem
       POOL_CACHE.set<V3SubgraphPool[]>(POOL_CACHE_KEY(this.chain), pools)
 
       return pools
-    } catch (err) {
+    } catch (_err) {
       log.info(
         { bucket: this.bucket, key: this.key },
         `Failed to get subgraph pools from S3 ${this.bucket}/${this.key}.`

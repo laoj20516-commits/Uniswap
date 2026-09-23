@@ -15,7 +15,12 @@ type MicroConfirmationProps = {
 - On web, this is a tooltip that only displays when show=true (not on hover)
 - On mobile/extension, this is a micro notification toast
  */
-export function MicroConfirmation({ text, showTooltip, trigger, icon }: MicroConfirmationProps): JSX.Element | null {
+export function MicroConfirmation({
+  text,
+  showTooltip,
+  trigger,
+  icon,
+}: MicroConfirmationProps): JSX.Element | null {
   if (isInterface) {
     return <InfoTooltip icon={icon} open={showTooltip} trigger={trigger} text={text} />
   }

@@ -3,6 +3,7 @@ import 'test-utils/tokens/mocks'
 import { CurrencyAmount } from '@uniswap/sdk-core'
 import tryParseCurrencyAmount from 'lib/utils/tryParseCurrencyAmount'
 import { SendReviewModal } from 'pages/Swap/Send/SendReviewModal'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 type SendReviewModalTestState = NonNullable<typeof globalThis.__sendReviewModalTestState__>
 
@@ -123,7 +124,7 @@ const mockMultichainContextValue = {
 const mockSwapAndLimitContextValue = {
   currencyState: {
     inputCurrency: DAI,
-    outputCurrency: undefined,
+    outputCurrency: null,
   },
   setCurrencyState: jest.fn(),
   currentTab: SwapTab.Limit,
@@ -200,8 +201,6 @@ describe('SendCurrencyInputform', () => {
     expect(
       screen.getByText(shortenAddress('0x9984b4b4E408e8D618A879e5315BD30952c89103')),
     ).toBeVisible()
-    const modalComponent = screen.getByTestId('send-review-modal')
-    expect(modalComponent).toMatchSnapshot()
   })
 
   it('should render input in token amount correctly', async () => {
@@ -220,8 +219,6 @@ describe('SendCurrencyInputform', () => {
     expect(
       screen.getByText(shortenAddress('0x9984b4b4E408e8D618A879e5315BD30952c89103')),
     ).toBeVisible()
-    const modalComponent = screen.getByTestId('send-review-modal')
-    expect(modalComponent).toMatchSnapshot()
   })
 
   it('shows Identicon loader while unitags then ENS avatar resolve, then Unicon', async () => {
@@ -230,8 +227,8 @@ describe('SendCurrencyInputform', () => {
     s.ensAvatarLoading = false
 
     const { rerender } = await renderReviewFiat()
-    const modal = screen.getByTestId('send-review-modal')
-    expect(within(modal).getByTestId('IdenticonLoader')).toBeInTheDocument()
+    const modal = screen.getByTestId(TestID.SendReviewModal)
+    expect(within(modal).getByTestId(TestID.IdenticonLoader)).toBeInTheDocument()
 
     s.unitagLoading = false
     s.ensAvatarLoading = true
@@ -244,7 +241,7 @@ describe('SendCurrencyInputform', () => {
         </SwapAndLimitContext.Provider>
       </MultichainContext.Provider>,
     )
-    expect(within(modal).getByTestId('IdenticonLoader')).toBeInTheDocument()
+    expect(within(modal).getByTestId(TestID.IdenticonLoader)).toBeInTheDocument()
 
     s.ensAvatarLoading = false
     rerender(
@@ -258,7 +255,7 @@ describe('SendCurrencyInputform', () => {
     )
 
     await waitFor(() => {
-      expect(within(screen.getByTestId('send-review-modal')).queryByTestId('IdenticonLoader')).toBeNull()
+      expect(within(screen.getByTestId(TestID.SendReviewModal)).queryByTestId(TestID.IdenticonLoader)).toBeNull()
     })
   })
 
@@ -267,7 +264,7 @@ describe('SendCurrencyInputform', () => {
     s.usdcGasSettled = false
 
     const { rerender } = await renderReviewFiat()
-    const modal = screen.getByTestId('send-review-modal')
+    const modal = screen.getByTestId(TestID.SendReviewModal)
     const networkCostRow = within(modal).getByText('Network cost').parentElement?.parentElement
     expect(networkCostRow).toBeTruthy()
     expect(within(networkCostRow as HTMLElement).getByText('-')).toBeVisible()

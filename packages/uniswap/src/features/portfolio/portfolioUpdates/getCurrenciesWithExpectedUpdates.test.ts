@@ -1,4 +1,6 @@
+import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { getCurrenciesWithExpectedUpdates } from 'uniswap/src/features/portfolio/portfolioUpdates/getCurrenciesWithExpectedUpdates'
 import {
   type LocalOnRampTransactionInfo,
   type TransactionDetails,
@@ -6,9 +8,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import { buildNativeCurrencyId, buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { getCurrenciesWithExpectedUpdates } from 'uniswap/src/features/portfolio/portfolioUpdates/getCurrenciesWithExpectedUpdates'
+import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 
 describe(getCurrenciesWithExpectedUpdates, () => {
   const chainId = UniverseChainId.Mainnet
@@ -79,4 +79,3 @@ describe(getCurrenciesWithExpectedUpdates, () => {
     expect(ids).toContain(outputCurrencyId.toLowerCase())
   })
 })
-

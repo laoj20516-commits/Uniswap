@@ -1,4 +1,6 @@
 import type { MockedResponse } from '@apollo/client/testing'
+import userEvent from '@testing-library/user-event'
+import { useLiquidityBarData } from 'features/Liquidity/charts/LiquidityChart'
 import ChartSection from 'components/Pools/PoolDetails/ChartSection/index'
 import type { PoolData } from 'graphql/data/pools/usePoolData'
 import { V2_BIPS } from 'graphql/data/pools/useTopPools'
@@ -11,6 +13,7 @@ import {
   installIntersectingIntersectionObserver,
   restoreIntersectionObserver,
 } from 'test-utils/intersectionObserverIntersectingPolyfill'
+import { createMockUsdcWethPoolData } from 'test-utils/poolDataTestDoubles'
 import { validBEPoolToken0, validBEPoolToken1, validParams } from 'test-utils/pools/fixtures'
 import { screen, waitFor } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
@@ -21,6 +24,26 @@ import {
   PoolVolumeHistoryDocument,
   ProtocolVersion,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+
+jest.mock('features/Liquidity/charts/LiquidityChart', () => {
+  const actual = jest.requireActual('features/Liquidity/charts/LiquidityChart')
+  return {
+    ...actual,
+    useLiquidityBarData: jest.fn(),
+  }
+})
+
+jest.mock('uniswap/src/data/rest/getPools', () => ({
+  useGetPoolsByTokens: () => ({
+    data: undefined,
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+  }),
+}))
+
+const mockedUseLiquidityBarData = useLiquidityBarData as jest.MockedFunction<typeof useLiquidityBarData>
 
 let previousIntersectionObserverCtor: typeof IntersectionObserver
 
@@ -113,13 +136,21 @@ describe('ChartSection (PDP)', () => {
     restoreIntersectionObserver(previousIntersectionObserverCtor)
   })
 
+  beforeEach(() => {
+    mockedUseLiquidityBarData.mockReturnValue({
+      tickData: undefined,
+      loading: false,
+      activeTick: undefined,
+    })
+  })
+
   it('renders a chart skeleton when pool chain is missing even if pool data exists', async () => {
     await renderAndFlush(
       <ChartSection poolData={buildV2PoolData()} loading={false} isReversed={false} />,
       { apolloMocks: [] },
     )
     await flushMockedApolloMacrotasks()
-    const root = screen.getByTestId('pdp-chart-container')
+    const root = screen.getByTestId(TestID.PdpChartContainer)
     expect(root.querySelector('svg')).toBeTruthy()
   })
 
@@ -138,7 +169,7 @@ describe('ChartSection (PDP)', () => {
       { apolloMocks: v2PoolChartMocks(poolAddress, volumes, prices) },
     )
     await flushMockedApolloMacrotasks()
-    const root = await waitFor(() => screen.getByTestId('pdp-chart-container'))
+    const root = await waitFor(() => screen.getByTestId(TestID.PdpChartContainer))
     await waitFor(() => {
       expect(root.querySelector('canvas')).toBeTruthy()
     })
@@ -163,4 +194,35 @@ describe('ChartSection (PDP)', () => {
     expect(await screen.findByText(/Unable to display historical data for the current pool/i)).toBeInTheDocument()
   })
 
+  it('should not render literal undefined in Liquidity heading when activeRangeData is missing', async () => {
+    mockedUseLiquidityBarData.mockReturnValue({
+      tickData: {
+        barData: [],
+        activeRangeData: undefined,
+        activeRangePercentage: undefined,
+      },
+      loading: false,
+      activeTick: undefined,
+    })
+
+    await renderAndFlush(
+      <ChartSection
+        poolData={createMockUsdcWethPoolData()}
+        loading={false}
+        isReversed={false}
+        chain={Chain.Ethereum}
+      />,
+      { apolloMocks: [] },
+    )
+    await flushMockedApolloMacrotasks()
+
+    // Chart type dropdown label + button both expose "Volume"; open via the first match.
+    await userEvent.click(screen.getAllByText(/^Volume$/i)[0])
+    const liquidityOptions = await screen.findAllByText(/^Liquidity$/i)
+    await userEvent.click(liquidityOptions[liquidityOptions.length - 1])
+
+    expect(await screen.findByText(/1 USDC = — WETH/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 WETH = — USDC/i)).toBeInTheDocument()
+    expect(screen.queryByText(/undefined/i)).not.toBeInTheDocument()
+  })
 })

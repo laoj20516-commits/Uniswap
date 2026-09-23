@@ -1,7 +1,11 @@
 import firebase from '@react-native-firebase/app'
 import auth from '@react-native-firebase/auth'
 import firestore from '@react-native-firebase/firestore'
-import { getFirebaseUidOrError, getFirestoreMetadataRef, getFirestoreUidRef } from 'src/features/firebase/utils'
+import {
+  getFirebaseUidOrError,
+  getFirestoreMetadataRef,
+  getFirestoreUidRef,
+} from 'src/features/firebase/utils'
 import { getOneSignalUserIdOrError } from 'src/features/notifications/Onesignal'
 import { all, call, put, select, takeEvery, takeLatest } from 'typed-redux-saga'
 import { AccountType } from 'uniswap/src/features/accounts/types'
@@ -11,14 +15,16 @@ import { selectCurrentLanguage } from 'uniswap/src/features/settings/selectors'
 import { setCurrentLanguage } from 'uniswap/src/features/settings/slice'
 import { getLogger } from 'utilities/src/logger/logger'
 import { getKeys } from 'utilities/src/primitives/objects'
-import { Address } from 'viem'
 import {
   EditAccountAction,
   TogglePushNotificationParams,
   editAccountActions,
 } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
-import { makeSelectAccountNotificationSetting, selectAccounts } from 'wallet/src/features/wallet/selectors'
+import {
+  makeSelectAccountNotificationSetting,
+  selectAccounts,
+} from 'wallet/src/features/wallet/selectors'
 import { addAccounts, editAccount } from 'wallet/src/features/wallet/slice'
 
 interface AccountMetadata {
@@ -54,17 +60,19 @@ export function* firebaseDataWatcher() {
 function* syncNotificationsWithFirebase() {
   try {
     const accounts = yield* select(selectAccounts)
-    const addresses: Address[] = Object.keys(accounts).filter((a): a is Address => a.startsWith('0x'))
+    const addresses: Address[] = Object.keys(accounts).filter((a): a is Address =>
+      a.startsWith('0x'),
+    )
 
     for (const address of addresses) {
       const selectAccountNotificationSetting = yield* call(makeSelectAccountNotificationSetting)
       const notificationsEnabled = yield* select(selectAccountNotificationSetting, address)
 
       if (notificationsEnabled) {
-        yield* call(mapFirebaseUidToAddresses as any, [address] as Address[])
+        yield* call(mapFirebaseUidToAddresses, [address])
       } else {
-        yield* call(deleteFirebaseMetadata as any, address as Address)
-        yield* call(disassociateFirebaseUidFromAddresses as any, [address] as Address[])
+        yield* call(deleteFirebaseMetadata, address)
+        yield* call(disassociateFirebaseUidFromAddresses, [address])
       }
     }
   } catch (error) {
@@ -81,13 +89,13 @@ function* syncLanguageWithFirebase(actionData: ReturnType<typeof setCurrentLangu
   const accounts = yield* select(selectAccounts)
   const addresses: Address[] = Object.keys(accounts).filter((a): a is Address => a.startsWith('0x'))
 
-  yield* call(updateFirebaseLanguage as any, addresses, actionData.payload)
+  yield* call(updateFirebaseLanguage, addresses, actionData.payload)
 }
 
 function* syncAccountWithFirebase(actionData: ReturnType<typeof addAccounts>) {
   const currentLanguage = yield* select(selectCurrentLanguage)
   const addedAccountsAddresses = actionData.payload.map((account) => account.address as Address)
-  yield* call(updateFirebaseLanguage as any, addedAccountsAddresses, currentLanguage)
+  yield* call(updateFirebaseLanguage, addedAccountsAddresses, currentLanguage)
 }
 
 function* updateFirebaseLanguage(addresses: Address[], language: Language) {
@@ -124,7 +132,9 @@ function* editAccountDataInFirebase(actionData: ReturnType<typeof editAccountAct
       yield* call(toggleFirebaseNotificationSettings, payload)
       break
     case EditAccountAction.ToggleTestnetSettings:
-      yield* call(maybeUpdateFirebaseMetadata, payload.address, { testnetsEnabled: payload.enabled })
+      yield* call(maybeUpdateFirebaseMetadata, payload.address, {
+        testnetsEnabled: payload.enabled,
+      })
       break
     case EditAccountAction.UpdateLanguage:
       yield* call(maybeUpdateFirebaseMetadata, payload.address, { locale: payload.locale })
@@ -149,7 +159,9 @@ function* addAccountToFirebase(account: Account) {
       locale: currentLocale,
     })
   } catch (error) {
-    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'addAccountToFirebase' } })
+    getLogger().error(error, {
+      tags: { file: 'firebaseDataSaga', function: 'addAccountToFirebase' },
+    })
   }
 }
 
@@ -175,7 +187,9 @@ function* renameAccountInFirebase(address: Address | undefined, newName: string)
   try {
     yield* call(maybeUpdateFirebaseMetadata, address, { name: newName })
   } catch (error) {
-    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'renameAccountInFirebase' } })
+    getLogger().error(error, {
+      tags: { file: 'firebaseDataSaga', function: 'renameAccountInFirebase' },
+    })
   }
 }
 
@@ -262,17 +276,22 @@ async function updateFirebaseMetadata(address: Address, metadata: AccountMetadat
     const metadataRef = getFirestoreMetadataRef(firebaseApp, address, pushId)
 
     // Firestore does not support updating properties with an `undefined` value so must strip them out
-    const metadataWithDefinedPropsOnly = getKeys(metadata).reduce((obj: Record<string, unknown>, prop) => {
-      const value = metadata[prop]
-      if (value !== undefined) {
-        obj[prop] = value
-      }
-      return obj
-    }, {})
+    const metadataWithDefinedPropsOnly = getKeys(metadata).reduce(
+      (obj: Record<string, unknown>, prop) => {
+        const value = metadata[prop]
+        if (value !== undefined) {
+          obj[prop] = value
+        }
+        return obj
+      },
+      {},
+    )
 
     await metadataRef.set(metadataWithDefinedPropsOnly, { merge: true })
   } catch (error) {
-    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'updateFirebaseMetadata' } })
+    getLogger().error(error, {
+      tags: { file: 'firebaseDataSaga', function: 'updateFirebaseMetadata' },
+    })
   }
 }
 

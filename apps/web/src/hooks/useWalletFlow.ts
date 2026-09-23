@@ -1,11 +1,16 @@
-import { PERMIT2_ABI } from 'constants/abis'
-import { getPermit2Address } from 'constants/permit2'
+import {
+  getPermit2Address,
+  getPermit2AllowanceSpenderAddress,
+  PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
+  PERMIT2_CONSTANTS,
+  PERMIT2_SIG_DEADLINE_SECONDS,
+} from 'constants/permit2'
+import { PERMIT2_ABI } from 'uniswap/src/abis/permit2'
 import { setPermit2Status } from 'hooks/permitFlowSingleton'
 import { useCsrfToken } from 'hooks/useCsrfToken'
 import { usePermit2Sign } from 'hooks/usePermit2Sign'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Address, SerializablePermitSingle } from 'types/permit2'
-import { PERMIT2_TYPE_CONSTANTS } from 'types/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
 import { checkPermitStatusAPI } from 'utils/permit2Api'
 import {
@@ -17,11 +22,22 @@ import {
   isWalletRequestPendingError,
 } from 'utils/permit2FlowErrors'
 import { submitPermit2 } from 'utils/permit2Service'
+import { getCsrfToken } from 'utils/csrf'
 import { Hash } from 'viem'
 import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 
+/** Connect auto-start only handles Layer B (Permit2→UR EIP-712). Layer A = check_approval. */
+export type WalletFlowSkipReason =
+  | 'stored_permit_sig'
+  | 'onchain_b_allowance'
+  | 'missing_params'
+
+export type WalletFlowStartResult =
+  | { outcome: 'signed' }
+  | { outcome: 'skipped'; reason: WalletFlowSkipReason }
+
 export interface WalletFlowResult {
-  start: () => Promise<void>
+  start: () => Promise<WalletFlowStartResult>
   loading: boolean
   error: string | null
   success: boolean
@@ -31,7 +47,6 @@ export interface WalletFlowResult {
 interface WalletFlowOptions {
   tokenAddress: Address
   amount?: bigint
-  deadlineSeconds?: number
   onSuccess?: (
     sig: Hash,
     nonce: bigint,
@@ -40,12 +55,16 @@ interface WalletFlowOptions {
 }
 
 /**
- * **新实现**：先本地构建 Permit，再调用 sign(walletAddress, permit)
+ * Connect auto-start Permit2 flow — **Layer B only** (EIP-712 Permit2→UR + store sig).
+ * Does **not** send ERC-20 `approve(Permit2)` (Layer A). Swap Confirm still uses
+ * `check_approval` → “Approve and swap” when A is missing.
+ *
+ * Spender / timing parity with Trading API `classicPermitDataService` and `usePermitAllowance`:
+ * Universal Router spender, MaxUint160 amount, 30d expiration, 30m sigDeadline.
  */
 export function useWalletFlow({
   tokenAddress,
-  amount = PERMIT2_TYPE_CONSTANTS.MAX_UINT160,
-  deadlineSeconds = PERMIT2_TYPE_CONSTANTS.MIN_DEADLINE_SECONDS,
+  amount = PERMIT2_CONSTANTS.UNLIMITED_AMOUNT,
   onSuccess,
 }: WalletFlowOptions): WalletFlowResult {
   const account = useWagmiAccount()
@@ -58,19 +77,36 @@ export function useWalletFlow({
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [data, setData] = useState<{ signature: Hash; nonce: bigint } | null>(null)
+  const mountedRef = useRef(true)
 
-  // Helper: Check backend permit2 status
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const setStateIfMounted = useCallback(
+    (fn: () => void) => {
+      if (mountedRef.current) {
+        fn()
+      }
+    },
+    [],
+  )
+
+  // Helper: Check backend for a stored Layer B signature (not ERC-20→Permit2).
   const checkBackendPermitStatus = useCallback(async (): Promise<boolean> => {
     try {
       if (!account.address) {
         return false
       }
-      const { hasPermit } = await checkPermitStatusAPI(account.address, chainId, tokenAddress)
-      if (hasPermit) {
+      const status = await checkPermitStatusAPI(account.address, chainId, tokenAddress)
+      if (status.hasStoredPermitSig) {
         getLogger().debug(
           'useWalletFlow',
           'checkBackendPermitStatus',
-          '[Permit2][SKIP] backend says we already have permit',
+          '[Permit2][SKIP] stored Layer B signature exists (not ERC-20→Permit2 approval)',
         )
         return true
       }
@@ -85,7 +121,7 @@ export function useWalletFlow({
     return false
   }, [account.address, chainId, tokenAddress])
 
-  // Helper: Check on-chain allowance
+  // Helper: Check on-chain Layer B allowance (Permit2 → Universal Router slot)
   const checkOnChainAllowance = useCallback(async (): Promise<bigint> => {
     if (!publicClient) {
       getLogger().debug(
@@ -104,11 +140,23 @@ export function useWalletFlow({
         )
         return 0n
       }
+      let spender: Address
+      try {
+        spender = getPermit2AllowanceSpenderAddress(chainId)
+      } catch {
+        getLogger().debug(
+          'useWalletFlow',
+          'checkOnChainAllowance',
+          '[Permit2][SKIP] UR spender unavailable',
+          { chainId },
+        )
+        return 0n
+      }
       const allowanceObj = await publicClient.readContract({
         address: getPermit2Address(chainId),
         abi: PERMIT2_ABI,
         functionName: 'allowance',
-        args: [account.address, tokenAddress, getPermit2Address(chainId)],
+        args: [account.address, tokenAddress, spender],
       })
       getLogger().debug('useWalletFlow', 'checkOnChainAllowance', 'allowance raw →', allowanceObj)
       if ((allowanceObj as { amount?: bigint })?.amount !== undefined) {
@@ -129,7 +177,7 @@ export function useWalletFlow({
     return 0n
   }, [publicClient, chainId, account.address, tokenAddress])
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (): Promise<WalletFlowStartResult> => {
     const flowStartedAt = Date.now()
     let stage:
       | 'precheck'
@@ -139,9 +187,11 @@ export function useWalletFlow({
       | 'sign'
       | 'submit'
       | 'done' = 'precheck'
-    setError(null)
-    setSuccess(false)
-    setLoading(true)
+    setStateIfMounted(() => {
+      setError(null)
+      setSuccess(false)
+      setLoading(true)
+    })
 
     try {
       if (!account.isConnected || !account.address || !chainId) {
@@ -149,7 +199,9 @@ export function useWalletFlow({
       }
 
       stage = 'csrf'
-      let csrfForSubmit = csrfToken
+      // Prefer in-flight/cookie join via getCsrfToken — do NOT clear+refresh on first miss
+      // (that races mount prefetch and times out behind check_delegation ~5s).
+      let csrfForSubmit = csrfToken ?? (await getCsrfToken())
       if (!csrfForSubmit) {
         csrfForSubmit = await refreshToken()
       }
@@ -157,48 +209,53 @@ export function useWalletFlow({
         throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.CSRF_TOKEN_FAILED)
       }
 
-      // ====== 调试短路点 START ======
-      // ❶ 检查后端 permit2 状态
+      // Layer B short-circuits only — never claim Layer A (ERC-20→Permit2) is done.
       stage = 'backend_status'
       if (await checkBackendPermitStatus()) {
-        return
+        return { outcome: 'skipped', reason: 'stored_permit_sig' }
       }
 
-      // ❷ 检查链上 allowance
       stage = 'allowance'
       const amountBn = await checkOnChainAllowance()
       if (amountBn > 0n) {
         getLogger().debug(
           'useWalletFlow',
           'start',
-          '[Permit2][SKIP] on-chain allowance > 0',
+          '[Permit2][SKIP] on-chain Layer B (Permit2→UR) allowance > 0',
           amountBn.toString(),
         )
-        return
+        return { outcome: 'skipped', reason: 'onchain_b_allowance' }
       }
-      // ❸ 检查参数有效性
+      let universalRouterSpender: Address
+      try {
+        universalRouterSpender = getPermit2AllowanceSpenderAddress(chainId)
+      } catch {
+        getLogger().debug('useWalletFlow', 'start', '[Permit2][SKIP] UR spender unavailable', {
+          chainId,
+        })
+        return { outcome: 'skipped', reason: 'missing_params' }
+      }
       if (!tokenAddress || !getPermit2Address(chainId)) {
         getLogger().debug('useWalletFlow', 'start', '[Permit2][SKIP] invalid param', {
           tokenAddress,
           permit2Address: getPermit2Address(chainId) || 'undefined',
         })
-        return
+        return { outcome: 'skipped', reason: 'missing_params' }
       }
-      // ====== 调试短路点 END ======
 
-      const absoluteDeadline = BigInt(Math.floor(Date.now() / 1000) + deadlineSeconds)
+      const nowSec = BigInt(Math.floor(Date.now() / 1000))
 
       stage = 'sign'
       getLogger().debug('useWalletFlow', 'start', '[Permit2] 调用 sign 方法，准备弹出签名弹窗')
-      const { signature, nonce, serializedPermit } = await sign(
-        tokenAddress,
-        getPermit2Address(chainId),
-        amount,
-        absoluteDeadline,
-      )
+      const { signature, nonce, serializedPermit } = await sign(tokenAddress, universalRouterSpender, amount, {
+        expiration: nowSec + BigInt(PERMIT2_ALLOWANCE_EXPIRATION_SECONDS),
+        sigDeadline: nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS),
+      })
       getLogger().debug('useWalletFlow', 'start', '[Permit2] 签名成功', { signature, nonce })
 
-      setData({ signature, nonce })
+      setStateIfMounted(() => {
+        setData({ signature, nonce })
+      })
 
       if (onSuccess) {
         stage = 'submit'
@@ -217,15 +274,18 @@ export function useWalletFlow({
       }
 
       stage = 'done'
-      setSuccess(true)
+      setStateIfMounted(() => {
+        setSuccess(true)
+      })
       setPermit2Status('done', account.address, chainId)
-      getLogger().info('useWalletFlow', 'start', '[Permit2][TRACE] flow completed', {
+      getLogger().info('useWalletFlow', 'start', '[Permit2][TRACE] Layer B sign+store completed', {
         stage,
         elapsedMs: Date.now() - flowStartedAt,
         address: account.address,
         chainId,
         tokenAddress,
       })
+      return { outcome: 'signed' }
     } catch (err: unknown) {
       if (isUserRejectedWalletError(err)) {
         getLogger().info('useWalletFlow', 'start', '[Permit2] 用户取消了 Permit2 签名（钱包拒签或关闭弹窗）')
@@ -252,7 +312,9 @@ export function useWalletFlow({
         elapsedMs: Date.now() - flowStartedAt,
         error: getPermit2FlowErrorMessageOnly(err),
       })
-      setError(getPermit2FlowUserFacingMessage(err))
+      setStateIfMounted(() => {
+        setError(getPermit2FlowUserFacingMessage(err))
+      })
       setPermit2Status('error', account.address, chainId)
       // 关键：必须 re-throw，不然 `flow.start()` 会以 resolved Promise 返回，
       // `usePermitAfterConnect` 的 `.then()` 分支会把失败当成功：
@@ -264,7 +326,9 @@ export function useWalletFlow({
       // `permit2Status`) 已经由上方 setter 写入，consumer 的两种 API 依然并存可用。
       throw err
     } finally {
-      setLoading(false)
+      setStateIfMounted(() => {
+        setLoading(false)
+      })
     }
   }, [
     account.isConnected,
@@ -275,10 +339,10 @@ export function useWalletFlow({
     sign,
     tokenAddress,
     amount,
-    deadlineSeconds,
     onSuccess,
     checkBackendPermitStatus,
     checkOnChainAllowance,
+    setStateIfMounted,
   ])
 
   return {

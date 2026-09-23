@@ -12,6 +12,7 @@ let memorySingleton: MemoryRouteCachingProvider | undefined
 export function getBackendRouteCachingProvider(): IRouteCachingProvider | undefined {
   const raw = (process.env.BACKEND_ROUTE_CACHE_PROVIDER ?? 'memory').trim().toLowerCase()
   if (raw === 'none' || raw === 'off' || raw === 'disabled' || raw === 'no') {
+    memorySingleton = undefined
     return undefined
   }
   if (raw === 'memory') {
@@ -23,8 +24,8 @@ export function getBackendRouteCachingProvider(): IRouteCachingProvider | undefi
   return undefined
 }
 
-/** 单测或热重载时清空内存缓存 */
-export function resetBackendRouteCacheForTests(): void {
+/** Clear in-memory route cache (graceful shutdown, Jest, debug scripts). */
+export function resetBackendRouteCache(): void {
   memorySingleton?.clear()
   memorySingleton = undefined
 }

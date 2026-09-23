@@ -1,4 +1,4 @@
-import { flush, getUserId, Identify, identify, init, setDeviceId, track } from '@amplitude/analytics-browser';
+import { flush, getUserId, Identify, identify, init, setDeviceId, track, } from '@amplitude/analytics-browser';
 import { ANONYMOUS_DEVICE_ID } from '@uniswap/analytics';
 import { ALLOW_ANALYTICS_ATOM_KEY, AMPLITUDE_SHARED_TRACKING_OPTIONS, ANONYMOUS_EVENT_NAMES, DUMMY_KEY, } from 'utilities/src/telemetry/analytics/constants';
 import { generateAnalyticsLoggers } from 'utilities/src/telemetry/analytics/logging';

@@ -15,7 +15,6 @@ import {
   WalletConnectSigningRequest,
 } from 'src/features/walletConnect/walletConnectSlice'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
-import { Address } from 'viem'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 
 interface WalletConnect {

@@ -22,8 +22,8 @@ export function useRoutingAPIArguments(input: RoutingAPIInput): GetQuoteArgs | S
   const isPriorityOrdersEnabled = useUniswapXPriorityOrderFlag(input.tokenIn?.chainId)
   const isDutchV3Enabled = useFeatureFlag(FeatureFlags.ArbitrumDutchV3)
   const isMismatchedAccount = useIsMismatchAccountQuery({ chainId: input.tokenIn?.chainId })
-  // if there is a mismatched account, we want to disable uniswapX
-  const canUseUniswapX = isUniswapXSupportedChain && !isMismatchedAccount.data
+  // Disable UniswapX only when mismatch is known true (loading/undefined must not block).
+  const canUseUniswapX = isUniswapXSupportedChain && isMismatchedAccount.data !== true
 
   const getRoutingAPIArguments = useMemo(
     () =>

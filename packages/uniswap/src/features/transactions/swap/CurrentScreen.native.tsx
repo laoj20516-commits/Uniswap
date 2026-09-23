@@ -53,14 +53,24 @@ const SWAP_FORM_SCREEN_TRANSITION_DELAY = 25
 const SWAP_REVIEW_SCREEN_TRANSITION_DELAY = 450
 
 // We add a short hardcoded delay to allow the sheet to animate quickly both on first render and when going back from Review -> Form.
-function SwapFormScreenDelayedRender({ settings }: { settings: TransactionSettingConfig[] }): JSX.Element {
+function SwapFormScreenDelayedRender({
+  settings,
+}: {
+  settings: TransactionSettingConfig[]
+}): JSX.Element {
   const { isContentHidden } = useDelayedRender(SWAP_FORM_SCREEN_TRANSITION_DELAY)
 
-  return <SwapFormScreen settings={settings} hideContent={isContentHidden} focusHook={useFocusEffect} />
+  return (
+    <SwapFormScreen settings={settings} hideContent={isContentHidden} focusHook={useFocusEffect} />
+  )
 }
 
 // We add a short hardcoded delay to allow the sheet to animate quickly when going from Form -> Review.
-function SwapReviewScreenDelayedRender({ onSubmitSwap }: { onSubmitSwap?: () => Promise<void> | void }): JSX.Element {
+function SwapReviewScreenDelayedRender({
+  onSubmitSwap,
+}: {
+  onSubmitSwap?: () => Promise<void> | void
+}): JSX.Element {
   const { isContentHidden } = useDelayedRender(SWAP_REVIEW_SCREEN_TRANSITION_DELAY)
 
   return <SwapReviewScreen hideContent={isContentHidden} onSubmitSwap={onSubmitSwap} />

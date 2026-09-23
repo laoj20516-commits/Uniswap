@@ -12,7 +12,11 @@ import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { openUri } from 'uniswap/src/utils/linking'
 
-function getPriceImpactInfo(t: TFunction, routing: Routing, missing: boolean): { caption: string; link: string } {
+function getPriceImpactInfo(
+  t: TFunction,
+  routing: Routing,
+  missing: boolean,
+): { caption: string; link: string } {
   if (isUniswapX({ routing })) {
     if (missing) {
       return {
@@ -57,7 +61,11 @@ export function MarketPriceImpactWarning({
         icon: <ChartBar color="$neutral1" size="$icon.18" />,
         backgroundIconColor: colors.surface2?.get(),
         captionComponent: (
-          <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={isWeb ? 'body4' : 'body2'}>
+          <Text
+            color="$neutral2"
+            textAlign={isWeb ? 'left' : 'center'}
+            variant={isWeb ? 'body4' : 'body2'}
+          >
             {caption}
           </Text>
         ),

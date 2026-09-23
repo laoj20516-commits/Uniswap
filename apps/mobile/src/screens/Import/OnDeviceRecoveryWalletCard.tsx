@@ -1,13 +1,15 @@
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ViewProps } from 'react-native'
-import { RecoveryWalletInfo, useOnDeviceRecoveryData } from 'src/screens/Import/useOnDeviceRecoveryData'
+import {
+  RecoveryWalletInfo,
+  useOnDeviceRecoveryData,
+} from 'src/screens/Import/useOnDeviceRecoveryData'
 import { Button, Flex, FlexProps, Loader, Text, TouchableArea } from 'ui/src'
 import { fonts, iconSizes } from 'ui/src/theme'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { NumberType } from 'utilities/src/format/numberTypeBridge'
-import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 
 const cardProps: FlexProps & ViewProps = {
@@ -38,7 +40,9 @@ export function OnDeviceRecoveryWalletCard({
   const { recoveryWalletInfos, significantRecoveryWalletInfos, totalBalance, loading } =
     useOnDeviceRecoveryData(mnemonicId)
 
-  const targetWalletInfos = showAllWallets ? recoveryWalletInfos.slice(0, 1) : significantRecoveryWalletInfos
+  const targetWalletInfos = showAllWallets
+    ? recoveryWalletInfos.slice(0, 1)
+    : significantRecoveryWalletInfos
   const firstWalletInfo = targetWalletInfos[0]
   const remainingWalletCount = targetWalletInfos.length - 1
 
@@ -108,6 +112,10 @@ export function OnDeviceRecoveryWalletCardLoader({
   totalCount: number
 }): JSX.Element {
   return (
-    <Loader.Box height={120} opacity={1 - (LOADING_MIN_OPACITY_SUBTRACT * (index + 1)) / totalCount} {...cardProps} />
+    <Loader.Box
+      height={120}
+      opacity={1 - (LOADING_MIN_OPACITY_SUBTRACT * (index + 1)) / totalCount}
+      {...cardProps}
+    />
   )
 }

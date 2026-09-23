@@ -6,7 +6,6 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
 import { useEvent } from 'utilities/src/react/hooks'
 import { Connector } from 'wagmi'
-import { Address } from 'viem'
 /** Stores objects/utils that exist on all platforms, abstracting away app-level specifics for each, in order to allow usage in cross-platform code. */
 interface UniswapContextValue {
   account?: AccountMeta
@@ -41,7 +40,12 @@ interface UniswapContextValue {
   // some wallets don't support UniswapX, so we need to check if it's supported (mismatch account)
   getIsUniswapXSupported?: (chainId?: UniverseChainId) => boolean
   handleOnPressUniswapXUnsupported?: () => void
-  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean
+  /**
+   * Whether the connected wallet can EIP-5792 atomic-batch on `chainId`.
+   * `undefined` means wallet capabilities are still loading — callers must not
+   * treat that as “legacy swap” (avoids racing `/v1/swap` before `/v1/swap_5792`).
+   */
+  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean | undefined
 }
 
 export const UniswapContext = createContext<UniswapContextValue | null>(null)
@@ -69,7 +73,10 @@ export function UniswapProvider({
   handleOnPressUniswapXUnsupported,
   getCanBatchTransactions,
 }: PropsWithChildren<
-  Omit<UniswapContextValue, 'isSwapTokenSelectorOpen' | 'setIsSwapTokenSelectorOpen' | 'setSwapOutputChainId'>
+  Omit<
+    UniswapContextValue,
+    'isSwapTokenSelectorOpen' | 'setIsSwapTokenSelectorOpen' | 'setSwapOutputChainId'
+  >
 >): JSX.Element {
   const [swapInputChainId, setSwapInputChainId] = useState<UniverseChainId>()
   const [swapOutputChainId, setSwapOutputChainId] = useState<UniverseChainId>()
@@ -156,7 +163,9 @@ export function useUniswapContext(): UniswapContextValue {
   return context
 }
 
-export function useUniswapContextSelector<T>(selector: (ctx: UniswapContextValue) => T): T | undefined {
+export function useUniswapContextSelector<T>(
+  selector: (ctx: UniswapContextValue) => T,
+): T | undefined {
   const stableSelector = useEvent(selector)
   const context = useContext(UniswapContext)
   return context ? stableSelector(context) : undefined

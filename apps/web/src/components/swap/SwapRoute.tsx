@@ -41,7 +41,7 @@ function PriceImpactRow({ trade }: { trade: ClassicTrade }) {
         <Text>
           <Trans i18nKey="swap.priceImpact" />
         </Text>
-        <Flex>{formatPercent(trade.priceImpact)}</Flex>
+        <Text>{formatPercent(trade.priceImpact)}</Text>
       </Flex>
     </ThemedText.BodySmall>
   )

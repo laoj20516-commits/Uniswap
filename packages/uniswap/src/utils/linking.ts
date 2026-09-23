@@ -6,6 +6,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { canOpenURL, openURL } from 'uniswap/src/utils/link'
+import { showUriOpenBlockedFeedback } from 'uniswap/src/utils/showUriOpenBlockedFeedback'
 import { getLogger } from 'utilities/src/logger/logger'
 
 const ALLOWED_EXTERNAL_URI_SCHEMES = ['http://', 'https://']
@@ -28,7 +29,7 @@ export async function openUri(
 ): Promise<void> {
   const trimmedURI = uri.trim()
   if (!isSafeUri && !ALLOWED_EXTERNAL_URI_SCHEMES.some((scheme) => trimmedURI.startsWith(scheme))) {
-    // TODO: [MOB-253] show a visual warning that the link cannot be opened.
+    showUriOpenBlockedFeedback('unsafe_scheme')
     getLogger().error(new Error('User attempted to open potentially unsafe url'), {
       tags: {
         file: 'linking',
@@ -45,6 +46,7 @@ export async function openUri(
   const supported = isHttp ? true : await canOpenURL(uri)
 
   if (!supported) {
+    showUriOpenBlockedFeedback('unsupported')
     getLogger().warn('linking', 'openUri', `Cannot open URI: ${uri}`)
     return
   }
@@ -88,7 +90,11 @@ export enum ExplorerDataType {
  * @param data the data to return a link for
  * @param type the type of the data
  */
-export function getExplorerLink(chainId: UniverseChainId, data: string, type: ExplorerDataType): string {
+export function getExplorerLink(
+  chainId: UniverseChainId,
+  data: string,
+  type: ExplorerDataType,
+): string {
   const { explorer, nativeCurrency } = getChainInfo(chainId)
   const prefix = explorer.url
 
@@ -150,9 +156,12 @@ export function getTokenDetailsURL({
   }
   const chainInfo = toGraphQLChain(chain)
 
-  const adjustedAddress = isNativeCurrencyAddress(chain, address) ? NATIVE_TOKEN_PLACEHOLDER : address
+  const adjustedAddress = isNativeCurrencyAddress(chain, address)
+    ? NATIVE_TOKEN_PLACEHOLDER
+    : address
 
-  const chainName = chainUrlParam || String(chainInfo)?.toLowerCase() || Chain.Ethereum.toLowerCase()
+  const chainName =
+    chainUrlParam || String(chainInfo)?.toLowerCase() || Chain.Ethereum.toLowerCase()
   const inputAddressSuffix = inputAddress ? `?inputCurrency=${inputAddress}` : ''
   return `/explore/tokens/${chainName}/${adjustedAddress}${inputAddressSuffix}`
 }

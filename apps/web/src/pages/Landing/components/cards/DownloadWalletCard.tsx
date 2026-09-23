@@ -1,4 +1,5 @@
-import { Alignment, Fit, Layout, useRive } from '@rive-app/react-canvas'
+import { Alignment, Fit, Layout, useRive, type UseRiveParameters } from '@rive-app/react-canvas'
+import { useMemo } from 'react'
 
 import { Wallet } from 'pages/Landing/components/Icons'
 import { PillButton } from 'pages/Landing/components/cards/PillButton'
@@ -7,24 +8,48 @@ import { useTranslation } from 'react-i18next'
 import { useIsDarkMode } from 'theme/components/ThemeToggle'
 import { Flex, useSporeColors } from 'ui/src'
 
-export function DownloadWalletCard() {
+/** Subset of {@link UseRiveParameters} injectable in tests (fixture riv / artboard). */
+export type DownloadWalletCardRiveHookPatch = {
+  src?: string
+  artboard?: string
+  stateMachines?: string | string[]
+  animations?: string | string[]
+}
+
+type DownloadWalletCardProps = {
+  /** Test / integration injection for light-mode Rive parameters. */
+  lightRive?: DownloadWalletCardRiveHookPatch
+  /** Test / integration injection for dark-mode Rive parameters. */
+  darkRive?: DownloadWalletCardRiveHookPatch
+}
+
+const DEFAULT_LIGHT_RIVE: UseRiveParameters = {
+  src: '/rive/landing-page.riv',
+  artboard: 'Mobile-Light',
+  stateMachines: 'Animation',
+  layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
+}
+
+const DEFAULT_DARK_RIVE: UseRiveParameters = {
+  src: '/rive/landing-page.riv',
+  artboard: 'Mobile-Dark',
+  stateMachines: 'Animation',
+  layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
+}
+
+export function DownloadWalletCard({ lightRive, darkRive }: DownloadWalletCardProps = {}) {
   const theme = useSporeColors()
   const isDarkMode = useIsDarkMode()
   const { t } = useTranslation()
 
-  const { rive: lightAnimation, RiveComponent: LightAnimation } = useRive({
-    src: '/rive/landing-page.riv',
-    artboard: 'Mobile-Light',
-    stateMachines: 'Animation',
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
-  })
+  const riveParameters = useMemo((): UseRiveParameters => {
+    if (isDarkMode) {
+      return { ...DEFAULT_DARK_RIVE, ...darkRive }
+    }
+    return { ...DEFAULT_LIGHT_RIVE, ...lightRive }
+  }, [isDarkMode, darkRive, lightRive])
 
-  const { rive: darkAnimation, RiveComponent: DarkAnimation } = useRive({
-    src: '/rive/landing-page.riv',
-    artboard: 'Mobile-Dark',
-    stateMachines: 'Animation',
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
-  })
+  const { rive, RiveComponent: Animation } = useRive(riveParameters)
 
   return (
     <ValuePropCard
@@ -42,11 +67,7 @@ export function DownloadWalletCard() {
       titleText={t('common.walletForSwapping')}
     >
       <Flex width="100%" height="75%" position="absolute" m="auto" bottom={0} zIndex={1}>
-        {isDarkMode ? (
-          <DarkAnimation onMouseEnter={() => darkAnimation?.play()} />
-        ) : (
-          <LightAnimation onMouseEnter={() => lightAnimation?.play()} />
-        )}
+        <Animation onMouseEnter={() => rive?.play()} />
       </Flex>
     </ValuePropCard>
   )

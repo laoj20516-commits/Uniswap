@@ -1,7 +1,11 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { SUPPORTED_CHAIN_IDS, SUPPORTED_TESTNET_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
+import {
+  SUPPORTED_CHAIN_IDS,
+  SUPPORTED_TESTNET_CHAIN_IDS,
+  UniverseChainId,
+} from 'uniswap/src/features/chains/types'
 import {
   chainIdToHexadecimalString,
   fromGraphQLChain,
@@ -47,7 +51,9 @@ describe(getPollingIntervalByBlocktime, () => {
   })
 
   it('returns the correct value for L2', () => {
-    expect(getPollingIntervalByBlocktime(UniverseChainId.Polygon)).toEqual(PollingInterval.LightningMcQueen)
+    expect(getPollingIntervalByBlocktime(UniverseChainId.Polygon)).toEqual(
+      PollingInterval.LightningMcQueen,
+    )
   })
 })
 
@@ -116,7 +122,12 @@ describe('hexadecimalStringToInt', () => {
 
 describe('getEnabledChains', () => {
   it('returns all mainnet chains', () => {
-    expect(getEnabledChains({ isTestnetModeEnabled: false, featureFlaggedChainIds: SUPPORTED_CHAIN_IDS })).toEqual({
+    expect(
+      getEnabledChains({
+        isTestnetModeEnabled: false,
+        featureFlaggedChainIds: SUPPORTED_CHAIN_IDS,
+      }),
+    ).toEqual({
       chains: [
         UniverseChainId.Mainnet,
         UniverseChainId.Unichain,
@@ -132,6 +143,7 @@ describe('getEnabledChains', () => {
         UniverseChainId.Soneium,
         UniverseChainId.Zora,
         UniverseChainId.Zksync,
+        UniverseChainId.Monad,
         UniverseChainId.Solana,
       ],
       gqlChains: [
@@ -141,6 +153,7 @@ describe('getEnabledChains', () => {
         Chain.Solana,
         Chain.Unichain,
         Chain.Polygon,
+        Chain.Monad,
         Chain.Zksync,
         Chain.Worldchain,
         Chain.Soneium,
@@ -178,10 +191,9 @@ describe('getEnabledChains', () => {
       chains: [
         UniverseChainId.Sepolia,
         UniverseChainId.UnichainSepolia,
-        UniverseChainId.MonadTestnet,
         UniverseChainId.Solana,
       ],
-      gqlChains: [Chain.AstrochainSepolia, Chain.MonadTestnet, Chain.EthereumSepolia],
+      gqlChains: [Chain.AstrochainSepolia, Chain.EthereumSepolia],
       defaultChainId: UniverseChainId.Sepolia,
       isTestnetModeEnabled: true,
     })

@@ -1,10 +1,10 @@
 import { Contract, ContractInterface } from '@ethersproject/contracts'
 import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import {
-  CHAIN_TO_ADDRESSES_MAP,
   MULTICALL_ADDRESSES,
   NONFUNGIBLE_POSITION_MANAGER_ADDRESSES,
   V3_MIGRATOR_ADDRESSES,
+  V4_POSITION_MANAGER_ADDRESSES,
 } from '@uniswap/sdk-core'
 import IUniswapV2PairJson from '@uniswap/v2-core/build/IUniswapV2Pair.json'
 import NonfungiblePositionManagerJson from '@uniswap/v3-periphery/artifacts/contracts/NonfungiblePositionManager.sol/NonfungiblePositionManager.json'
@@ -138,9 +138,7 @@ export function useV4NFTPositionManagerContract(
   const chainIdToUse = chainId ?? account.chainId
 
   const v4Address =
-    chainIdToUse && chainIdToUse in CHAIN_TO_ADDRESSES_MAP
-      ? CHAIN_TO_ADDRESSES_MAP[chainIdToUse as unknown as keyof typeof CHAIN_TO_ADDRESSES_MAP]?.v4PositionManagerAddress
-      : undefined
+    chainIdToUse != null ? V4_POSITION_MANAGER_ADDRESSES[chainIdToUse] : undefined
   const contract = useContract<Erc721>(
     v4Address,
     NFTPositionManagerABI,

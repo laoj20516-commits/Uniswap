@@ -13,9 +13,14 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.build.json && node --test dist/sqrtPriceX96.test.js dist/deriveSqrtPrice.test.js dist/v2Reserves.test.js dist/v4Display.test.js dist/poolHourDayPrices.test.js dist/v2PairDayPrices.test.js"
+    "test": "tsc -p tsconfig.build.json && node --test dist/sqrtPriceX96.test.js dist/deriveSqrtPrice.test.js dist/v2Reserves.test.js dist/v4Display.test.js dist/poolHourDayPrices.test.js dist/v2PairDayPrices.test.js",
+    "lint:fix": "eslint . --fix --max-warnings=0 --report-unused-disable-directives",
+    "lint": "eslint . --max-warnings=0 --report-unused-disable-directives"
   },
   "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.0",
     "typescript": "5.9.3"
   },
   "license": "GPL-3.0-or-later"

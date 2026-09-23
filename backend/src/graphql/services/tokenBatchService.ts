@@ -25,15 +25,16 @@
  * @see {@link ../resolvers/QueryResolver.ts} token resolver
  */
 
-import { getLogger } from '../../utils/logger.js'
-import { TokenStandard, GraphQLTypename } from '../../types/graphql.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { AddressValidator } from '../utils/validation.js'
-import { CACHE_TTL, getCached, setCached, hasCached } from '../utils/graphQLcache.js'
-import { CacheKeys } from '../utils/CacheKeyBuilder.js'
-import { getChainId } from '../client.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { Chain } from '../../types/chain.js'
+import { GraphQLTypename, TokenStandard } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { getLogger } from '../../utils/logger.js'
+import { getChainId } from '../client.js'
+import { CacheKeys } from '../utils/CacheKeyBuilder.js'
+import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
+import { CACHE_TTL, getCached, hasCached, setCached } from '../utils/graphQLcache.js'
+import { AddressValidator, resolveGraphqlChainFromTokenFields } from '../utils/validation.js'
+import { finalizeGraphQLTokenParent } from './graphqlNativeTokenDisplay.js'
 
 /**
  * Token 查询输入参数（完全匹配 schema）
@@ -79,6 +80,9 @@ export interface TokenBatchResult {
   error?: string
 }
 
+/** Coalesce concurrent Query.token / batch lookups for the same chain+address (native variants share CacheKeys.token). */
+const singleTokenInflight = new Map<string, Promise<TokenBatchResult>>()
+
 /**
  * 批量查询多个 Token 数据
  *
@@ -93,7 +97,7 @@ export interface TokenBatchResult {
  */
 export async function batchQueryTokens(
   queries: TokenQueryInput[],
-  options: TokenBatchQueryOptions = {}
+  options: TokenBatchQueryOptions = {},
 ): Promise<TokenBatchResult[]> {
   const {
     enableCache = true,
@@ -122,8 +126,9 @@ export async function batchQueryTokens(
       // ✅ 规范化地址
       let validatedAddress: string | undefined = undefined
       if (!isNativeToken && query.address) {
-        const normalizedAddress = AddressValidator.normalizeToken(validatedChain, query.address) ||
-                                 AddressValidator.normalizeNative(validatedChain, query.address)
+        const normalizedAddress =
+          AddressValidator.normalizeToken(validatedChain, query.address) ||
+          AddressValidator.normalizeNative(validatedChain, query.address)
         if (normalizedAddress) {
           validatedAddress = AddressValidator.isSolana(validatedChain)
             ? normalizedAddress
@@ -166,7 +171,13 @@ export async function batchQueryTokens(
 
   for (const query of validatedQueries) {
     const addr = query.address ?? ''
-    const key = `${query.chain}:${AddressValidator.isSolana(query.chain) ? addr : (typeof addr === 'string' ? addr.toLowerCase() : addr)}`
+    const key = `${query.chain}:${
+      AddressValidator.isSolana(query.chain)
+        ? addr
+        : typeof addr === 'string'
+        ? addr.toLowerCase()
+        : addr
+    }`
     if (!seenQueries.has(key)) {
       seenQueries.set(key, query)
       uniqueQueries.push(query)
@@ -182,13 +193,16 @@ export async function batchQueryTokens(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || uniqueQueries.length > 10) {
-    getLogger().debug('batchQueryTokens: Processing queries with batching and concurrency control', {
-      ...context,
-      totalQueries: uniqueQueries.length,
-      batchSize,
-      concurrency,
-      totalBatches: batches.length,
-    })
+    getLogger().debug(
+      'batchQueryTokens: Processing queries with batching and concurrency control',
+      {
+        ...context,
+        totalQueries: uniqueQueries.length,
+        batchSize,
+        concurrency,
+        totalBatches: batches.length,
+      },
+    )
   }
 
   // 2. 按并发数控制批次执行，保持结果顺序
@@ -225,7 +239,7 @@ export async function batchQueryTokens(
               error: error instanceof Error ? error.message : String(error),
             } as TokenBatchResult
           }
-        })
+        }),
       )
 
       // 转换 PromiseSettledResult 为 TokenBatchResult
@@ -255,14 +269,26 @@ export async function batchQueryTokens(
   resultArray.forEach((result) => {
     const query = result.input
     const addr = query.address ?? ''
-    const key = `${query.chain}:${AddressValidator.isSolana(query.chain) ? addr : (typeof addr === 'string' ? addr.toLowerCase() : addr)}`
+    const key = `${query.chain}:${
+      AddressValidator.isSolana(query.chain)
+        ? addr
+        : typeof addr === 'string'
+        ? addr.toLowerCase()
+        : addr
+    }`
     resultMap.set(key, result)
   })
 
   // ✅ 返回结果，与原始输入顺序一致
   return validatedQueries.map((query) => {
     const addr = query.address ?? ''
-    const key = `${query.chain}:${AddressValidator.isSolana(query.chain) ? addr : (typeof addr === 'string' ? addr.toLowerCase() : addr)}`
+    const key = `${query.chain}:${
+      AddressValidator.isSolana(query.chain)
+        ? addr
+        : typeof addr === 'string'
+        ? addr.toLowerCase()
+        : addr
+    }`
     const result = resultMap.get(key)
     if (result) {
       return result
@@ -275,8 +301,16 @@ export async function batchQueryTokens(
   })
 }
 
+function finalizeTokenForGraphQL(
+  chain: Chain,
+  _address: string | null | undefined,
+  token: ResolversParentTypes['Token'],
+): ResolversParentTypes['Token'] {
+  return finalizeGraphQLTokenParent(chain, token)
+}
+
 /**
- * 查询单个 Token 数据
+ * 查询单个 Token 数据（同键并发合流）
  *
  * ✅ 完全匹配 token resolver 的逻辑：
  * - 优先级 1: 检查缓存（含负缓存，命中后继续尝试以应对数据源更新）
@@ -293,35 +327,60 @@ async function querySingleToken(
     cacheTTL?: number
     useFullQuery?: boolean
     context?: Record<string, unknown>
+  },
+): Promise<TokenBatchResult> {
+  // 空地址 / 原生变体经 CacheKeys.token 收拢为同一键，保证 singleflight 与 Query 缓存一致
+  const inflightKey = CacheKeys.token({ chain: query.chain, address: query.address ?? undefined })
+  const inflight = singleTokenInflight.get(inflightKey)
+  if (inflight) {
+    return inflight
   }
+
+  const promise = querySingleTokenImpl(query, options).finally(() => {
+    singleTokenInflight.delete(inflightKey)
+  })
+  singleTokenInflight.set(inflightKey, promise)
+  return promise
+}
+
+async function querySingleTokenImpl(
+  query: TokenQueryInput,
+  options: {
+    enableCache?: boolean
+    cacheTTL?: number
+    useFullQuery?: boolean
+    context?: Record<string, unknown>
+  },
 ): Promise<TokenBatchResult> {
   const { enableCache = true, cacheTTL = CACHE_TTL.TOKEN, context = {} } = options
   const { chain, address } = query
 
   // ✅ 透传实际请求参数：前端传什么就用什么查、用什么做缓存键。先解析为 Currency，再按 isNativeCurrency 精准分支。
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
-  const isNativeToken = !address || (typeof address === 'string' && address.trim() === '') || (currency !== null && isNativeCurrency(currency))
-  const normalizedAddressForCache = typeof address === 'string' ? address.trim() : ''
-  const shouldUseTokenEntityCache = normalizedAddressForCache.length > 0
-  const cacheKey = shouldUseTokenEntityCache ? CacheKeys.token({ chain, address: normalizedAddressForCache }) : null
-  if (!shouldUseTokenEntityCache && process.env.VERBOSE_LOGS === 'true') {
-    getLogger().debug('batchQueryTokens: skip Token entity cache for empty address', {
+  const isNativeToken =
+    !address ||
+    (typeof address === 'string' && address.trim() === '') ||
+    (currency !== null && isNativeCurrency(currency))
+  // 原生（含空地址）与非原生一律用 CacheKeys.token；原生变体已对齐为 Token:CHAIN:
+  const cacheKey = CacheKeys.token({ chain, address: address ?? undefined })
+  if (isNativeToken && process.env.VERBOSE_LOGS === 'true') {
+    getLogger().debug('batchQueryTokens: native token entity cache key', {
       ...context,
       chain,
       address,
+      cacheKey,
       isNativeToken,
     })
   }
 
   // ✅ 检查缓存
-  if (enableCache && cacheKey && hasCached(cacheKey)) {
+  if (enableCache && hasCached(cacheKey)) {
     const cachedToken = getCached<ResolversParentTypes['Token'] | null>(cacheKey)
     if (cachedToken !== null && cachedToken !== undefined) {
       // ✅ 确保返回的 Token 始终包含 chain（与前端 TokenPromo 请求 token.chain 一致）
-      const tokenWithChain =
-        cachedToken.chain
-          ? cachedToken
-          : ({ ...cachedToken, chain } as ResolversParentTypes['Token'])
+      const tokenWithChain = cachedToken.chain
+        ? cachedToken
+        : ({ ...cachedToken, chain } as ResolversParentTypes['Token'])
       // 缓存条目可能早于 _localData 引入：每次命中时挂上当前本地行，供 Token.feeData 读 buy/sell bps（避免长期命中旧结构无 FOT）
       let tokenOut = tokenWithChain
       try {
@@ -341,24 +400,23 @@ async function querySingleToken(
         tokenId: tokenOut.id,
       })
       return {
-        token: tokenOut,
+        token: finalizeTokenForGraphQL(chain, address, tokenOut),
         input: query,
         fromCache: true,
       }
     } else if (cachedToken === null) {
-      // ✅ 负缓存命中：之前查询过但没找到，现在重新尝试查找（可能数据源已更新）
-      // 仅在详细日志模式下输出，减少日志噪音
-      if (process.env.VERBOSE_LOGS === 'true') {
-        getLogger().debug('batchQueryTokens: cache HIT (negative cache, retrying lookup)', {
-          ...context,
-          chain,
-          address,
-          cacheKey,
-          note: 'Negative cache found, but retrying lookup in case data source was updated',
-        })
+      // Negative cache: respect prior miss within TTL (production-aligned; backfill may update local data separately).
+      getLogger().debug('batchQueryTokens: cache HIT (negative cache)', {
+        ...context,
+        chain,
+        address,
+        cacheKey,
+      })
+      return {
+        token: null,
+        input: query,
+        fromCache: true,
       }
-      // ✅ 不直接返回 null，而是继续查找（数据源可能已更新）
-      // 如果再次找不到，会在下面缓存 null
     }
   }
 
@@ -368,9 +426,12 @@ async function querySingleToken(
     const { getLocalTokenForLookup } = await import('./localDataService.js')
     const { cleanTokenData } = await import('../utils/cleanup.js')
 
-    const lowerAddress = (address && typeof address === 'string')
-      ? (AddressValidator.isSolana(chain) ? address : address.toLowerCase())
-      : (address ?? '')
+    const lowerAddress =
+      address && typeof address === 'string'
+        ? AddressValidator.isSolana(chain)
+          ? address
+          : address.toLowerCase()
+        : address ?? ''
 
     const localToken = getLocalTokenForLookup(chain, address)
 
@@ -381,17 +442,28 @@ async function querySingleToken(
       const allTokens = getLocalTokens()
       const chainId = Number(getChainId(chain)) // ✅ 确保转换为 number 类型，与 localDataService.ts 保持一致
       const tokensForChain = allTokens.filter((t) => {
-        // ✅ 使用与 localDataService.ts 完全一致的逻辑
-        // Use exactly the same logic as localDataService.ts
-        const tokenChainId = t.chainId ? Number(t.chainId) : (t.chain ? Number(getChainId(t.chain)) : null)
-        return tokenChainId === chainId
+        // Prefer chainId; otherwise coerce GraphQL/local chain field to enum then getChainId.
+        // Dirty local rows (e.g. chain: "MONAD_TESTNET") must not throw and abort Query.token.
+        if (t.chainId != null && Number.isFinite(Number(t.chainId))) {
+          return Number(t.chainId) === chainId
+        }
+        try {
+          const resolved = resolveGraphqlChainFromTokenFields(t.chain, t.chainId)
+          return resolved != null && Number(getChainId(resolved)) === chainId
+        } catch {
+          return false
+        }
       })
 
       // ✅ 检查是否有相似的地址（可能是地址格式问题），空地址时跳过
       const similarAddresses = lowerAddress
         ? tokensForChain
             .map((t) => t.address?.toLowerCase())
-            .filter((addr): addr is string => !!addr && (addr.includes(lowerAddress.slice(-8)) || lowerAddress.includes(addr.slice(-8))))
+            .filter(
+              (addr): addr is string =>
+                !!addr &&
+                (addr.includes(lowerAddress.slice(-8)) || lowerAddress.includes(addr.slice(-8))),
+            )
             .slice(0, 3)
         : []
 
@@ -406,24 +478,32 @@ async function querySingleToken(
           totalTokensInDataSource: allTokens.length,
           tokensForChain: tokensForChain.length,
           // 显示前 5 个该链的 token 地址，帮助调试
-          sampleTokenAddresses: tokensForChain.slice(0, 5).map((t) => ({
-            address: t.address?.toLowerCase(),
-            id: t.id,
-            chain: t.chain,
-            chainId: t.chainId,
-          })).filter((t) => t.address),
+          sampleTokenAddresses: tokensForChain
+            .slice(0, 5)
+            .map((t) => ({
+              address: t.address?.toLowerCase(),
+              id: t.id,
+              chain: t.chain,
+              chainId: t.chainId,
+            }))
+            .filter((t) => t.address),
           // 显示相似的地址，可能是地址格式问题
           similarAddresses,
-          isNative: (() => { const c = currencyFromChainAndAddress(chain, address); return c !== null && isNativeCurrency(c); })(),
+          isNative: (() => {
+            const c = currencyFromChainAndAddress(chain, address)
+            return c !== null && isNativeCurrency(c)
+          })(),
         })
       }
       // ✅ 开发环境自动补齐：异步跑已有脚本 addTokenToLocalTokens（见 localDataBackfillOnMiss.ts）
       if (!isNativeToken) {
-        const { scheduleLocalDataBackfillOnTokenMiss } = await import('../../services/localDataBackfillOnMiss.js')
+        const { scheduleLocalDataBackfillOnTokenMiss } = await import(
+          '../../services/localDataBackfillOnMiss.js'
+        )
         scheduleLocalDataBackfillOnTokenMiss(chain, address)
       }
       // ✅ 缓存 null 结果（负缓存，写前检查避免覆盖已有有效 token）
-      if (enableCache && cacheKey && !hasCached(cacheKey)) {
+      if (enableCache && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -437,7 +517,7 @@ async function querySingleToken(
     const tokenRef = {
       id: localToken.id || `${chain}:${lowerAddress}`,
       address: localToken.address || lowerAddress,
-      chain: localToken.chain || chain,
+      chain,
       symbol: localToken.symbol,
       name: localToken.name,
       decimals: localToken.decimals,
@@ -453,7 +533,7 @@ async function querySingleToken(
         address,
         lowerAddress,
       })
-      if (enableCache && cacheKey && !hasCached(cacheKey)) {
+      if (enableCache && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -480,8 +560,8 @@ async function querySingleToken(
     // Native token returns TokenStandard.Native so frontend gqlTokenToCurrency works; Trading API 仍使用 0x0000
     const addressForSchema: string | undefined = isNativeToken
       ? TokenStandard.Native
-      : (cleanedToken.address || lowerAddress || undefined)
-    const token: ResolversParentTypes['Token'] = {
+      : cleanedToken.address || lowerAddress || undefined
+    const token: ResolversParentTypes['Token'] = finalizeTokenForGraphQL(chain, address, {
       ...cleanedToken,
       __typename: GraphQLTypename.Token as const,
       id: cleanedToken.id || `${chain}:${lowerAddress}`,
@@ -494,10 +574,10 @@ async function querySingleToken(
       // project 和 market 字段由相应的 resolver 解析
       // Include _localData for resolver access
       _localData: localToken,
-    } as ResolversParentTypes['Token']
+    } as ResolversParentTypes['Token'])
 
     // ✅ 缓存结果（写前检查，避免并发下重复写入/覆盖已有更完整的数据）
-    if (enableCache && cacheKey && !hasCached(cacheKey)) {
+    if (enableCache && !hasCached(cacheKey)) {
       setCached(cacheKey, token, cacheTTL)
     }
 
@@ -531,9 +611,8 @@ async function querySingleToken(
  */
 export async function batchQueryTokensSimple(
   queries: TokenQueryInput[],
-  options: TokenBatchQueryOptions = {}
+  options: TokenBatchQueryOptions = {},
 ): Promise<Array<ResolversParentTypes['Token'] | null>> {
   const results = await batchQueryTokens(queries, options)
   return results.map((result) => result.token)
 }
-

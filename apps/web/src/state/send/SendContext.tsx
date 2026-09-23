@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react'
 import { RecipientData, SendInfo, useDerivedSendInfo } from 'state/send/hooks'
+import { currencyForOptionalApi } from 'state/swap/currencyState'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 
@@ -91,7 +92,7 @@ export function SendContextProvider({ children }: PropsWithChildren) {
 
   const [sendState, setSendState] = useState<SendState>({
     ...(isTestnetModeEnabled ? DEFAULT_TESTNET_SEND_STATE : DEFAULT_SEND_STATE),
-    inputCurrency: initialCurrency,
+    inputCurrency: currencyForOptionalApi(initialCurrency),
   })
 
   useEffect(() => {
@@ -108,20 +109,20 @@ export function SendContextProvider({ children }: PropsWithChildren) {
   const derivedSendInfo = useDerivedSendInfo(sendState)
 
   useEffect(() => {
-    setSendState((prev) => ({ ...prev, inputCurrency: initialCurrency }))
+    setSendState((prev) => ({ ...prev, inputCurrency: currencyForOptionalApi(initialCurrency) }))
   }, [initialCurrency])
 
   useEffect(() => {
     setCurrencyState((prev) => {
       if (prev.inputCurrency?.chainId !== sendState.inputCurrency?.chainId) {
         // if token on different chain is selected, clear currency state
-        return { inputCurrency: sendState.inputCurrency }
+        return { inputCurrency: sendState.inputCurrency ?? null, outputCurrency: prev.outputCurrency }
       } else if (outputCurrency && sendState.inputCurrency?.equals(outputCurrency)) {
         // if selected token is same as currencyState's output token, clear output token
-        return { ...prev, outputCurrency: undefined, inputCurrency: sendState.inputCurrency }
+        return { ...prev, outputCurrency: null, inputCurrency: sendState.inputCurrency ?? null }
       } else {
         // else update currencyState as usual
-        return { ...prev, inputCurrency: sendState.inputCurrency }
+        return { ...prev, inputCurrency: sendState.inputCurrency ?? null }
       }
     })
   }, [outputCurrency, sendState.inputCurrency, setCurrencyState])

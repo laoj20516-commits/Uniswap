@@ -1,46 +1,66 @@
-import { getPublicClient } from '@wagmi/core'
-import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
 import { useMemo } from 'react'
+import { checkWalletDelegation } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import {
   DelegationRepository,
   DelegationService,
   createDelegationService,
 } from 'uniswap/src/features/smartWallet/delegation/delegation'
-import { useUpdateDelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateImplementationState'
+import { toTradingApiChainIds } from 'uniswap/src/features/smartWallet/eip7702/tradingApiChainIds'
 import { isAddress } from 'utilities/src/addresses'
 
+/**
+ * Mismatch / local delegation reads only. Does **not** write Redux —
+ * `delegation.delegations` is updated solely via Trading API `check_delegation`
+ * (`useSyncWalletDelegationForAddress` / enable-revoke refresh).
+ */
 export function useDelegationService(): DelegationService {
-  const updateDelegateImplementationState = useUpdateDelegateImplementationState()
   return useMemo(() => {
     return createDelegationService({
       delegationRepository: createDelegationRepository(),
-      onDelegationDetected: (payload) => {
-        updateDelegateImplementationState({
-          chainId: String(payload.chainId),
-          delegateImplementationAddress: payload.delegateImplementationAddress,
-        })
-      },
     })
-  }, [updateDelegateImplementationState])
+  }, [])
 }
 
-const createDelegationRepository = (): DelegationRepository => {
+async function fetchWalletDelegations(input: {
+  address: string
+  chainIds: number[]
+}): ReturnType<NonNullable<DelegationRepository['getWalletDelegations']>> {
+  if (!isAddress(input.address)) {
+    throw new Error('Invalid address')
+  }
+  const response = await checkWalletDelegation({
+    walletAddresses: [input.address],
+    chainIds: toTradingApiChainIds(input.chainIds),
+  })
+  const walletEntry = Object.entries(response.delegationDetails ?? {}).find(
+    ([wallet]) => wallet.toLowerCase() === input.address.toLowerCase(),
+  )
+  return walletEntry?.[1] ?? {}
+}
+
+export const createDelegationRepository = (): DelegationRepository => {
   return {
-    // checks the bytecode of the wallet (if a contract is deployed)
-    getWalletBytecode: async (input: { address: string; chainId: number }): Promise<string> => {
-      if (!isAddress(input.address)) {
-        throw new Error('Invalid address')
+    /**
+     * Web source of truth: one Trading API `check_delegation` call for all requested chains.
+     * The backend owns eth_getCode failover and omits unavailable chains, so the browser never
+     * fans out `/api/rpc` reads or treats an RPC timeout as "not delegated".
+     */
+    getWalletDelegations: fetchWalletDelegations,
+    // Kept only for the single-chain service method. Web mismatch uses the bulk API above.
+    getWalletBytecode: async (input): Promise<string> => {
+      const details = await fetchWalletDelegations({
+        address: input.address,
+        chainIds: [input.chainId],
+      })
+      const chainDetails = details[String(input.chainId)]
+      if (!chainDetails) {
+        throw new Error(`Delegation lookup unavailable for chainId ${input.chainId}`)
       }
-
-      // get the public client for the chain passed in
-      const publicClient = getPublicClient(wagmiConfig, { chainId: input.chainId })
-
-      if (!publicClient) {
-        throw new Error('No public client set')
+      // `latestDelegationAddress` is always the recommended Uniswap impl — not proof of on-chain delegation.
+      if (!chainDetails.isWalletDelegatedToUniswap || !chainDetails.currentDelegationAddress) {
+        return '0x'
       }
-
-      const result = await publicClient.getCode({ address: input.address as `0x${string}` })
-      return result ?? '0x'
+      return `0xef0100${chainDetails.currentDelegationAddress.slice(2)}`
     },
   }
 }

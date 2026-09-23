@@ -696,7 +696,7 @@ export abstract class InjectorSOR<Router, QueryParams> extends Injector<
         default:
           throw new Error(`Unsupported protocol ${protocol} for chain ${chainId} to instantiate subgraph provider`)
       }
-    } catch (err) {
+    } catch (_err) {
       switch (protocol) {
         case Protocol.V4:
           return new StaticV4SubgraphProvider(chainId, poolProvider as IV4PoolProvider, v4PoolsParams)

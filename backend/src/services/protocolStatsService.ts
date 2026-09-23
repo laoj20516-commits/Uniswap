@@ -817,3 +817,31 @@ export async function getProtocolStats(
   }
 }
 
+/** Sum latest historical protocol stats points per chain (ALL_NETWORKS aggregation helper). */
+export function aggregateCurrentStatsFromHistoricalLatest(
+  historical: Record<string, HistoricalProtocolStatsDataPointStructure[]>,
+  chainIds: string[],
+  _config: ProtocolStatsConfig,
+): {
+  tvl: { v2: number; v3: number; v4: number }
+  volume: { v2: number; v3: number; v4: number }
+} {
+  const tvl = { v2: 0, v3: 0, v4: 0 }
+  const volume = { v2: 0, v3: 0, v4: 0 }
+  for (const chainId of chainIds) {
+    const points = historical[chainId]
+    if (!points?.length) {
+      continue
+    }
+    const latest = points.reduce((best, point) =>
+      point.timestamp > best.timestamp ? point : best,
+    )
+    tvl.v2 += latest.tvl.v2
+    tvl.v3 += latest.tvl.v3
+    tvl.v4 += latest.tvl.v4
+    volume.v2 += latest.volume.v2
+    volume.v3 += latest.volume.v3
+    volume.v4 += latest.volume.v4
+  }
+  return { tvl, volume }
+}

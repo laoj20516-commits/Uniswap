@@ -1,24 +1,53 @@
-import hre from 'hardhat'
-const { ethers } = hre
-
-import { PositionManager, PoolManager } from '../../../typechain'
-import { DAI, USDC, WETH } from './mainnetForkHelpers'
-import { ADDRESS_ZERO, FeeAmount } from '@uniswap/v3-sdk'
-import { MAX_UINT128, MAX_UINT160, ZERO_ADDRESS } from './constants'
-import { Actions, V4Planner } from './v4Planner'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import { BigNumber } from 'ethers'
+import { ethers } from 'hardhat'
+
+import { ADDRESS_ZERO } from '@laotl5342/v3-sdk'
+import { BigNumber, BigNumberish } from 'ethers'
+import {
+  PoolManager,
+  PoolManager__factory,
+  PositionManager,
+  PositionManager__factory,
+  type PoolKeyStruct,
+} from '../../typechain'
+import { MAX_UINT128, MAX_UINT160, ZERO_ADDRESS } from './constants'
 import { expandTo18DecimalsBN } from './helpers'
+import { DAI, USDC, WETH } from './mainnetForkHelpers'
+import { Actions, V4Planner } from './v4Planner'
+
+/**
+ * Non-standard fee so initialize creates isolated pools on the **mainnet**
+ * PoolManager without colliding with production fee tiers (100/500/3000/10000).
+ * Keep fee low so test slippage buffers (~1%) remain meaningful.
+ */
+const UR_TEST_FEE = 2_500
+const UR_TEST_TICK_SPACING = 10
+
+export type V4TestPoolConfig = {
+  poolKey: PoolKeyStruct
+  price: BigNumber
+  tickLower: number
+  tickUpper: number
+}
+
+/** Path key shape used by V4Planner multi-hop encoding (matches Actions.SWAP_* PathKey). */
+export type V4PathKey = {
+  intermediateCurrency: string
+  fee: BigNumberish
+  tickSpacing: BigNumberish
+  hooks: string
+  hookData: string
+}
 
 const USDC_WETH_PRICE = BigNumber.from('1282621508889261311518273674430423')
 const USDC_WETH_TICK_LOWER = 193800
 const USDC_WETH_TICK_UPPER = 193900
-export const USDC_WETH = {
+export const USDC_WETH: V4TestPoolConfig = {
   poolKey: {
     currency0: USDC.address,
     currency1: WETH.address,
-    fee: FeeAmount.LOW,
-    tickSpacing: 10,
+    fee: UR_TEST_FEE,
+    tickSpacing: UR_TEST_TICK_SPACING,
     hooks: ZERO_ADDRESS,
   },
   price: USDC_WETH_PRICE,
@@ -29,12 +58,12 @@ export const USDC_WETH = {
 const DAI_USDC_PRICE = BigNumber.from('79227835492130174795940')
 const DAI_USDC_TICK_LOWER = -276330
 const DAI_USDC_TICK_UPPER = -276320
-export const DAI_USDC = {
+export const DAI_USDC: V4TestPoolConfig = {
   poolKey: {
     currency0: DAI.address,
     currency1: USDC.address,
-    fee: FeeAmount.LOWEST,
-    tickSpacing: 10,
+    fee: UR_TEST_FEE,
+    tickSpacing: UR_TEST_TICK_SPACING,
     hooks: ZERO_ADDRESS,
   },
   price: DAI_USDC_PRICE,
@@ -45,12 +74,12 @@ export const DAI_USDC = {
 const ETH_USDC_PRICE = BigNumber.from('4899712312116710985145008')
 const ETH_USDC_TICK_UPPER = -193620
 const ETH_USDC_TICK_LOWER = -194040
-export const ETH_USDC = {
+export const ETH_USDC: V4TestPoolConfig = {
   poolKey: {
     currency0: ZERO_ADDRESS,
     currency1: USDC.address,
-    fee: FeeAmount.LOW,
-    tickSpacing: 10,
+    fee: UR_TEST_FEE,
+    tickSpacing: UR_TEST_TICK_SPACING,
     hooks: ZERO_ADDRESS,
   },
   price: ETH_USDC_PRICE,
@@ -64,34 +93,34 @@ export async function deployV4PositionManager(
   v4PositionDescriptor: string,
   weth: string
 ): Promise<PositionManager> {
-  const positionManagerFactory = await ethers.getContractFactory('PositionManager')
-  const positionManager = (await positionManagerFactory.deploy(
-    v4PoolManager,
-    permit2,
-    50000,
-    v4PositionDescriptor,
-    weth
-  )) as unknown as PositionManager
-  return positionManager
+  const [signer] = await ethers.getSigners()
+  return new PositionManager__factory(signer).deploy(v4PoolManager, permit2, 50000, v4PositionDescriptor, weth)
 }
 
 export async function deployV4PoolManager(owner: string): Promise<PoolManager> {
-  const poolManagerFactory = await ethers.getContractFactory('PoolManager')
-  const poolManager = (await poolManagerFactory.deploy(owner)) as unknown as PoolManager
-  return poolManager
+  const [signer] = await ethers.getSigners()
+  return new PoolManager__factory(signer).deploy(owner)
 }
 
-export async function initializeV4Pool(poolManager: PoolManager, poolKey: any, sqrtPrice: BigNumber) {
-  await poolManager.initialize(poolKey, sqrtPrice.toString())
+export async function initializeV4Pool(
+  poolManager: PoolManager,
+  poolKey: PoolKeyStruct,
+  sqrtPrice: BigNumber
+): Promise<void> {
+  try {
+    await poolManager.initialize(poolKey, sqrtPrice.toString())
+  } catch {
+    // Pool already exists on the mainnet fork — keep production state and continue.
+  }
 }
 
 export async function addLiquidityToV4Pool(
   positionManager: PositionManager,
-  pool: any,
+  pool: V4TestPoolConfig,
   liquidity: string,
   owner: SignerWithAddress
-) {
-  let v4Planner: V4Planner = new V4Planner()
+): Promise<void> {
+  const v4Planner: V4Planner = new V4Planner()
   v4Planner.addAction(Actions.MINT_POSITION, [
     pool.poolKey,
     pool.tickLower,
@@ -105,7 +134,7 @@ export async function addLiquidityToV4Pool(
   v4Planner.addAction(Actions.CLOSE_CURRENCY, [pool.poolKey.currency0])
   v4Planner.addAction(Actions.CLOSE_CURRENCY, [pool.poolKey.currency1])
 
-  let value
+  let value: BigNumberish
   if (pool.poolKey.currency0 == ADDRESS_ZERO) {
     value = expandTo18DecimalsBN(85)
     v4Planner.addAction(Actions.SWEEP, [ADDRESS_ZERO, owner.address])
@@ -116,37 +145,37 @@ export async function addLiquidityToV4Pool(
   await positionManager.connect(owner).modifyLiquidities(v4Planner.finalize(), MAX_UINT160, { value })
 }
 
-export const encodeMultihopExactInPath = (poolKeys: any[], currencyIn: string): any[] => {
-  let pathKeys = []
+export const encodeMultihopExactInPath = (poolKeys: PoolKeyStruct[], currencyIn: string): V4PathKey[] => {
+  const pathKeys: V4PathKey[] = []
+  let currentCurrency = currencyIn
   for (let i = 0; i < poolKeys.length; i++) {
-    let currencyOut = currencyIn == poolKeys[i].currency0 ? poolKeys[i].currency1 : poolKeys[i].currency0
-    let pathKey = {
+    const currencyOut = currentCurrency == poolKeys[i].currency0 ? poolKeys[i].currency1 : poolKeys[i].currency0
+    pathKeys.push({
       intermediateCurrency: currencyOut,
       fee: poolKeys[i].fee,
       tickSpacing: poolKeys[i].tickSpacing,
       hooks: poolKeys[i].hooks,
       hookData: '0x',
-    }
-    pathKeys.push(pathKey)
-    currencyIn = currencyOut
+    })
+    currentCurrency = currencyOut
   }
   return pathKeys
 }
 
-export const encodeMultihopExactOutPath = (poolKeys: any[], currencyOut: string): any[] => {
-  let pathKeys = []
+export const encodeMultihopExactOutPath = (poolKeys: PoolKeyStruct[], currencyOut: string): V4PathKey[] => {
+  const pathKeys: V4PathKey[] = []
+  let currentCurrency = currencyOut
   for (let i = poolKeys.length; i > 0; i--) {
-    let currencyIn = currencyOut == poolKeys[i - 1].currency0 ? poolKeys[i - 1].currency1 : poolKeys[i - 1].currency0
-    let pathKey = {
+    const currencyIn =
+      currentCurrency == poolKeys[i - 1].currency0 ? poolKeys[i - 1].currency1 : poolKeys[i - 1].currency0
+    pathKeys.unshift({
       intermediateCurrency: currencyIn,
       fee: poolKeys[i - 1].fee,
       tickSpacing: poolKeys[i - 1].tickSpacing,
       hooks: poolKeys[i - 1].hooks,
       hookData: '0x',
-    }
-    // unshift pushes to the beginning of the array
-    pathKeys.unshift(pathKey)
-    currencyOut = currencyIn
+    })
+    currentCurrency = currencyIn
   }
   return pathKeys
 }

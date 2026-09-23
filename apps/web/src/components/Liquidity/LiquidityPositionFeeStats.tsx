@@ -1,5 +1,5 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { CHART_WIDTH } from 'components/Charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+import { CHART_WIDTH } from 'features/Liquidity/charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
 import LPIncentiveFeeStatTooltip from 'components/Liquidity/LPIncentiveFeeStatTooltip'
 import { LPIncentiveRewardsBadge } from 'components/Liquidity/LPIncentiveRewardsBadge'
 import { useGetRangeDisplay } from 'components/Liquidity/hooks'

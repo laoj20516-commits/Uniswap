@@ -1,0 +1,138 @@
+{
+  "data": {
+    "portfolios": [
+      {
+        "id": "UG9ydGZvbGlvOjB4ZjM5RmQ2ZTUxYWFkODhGNkY0Y2U2YUI4ODI3Mjc5Y2ZmRmI5MjI2Ng==",
+        "tokensTotalDenominatedValue": {
+          "id": "QW1vdW50OjEuMjA3OTE0NzY1MzE3NDY0N19VU0Q=",
+          "value": 1.2079147653174647,
+          "__typename": "Amount"
+        },
+        "tokensTotalDenominatedValueChange": {
+          "absolute": {
+            "id": "QW1vdW50OjAuMDA1MDQ0NzA4NjQzOTkxNzU4X1VTRA==",
+            "value": 0.005044708643991758,
+            "__typename": "Amount"
+          },
+          "percentage": {
+            "id": "QW1vdW50OjAuNDE5Mzg5MzI3NzE2OTgxOV9VU0Q=",
+            "value": 0.4193893277169819,
+            "__typename": "Amount"
+          },
+          "__typename": "AmountChange"
+        },
+        "tokenBalances": [
+          {
+            "id": "VG9rZW5CYWxhbmNlOjB4ZjM5RmQ2ZTUxYWFkODhGNkY0Y2U2YUI4ODI3Mjc5Y2ZmRmI5MjI2Nl9WRzlyWlc0NlJWUklSVkpGVlUxZk1IZzRZamt6TjJGbU56RTBZV00zWlRJeE1qbGlaRE16WkRrek5qUXhaalV5WWpZMk5XTmhNelV5X1VTRA==",
+            "quantity": 201225,
+            "denominatedValue": {
+              "id": "QW1vdW50OjAuNjExNzI0X1VTRA==",
+              "currency": "USD",
+              "value": 0.611724,
+              "__typename": "Amount"
+            },
+            "tokenProjectMarket": {
+              "id": "VG9rZW5Qcm9qZWN0TWFya2V0OlZHOXJaVzVRY205cVpXTjBPa1ZVU0VWU1JWVk5YekI0T0dJNU16ZGhaamN4TkdGak4yVXlNVEk1WW1Rek0yUTVNelkwTVdZMU1tSTJOalZqWVRNMU1nPT1fVVNE",
+              "pricePercentChange": {
+                "id": "QW1vdW50OjIuMDMxODM5MDg1OTQxOTFfVVNE",
+                "value": 2.03183908594191,
+                "__typename": "Amount"
+              },
+              "tokenProject": {
+                "isSpam": false,
+                "id": "VG9rZW5Qcm9qZWN0OkVUSEVSRVVNXzB4OGI5MzdhZjcxNGFjN2UyMTI5YmQzM2Q5MzY0MWY1MmI2NjVjYTM1Mg==",
+                "logoUrl": "https://assets.coingecko.com/coins/images/28985/large/bLQvXuh_%281%29.png?1675818176",
+                "__typename": "TokenProject"
+              },
+              "__typename": "TokenProjectMarket"
+            },
+            "token": {
+              "id": "VG9rZW46RVRIRVJFVU1fMHg4YjkzN2FmNzE0YWM3ZTIxMjliZDMzZDkzNjQxZjUyYjY2NWNhMzUy",
+              "chain": "ETHEREUM",
+              "address": "0x8b937af714ac7e2129bd33d93641f52b665ca352",
+              "name": "JizzRocket",
+              "symbol": "JIZZ",
+              "standard": "ERC20",
+              "decimals": 18,
+              "__typename": "Token"
+            },
+            "__typename": "TokenBalance"
+          },
+          {
+            "id": "VG9rZW5CYWxhbmNlOjB4ZjM5RmQ2ZTUxYWFkODhGNkY0Y2U2YUI4ODI3Mjc5Y2ZmRmI5MjI2Nl9WRzlyWlc0NlJWUklSVkpGVlUxZk1IZzJZakUzTlRRM05HVTRPVEE1TkdNME5HUmhPVGhpT1RVMFpXVmtaV0ZqTkRrMU1qY3haREJtX1VTRA==",
+            "quantity": 0.1478516211722401,
+            "denominatedValue": {
+              "id": "QW1vdW50OjAuMTQ3Nzg3NjAxNDIwMjcyNTNfVVNE",
+              "currency": "USD",
+              "value": 0.14778760142027253,
+              "__typename": "Amount"
+            },
+            "tokenProjectMarket": {
+              "id": "VG9rZW5Qcm9qZWN0TWFya2V0OlZHOXJaVzVRY205cVpXTjBPa1ZVU0VWU1JWVk5YekI0Tm1JeE56VTBOelJsT0Rrd09UUmpORFJrWVRrNFlqazFOR1ZsWkdWaFl6UTVOVEkzTVdRd1pnPT1fVVNE",
+              "pricePercentChange": {
+                "id": "QW1vdW50Oi0wLjA5MTgyNTA5NzMxNzkxNjA0X1VTRA==",
+                "value": -0.09182509731791604,
+                "__typename": "Amount"
+              },
+              "tokenProject": {
+                "isSpam": false,
+                "id": "VG9rZW5Qcm9qZWN0OkVUSEVSRVVNXzB4NmIxNzU0NzRlODkwOTRjNDRkYTk4Yjk1NGVlZGVhYzQ5NTI3MWQwZg==",
+                "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+                "__typename": "TokenProject"
+              },
+              "__typename": "TokenProjectMarket"
+            },
+            "token": {
+              "id": "VG9rZW46RVRIRVJFVU1fMHg2YjE3NTQ3NGU4OTA5NGM0NGRhOThiOTU0ZWVkZWFjNDk1MjcxZDBm",
+              "chain": "ETHEREUM",
+              "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+              "name": "Dai Stablecoin",
+              "symbol": "DAI",
+              "standard": "ERC20",
+              "decimals": 18,
+              "__typename": "Token"
+            },
+            "__typename": "TokenBalance"
+          },
+          {
+            "id": "VG9rZW5CYWxhbmNlOjB4ZjM5RmQ2ZTUxYWFkODhGNkY0Y2U2YUI4ODI3Mjc5Y2ZmRmI5MjI2Nl9WRzlyWlc0NlJWUklSVkpGVlUxZmJuVnNiQT09X1VTRA==",
+            "quantity": 1.0011e-14,
+            "denominatedValue": {
+              "id": "QW1vdW50OjEuODI5MTY5ODc2ZS0xMV9VU0Q=",
+              "currency": "USD",
+              "value": 1.829169876e-11,
+              "__typename": "Amount"
+            },
+            "tokenProjectMarket": {
+              "id": "VG9rZW5Qcm9qZWN0TWFya2V0OlZHOXJaVzVRY205cVpXTjBPa1ZVU0VWU1JWVk5YMjUxYkd3PV9VU0Q=",
+              "pricePercentChange": {
+                "id": "QW1vdW50OjEuMzYxOTQyMTY3NjkxNTg2Nl9VU0Q=",
+                "value": 1.3619421676915866,
+                "__typename": "Amount"
+              },
+              "tokenProject": {
+                "isSpam": false,
+                "id": "VG9rZW5Qcm9qZWN0OkVUSEVSRVVNX251bGw=",
+                "logoUrl": "https://token-icons.s3.amazonaws.com/eth.png",
+                "__typename": "TokenProject"
+              },
+              "__typename": "TokenProjectMarket"
+            },
+            "token": {
+              "id": "VG9rZW46RVRIRVJFVU1fbnVsbA==",
+              "chain": "ETHEREUM",
+              "address": null,
+              "name": "Ether",
+              "symbol": "ETH",
+              "standard": "NATIVE",
+              "decimals": 18,
+              "__typename": "Token"
+            },
+            "__typename": "TokenBalance"
+          }
+        ],
+        "__typename": "Portfolio"
+      }
+    ]
+  }
+}

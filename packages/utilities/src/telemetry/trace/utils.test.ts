@@ -25,7 +25,8 @@ const mockDebug = jest.fn()
 describe('getEventHandlers', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(getLogger as jest.Mock).mockReturnValue({
+    const mockGetLogger = getLogger as jest.Mock
+    mockGetLogger.mockReturnValue({
       debug: mockDebug,
     })
   })
@@ -69,7 +70,12 @@ describe('getEventHandlers', () => {
   it('should log debug and still send analytics when no handler exists', () => {
     const child = React.createElement('div', {})
 
-    const handlers = getEventHandlers(child, { page: 'landing' } as never, ['onClick'], 'landing_click')
+    const handlers = getEventHandlers(
+      child,
+      { page: 'landing' } as never,
+      ['onClick'],
+      'landing_click',
+    )
 
     handlers.onClick?.({ type: 'click' } as Event)
 

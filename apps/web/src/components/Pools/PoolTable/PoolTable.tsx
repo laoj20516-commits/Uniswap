@@ -56,6 +56,7 @@ import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { getChainUrlParam } from 'utils/chainParams'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const TableWrapper = styled(Flex, {
   m: '0 auto',
@@ -247,7 +248,7 @@ export const TopPoolTable = memo(function TopPoolTable({
   const { page, loadMore } = useSimplePagination()
 
   return (
-    <TableWrapper data-testid="top-pools-explore-table">
+    <TableWrapper data-testid={TestID.ExplorePoolsTable}>
       <PoolsTable
         pools={topPools?.slice(0, page * pageSize)}
         loading={isLoading}

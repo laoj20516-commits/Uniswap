@@ -1,10 +1,17 @@
 import type { BottomSheetView } from '@gorhom/bottom-sheet'
-import { InterfaceEventName, InterfaceModalName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { hasStringAsync } from 'expo-clipboard'
 import { ComponentProps, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flex, ModalCloseIcon, Text, isWeb, useMedia, useScrollbarStyles, useSporeColors } from 'ui/src'
+import {
+  Flex,
+  ModalCloseIcon,
+  Text,
+  isWeb,
+  useMedia,
+  useScrollbarStyles,
+  useSporeColors,
+} from 'ui/src'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { spacing, zIndexes } from 'ui/src/theme'
 import { TokenSelectorEmptySearchList } from 'uniswap/src/components/TokenSelector/lists/TokenSelectorEmptySearchList'
@@ -15,7 +22,10 @@ import { TokenSelectorSwapOutputList } from 'uniswap/src/components/TokenSelecto
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
 import { flowToModalName } from 'uniswap/src/components/TokenSelector/utils'
 import PasteButton from 'uniswap/src/components/buttons/PasteButton'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenSelectorOption } from 'uniswap/src/components/lists/items/types'
 import { useBottomSheetContext } from 'uniswap/src/components/modals/BottomSheetContext'
 import { Modal } from 'uniswap/src/components/modals/Modal'
@@ -23,14 +33,20 @@ import { NetworkFilter } from 'uniswap/src/components/network/NetworkFilter'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { Address } from 'viem'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { SearchContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { useFilterCallbacks } from 'uniswap/src/features/search/SearchModal/hooks/useFilterCallbacks'
 import { SearchTextInput } from 'uniswap/src/features/search/SearchTextInput'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName, SectionName, UniswapEventName } from 'uniswap/src/features/telemetry/events'
+import {
+  ElementName,
+  InterfaceEventName,
+  InterfaceModalName,
+  ModalName,
+  SectionName,
+  UniswapEventName,
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { getClipboard } from 'uniswap/src/utils/clipboard'
@@ -95,8 +111,14 @@ export function TokenSelectorContent({
   onSelectChain,
   onSelectCurrency,
 }: Omit<TokenSelectorProps, 'isModalOpen'>): JSX.Element {
-  const { onChangeChainFilter, onChangeText, searchFilter, chainFilter, parsedChainFilter, parsedSearchFilter } =
-    useFilterCallbacks(chainId ?? null, flowToModalName(flow))
+  const {
+    onChangeChainFilter,
+    onChangeText,
+    searchFilter,
+    chainFilter,
+    parsedChainFilter,
+    parsedSearchFilter,
+  } = useFilterCallbacks(chainId ?? null, flowToModalName(flow))
   const debouncedSearchFilter = useDebounce(searchFilter)
   const debouncedParsedSearchFilter = useDebounce(parsedSearchFilter)
   const scrollbarStyles = useScrollbarStyles()
@@ -137,7 +159,11 @@ export function TokenSelectorContent({
       : undefined
 
   const onSelectCurrencyCallback = useCallback(
-    (currencyInfo: CurrencyInfo, section: OnchainItemSection<TokenSelectorOption>, index: number): void => {
+    (
+      currencyInfo: CurrencyInfo,
+      section: OnchainItemSection<TokenSelectorOption>,
+      index: number,
+    ): void => {
       const searchContext: SearchContext = {
         category: section.sectionKey,
         query: debouncedSearchFilter ?? undefined,
@@ -148,7 +174,9 @@ export function TokenSelectorContent({
 
       // log event that a currency was selected
       const tokenOption = section.data[index]
-      const balanceUSD = Array.isArray(tokenOption) ? undefined : tokenOption?.balanceUSD ?? undefined
+      const balanceUSD = Array.isArray(tokenOption)
+        ? undefined
+        : tokenOption?.balanceUSD ?? undefined
       sendAnalyticsEvent(UniswapEventName.TokenSelected, {
         name: currencyInfo.currency.name,
         address: currencyAddress(currencyInfo.currency),
@@ -294,12 +322,16 @@ export function TokenSelectorContent({
             backgroundColor="$surface2"
             endAdornment={
               <Flex row alignItems="center">
-                {hasClipboardString && <PasteButton inline textVariant="buttonLabel3" onPress={handlePaste} />}
+                {hasClipboardString && (
+                  <PasteButton inline textVariant="buttonLabel3" onPress={handlePaste} />
+                )}
                 <NetworkFilter
                   includeAllNetworks={!isTestnetModeEnabled}
                   chainIds={chainIds || enabledChains}
                   selectedChain={chainFilter}
-                  styles={isExtension || isMobileWeb ? { dropdownZIndex: zIndexes.overlay } : undefined}
+                  styles={
+                    isExtension || isMobileWeb ? { dropdownZIndex: zIndexes.overlay } : undefined
+                  }
                   onDismiss={dismissNativeKeyboard}
                   onPressChain={(newChainId) => {
                     onChangeChainFilter(newChainId)

@@ -25,6 +25,16 @@ const extensionDevServerPort = (() => {
 process.env.NODE_ENV = NODE_ENV
 
 const isDevelopment = NODE_ENV === 'development'
+// React Refresh is only valid with webpack-dev-server HMR (same contract as
+// @pmmmwh/react-refresh-webpack-plugin: requires HotModuleReplacementPlugin).
+// Production / one-shot `webpack` (Chrome Web Store artifacts, Playwright
+// `--load-extension` ensure-dev) never inject `$Refresh$` — that is production
+// parity, not an E2E workaround. Enabling refresh without HMR was a local defect
+// (Tamagui ThemeStateContext → "No parent?" on onboarding).
+const isWebpackServe =
+  process.env.WEBPACK_SERVE === 'true' ||
+  process.argv.some((arg) => arg === 'serve' || arg.includes('webpack-dev-server'))
+const enableReactRefresh = isDevelopment && isWebpackServe
 const appDirectory = path.resolve(__dirname)
 const packagesDir = REPO_PACKAGES_DIR
 const monorepoSdkWebpackAliases = getMonorepoSdkWebpackAliases(packagesDir)
@@ -85,7 +95,7 @@ const swcLoader = {
       transform: {
         react: {
           development: isDevelopment,
-          refresh: isDevelopment,
+          refresh: enableReactRefresh,
         },
       },
     },
@@ -146,7 +156,7 @@ const {
         },
       },
       devtool: 'cheap-module-source-map',
-      plugins: [new ReactRefreshWebpackPlugin()],
+      plugins: enableReactRefresh ? [new ReactRefreshWebpackPlugin()] : [],
     }
   : {
       dir: 'build',
@@ -155,7 +165,12 @@ const {
 
 module.exports = (env) => {
   // Build env is either 'dev', 'beta', or 'prod'
-  if (!isDevelopment && env.BUILD_ENV !== 'prod' && env.BUILD_ENV !== 'beta' && env.BUILD_ENV !== 'dev') {
+  if (
+    !isDevelopment &&
+    env.BUILD_ENV !== 'prod' &&
+    env.BUILD_ENV !== 'beta' &&
+    env.BUILD_ENV !== 'dev'
+  ) {
     throw new Error('Must set BUILD_ENV env variable to either prod, beta or dev')
   }
 
@@ -320,6 +335,11 @@ module.exports = (env) => {
       alias: {
         // Same as apps/web craco; Vite/Rspack: config/bundler-punycode-alias.examples.md
         punycode: require.resolve('punycode/punycode.js'),
+        // Single React / Redux instances — workspace packages can otherwise resolve
+        // nested copies and break Provider context (useDispatch → "no Provider").
+        react: path.dirname(require.resolve('react/package.json')),
+        'react-dom': path.dirname(require.resolve('react-dom/package.json')),
+        'react-redux': path.dirname(require.resolve('react-redux/package.json')),
         'react-native$': 'react-native-web',
         'react-native-reanimated$': require.resolve('react-native-reanimated'),
         'react-native-vector-icons$': 'react-native-vector-icons/dist',
@@ -363,6 +383,9 @@ module.exports = (env) => {
         'process.env.DEBUG': JSON.stringify(process.env.DEBUG || '0'),
         'process.env.VERSION': JSON.stringify(EXTENSION_VERSION),
         'process.env.IS_UNISWAP_EXTENSION': '"true"',
+        // Tamagui replaces missing env with `"MISSING_ENV_VAR".KEY` (breaks ThemeProvider).
+        'process.env.TAMAGUI_TARGET': JSON.stringify('web'),
+        'process.env.TAMAGUI_REACT_19': JSON.stringify(false),
       }),
       new CleanWebpackPlugin(),
       new NodePolyfillPlugin(), // necessary to compile with reactnative-dotenv
@@ -386,13 +409,22 @@ module.exports = (env) => {
                     ...manifest,
                     description: EXTENSION_DESCRIPTION,
                     version: EXTENSION_VERSION,
-                    name: EXTENSION_NAME_POSTFIX ? manifest.name + ' ' + EXTENSION_NAME_POSTFIX : manifest.name,
+                    name: EXTENSION_NAME_POSTFIX
+                      ? manifest.name + ' ' + EXTENSION_NAME_POSTFIX
+                      : manifest.name,
                     externally_connectable: {
                       ...manifest.externally_connectable,
                       matches:
                         BUILD_ENV === 'prod'
                           ? ['https://app.uniswap.org/*']
-                          : ['https://app.uniswap.org/*', 'https://ew.unihq.org/*', 'https://*.ew.unihq.org/*'],
+                          : [
+                              'https://app.uniswap.org/*',
+                              'https://ew.unihq.org/*',
+                              'https://*.ew.unihq.org/*',
+                              // Local web passkey popup (`/auth/passkey/extension`) needs chrome.runtime
+                              'http://localhost:3000/*',
+                              'http://127.0.0.1:3000/*',
+                            ],
                     },
                   },
                   null,

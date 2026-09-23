@@ -37,14 +37,20 @@ import {
 } from 'src/contentScript/WindowEthereumRequestTypes'
 import { BaseMethodHandler } from 'src/contentScript/methodHandlers/BaseMethodHandler'
 import { PendingResponseInfo } from 'src/contentScript/methodHandlers/types'
-import { getPendingResponseInfo, postUnauthorizedError } from 'src/contentScript/methodHandlers/utils'
+import {
+  getPendingResponseInfo,
+  postUnauthorizedError,
+} from 'src/contentScript/methodHandlers/utils'
 import { WindowEthereumRequest } from 'src/contentScript/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { chainIdToHexadecimalString } from 'uniswap/src/features/chains/utils'
-import { DappRequestType, DappResponseType, EthMethod } from 'uniswap/src/features/dappRequests/types'
+import {
+  DappRequestType,
+  DappResponseType,
+  EthMethod,
+} from 'uniswap/src/features/dappRequests/types'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { extractBaseUrl } from 'utilities/src/format/urls'
-import type { Address } from 'viem'
 
 export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumRequest> {
   private readonly requestIdToSourceMap: Map<string, PendingResponseInfo> = new Map()
@@ -105,102 +111,123 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
       this.setChainIdAndMaybeEmit(message.chainId)
     })
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.ChainChangeResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.ChainChangeResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.ChainChangeResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.ChainChangeResponse,
+        )?.source
 
-      this.setChainIdAndMaybeEmit(message.chainId)
-      this.setProvider(new JsonRpcProvider(message.providerUrl))
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.chainId,
-      })
-    })
+        this.setChainIdAndMaybeEmit(message.chainId)
+        this.setProvider(new JsonRpcProvider(message.providerUrl))
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.chainId,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.SendTransactionResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.SendTransactionResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.SendTransactionResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.SendTransactionResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.transactionResponse.hash,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.transactionResponse.hash,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.SignMessageResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.SignMessageResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.SignMessageResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.SignMessageResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.signature,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.signature,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.SignTransactionResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.SignTransactionResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.SignTransactionResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.SignTransactionResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.signedTransactionHash,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.signedTransactionHash,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.SignTypedDataResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.SignTypedDataResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.SignTypedDataResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.SignTypedDataResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.signature,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.signature,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.RequestPermissionsResponse, (message) => {
-      if (message.accounts) {
-        const { connectedAddresses, chainId, providerUrl } = message.accounts
-        this.handleDappUpdate(connectedAddresses, chainId, providerUrl)
-      }
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.RequestPermissionsResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.RequestPermissionsResponse,
+      (message) => {
+        if (message.accounts) {
+          const { connectedAddresses, chainId, providerUrl } = message.accounts
+          this.handleDappUpdate(connectedAddresses, chainId, providerUrl)
+        }
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.RequestPermissionsResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.permissions,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.permissions,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.RevokePermissionsResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.RevokePermissionsResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.RevokePermissionsResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.RevokePermissionsResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: null,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: null,
+        })
+      },
+    )
 
     dappResponseMessageChannel.addMessageListener(DappResponseType.ErrorResponse, (message) => {
       const source = getPendingResponseInfo(
@@ -225,31 +252,37 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
       })
     })
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.GetCallsStatusResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.GetCallsStatusResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.GetCallsStatusResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.GetCallsStatusResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.response,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.response,
+        })
+      },
+    )
 
-    dappResponseMessageChannel.addMessageListener(DappResponseType.GetCapabilitiesResponse, (message) => {
-      const source = getPendingResponseInfo(
-        this.requestIdToSourceMap,
-        message.requestId,
-        DappResponseType.GetCapabilitiesResponse,
-      )?.source
+    dappResponseMessageChannel.addMessageListener(
+      DappResponseType.GetCapabilitiesResponse,
+      (message) => {
+        const source = getPendingResponseInfo(
+          this.requestIdToSourceMap,
+          message.requestId,
+          DappResponseType.GetCapabilitiesResponse,
+        )?.source
 
-      source?.postMessage({
-        requestId: message.requestId,
-        result: message.response,
-      })
-    })
+        source?.postMessage({
+          requestId: message.requestId,
+          result: message.response,
+        })
+      },
+    )
   }
 
   private isAuthorized(): boolean {
@@ -262,14 +295,21 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     return Boolean(this.getConnectedAddresses()?.length && this.getChainId() && this.getProvider())
   }
 
-  private handleDappUpdate(connectedAddresses: Address[], chainId: string, providerUrl: string): void {
+  private handleDappUpdate(
+    connectedAddresses: Address[],
+    chainId: string,
+    providerUrl: string,
+  ): void {
     this.setConnectedAddressesAndMaybeEmit(connectedAddresses)
     this.setChainIdAndMaybeEmit(chainId)
     this.setProvider(new JsonRpcProvider(providerUrl))
   }
 
   // eslint-disable-next-line complexity
-  async handleRequest(request: WindowEthereumRequest, source: MessageEventSource | null): Promise<void> {
+  async handleRequest(
+    request: WindowEthereumRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     switch (request.method) {
       case EthMethod.EthChainId: {
         const ethChainIdRequest = EthChainIdRequestSchema.parse(request)
@@ -384,7 +424,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     }
   }
 
-  async handleEthChainIdRequest(request: EthChainIdRequest, source: MessageEventSource | null): Promise<void> {
+  async handleEthChainIdRequest(
+    request: EthChainIdRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     // TODO: WALL-4919: Remove hardcoded Mainnet
     // Defaults to mainnet for unconnected dapps
     const chainId = this.getChainId() ?? chainIdToHexadecimalString(UniverseChainId.Mainnet)
@@ -396,7 +439,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     return
   }
 
-  async handleEthRequestAccounts(request: EthRequestAccountsRequest, source: MessageEventSource | null): Promise<void> {
+  async handleEthRequestAccounts(
+    request: EthRequestAccountsRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     const connectedAddresses = this.getConnectedAddresses()
 
     if (connectedAddresses?.length && this.isConnectedToDapp()) {
@@ -418,7 +464,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     })
   }
 
-  async handleEthAccounts(request: EthAccountsRequest, source: MessageEventSource | null): Promise<void> {
+  async handleEthAccounts(
+    request: EthAccountsRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     const connectedAddresses = this.getConnectedAddresses()
 
     if (connectedAddresses?.length && this.isConnectedToDapp()) {
@@ -432,7 +481,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     postUnauthorizedError(source, request.requestId)
   }
 
-  async handleEthSendTransaction(request: EthSendTransactionRequest, source: MessageEventSource | null): Promise<void> {
+  async handleEthSendTransaction(
+    request: EthSendTransactionRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     this.requestIdToSourceMap.set(request.requestId, {
       type: DappResponseType.SendTransactionResponse,
       source,
@@ -448,14 +500,21 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     if (request.transaction.data && request.transaction.data !== '0x') {
       Object.assign(
         sendTransactionRequest,
-        getCalldataInfoFromTransaction(request.transaction.data, request.transaction.to, request.transaction.chainId),
+        getCalldataInfoFromTransaction(
+          request.transaction.data,
+          request.transaction.to,
+          request.transaction.chainId,
+        ),
       )
     }
 
     await contentScriptToBackgroundMessageChannel.sendMessage(sendTransactionRequest)
   }
 
-  async handlePersonalSign(request: PersonalSignRequest, source: MessageEventSource | null): Promise<void> {
+  async handlePersonalSign(
+    request: PersonalSignRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     this.requestIdToSourceMap.set(request.requestId, {
       type: DappResponseType.SignMessageResponse,
       source,
@@ -469,7 +528,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
     })
   }
 
-  async handleEthSignTypedData(request: EthSignTypedDataV4Request, source: MessageEventSource | null): Promise<void> {
+  async handleEthSignTypedData(
+    request: EthSignTypedDataV4Request,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     this.requestIdToSourceMap.set(request.requestId, {
       type: DappResponseType.SignTypedDataResponse,
       source,
@@ -547,7 +609,9 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
   }
 
   private isValidRequestAddress(address: Address): boolean {
-    return (this.getConnectedAddresses() ?? []).some((connectedAddress) => areAddressesEqual(connectedAddress, address))
+    return (this.getConnectedAddresses() ?? []).some((connectedAddress) =>
+      areAddressesEqual(connectedAddress, address),
+    )
   }
 
   /**
@@ -573,7 +637,10 @@ export class ExtensionEthMethodHandler extends BaseMethodHandler<WindowEthereumR
    * Handle wallet_sendCalls request
    * This method allows dapps to send a batch of calls to the wallet
    */
-  async handleWalletSendCalls(request: WalletSendCallsRequest, source: MessageEventSource | null): Promise<void> {
+  async handleWalletSendCalls(
+    request: WalletSendCallsRequest,
+    source: MessageEventSource | null,
+  ): Promise<void> {
     this.requestIdToSourceMap.set(request.requestId, {
       type: DappResponseType.SendCallsResponse,
       source,

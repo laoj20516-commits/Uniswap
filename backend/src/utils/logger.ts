@@ -1,20 +1,154 @@
 import os from 'node:os';
 import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
-import { config } from '../config/env.js';
-import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+import {
+  installBrokenPipeStreamGuards,
+  isBrokenPipeError,
+} from 'utilities/src/environment/brokenPipeGuard.js';
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime.js';
+import { isPlaywrightE2eRuntime, resolvePlaywrightRunDiaryBackendLogPath } from 'utilities/src/e2e/runDiaryPath.js';
+import { recordE2eBackendIssue } from 'utilities/src/e2e/recordBackendIssue.js';
+import { resolvePlaywrightDiaryLogLevel } from './resolvePlaywrightDiaryLogLevel.js';
+
+installBrokenPipeStreamGuards();
+import type { Config } from '../config/env.js';
+import {
+  getRegisteredAppConfig,
+  registerAppConfig as registerAppConfigInRegistry,
+} from './loggerConfigRegistry.js';
+import { elapsedMonotonicMs, getCurrentTimestamp, getMonotonicMs } from '../services/time-helpers/index.js';
+import { trimmedNonEmptyOrUndefined } from 'utilities/src/primitives/string.js';
+
+/** @deprecated Prefer importing from `loggerConfigRegistry.js`; kept for backward-compatible re-exports. */
+export function registerAppConfig(config: Config): void {
+  registerAppConfigInRegistry(config);
+}
+
+/** 惰性读取；正常启动路径应已通过 `registerAppConfig` 注入。 */
+function getConfig(): Config {
+  let config = getRegisteredAppConfig();
+  if (!config) {
+    // 测试或非常规 import 顺序：加载 env 会触发 registerAppConfig。
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('../config/env.js');
+    } catch {
+      /* env 加载失败时仍抛下方明确错误 */
+    }
+    config = getRegisteredAppConfig();
+  }
+  if (!config) {
+    throw new Error(
+      'Backend logger: config not registered. Import config/env.js (or call registerAppConfig) before getLogger().',
+    );
+  }
+  return config;
+}
+
+// ---------------------------------------------------------------------------
+// Bootstrap logger — 仅 `process.env` + winston；供 env 校验 / 启动摘要（config 导出前可用）
+// ---------------------------------------------------------------------------
+
+let bootstrapLoggerInstance: winston.Logger | null = null;
+
+function resolveBootstrapLevel(): string {
+  const raw = (process.env.LOG_LEVEL || 'info').toLowerCase().trim();
+  if (['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'].includes(raw)) {
+    return raw;
+  }
+  return 'info';
+}
+
+function isBootstrapQuietStartup(): boolean {
+  return (
+    process.env.BACKEND_CLI_QUIET_STARTUP === '1' ||
+    process.env.BACKEND_CLI_QUIET_STARTUP === 'true'
+  );
+}
+
+/** Winston format: skip EPIPE / broken-pipe noise in exception/rejection file handlers. */
+function winstonFormatSkipBrokenPipe(): winston.Logform.Format {
+  return winston.format((info) => {
+    if (isBrokenPipeError(info.error)) {
+      return false;
+    }
+    if (
+      typeof info.message === 'string' &&
+      (info.message.includes('EPIPE') || info.message.includes('broken pipe'))
+    ) {
+      return false;
+    }
+    return info;
+  })();
+}
+
+/** Console-only logger；不读 `config/env`。应用业务日志请用 `getLogger()`。 */
+export function getBootstrapLogger(): winston.Logger {
+  if (!bootstrapLoggerInstance) {
+    const isTestEnv = isUnitTestRuntime();
+    const quiet = isBootstrapQuietStartup();
+    const isDev = process.env.NODE_ENV === 'development';
+    const playwrightDiaryLogPath = resolvePlaywrightRunDiaryBackendLogPath();
+    const transports: winston.transport[] = [];
+    if (playwrightDiaryLogPath) {
+      transports.push(
+        new winston.transports.File({
+          filename: playwrightDiaryLogPath,
+          level: isTestEnv || quiet ? 'silent' : resolveBootstrapLevel(),
+          format: winston.format.combine(
+            winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
+            winston.format.printf((info) => {
+              const { level, message, timestamp, service: _svc, ...meta } = info as Record<string, unknown>;
+              const tail =
+                Object.keys(meta).length > 0
+                  ? ` ${JSON.stringify(meta, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}`
+                  : '';
+              return `${timestamp} ${level}: ${String(message)}${tail}`;
+            }),
+          ),
+        }),
+      );
+    } else {
+      transports.push(
+        new winston.transports.Console({
+          stderrLevels: ['error', 'warn'],
+          level: isTestEnv || quiet ? 'silent' : resolveBootstrapLevel(),
+          format: isDev
+            ? winston.format.combine(
+                winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
+                winston.format.printf((info) => {
+                  const { level, message, timestamp, service: _svc, ...meta } = info as Record<string, unknown>;
+                  const tail =
+                    Object.keys(meta).length > 0
+                      ? ` ${JSON.stringify(meta, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}`
+                      : '';
+                  return `${timestamp} ${level}: ${String(message)}${tail}`;
+                }),
+              )
+            : winston.format.combine(winston.format.timestamp(), winston.format.json()),
+        }),
+      );
+    }
+    bootstrapLoggerInstance = winston.createLogger({
+      level: isTestEnv || quiet ? 'silent' : resolveBootstrapLevel(),
+      defaultMeta: { service: 'uniswap-backend-bootstrap' },
+      transports,
+    });
+  }
+  return bootstrapLoggerInstance;
+}
 
 /** 优先 `HOSTNAME` 环境变量（K8s/Docker 常用）；未设置时用本机名，避免 Windows 下一直是 unknown */
 function resolvedLogHostname(): string {
-  const fromEnv = process.env.HOSTNAME?.trim();
+  const fromEnv = trimmedNonEmptyOrUndefined(process.env.HOSTNAME);
   if (fromEnv) {
     return fromEnv;
   }
   try {
     const h = os.hostname();
-    return h && h.length > 0 ? h : 'unknown';
+    return (trimmedNonEmptyOrUndefined(h) || 'unknown') as string;
   } catch {
-    return 'unknown';
+    return 'unknown' as string;
   }
 }
 
@@ -55,6 +189,143 @@ function flattenWinstonPrintfMeta(
   return merged;
 }
 
+const INBOUND_REQUEST_ID_MAX_LEN = 128
+const INBOUND_REQUEST_ID_RE = /^[A-Za-z0-9._:-]+$/
+
+/**
+ * Normalize inbound request/correlation IDs from headers or variables.
+ * Rejects arrays-as-objects, empty values, oversized strings, and unsafe characters.
+ */
+export function normalizeInboundRequestId(raw: unknown): string | undefined {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  if (
+    !trimmed ||
+    trimmed.length > INBOUND_REQUEST_ID_MAX_LEN ||
+    !INBOUND_REQUEST_ID_RE.test(trimmed)
+  ) {
+    return undefined
+  }
+  return trimmed
+}
+
+/**
+ * Dev-console ID fragment that stays unique under concurrency.
+ * Never uses the leading `req_<timestamp>` prefix (all collide within the same ms epoch).
+ */
+export function formatIdForDevLog(id: unknown, maxLen = 12): string {
+  const s = String(id ?? '')
+  if (!s) {
+    return 'unknown'
+  }
+  // Legacy: prefix_timestamp_random
+  const legacy = /^[A-Za-z0-9]+_(\d{10,})_([A-Za-z0-9]+)$/.exec(s)
+  if (legacy) {
+    return legacy[2].slice(0, maxLen)
+  }
+  // Current: prefix_random_timestamp
+  const current = /^[A-Za-z0-9]+_([A-Za-z0-9]+)_(\d{10,})$/.exec(s)
+  if (current) {
+    return current[1].slice(0, maxLen)
+  }
+  return s.length <= maxLen ? s : s.slice(-maxLen)
+}
+
+/**
+ * Parse a non-negative decimal string (`123`, `123.4`) without nested-quantifier regex
+ * (avoids `security/detect-unsafe-regex` / ReDoS false positives on `\d+(?:\.\d+)?`).
+ */
+function parseNonNegativeDecimalString(s: string): number | undefined {
+  if (!s) {
+    return undefined
+  }
+  let sawDigit = false
+  let sawDot = false
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    if (c >= 48 && c <= 57) {
+      sawDigit = true
+      continue
+    }
+    if (c === 46 && !sawDot) {
+      sawDot = true
+      continue
+    }
+    return undefined
+  }
+  if (!sawDigit) {
+    return undefined
+  }
+  const n = Number(s)
+  return Number.isFinite(n) ? n : undefined
+}
+
+/**
+ * Format a duration for the console exactly once as `<n>ms`.
+ * Rejects pre-suffixed / non-numeric values that would produce `6429msms` / `mms`.
+ */
+export function formatDurationMsForDevLog(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return `${Math.round(value)}ms`
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    let numericPart = trimmed
+    if (trimmed.length >= 2 && trimmed.toLowerCase().endsWith('ms')) {
+      numericPart = trimmed.slice(0, -2).trimEnd()
+    }
+    const n = parseNonNegativeDecimalString(numericPart)
+    if (n !== undefined) {
+      return `${Math.round(n)}ms`
+    }
+  }
+  return undefined
+}
+
+const DEFAULT_SLOW_HTTP_WARNING_THRESHOLD_MS = 5000
+
+/**
+ * Coerce config/env threshold to a finite number so Slow Request comparisons never
+ * use string lexicographic ordering or NaN (which would make the warn message lie).
+ */
+export function resolveSlowHttpWarningThresholdMs(
+  raw: unknown = getConfig().logging.slowHttpWarningThresholdMs,
+): number {
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  if (Number.isFinite(n) && n >= 200 && n <= 120_000) {
+    return Math.round(n)
+  }
+  return DEFAULT_SLOW_HTTP_WARNING_THRESHOLD_MS
+}
+
+/**
+ * Slow-request warn text. Avoid `Nms > Mms` next to winston `colorize({ all: true })` /
+ * terminal ANSI stripping — that pair was observed to prepend a digit (`5480` → `55480`,
+ * `5000` → `55000`) while meta `durationMs` stayed correct.
+ * Dev console must not colorize the level label before the message: stripping ANSI can also
+ * duplicate path segments (`/api/trading/v1/quote` → `/api/trading/vv1/quote`).
+ */
+export function formatSlowRequestDetectedMessage(params: {
+  method: string
+  url: string
+  rpcSuffix?: string
+  durationMs: number
+  thresholdMs: number
+}): string {
+  const durationMs = Math.round(Number(params.durationMs))
+  const thresholdMs = Math.round(Number(params.thresholdMs))
+  const rpcSuffix = params.rpcSuffix ?? ''
+  return `Slow Request Detected: ${params.method} ${params.url}${rpcSuffix} (durationMs=${durationMs}, thresholdMs=${thresholdMs})`
+}
+
+function pickFlatStringId(flat: Record<string, unknown>, key: string): string {
+  const value = flat[key]
+  return typeof value === 'string' && value.length > 0 ? value : 'unknown'
+}
+
 // 企业级日志级别定义
 const LOG_LEVELS = {
   error: 0,
@@ -79,317 +350,499 @@ const LOG_COLORS = {
 
 winston.addColors(LOG_COLORS);
 
-// 统一的日志格式 - 开发和生产环境保持一致
-const unifiedFormat = winston.format.combine(
-  winston.format.timestamp({
-    format: 'YYYY-MM-DD HH:mm:ss.SSS'
-  }),
-  winston.format.errors({ stack: true }),
-  winston.format.metadata({
-    fillExcept: ['message', 'level', 'timestamp', 'service', 'environment', 'version']
-  }),
-  winston.format.printf(({ timestamp, level, message, service, environment, version, metadata, ...meta }: any) => {
-    // 统一的日志结构
-    const logEntry = {
-      timestamp,
-      level: level.toUpperCase(),
-      service: service || 'uniswap-backend',
-      environment: environment || config.NODE_ENV,
-      version: version || '1.0.0',
-      message,
-      // 企业级标准字段
-      hostname: LOG_HOSTNAME,
-      pid: process.pid,
-      correlation_id: meta.correlationId || 'unknown',
-      user_id: meta.userId || 'anonymous',
-      session_id: meta.sessionId || 'unknown',
-      request_id: meta.requestId || 'unknown',
-      trace_id: meta.traceId || 'unknown',
-      span_id: meta.spanId || 'unknown',
-      // 合并其他元数据
-      metadata: {
-        ...(metadata || {}),
-        ...(meta || {})
-      }
-    };
-
-    // 开发环境：彩色控制台输出
-    if (config.IS_DEVELOPMENT) {
-      const emoji: Record<string, string> = {
-        error: '❌',
-        warn: '⚠️',
-        info: 'ℹ️',
-        http: '🌐',
-        verbose: '🔍',
-        debug: '🐛',
-        silly: '🤪'
+function buildUnifiedFormat(): winston.Logform.Format {
+  return winston.format.combine(
+    winston.format.timestamp({
+      format: 'YYYY-MM-DD HH:mm:ss.SSS'
+    }),
+    winston.format.errors({ stack: true }),
+    winston.format.metadata({
+      fillExcept: ['message', 'level', 'timestamp', 'service', 'environment', 'version']
+    }),
+    winston.format.printf(({ timestamp, level, message, service, environment, version, metadata, ...meta }: any) => {
+      const config = getConfig();
+      // `format.metadata()` moves business fields into `metadata` — flatten for top-level IDs too.
+      const flatMeta = flattenWinstonPrintfMeta(metadata, meta);
+      const logEntry = {
+        timestamp,
+        level: level.toUpperCase(),
+        service: service || 'uniswap-backend',
+        environment: environment || config.NODE_ENV,
+        version: version || '1.0.0',
+        message,
+        hostname: LOG_HOSTNAME,
+        pid: process.pid,
+        correlation_id: pickFlatStringId(flatMeta, 'correlationId'),
+        user_id:
+          typeof flatMeta.userId === 'string' && flatMeta.userId.length > 0
+            ? flatMeta.userId
+            : 'anonymous',
+        session_id: pickFlatStringId(flatMeta, 'sessionId'),
+        request_id: pickFlatStringId(flatMeta, 'requestId'),
+        trace_id: pickFlatStringId(flatMeta, 'traceId'),
+        span_id: pickFlatStringId(flatMeta, 'spanId'),
+        metadata: {
+          ...(metadata || {}),
+          ...(meta || {})
+        }
       };
 
-      let log = `${timestamp} ${emoji[level] || '📝'} [${level.toUpperCase()}]: ${message}`;
+      if (config.IS_DEVELOPMENT) {
+        const emoji: Record<string, string> = {
+          error: '❌',
+          warn: '⚠️',
+          info: 'ℹ️',
+          http: '🌐',
+          verbose: '🔍',
+          debug: '🐛',
+          silly: '🤪'
+        };
 
-      // 添加关键元数据
-      const importantMeta = [];
-      if (meta.correlationId) {importantMeta.push(`CID:${meta.correlationId.slice(0, 8)}`);}
-      if (meta.requestId) {importantMeta.push(`RID:${meta.requestId.slice(0, 8)}`);}
-      if (meta.duration) {importantMeta.push(`${meta.duration}ms`);}
-      if (meta.statusCode) {importantMeta.push(`HTTP:${meta.statusCode}`);}
+        const levelLabel = level.toUpperCase()
+        let log = `${timestamp} ${emoji[level] || '📝'} [${levelLabel}]: ${message}`;
 
-      if (importantMeta.length > 0) {
-        log += ` [${importantMeta.join('|')}]`;
-      }
-
-      // 对于包含重要调试信息的日志，添加元数据到日志中
-      // 特别是 localDataService 和 QueryResolver 的调试信息
-      // winston.format.metadata() 会将元数据收集到 metadata 对象中
-      if (message.includes('localDataService') || message.includes('topV2Pairs') || message.includes('topV3Pools') || message.includes('topV4Pools')) {
-        const debugMeta: string[] = [];
-        // 检查 metadata 对象（winston.format.metadata() 收集的）
-        const allMeta = { ...(metadata || {}), ...(meta || {}) };
-        if (allMeta.totalPools !== undefined) {debugMeta.push(`totalPools:${allMeta.totalPools}`);}
-        if (allMeta.filteredCount !== undefined) {debugMeta.push(`filteredCount:${allMeta.filteredCount}`);}
-        if (allMeta.localPoolsForChainCount !== undefined) {debugMeta.push(`localPoolsForChainCount:${allMeta.localPoolsForChainCount}`);}
-        if (allMeta.v2PairsCount !== undefined) {debugMeta.push(`v2PairsCount:${allMeta.v2PairsCount}`);}
-        if (allMeta.v3PoolsCount !== undefined) {debugMeta.push(`v3PoolsCount:${allMeta.v3PoolsCount}`);}
-        if (allMeta.v4PoolsCount !== undefined) {debugMeta.push(`v4PoolsCount:${allMeta.v4PoolsCount}`);}
-        if (allMeta.validatedChain) {debugMeta.push(`chain:${allMeta.validatedChain}`);}
-        if (allMeta.chainId) {debugMeta.push(`chainId:${allMeta.chainId}`);}
-        if (allMeta.uniqueProtocolVersions) {debugMeta.push(`versions:[${Array.isArray(allMeta.uniqueProtocolVersions) ? allMeta.uniqueProtocolVersions.join(',') : allMeta.uniqueProtocolVersions}]`);}
-
-        if (debugMeta.length > 0) {
-          log += ` {${debugMeta.join(', ')}}`;
+        const importantMeta = [];
+        if (flatMeta.correlationId) {
+          importantMeta.push(`CID:${formatIdForDevLog(flatMeta.correlationId)}`);
         }
-      }
-
-      // localDataBackfillOnMiss：第二参数 meta 默认不进控制台，这里拼 JSON 便于看写入目标链/地址/文件
-      if (message.includes('localDataBackfillOnMiss')) {
-        const flat = flattenWinstonPrintfMeta(metadata, meta);
-        const forDev = Object.fromEntries(
-          Object.entries(flat).filter(([key]) => key !== 'hostname' && key !== 'pid')
-        );
-        const metaJson = safeStringifyMeta(
-          Object.keys(forDev).length > 0 ? forDev : (flat as LogMeta)
-        );
-        if (metaJson) {
-          log += ` ${metaJson}`;
+        if (flatMeta.requestId) {
+          importantMeta.push(`RID:${formatIdForDevLog(flatMeta.requestId)}`);
         }
+        const durationLabel =
+          formatDurationMsForDevLog(flatMeta.durationMs) ??
+          formatDurationMsForDevLog(flatMeta.duration)
+        if (durationLabel) {
+          importantMeta.push(durationLabel);
+        }
+        if (flatMeta.statusCode != null) {importantMeta.push(`HTTP:${flatMeta.statusCode}`);}
+        if (flatMeta.method != null && flatMeta.url != null) {
+          importantMeta.push(`${flatMeta.method} ${flatMeta.url}`);
+        }
+
+        if (importantMeta.length > 0) {
+          log += ` [${importantMeta.join('|')}]`;
+        }
+
+        if (message.includes('localDataService') || message.includes('topV2Pairs') || message.includes('topV3Pools') || message.includes('topV4Pools')) {
+          const debugMeta: string[] = [];
+          const allMeta = { ...(metadata || {}), ...(meta || {}) };
+          if (allMeta.totalPools !== undefined) {debugMeta.push(`totalPools:${allMeta.totalPools}`);}
+          if (allMeta.filteredCount !== undefined) {debugMeta.push(`filteredCount:${allMeta.filteredCount}`);}
+          if (allMeta.localPoolsForChainCount !== undefined) {debugMeta.push(`localPoolsForChainCount:${allMeta.localPoolsForChainCount}`);}
+          if (allMeta.v2PairsCount !== undefined) {debugMeta.push(`v2PairsCount:${allMeta.v2PairsCount}`);}
+          if (allMeta.v3PoolsCount !== undefined) {debugMeta.push(`v3PoolsCount:${allMeta.v3PoolsCount}`);}
+          if (allMeta.v4PoolsCount !== undefined) {debugMeta.push(`v4PoolsCount:${allMeta.v4PoolsCount}`);}
+          if (allMeta.validatedChain) {debugMeta.push(`chain:${allMeta.validatedChain}`);}
+          if (allMeta.chainId) {debugMeta.push(`chainId:${allMeta.chainId}`);}
+          if (allMeta.uniqueProtocolVersions) {debugMeta.push(`versions:[${Array.isArray(allMeta.uniqueProtocolVersions) ? allMeta.uniqueProtocolVersions.join(',') : allMeta.uniqueProtocolVersions}]`);}
+
+          if (debugMeta.length > 0) {
+            log += ` {${debugMeta.join(', ')}}`;
+          }
+        }
+
+        if (message.includes('localDataBackfillOnMiss')) {
+          const flat = flattenWinstonPrintfMeta(metadata, meta);
+          const forDev = Object.fromEntries(
+            Object.entries(flat).filter(([key]) => key !== 'hostname' && key !== 'pid')
+          );
+          const metaJson = safeStringifyMeta(
+            Object.keys(forDev).length > 0 ? forDev : (flat as LogMeta)
+          );
+          if (metaJson) {
+            log += ` ${metaJson}`;
+          }
+        }
+
+        return log;
       }
 
-      return log;
-    }
-
-    // 生产环境：JSON格式
-    return JSON.stringify(logEntry);
-  })
-);
-
-// 测试环境不创建任何 File transport，避免依赖 fs（mkdirSync/stat 等），便于单测且不污染全局
-const isTestEnv = config.NODE_ENV === 'test';
-
-// 创建企业级 logger 实例
-const transports: winston.transport[] = [];
-if (config.IS_DEVELOPMENT || isTestEnv) {
-  transports.push(
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize({ all: true }),
-        unifiedFormat
-      ),
-      level: isTestEnv ? 'silent' : 'debug'
+      return JSON.stringify(logEntry);
     })
   );
 }
 
-const logger = winston.createLogger({
-  levels: LOG_LEVELS,
-  level: config.logging?.level || 'info',
-  format: unifiedFormat,
-  defaultMeta: {
-    service: 'uniswap-backend',
-    environment: config.NODE_ENV,
-    version: process.env.npm_package_version || '1.0.0',
-    hostname: LOG_HOSTNAME,
-    pid: process.pid
-  },
-  transports,
-  // 企业级异常处理：仅非测试环境注册 File，避免测试时依赖 fs
-  ...(isTestEnv
-    ? {}
-    : {
-        exceptionHandlers: [
-          new winston.transports.File({
-            filename: 'logs/exceptions.log',
-            format: winston.format.json()
-          })
-        ],
-        rejectionHandlers: [
-          new winston.transports.File({
-            filename: 'logs/rejections.log',
-            format: winston.format.json()
-          })
-        ]
-      })
-});
+type WinstonLoggerWithHandlers = winston.Logger & {
+  exceptionHandlers?: winston.transport[]
+  rejectionHandlers?: winston.transport[]
+}
+
+function closeSingleWinstonLogger(log: WinstonLoggerWithHandlers): void {
+  const list = [
+    ...log.transports,
+    ...(log.exceptionHandlers ?? []),
+    ...(log.rejectionHandlers ?? []),
+  ];
+  for (const transport of list) {
+    try {
+      const t = transport as winston.transport & { close?: () => void; end?: (cb?: () => void) => void };
+      if (typeof t.close === 'function') {
+        t.close();
+      } else if (typeof t.end === 'function') {
+        t.end();
+      }
+    } catch {
+      /* ignore per-transport */
+    }
+  }
+  log.clear();
+  log.close();
+}
+
+let appWinstonLogger: winston.Logger | undefined;
+let wrappedLoggerCache: BackendLogger | undefined;
+
+export type BackendLogger = Pick<
+  winston.Logger,
+  'debug' | 'info' | 'warn' | 'error' | 'http' | 'verbose' | 'silly' | 'child' | 'add' | 'levels' | 'level' | 'defaultMeta' | 'transports'
+>;
+
+function createAppWinstonLogger(): winston.Logger {
+  const config = getConfig();
+  const isTestEnv = isUnitTestRuntime();
+  const unifiedFormat = buildUnifiedFormat();
+  const playwrightDiaryLogPath = resolvePlaywrightRunDiaryBackendLogPath();
+  const usePlaywrightDiaryFile = playwrightDiaryLogPath != null && !isTestEnv;
+  const playwrightDiaryLogLevel = usePlaywrightDiaryFile
+    ? resolvePlaywrightDiaryLogLevel(config.logging?.level)
+    : config.logging?.level || 'info';
+
+  const transports: winston.transport[] = [];
+  if (config.IS_DEVELOPMENT || isTestEnv) {
+    if (usePlaywrightDiaryFile) {
+      // Playwright E2E: file transport into `.tmp/playwright/.../logs/backend.log` (production DailyRotate parity).
+      // Avoid Console→piped webServer stdio EPIPE on Windows; Playwright wrapper keeps mirrorOutput:false intentionally.
+      // Level `http` includes requestLogger per-request lines (log.http is more verbose than info in LOG_LEVELS).
+      transports.push(
+        new winston.transports.File({
+          filename: playwrightDiaryLogPath,
+          format: unifiedFormat,
+          level: playwrightDiaryLogLevel,
+        }),
+      );
+    } else {
+      transports.push(
+        new winston.transports.Console({
+          format: unifiedFormat,
+          level: isTestEnv ? 'silent' : 'debug'
+        })
+      );
+    }
+  }
+
+  const log = winston.createLogger({
+    levels: LOG_LEVELS,
+    level: usePlaywrightDiaryFile ? playwrightDiaryLogLevel : config.logging?.level || 'info',
+    // Do not exit on logged unhandledRejection — late Promise.race timers previously
+    // tore down the Playwright backend (ECONNREFUSED :4000) via Winston exitOnError.
+    exitOnError: false,
+    defaultMeta: {
+      service: 'uniswap-backend',
+      environment: config.NODE_ENV,
+      version: process.env.npm_package_version || '1.0.0',
+      hostname: LOG_HOSTNAME,
+      pid: process.pid
+    },
+    transports,
+    ...(isTestEnv
+      ? {}
+      : {
+          exceptionHandlers: [
+            new winston.transports.File({
+              filename: 'logs/exceptions.log',
+              format: winston.format.combine(
+                winstonFormatSkipBrokenPipe(),
+                winston.format.json(),
+              ),
+            })
+          ],
+          rejectionHandlers: [
+            new winston.transports.File({
+              filename: 'logs/rejections.log',
+              format: winston.format.combine(
+                winstonFormatSkipBrokenPipe(),
+                winston.format.json(),
+              ),
+            })
+          ]
+        })
+  });
+
+  if (config.IS_PRODUCTION && !isTestEnv) {
+    log.add(new DailyRotateFile({
+      filename: 'logs/error-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      level: 'error',
+      maxSize: '20m',
+      maxFiles: '14d',
+      format: winston.format.json(),
+      zippedArchive: true
+    }));
+
+    log.add(new DailyRotateFile({
+      filename: 'logs/combined-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      maxSize: '20m',
+      maxFiles: '30d',
+      format: winston.format.json(),
+      zippedArchive: true
+    }));
+
+    log.add(new DailyRotateFile({
+      filename: 'logs/access-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      level: 'http',
+      maxSize: '20m',
+      maxFiles: '30d',
+      format: winston.format.json(),
+      zippedArchive: true
+    }));
+
+    log.add(new DailyRotateFile({
+      filename: 'logs/performance-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      level: 'verbose',
+      maxSize: '20m',
+      maxFiles: '7d',
+      format: winston.format.json(),
+      zippedArchive: true
+    }));
+
+    log.add(new DailyRotateFile({
+      filename: 'logs/audit-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      level: 'info',
+      maxSize: '20m',
+      maxFiles: '90d',
+      format: winston.format.json(),
+      zippedArchive: true
+    }));
+  }
+
+  return log;
+}
+
+function getAppWinstonLogger(): winston.Logger {
+  if (!appWinstonLogger) {
+    appWinstonLogger = createAppWinstonLogger();
+  }
+  return appWinstonLogger;
+}
 
 /**
  * 关闭 winston transport / 句柄，供 Jest globalTeardown 使用，减少 open handle、避免依赖 --forceExit。
  */
 export function closeWinstonTransports(): void {
   try {
-    const list = [...logger.transports]
-    for (const transport of list) {
-      try {
-        const t = transport as winston.transport & { close?: () => void; end?: (cb?: () => void) => void }
-        if (typeof t.close === 'function') {
-          t.close()
-        } else if (typeof t.end === 'function') {
-          t.end()
-        }
-      } catch {
-        /* ignore per-transport */
-      }
+    if (appWinstonLogger) {
+      closeSingleWinstonLogger(appWinstonLogger as WinstonLoggerWithHandlers);
+      appWinstonLogger = undefined;
+      wrappedLoggerCache = undefined;
     }
-    logger.clear()
-    logger.close()
+    if (bootstrapLoggerInstance) {
+      closeSingleWinstonLogger(bootstrapLoggerInstance as WinstonLoggerWithHandlers);
+      bootstrapLoggerInstance = null;
+    }
   } catch {
     /* ignore */
   }
 }
 
-// 生产环境企业级文件日志配置
-if (config.IS_PRODUCTION) {
-  // 错误日志 - 按日期轮转
-  logger.add(new DailyRotateFile({
-    filename: 'logs/error-%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    level: 'error',
-    maxSize: '20m',
-    maxFiles: '14d',
-    format: winston.format.json(),
-    zippedArchive: true
-  }));
-
-  // 综合日志 - 按日期轮转
-  logger.add(new DailyRotateFile({
-    filename: 'logs/combined-%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    maxSize: '20m',
-    maxFiles: '30d',
-    format: winston.format.json(),
-    zippedArchive: true
-  }));
-
-  // 访问日志 - 按日期轮转
-  logger.add(new DailyRotateFile({
-    filename: 'logs/access-%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    level: 'http',
-    maxSize: '20m',
-    maxFiles: '30d',
-    format: winston.format.json(),
-    zippedArchive: true
-  }));
-
-  // 性能日志 - 按日期轮转
-  logger.add(new DailyRotateFile({
-    filename: 'logs/performance-%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    level: 'verbose',
-    maxSize: '20m',
-    maxFiles: '7d',
-    format: winston.format.json(),
-    zippedArchive: true
-  }));
-
-  // 审计日志 - 按日期轮转
-  logger.add(new DailyRotateFile({
-    filename: 'logs/audit-%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    level: 'info',
-    maxSize: '20m',
-    maxFiles: '90d',
-    format: winston.format.json(),
-    zippedArchive: true
-  }));
+// 企业级请求日志中间件
+/** 503 on health probes while explore/startup gates warm — expected, not a server fault. */
+export function isIntentionalHttpReadinessProbe503(req: { path?: string; originalUrl?: string; url?: string }, statusCode: number): boolean {
+  if (statusCode !== 503) {
+    return false
+  }
+  const raw = String(req.path || req.originalUrl || req.url || '').split('?')[0]
+  return (
+    raw === '/health' ||
+    raw === '/healthz' ||
+    raw === '/health/explore' ||
+    raw === '/health/startup' ||
+    raw.endsWith('/health') ||
+    raw.endsWith('/healthz') ||
+    raw.endsWith('/health/explore') ||
+    raw.endsWith('/health/startup')
+  )
 }
 
-// 企业级请求日志中间件
+/**
+ * Sparse local `/web/token-logos/*` mirror: missing files are expected and clients fall back
+ * to image-proxy / upstream assets. Do not diary-WARN these 404s as HTTP client errors.
+ */
+export function isExpectedSparseWebTokenLogo404(
+  req: { path?: string; originalUrl?: string; url?: string },
+  statusCode: number,
+): boolean {
+  if (statusCode !== 404) {
+    return false
+  }
+  const raw = String(req.path || req.originalUrl || req.url || '').split('?')[0]
+  return (
+    raw.startsWith('/web/token-logos/') ||
+    raw.startsWith('/token-logos/') ||
+    raw.includes('/web/token-logos/')
+  )
+}
+
 export const requestLogger = (req: any, res: any, next: any) => {
-  const start = getCurrentTimestamp();
-  const requestId = req.headers['x-request-id'] || generateRequestId();
-  const correlationId = req.headers['x-correlation-id'] || requestId;
+  const log = getAppWinstonLogger();
+  // Monotonic elapsed time — NTP/TIME_OFFSET must not inflate Slow Request Detected.
+  const startMark = getMonotonicMs();
+  const requestId =
+    normalizeInboundRequestId(req.headers['x-request-id']) || generateRequestId();
+  const correlationId =
+    normalizeInboundRequestId(req.headers['x-correlation-id']) || requestId;
   const userId = req.user?.id || req.headers['x-user-id'] || 'anonymous';
   const sessionId = req.session?.id || req.headers['x-session-id'] || 'unknown';
 
-  // 添加请求ID到响应头
+  // Capture before Express mutates `req.url` while traversing mounted routers.
+  const method = req.method;
+  const originalUrl = req.originalUrl || req.url;
+  const pathAtStart = req.path;
+  const baseUrlAtStart = req.baseUrl;
+
+  // Propagate IDs so GraphQL / downstream handlers reuse the same transport ID.
+  req.headers['x-request-id'] = requestId;
+  req.headers['x-correlation-id'] = correlationId;
+  req.requestId = requestId;
+  req.correlationId = correlationId;
+
   res.setHeader('X-Request-ID', requestId);
   res.setHeader('X-Correlation-ID', correlationId);
 
-  // 记录请求开始
-  logger.http('HTTP Request Started', {
+  log.http('HTTP Request Started', {
     correlationId,
     requestId,
     userId,
     sessionId,
-    method: req.method,
-    url: req.url,
-    originalUrl: req.originalUrl,
-    path: req.path,
-    baseUrl: req.baseUrl,
+    method,
+    url: originalUrl,
+    originalUrl,
+    path: pathAtStart,
+    baseUrl: baseUrlAtStart,
     userAgent: req.get('User-Agent'),
     ip: req.ip || req.connection.remoteAddress,
     contentLength: req.get('Content-Length'),
     referer: req.get('Referer')
   });
 
-  res.on('finish', () => {
-    const duration = getCurrentTimestamp() - start;
+  res.once('finish', () => {
+    const duration = Math.round(elapsedMonotonicMs(startMark));
     const logData = {
       correlationId,
       requestId,
       userId,
       sessionId,
-      method: req.method,
-      url: req.url,
+      method,
+      url: originalUrl,
+      originalUrl,
+      path: pathAtStart,
       statusCode: res.statusCode,
-      duration: `${duration}ms`,
+      duration,
       durationMs: duration,
+      // Explicit name: middleware start → response `finish` (not Morgan time-to-headers).
+      responseFinishDurationMs: duration,
       userAgent: req.get('User-Agent'),
       ip: req.ip || req.connection.remoteAddress,
       contentLength: res.get('Content-Length'),
       referer: req.get('Referer')
     };
 
-    // 根据状态码选择日志级别
-    if (res.statusCode >= 500) {
-      logger.error('HTTP Server Error', logData);
+    if (isIntentionalHttpReadinessProbe503(req, res.statusCode)) {
+      log.http('HTTP Readiness Probe', logData);
+    } else if (isExpectedSparseWebTokenLogo404(req, res.statusCode)) {
+      log.http('HTTP Sparse Token Logo Miss', logData);
+    } else if (res.statusCode >= 500) {
+      log.error('HTTP Server Error', logData);
     } else if (res.statusCode >= 400) {
-      logger.warn('HTTP Client Error', logData);
+      log.warn('HTTP Client Error', logData);
     } else if (res.statusCode >= 300) {
-      logger.info('HTTP Redirect', logData);
+      log.info('HTTP Redirect', logData);
     } else {
-      logger.http('HTTP Request Completed', logData);
+      log.http('HTTP Request Completed', logData);
     }
 
-    // 性能监控（默认 5s：GraphQL / RPC 常见 1–3s，1s 阈值易误报；可用 SLOW_HTTP_WARNING_THRESHOLD_MS 调整）
-    const slowMs = config.logging.slowHttpWarningThresholdMs;
-    if (duration > slowMs) {
-      logger.warn('Slow Request Detected', {
-        ...logData,
-        performance: 'slow',
-        thresholdMs: slowMs,
-      });
+    const slowMs = resolveSlowHttpWarningThresholdMs()
+    const isSlow = duration > slowMs;
+
+    if (isPlaywrightE2eRuntime()) {
+      if (
+        isIntentionalHttpReadinessProbe503(req, res.statusCode) ||
+        isExpectedSparseWebTokenLogo404(req, res.statusCode)
+      ) {
+        // Expected readiness / sparse mirror miss — do not pollute diary issues.
+      } else if (res.statusCode >= 400) {
+        recordE2eBackendIssue({
+          severity: res.statusCode >= 500 ? 'error' : 'warn',
+          code: `HTTP_${res.statusCode}`,
+          message: `${method} ${originalUrl} → ${res.statusCode}`,
+          requestId,
+          correlationId,
+          method,
+          url: originalUrl,
+          statusCode: res.statusCode,
+        });
+      } else if (isSlow) {
+        recordE2eBackendIssue({
+          severity: 'warn',
+          code: 'HTTP_SLOW',
+          message: `${method} ${originalUrl} → ${res.statusCode} (${duration}ms)`,
+          requestId,
+          correlationId,
+          method,
+          url: originalUrl,
+          statusCode: res.statusCode,
+          context: {
+            durationMs: duration,
+            responseFinishDurationMs: duration,
+            thresholdMs: slowMs,
+            ...(typeof req.e2eJsonRpcMethod === 'string' && req.e2eJsonRpcMethod
+              ? { rpcMethod: req.e2eJsonRpcMethod }
+              : {}),
+          },
+        });
+      }
+    }
+
+    if (isSlow) {
+      const rpcMethod =
+        typeof req.e2eJsonRpcMethod === 'string' && req.e2eJsonRpcMethod.length > 0
+          ? req.e2eJsonRpcMethod
+          : '';
+      const rpcSuffix = rpcMethod ? ` rpcMethod=${rpcMethod}` : '';
+      log.warn(
+        formatSlowRequestDetectedMessage({
+          method,
+          url: originalUrl,
+          rpcSuffix,
+          durationMs: duration,
+          thresholdMs: slowMs,
+        }),
+        {
+          ...logData,
+          // Avoid doubling "ms" if a formatter later stringifies duration from meta.
+          duration,
+          durationMs: duration,
+          responseFinishDurationMs: duration,
+          performance: 'slow',
+          thresholdMs: slowMs,
+          ...(rpcMethod ? { rpcMethod } : {}),
+        },
+      );
     }
   });
 
   next();
 };
 
-// 企业级启动日志
 export const startupLogger = () => {
+  const config = getConfig();
   const uptime = process.uptime();
   const memory = process.memoryUsage();
 
-  logger.info('🚀 Server Starting Up', {
+  getAppWinstonLogger().info('🚀 Server Starting Up', {
     nodeEnv: config.NODE_ENV,
     port: config.BACKEND_PORT,
     version: process.env.npm_package_version || '1.0.0',
@@ -400,20 +853,19 @@ export const startupLogger = () => {
   });
 };
 
-// 企业级关闭日志
 export const shutdownLogger = (signal: string) => {
   const uptime = process.uptime();
   const memory = process.memoryUsage();
 
-  logger.info('🛑 Server Shutting Down', {
+  getAppWinstonLogger().info('🛑 Server Shutting Down', {
     signal,
     uptime: `${uptime.toFixed(2)}s`,
     memory: `${Math.round(memory.heapUsed / 1024 / 1024)}MB`
   });
 };
 
-// 企业级性能监控日志
 export const performanceLogger = (operation: string, duration: number, metadata?: any) => {
+  const log = getAppWinstonLogger();
   const logData = {
     operation,
     duration: `${duration}ms`,
@@ -422,17 +874,16 @@ export const performanceLogger = (operation: string, duration: number, metadata?
   };
 
   if (duration > 1000) {
-    logger.warn('Performance Issue Detected', logData);
+    log.warn('Performance Issue Detected', logData);
   } else if (duration > 500) {
-    logger.info('Performance Warning', logData);
+    log.info('Performance Warning', logData);
   } else {
-    logger.verbose('Performance OK', logData);
+    log.verbose('Performance OK', logData);
   }
 };
 
-// 企业级审计日志
 export const auditLogger = (action: string, userId: string, resource: string, metadata?: any) => {
-  logger.info('Audit Log', {
+  getAppWinstonLogger().info('Audit Log', {
     action,
     userId,
     resource,
@@ -442,8 +893,8 @@ export const auditLogger = (action: string, userId: string, resource: string, me
   });
 };
 
-// 企业级安全日志
 export const securityLogger = (event: string, severity: 'low' | 'medium' | 'high' | 'critical', metadata?: any) => {
+  const log = getAppWinstonLogger();
   const logData = {
     event,
     severity,
@@ -452,42 +903,36 @@ export const securityLogger = (event: string, severity: 'low' | 'medium' | 'high
 
   switch (severity) {
     case 'critical':
-      logger.error('Security Critical Event', logData);
+      log.error('Security Critical Event', logData);
       break;
     case 'high':
-      logger.error('Security High Event', logData);
+      log.error('Security High Event', logData);
       break;
     case 'medium':
-      logger.warn('Security Medium Event', logData);
+      log.warn('Security Medium Event', logData);
       break;
     case 'low':
-      logger.info('Security Low Event', logData);
+      log.info('Security Low Event', logData);
       break;
   }
 };
 
-// 企业级业务日志
 export const businessLogger = (event: string, category: string, metadata?: any) => {
-  logger.info('Business Event', {
+  getAppWinstonLogger().info('Business Event', {
     event,
     category,
     ...metadata
   });
 };
 
-// 工具函数
 function generateRequestId(): string {
-  return `req_${getCurrentTimestamp()}_${Math.random().toString(36).substr(2, 9)}`;
+  // Random segment before timestamp so truncated/dev displays stay unique under concurrency.
+  return `req_${Math.random().toString(36).substr(2, 9)}_${getCurrentTimestamp()}`;
 }
 
 const devWarnDedupCache = new Map<string, number>();
 const DEV_WARN_ONCE_WINDOW_MS = 1500;
 
-/**
- * 统一开发期诊断日志：
- * - 始终保留 debug（避免丢失原有低级别埋点）
- * - development 下自动额外输出 warn + stderr 明文，便于终端快速定位问题
- */
 export function logDebugWithDevWarnAndStderr(
   namespace: string,
   method: string,
@@ -499,9 +944,11 @@ export function logDebugWithDevWarnAndStderr(
   devWarnOnceWindowMs?: number,
   useStdoutStructuredInDevelopment?: boolean
 ): void {
+  const config = getConfig();
+  const log = getAppWinstonLogger();
   const combinedMessage = `${namespace}.${method}: ${message}`;
   if (!(config.IS_DEVELOPMENT && omitDebugInDevelopment)) {
-    logger.debug(combinedMessage, meta ?? {});
+    log.debug(combinedMessage, meta ?? {});
   }
 
   if (!config.IS_DEVELOPMENT) {return;}
@@ -523,73 +970,74 @@ export function logDebugWithDevWarnAndStderr(
     const stdoutLine = metaText ? `${combinedMessage} ${metaText}` : combinedMessage;
     process.stdout.write(`${stdoutLine}\n`);
   } else {
-    logger.warn(combinedMessage, meta ?? {});
+    log.warn(combinedMessage, meta ?? {});
   }
   const prefix = stderrPrefix ?? `[${namespace}][${method}]`;
   const stderrLine = metaText ? `${prefix} ${message} ${metaText}` : `${prefix} ${message}`;
   process.stderr.write(`${stderrLine}\n`);
 }
 
-/**
- * 包装 logger，使 (namespace, method, message, meta) 合并为一条 message 输出。
- * 这样 quoteService / quoteService.routeUtils / quoteService.calculations 等处的
- * logger.debug('quoteService', 'generateQuote', 'Route found', {...}) 会输出为
- * "quoteService.generateQuote: Route found"，避免控制台只显示 "]: quoteService" 并重复多行。
- */
 function wrapLogMethod(level: 'debug' | 'info' | 'warn' | 'error' | 'http' | 'verbose' | 'silly') {
   return (...args: any[]) => {
+    const log = getAppWinstonLogger() as any;
     if (args.length >= 4 && typeof args[0] === 'string' && typeof args[1] === 'string' && typeof args[2] === 'string') {
       const [namespace, method, message, meta] = args;
-      return (logger as any)[level](`${namespace}.${method}: ${message}`, meta ?? {});
+      return log[level](`${namespace}.${method}: ${message}`, meta ?? {});
     }
-    return (logger as any)[level](...args);
+    return log[level](...args);
   };
 }
 
-export type BackendLogger = Pick<
-  typeof logger,
-  'debug' | 'info' | 'warn' | 'error' | 'http' | 'verbose' | 'silly'
-> & {
-  child?: typeof logger.child;
-  add?: typeof logger.add;
-  levels?: typeof logger.levels;
-  level?: typeof logger.level;
-  defaultMeta?: typeof logger.defaultMeta;
-  transports?: typeof logger.transports;
-};
-
-const wrappedLogger: BackendLogger = {
-  debug: wrapLogMethod('debug').bind(null),
-  info: wrapLogMethod('info').bind(null),
-  warn: wrapLogMethod('warn').bind(null),
-  error: wrapLogMethod('error').bind(null),
-  http: wrapLogMethod('http').bind(null),
-  verbose: wrapLogMethod('verbose').bind(null),
-  silly: wrapLogMethod('silly').bind(null),
-  child: logger.child?.bind(logger),
-  add: logger.add?.bind(logger),
-  levels: logger.levels,
-  level: logger.level,
-  defaultMeta: logger.defaultMeta,
-  transports: logger.transports,
-};
+function buildWrappedLogger(): BackendLogger {
+  const log = getAppWinstonLogger();
+  return {
+    debug: wrapLogMethod('debug').bind(null),
+    info: wrapLogMethod('info').bind(null),
+    warn: wrapLogMethod('warn').bind(null),
+    error: wrapLogMethod('error').bind(null),
+    http: wrapLogMethod('http').bind(null),
+    verbose: wrapLogMethod('verbose').bind(null),
+    silly: wrapLogMethod('silly').bind(null),
+    child: log.child?.bind(log),
+    add: log.add?.bind(log),
+    levels: log.levels,
+    level: log.level,
+    defaultMeta: log.defaultMeta,
+    transports: log.transports,
+  };
+}
 
 /**
  * 与 monorepo 前端 `getLogger()` 命名对齐：返回 Winston 业务门面（含 namespace.method 折叠）。
- * 测试环境由 `NODE_ENV === 'test'` 与 `closeWinstonTransports` 控制 transport，而非前端式 noop。
+ * 测试环境由 `utilities/src/environment/unitTestRuntime` 与 `closeWinstonTransports` 控制 transport。
  */
 export function getLogger(): BackendLogger {
-  return wrappedLogger;
+  if (!wrappedLoggerCache) {
+    wrappedLoggerCache = buildWrappedLogger();
+  }
+  return wrappedLoggerCache;
 }
 
-// 便捷方法（与业务门面一致，走 namespace.method 折叠逻辑）
-export const logInfo = (message: string, meta?: any) => getLogger().info(message, meta);
-export const logWarn = (message: string, meta?: any) => getLogger().warn(message, meta);
-export const logError = (message: string, meta?: any) => getLogger().error(message, meta);
-export const logDebug = (message: string, meta?: any) => getLogger().debug(message, meta);
-export const logHttp = (message: string, meta?: any) => getLogger().http(message, meta);
-export const logVerbose = (message: string, meta?: any) => getLogger().verbose(message, meta);
+export const logInfo = (message: string, meta?: unknown) => getLogger().info(message, meta);
+export const logWarn = (message: string, meta?: unknown) => getLogger().warn(message, meta);
+export const logError = (message: string, meta?: unknown) => getLogger().error(message, meta);
+export const logDebug = (message: string, meta?: unknown) => getLogger().debug(message, meta);
+export const logHttp = (message: string, meta?: unknown) => getLogger().http(message, meta);
+export const logVerbose = (message: string, meta?: unknown) => getLogger().verbose(message, meta);
 
-export default wrappedLogger;
-/** @deprecated Prefer `getLogger()` for new code; same instance as the default export. */
-export { logger as rawLogger, wrappedLogger as logger };
+/** @deprecated Prefer `getLogger()` for new code. */
+export function getRawLogger(): winston.Logger {
+  return getAppWinstonLogger();
+}
+
+const defaultLoggerFacade = new Proxy({} as BackendLogger, {
+  get(_target, prop: string | symbol) {
+    const current = getLogger() as Record<string | symbol, unknown>;
+    const value = current[prop];
+    return typeof value === 'function' ? value.bind(current) : value;
+  },
+});
+
+export default defaultLoggerFacade;
+/** @deprecated Prefer `getLogger()`; lazy proxy to the app Winston instance. */
+export { getRawLogger as rawLogger, defaultLoggerFacade as logger };

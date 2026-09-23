@@ -1,4 +1,3 @@
-import Loader from 'components/Icons/LoadingSpinner'
 import { RouteDefinition, routes, useRouterConfig } from 'pages/RouteDefinitions'
 import { Suspense, lazy, memo } from 'react'
 import { Route, Routes } from 'react-router-dom'
@@ -15,24 +14,24 @@ export const Body = memo(function Body() {
 
   return (
     <>
-      <Suspense fallback={<Loader />}>
+      <Suspense fallback={null}>
         <AppChrome />
-        <Routes>
-          {routes.map((route: RouteDefinition) =>
-            route.enabled(routerConfig) ? (
-              <Route key={route.path} path={route.path} element={route.getElement(routerConfig)}>
-                {route.nestedPaths.map((nestedPath) => (
-                  <Route
-                    path={nestedPath}
-                    element={route.getElement(routerConfig)}
-                    key={`${route.path}/${nestedPath}`}
-                  />
-                ))}
-              </Route>
-            ) : null,
-          )}
-        </Routes>
       </Suspense>
+      <Routes>
+        {routes.map((route: RouteDefinition) =>
+          route.enabled(routerConfig) ? (
+            <Route key={route.path} path={route.path} element={route.getElement(routerConfig)}>
+              {route.nestedPaths.map((nestedPath) => (
+                <Route
+                  path={nestedPath}
+                  element={route.getElement(routerConfig)}
+                  key={`${route.path}/${nestedPath}`}
+                />
+              ))}
+            </Route>
+          ) : null,
+        )}
+      </Routes>
     </>
   )
 })

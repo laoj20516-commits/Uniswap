@@ -1,6 +1,15 @@
 import isArray from 'lodash/isArray'
 import isEqual from 'lodash/isEqual'
-import React, { CSSProperties, Fragment, Key, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  CSSProperties,
+  Fragment,
+  Key,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { LayoutChangeEvent } from 'react-native'
 import AutoSizer from 'react-virtualized-auto-sizer'
@@ -30,7 +39,9 @@ type ListItemRowInfo<T extends OnchainItemListOption> = ItemRowInfo<T> &
   OnchainItemListRowInfo &
   Pick<OnchainItemListProps<T>, 'renderItem'>
 
-type OnchainItemListData<T extends OnchainItemListOption> = ListItemRowInfo<T> | ListSectionRowInfo<T>
+type OnchainItemListData<T extends OnchainItemListOption> =
+  | ListItemRowInfo<T>
+  | ListSectionRowInfo<T>
 
 function isSectionHeader<T extends OnchainItemListOption>(
   rowInfo: OnchainItemListData<T>,
@@ -38,7 +49,9 @@ function isSectionHeader<T extends OnchainItemListOption>(
   return !('renderItem' in rowInfo)
 }
 
-function isHorizontalTokenRowInfo<T extends OnchainItemListOption>(rowInfo: OnchainItemListData<T>): boolean {
+function isHorizontalTokenRowInfo<T extends OnchainItemListOption>(
+  rowInfo: OnchainItemListData<T>,
+): boolean {
   const isHeader = isSectionHeader(rowInfo)
   return !isHeader && isArray(rowInfo.item)
 }
@@ -155,7 +168,15 @@ export function OnchainItemList<T extends OnchainItemListOption>({
   )
 
   const ListContent = useCallback(
-    ({ data, index, style }: { data: OnchainItemListData<T>[]; index: number; style: CSSProperties }) => {
+    ({
+      data,
+      index,
+      style,
+    }: {
+      data: OnchainItemListData<T>[]
+      index: number
+      style: CSSProperties
+    }) => {
       if (activeSessionIndex === index) {
         return null
       }
@@ -248,7 +269,11 @@ export function OnchainItemList<T extends OnchainItemListOption>({
             <Flex position="relative">
               <Flex position="absolute" top={0} width="100%" zIndex={zIndexes.sticky}>
                 {activeSessionIndex >= 0 && (
-                  <OnchainItemListRow data={items} index={activeSessionIndex} windowWidth={windowWidth} />
+                  <OnchainItemListRow
+                    data={items}
+                    index={activeSessionIndex}
+                    windowWidth={windowWidth}
+                  />
                 )}
               </Flex>
               <List
@@ -310,7 +335,12 @@ type RowProps<T extends OnchainItemListOption> = {
   windowWidth: number
   updateRowHeight?: (index: number, height: number) => void
 }
-function _Row<T extends OnchainItemListOption>({ index, itemData, style, updateRowHeight }: RowProps<T>): JSX.Element {
+function _Row<T extends OnchainItemListOption>({
+  index,
+  itemData,
+  style,
+  updateRowHeight,
+}: RowProps<T>): JSX.Element {
   const rowRef = useRef<HTMLElement>(null)
 
   const handleLayout = useCallback(
@@ -336,7 +366,13 @@ function _Row<T extends OnchainItemListOption>({ index, itemData, style, updateR
   }, [itemData])
 
   return (
-    <Flex key={itemData?.key ?? index} grow alignItems="center" justifyContent="center" style={style}>
+    <Flex
+      key={itemData?.key ?? index}
+      grow
+      alignItems="center"
+      justifyContent="center"
+      style={style}
+    >
       <Flex ref={rowRef} width="100%" onLayout={handleLayout}>
         {item}
       </Flex>

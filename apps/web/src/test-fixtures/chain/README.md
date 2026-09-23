@@ -38,8 +38,23 @@
 | 路径 | 用途 |
 |------|------|
 | `pinned-blocks.json` | 仓库默认 pinned 分叉高度（可提交、可 code review） |
+| `pinned-blocks.local.json` | 本地覆盖（gitignore）；公共 RPC 裁剪历史状态时用近 tip 块 |
 | `pinned-blocks.example.json` | 模板；仅当未提供 `pinned-blocks.json` 时作为回退 |
 | `modules/` | 按模块追加 fixture，见 `modules/README.md` |
+
+本地 Anvil 报 `historical state … not available` / `state … is pruned` 时，勿手改硬编码块高，运行：
+
+```bash
+yarn anvil:refresh-pinned-local
+```
+
+会探测 fork RPC tip，选 `tip - lag`（默认 `ANVIL_PINNED_BLOCK_LAG=64`）且通过与 `run-anvil-fork` 相同的 bootstrap `eth_getBalance`/`eth_getCode` 探测，写入 `pinned-blocks.local.json`（优先于仓库默认 `pinned-blocks.json`）。
+
+也可在启动 Anvil 时依赖默认自动刷新（`.env.defaults` 中 `ANVIL_AUTO_REFRESH_PINNED_LOCAL=true`）：仅当 `tip − pin > ANVIL_PINNED_REFRESH_IF_BEHIND`（默认 4096）才换块，否则复用现有 pin，便于 Foundry `storage.json` 磁盘缓存命中。设 `false` 可关闭自动刷新。**Playwright E2E（`PLAYWRIGHT_E2E=1`）默认不自动刷新**（忽略 `.env.defaults=true`），除非 shell 显式 `ANVIL_AUTO_REFRESH_PINNED_LOCAL=true`，以便固定 pin、复用 `~/.foundry/.../storage.json`。强制换块：`yarn anvil:refresh-pinned-local --force`。
+
+Foundry fork 磁盘缓存（默认开启）写死在 `~/.foundry/cache/rpc/<chain>/<block>/storage.json`（`FOUNDRY_DIR` **不会**搬迁该路径，与 `packages/smart-order-router/scripts/run-integ-shards.mjs` 一致）。anvil 布局：`<block>/` 为目录；forge 可能把同一路径写成单个文件——`run-anvil-fork.mjs` 会检测冲突并改用 pin−1。`--cache-path` 只影响 persisted states（默认 `apps/web/cache`）——**不是** fork `storage.json` 根；`apps/web/cache/rpc` / `foundry-home` 下空目录不代表缓存缺失。
+
+**官方刷盘时机：** Foundry 只在进程干净退出（Rust Drop）时写 `storage.json`；Anvil 仍在运行时 pin 目录为空是正常现象，不是“没写缓存”。请用 Ctrl+C / `playwright:cleanup`（先 SIGINT Anvil 再 force-kill）停机（勿直接 taskkill），下次同 pin 才会 warm。冷启动对齐 integ-shards：用 `RUST_LOG=error`（忽略仓库通用 `RUST_LOG=info`）单次拉起，避免冷读 WARN。仅显式 `ANVIL_NO_STORAGE_CACHING=true` 才传 `--no-storage-caching`。
 
 ## 相关脚本与配置
 

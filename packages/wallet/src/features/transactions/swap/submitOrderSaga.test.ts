@@ -2,7 +2,12 @@ import { Protocol } from '@uniswap/router-sdk'
 import { TradeType } from '@uniswap/sdk-core'
 import { testSaga } from 'redux-saga-test-plan'
 import { submitOrder } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
-import { DutchOrderInfo, DutchQuoteV2, OrderRequest, Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
+import {
+  DutchOrderInfo,
+  DutchQuoteV2,
+  OrderRequest,
+  Routing,
+} from 'uniswap/src/data/tradingApi/__generated__/index'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
@@ -10,7 +15,11 @@ import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { signTypedData } from 'uniswap/src/features/transactions/signing'
-import { addTransaction, finalizeTransaction, updateTransaction } from 'uniswap/src/features/transactions/slice'
+import {
+  addTransaction,
+  finalizeTransaction,
+  updateTransaction,
+} from 'uniswap/src/features/transactions/slice'
 import {
   QueuedOrderStatus,
   TransactionOriginType,
@@ -60,7 +69,7 @@ const baseSubmitOrderParams = {
     orderId: '0xMockOrderHash',
     encodedOrder: '0xMockEncodedOrder',
     orderInfo: {} as DutchOrderInfo,
-  } as unknown as DutchQuoteV2,
+  } as DutchQuoteV2,
   permit: mockPermit.typedData,
 } satisfies SubmitUniswapXOrderParams
 
@@ -126,7 +135,12 @@ describe(submitUniswapXOrder, () => {
         uniswapXUsed: true,
       })
       .next()
-      .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+      .put(
+        pushNotification({
+          type: AppNotificationType.SwapPending,
+          wrapType: WrapType.NotApplicable,
+        }),
+      )
       .next()
       .call(baseSubmitOrderParams.onSuccess)
       .next()
@@ -218,7 +232,12 @@ describe(submitUniswapXOrder, () => {
           uniswapXUsed: true,
         })
         .next()
-        .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+        .put(
+          pushNotification({
+            type: AppNotificationType.SwapPending,
+            wrapType: WrapType.NotApplicable,
+          }),
+        )
         .next()
         .call(baseSubmitOrderParams.onSuccess)
         .next()
@@ -266,7 +285,12 @@ describe(submitUniswapXOrder, () => {
           uniswapXUsed: true,
         })
         .next()
-        .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+        .put(
+          pushNotification({
+            type: AppNotificationType.SwapPending,
+            wrapType: WrapType.NotApplicable,
+          }),
+        )
         .next()
         .call(baseSubmitOrderParams.onSuccess)
         .next()
@@ -314,7 +338,12 @@ describe(submitUniswapXOrder, () => {
           uniswapXUsed: true,
         })
         .next()
-        .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+        .put(
+          pushNotification({
+            type: AppNotificationType.SwapPending,
+            wrapType: WrapType.NotApplicable,
+          }),
+        )
         .next()
         .call(baseSubmitOrderParams.onSuccess)
         .next()

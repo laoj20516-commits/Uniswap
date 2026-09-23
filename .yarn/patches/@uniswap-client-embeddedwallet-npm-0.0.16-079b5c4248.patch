@@ -1,0 +1,25 @@
+diff --git a/package.json b/package.json
+index da63e79eb0757c1b60cd9b723b2283ac2736e705..7796cb3c2fc70fd244f4892a869d7740e0c4304a 100644
+--- a/package.json
++++ b/package.json
+@@ -1,10 +1,11 @@
+ {
+-    "name": "@uniswap/client-embeddedwallet",
+-    "version": "0.0.16",
+-    "publishConfig": {
+-      "access": "public"
+-    },
+-    "files": [
+-      "dist"
+-    ]
+-  }
++  "name": "@uniswap/client-embeddedwallet",
++  "version": "0.0.16",
++  "type": "module",
++  "publishConfig": {
++    "access": "public"
++  },
++  "files": [
++    "dist"
++  ]
++}

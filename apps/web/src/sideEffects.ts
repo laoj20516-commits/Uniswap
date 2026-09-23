@@ -1,8 +1,11 @@
-import { installDevConsoleNoiseFilters } from 'devConsoleNoiseFilters'
+import { installWalletConnectLifecycleGuard } from 'connection/walletConnectLifecycleCleanup'
+import { installWalletConnectRelayFailureGuard } from 'connection/walletConnectRelayFailureGuard'
 import { getLogger } from 'utilities/src/logger/logger'
 import { installWalletConnectPulseRequestRewrite } from 'sideEffects.walletConnectPulseRewrite'
+import { installStatsigCloudRequestRewrite } from 'sideEffects.statsigLocalProxyRewrite'
 
-installDevConsoleNoiseFilters()
+installWalletConnectLifecycleGuard()
+installWalletConnectRelayFailureGuard()
 
 // Pulse 重写可测逻辑见 `sideEffects.walletConnectPulseRewrite.ts`（`sideEffects.test.ts`）。勿在 Jest 中 import 本入口，以免重复执行 i18n/CSS/WalletConnect 副作用。
 
@@ -30,6 +33,9 @@ if (WalletConnect) {
 
 // Keep WalletConnect pulse telemetry on local backend proxy path to avoid direct external DNS dependency.
 installWalletConnectPulseRequestRewrite()
+
+// Dev local gating: redirect stray Statsig cloud hosts to `/v1/statsig-proxy` (setupProxy → backend).
+installStatsigCloudRequestRewrite()
 
 // adding this so webpack won't tree shake this away, sideEffects was giving trouble
 setupi18n()

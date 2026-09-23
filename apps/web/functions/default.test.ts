@@ -1,10 +1,14 @@
-const defaultUrls = ['http://localhost:3000/', 'http://localhost:3000/swap', 'http://localhost:3000/pool']
+import { cloudTestWebOrigin } from './test-utils/cloudTestWebOrigin'
 
-test.each(defaultUrls)('should return base app shell for default routes', async (defaultUrl) => {
+const origin = cloudTestWebOrigin()
+const defaultUrls = [`${origin}/`, `${origin}/swap`, `${origin}/pool`]
+
+test.each(defaultUrls)('should inject default Uniswap Interface OG meta for SPA shell routes', async (defaultUrl) => {
   const body = await fetch(new Request(defaultUrl)).then((res) => res.text())
   expect(body).toContain('<title>Uniswap Interface</title>')
   expect(body).toContain('<div id="root"></div>')
-  // Default routes now render base shell without functions-level OG injection.
-  expect(body).not.toContain('<meta property="og:title"')
-  expect(body).not.toContain('<meta property="twitter:title"')
+  // Official Pages [[index]] injects site-wide OG for matched SPA paths (see functions/[[index]].ts).
+  expect(body).toContain('<meta property="og:title" content="Uniswap Interface" data-rh="true">')
+  expect(body).toContain('<meta property="twitter:title" content="Uniswap Interface" data-rh="true">')
+  expect(body).toContain('/images/1200x630_Rich_Link_Preview_Image.png')
 })

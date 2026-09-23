@@ -385,4 +385,5 @@ export const HOOKS_ADDRESSES_ALLOWLIST: { [chain in ChainId]: Array<string> } = 
   [ChainId.LINEA]: [ADDRESS_ZERO],
   [ChainId.TEMPO]: [ADDRESS_ZERO, UNISWAP_AGG_HOOK_ON_TEMPO],
   [ChainId.SOLANA]: [ADDRESS_ZERO],
+  [ChainId.MEGAETH]: [ADDRESS_ZERO],
 }

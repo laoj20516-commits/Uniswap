@@ -10,6 +10,7 @@
     "src/**/*.json",
     "src/data/tradingApi/__generated__/**/*.ts",
     "../../index.d.ts",
+    "../../apps/web/cypress/fixtures/portfolio_balances.json",
     "../../packages/axios/src/**/*.ts"
   ],
   "references": [

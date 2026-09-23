@@ -18,23 +18,38 @@ export function useSearchTokensGql(searchQuery: string = ''): {
   data?: Token[]
   loading: boolean
   error?: ApolloError
+  rawSearchTokensCount: number
+  querySkipped: boolean
+  searchRevampEnabled: boolean
 } {
   const { gqlChains: chains } = useEnabledChains()
   const searchRevampEnabled = useFeatureFlag(FeatureFlags.SearchRevamp)
+  const querySkipped = searchQuery === '' || searchRevampEnabled
 
   const { data, loading, error } = useSearchTokensWebQuery({
     variables: { searchQuery, chains, tokenSearchV2Enabled: true },
-    skip: searchQuery === '' || searchRevampEnabled, // if search revamp is enabled, we call useSearchTokens in `SearchModalResultsList` instead
+    skip: querySkipped, // if search revamp is enabled, we call useSearchTokens in `SearchModalResultsList` instead
+    // Production default (cache-first). Playwright route stubs key by `searchQuery`; avoid
+    // `network-only` — it forces loading=true on every mount/refetch and interacts badly with
+    // SearchBarDropdown's SuspendConditionally (stale recent rows, missing active-query rows).
   })
 
-  return useMemo<{
-    data?: Token[]
-    loading: boolean
-    error?: ApolloError
-  }>(() => {
-    const sortedTokens = data?.searchTokens?.filter(isExploreSupportedToken) ?? []
-    return { data: sortedTokens, loading, error: error as  ApolloError | undefined }
-  }, [data?.searchTokens, loading, error])
+  const sortedTokens = useMemo(
+    () => data?.searchTokens?.filter(isExploreSupportedToken) ?? [],
+    [data?.searchTokens],
+  )
+
+  return useMemo(
+    () => ({
+      data: sortedTokens,
+      loading,
+      error: error as ApolloError | undefined,
+      rawSearchTokensCount: data?.searchTokens?.length ?? 0,
+      querySkipped,
+      searchRevampEnabled,
+    }),
+    [sortedTokens, loading, error, data?.searchTokens?.length, querySkipped, searchRevampEnabled],
+  )
 }
 
 export type GqlSearchToken = NonNullable<NonNullable<SearchTokensWebQuery['searchTokens']>[number]>

@@ -3,12 +3,12 @@ import { OnchainItemListOptionType, WalletOption } from 'uniswap/src/components/
 import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSmartContractAddress'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { useENSName } from 'uniswap/src/features/ens/api'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { useENS } from 'uniswap/src/features/ens/useENS'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
 import { useUnitagByAddress, useUnitagByName } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
 
 // eslint-disable-next-line complexity
 export function useWalletSearchResults(
@@ -50,11 +50,12 @@ export function useWalletSearchResults(
     (validAddress ?? ensAddress ?? dotEthAddress ?? undefined) as Address | undefined,
   )
 
+  // Reverse ENS enrichment for pasted EOAs (WEB-6283). Display-only — never claim/unitag gating.
+  const { data: reverseEnsName } = useENSName(validAddress)
+
   // Search for matching EOA wallet address
-  const { isSmartContractAddress, loading: loadingIsSmartContractAddress } = useIsSmartContractAddress(
-    validAddress,
-    selectedChain ?? defaultChainId,
-  )
+  const { isSmartContractAddress, loading: loadingIsSmartContractAddress } =
+    useIsSmartContractAddress(validAddress, selectedChain ?? defaultChainId)
 
   const hasENSResult = dotEthName && dotEthAddress
   const hasEOAResult = validAddress && !isSmartContractAddress
@@ -62,7 +63,8 @@ export function useWalletSearchResults(
   // Consider when to show sections
 
   // Only consider queries with the .eth suffix as an exact ENS match
-  const exactENSMatch = dotEthName?.toLowerCase() === query.toLowerCase() && query.includes(ENS_SUFFIX)
+  const exactENSMatch =
+    dotEthName?.toLowerCase() === query.toLowerCase() && query.includes(ENS_SUFFIX)
 
   const results: WalletOption[] = []
 
@@ -86,7 +88,10 @@ export function useWalletSearchResults(
   const nameMatch = unitagByAddress?.username && query.startsWith(unitagByAddress.username)
   const addressOrNameMatch = addressMatch || (nameMatch && showUnitagOverEns)
   const showUnitagByAddress =
-    !unitagByName?.address?.address && unitagByAddress?.address && unitagByAddress?.username && addressOrNameMatch
+    !unitagByName?.address?.address &&
+    unitagByAddress?.address &&
+    unitagByAddress?.username &&
+    addressOrNameMatch
   if (showUnitagByAddress && unitagByAddress?.address) {
     results.push({
       type: OnchainItemListOptionType.Unitag,
@@ -107,7 +112,8 @@ export function useWalletSearchResults(
   }
 
   // Add ENS result if it's different than the unitag result and raw ENS result
-  const differentFromUnitagByAddress = dotEthAddress !== unitagByAddress?.address || !showUnitagByAddress
+  const differentFromUnitagByAddress =
+    dotEthAddress !== unitagByAddress?.address || !showUnitagByAddress
   if (
     !validAddress &&
     hasENSResult &&
@@ -133,13 +139,19 @@ export function useWalletSearchResults(
     results.push({
       type: OnchainItemListOptionType.WalletByAddress,
       address: validAddress,
+      ...(reverseEnsName ? { ensName: reverseEnsName } : {}),
       ...(unitagForAddress ? { unitag: unitagForAddress } : {}),
     })
   }
 
-  // Ensure loading is returned
-  const walletsLoading =
-    dotEthLoading || ensLoading || loadingIsSmartContractAddress || unitagLoading || unitagByAddressLoading
+  // Reverse ENS fills `ensName` when ready; do not keep the section spinner on enrichment.
+  const walletsLoading = Boolean(
+    dotEthLoading ||
+      ensLoading ||
+      loadingIsSmartContractAddress ||
+      unitagLoading ||
+      (hasEOAResult && unitagByAddressLoading),
+  )
 
   return {
     loading: walletsLoading,

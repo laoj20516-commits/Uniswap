@@ -13,8 +13,8 @@ jest.mock('hooks/useAptosWeb', () => ({
 }))
 
 /**
- * 在 Jest 下 `AppTestProviders` 将 `autoStartPermitFlow` 设为 false，避免 Permit2 指纹异步与自动 `flow.start()`。
- * 真实 Permit2 行为见 `yarn test:permit2-integration` 与 `src/integration/permit2/harness.permit2-integration.test.ts`。
+ * `AppTestProviders` 默认 `autoStartPermitFlow: true`（与生产 `indexRoot` 一致）。
+ * 真实 Permit2 端到端见 `yarn test:permit2-integration`。
  */
 describe('usePermitAfterConnect', () => {
   it('should expose WalletFlowResult under AppTestProviders', async () => {

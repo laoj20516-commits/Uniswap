@@ -362,24 +362,20 @@ exports[`AccountDetails renders without error with chevron 1`] = `
       </Text>
       <View
         style={
-          [
-            {
-              "alignItems": "center",
-              "flexDirection": "column",
-              "justifyContent": "center",
-            },
-            {
-              "borderBottomLeftRadius": 999999,
-              "borderBottomRightRadius": 999999,
-              "borderTopLeftRadius": 999999,
-              "borderTopRightRadius": 999999,
-              "transform": [
-                {
-                  "rotate": "180deg",
-                },
-              ],
-            },
-          ]
+          {
+            "alignItems": "center",
+            "borderBottomLeftRadius": 999999,
+            "borderBottomRightRadius": 999999,
+            "borderTopLeftRadius": 999999,
+            "borderTopRightRadius": 999999,
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "transform": [
+              {
+                "rotate": "180deg",
+              },
+            ],
+          }
         }
       >
         <RNSVGSvgView

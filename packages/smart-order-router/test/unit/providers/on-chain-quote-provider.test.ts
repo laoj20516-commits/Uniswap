@@ -18,8 +18,6 @@ import {
 } from '../../../src'
 import { ProviderConfig } from '../../../src/providers/provider'
 
-require('../../../scripts/load-monorepo-env.cjs')()
-
 describe('on chain quote provider', () => {
   // skip for now, because SOR updated state view and quoter address
   describe.skip('v4 quote test', () => {
@@ -33,14 +31,36 @@ describe('on chain quote provider', () => {
     const amountIns = [parseAmount('0.01', mockA)]
     const v4Routes = [
       new V4Route(
-        [new Pool(mockB, mockA, 3000, 60, ADDRESS_ZERO, 79186511702831612165570076748, 100000000000000000000, -11)],
+        [
+          new Pool(
+            mockB,
+            mockA,
+            3000,
+            60,
+            ADDRESS_ZERO,
+            '79186511702831612165570076748',
+            '100000000000000000000',
+            -11
+          ),
+        ],
         mockA,
         mockB
       ),
     ]
     const mixedRoutes = [
       new MixedRoute(
-        [new Pool(mockB, mockA, 3000, 60, ADDRESS_ZERO, 79186511702831612165570076748, 100000000000000000000, -11)],
+        [
+          new Pool(
+            mockB,
+            mockA,
+            3000,
+            60,
+            ADDRESS_ZERO,
+            '79186511702831612165570076748',
+            '100000000000000000000',
+            -11
+          ),
+        ],
         mockA,
         mockB
       ),
@@ -79,8 +99,8 @@ describe('on chain quote provider', () => {
         500,
         10,
         ADDRESS_ZERO,
-        79307390518005047181445936088,
-        10000000000000000000000,
+        '79307390518005047181445936088',
+        '10000000000000000000000',
         19
       )
       const maticUsdcPool = new Pool(
@@ -89,8 +109,8 @@ describe('on chain quote provider', () => {
         500,
         10,
         ADDRESS_ZERO,
-        79307390518005047181445936088,
-        10000000000000000000000,
+        '79307390518005047181445936088',
+        '10000000000000000000000',
         19
       )
 

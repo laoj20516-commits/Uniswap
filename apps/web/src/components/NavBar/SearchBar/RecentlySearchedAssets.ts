@@ -10,6 +10,7 @@ import {
   useRecentlySearchedAssetsQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { currencyIdToContractInput } from 'uniswap/src/features/dataApi/utils'
 import {
   SearchResult,
   SearchResultType,
@@ -17,7 +18,11 @@ import {
   isTokenSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { selectSearchHistory } from 'uniswap/src/features/search/selectSearchHistory'
-import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  isNativeCurrencyAddress,
+} from 'uniswap/src/utils/currencyId'
 
 export type InterfaceRemoteSearchHistoryItem = GqlSearchToken | GenieCollection
 
@@ -40,10 +45,14 @@ export function useRecentlySearchedAssets(): {
       collectionAddresses: recentHistory
         .filter(isNFTCollectionSearchResult)
         .map((asset) => asset.address),
-      contracts: recentHistory.filter(isTokenSearchResult).map((token) => ({
-        address: token.address ?? undefined,
-        chain: toGraphQLChain(token.chainId),
-      })),
+      // Normalize via currencyIdToContractInput so native ETH uses `address: null` (backend GraphQL
+      // contract shape) instead of raw Redux placeholders that fail TokenProjects hydration.
+      contracts: recentHistory.filter(isTokenSearchResult).map((token) => {
+        const currencyId = token.address
+          ? buildCurrencyId(token.chainId, token.address)
+          : buildNativeCurrencyId(token.chainId)
+        return currencyIdToContractInput(currencyId)
+      }),
     },
     skip: shortenedHistory.length === 0,
   })
@@ -58,7 +67,11 @@ export function useRecentlySearchedAssets(): {
     const resultsMap: { [key: string]: InterfaceRemoteSearchHistoryItem } = {}
     queryData.tokens?.filter(Boolean).forEach((token) => {
       if (token) {
-        resultsMap[token.address ?? getNativeQueryAddress(token.chain)] = token
+        const key = token.address ?? getNativeQueryAddress(token.chain)
+        resultsMap[key] = token
+        if (key.startsWith('0x')) {
+          resultsMap[key.toLowerCase()] = token
+        }
       }
     })
 
@@ -75,6 +88,16 @@ export function useRecentlySearchedAssets(): {
   return { data, loading }
 }
 
+function lookupHistoryToken(
+  asset: SearchResult,
+  resultsMap: Record<string, InterfaceRemoteSearchHistoryItem>,
+): InterfaceRemoteSearchHistoryItem | undefined {
+  if (!isTokenSearchResult(asset) || !asset.address) {
+    return undefined
+  }
+  return resultsMap[asset.address] ?? resultsMap[asset.address.toLowerCase()]
+}
+
 function generateInterfaceHistoryItem(
   asset: SearchResult,
   resultsMap: Record<string, InterfaceRemoteSearchHistoryItem>,
@@ -84,7 +107,7 @@ function generateInterfaceHistoryItem(
   }
 
   if (!isNativeCurrencyAddress(asset.chainId, asset.address) && asset.address) {
-    return resultsMap[asset.address]
+    return lookupHistoryToken(asset, resultsMap)
   }
 
   // Handle native assets

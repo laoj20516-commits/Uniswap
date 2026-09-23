@@ -1,5 +1,8 @@
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { TransactionDetails, TransactionOriginType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionOriginType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import {
   ARBITRUM_DAI_CURRENCY_INFO,
   BASE_CURRENCY,
@@ -76,9 +79,11 @@ jest.mock('uniswap/src/features/tokens/useCurrencyInfo', () => ({
 }))
 
 jest.mock('uniswap/src/features/gating/hooks', () => ({
-  useDynamicConfigValue: jest.fn().mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
-    return defaultVal
-  }),
+  useDynamicConfigValue: jest
+    .fn()
+    .mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
+      return defaultVal
+    }),
   useFeatureFlag: jest.fn().mockReturnValue(true),
   getFeatureFlag: jest.fn().mockReturnValue(true),
   useExperimentValue: jest.fn().mockReturnValue('CLASSIC'),
@@ -108,7 +113,10 @@ describe('TransactionDetails Components', () => {
     }
 
     const tree = render(
-      <TransactionDetailsHeader transactionActions={transactionActions} transactionDetails={mockTransaction} />,
+      <TransactionDetailsHeader
+        transactionActions={transactionActions}
+        transactionDetails={mockTransaction}
+      />,
       { preloadedState },
     )
 
@@ -118,9 +126,12 @@ describe('TransactionDetails Components', () => {
   it('renders TransactionDetailsContent without error', () => {
     const onClose = jest.fn()
 
-    const tree = render(<TransactionDetailsContent transactionDetails={mockTransaction} onClose={onClose} />, {
-      preloadedState,
-    })
+    const tree = render(
+      <TransactionDetailsContent transactionDetails={mockTransaction} onClose={onClose} />,
+      {
+        preloadedState,
+      },
+    )
 
     expect(tree).toMatchSnapshot()
   })
@@ -129,7 +140,11 @@ describe('TransactionDetails Components', () => {
     const onClose = jest.fn()
 
     const tree = render(
-      <TransactionDetailsInfoRows isShowingMore={false} transactionDetails={mockTransaction} onClose={onClose} />,
+      <TransactionDetailsInfoRows
+        isShowingMore={false}
+        transactionDetails={mockTransaction}
+        onClose={onClose}
+      />,
       {
         preloadedState,
       },
@@ -142,7 +157,11 @@ describe('TransactionDetails Components', () => {
     const onClose = jest.fn()
 
     const tree = render(
-      <TransactionDetailsInfoRows isShowingMore={true} transactionDetails={mockTransaction} onClose={onClose} />,
+      <TransactionDetailsInfoRows
+        isShowingMore={true}
+        transactionDetails={mockTransaction}
+        onClose={onClose}
+      />,
       {
         preloadedState,
       },

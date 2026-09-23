@@ -1,7 +1,7 @@
 import { CurrencyAmount, Ether } from '@uniswap/sdk-core'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { getTestSelector, setupHardhat } from '../../utils'
+import { getTestSelector, setupHardhat, TestID } from '../../utils'
 import { stubNonPriceQuoteWith, stubSwapTxReceipt } from '../../utils/uniswapx-swap'
 
 const QuoteWhereUniswapXIsBetter = 'uniswapx-v2/quote1.json'
@@ -11,7 +11,7 @@ const Xv2OrderSubmissionEndpoint = 'https://interface.gateway.uniswap.org/v2/rfq
 const OrderStatusEndpoint =
   'https://interface.gateway.uniswap.org/v2/orders?swapper=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266&orderHashes=0xa9dd6f05ad6d6c79bee654c31ede4d0d2392862711be0f3bc4a9124af24a6a19&orderType=Dutch_V1_V2'
 
-describe('UniswapX v2', () => {
+describe.skip('UniswapX v2 (migrated → src/pages/Swap/UniswapXV2.e2e.test.ts)', () => {
   beforeEach(() => {
     stubSwapTxReceipt()
   })
@@ -77,7 +77,7 @@ describe('UniswapX v2', () => {
       cy.wait('@eth_sendRawTransaction')
 
       // Close review modal before wrap is confirmed on chain
-      cy.get(getTestSelector('confirmation-close-icon')).click()
+      cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
       // Confirm ETH is still the input token before wrap succeeds
       cy.contains('ETH')
@@ -113,7 +113,7 @@ describe('UniswapX v2', () => {
       cy.contains('Swap success!')
 
       // Close modal
-      cy.get(getTestSelector('confirmation-close-icon')).click()
+      cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
       // The input currency should now be WETH
       cy.contains('WETH')
     })
@@ -200,19 +200,19 @@ describe('UniswapX v2', () => {
     it('cancels a pending uniswapx order', () => {
       cy.get('#swap-currency-input .token-amount-input').type('300')
       submitUniswapXOrder()
-      cy.get(getTestSelector('confirmation-close-icon')).click()
+      cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
       // Open mini portfolio and navigate to activity history
-      cy.get(getTestSelector('web3-status-connected')).click()
+      cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
       cy.intercept(/graphql/, { fixture: 'mini-portfolio/empty_activity.json' })
-      cy.get(getTestSelector('mini-portfolio-navbar')).contains('Activity').click()
+      cy.get(getTestSelector(TestID.MiniPortfolioNavbar)).contains('Activity').click()
 
       // Open pending order modal
       cy.contains('Swapping').click()
-      cy.get(getTestSelector('offchain-activity-modal')).contains('Transaction details')
+      cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Transaction details')
 
       // Cancel order
-      cy.get(getTestSelector('offchain-activity-modal')).contains('Cancel').click()
+      cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Cancel').click()
       cy.contains('Proceed').click()
 
       // Verify cancellation
@@ -227,54 +227,54 @@ describe('UniswapX v2', () => {
       it('can view UniswapX order status progress in activity', () => {
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()
-        cy.get(getTestSelector('confirmation-close-icon')).click()
+        cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
         // Open mini portfolio and navigate to activity history
-        cy.get(getTestSelector('web3-status-connected')).click()
+        cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
         cy.intercept(/graphql/, { fixture: 'mini-portfolio/empty_activity.json' })
-        cy.get(getTestSelector('mini-portfolio-navbar')).contains('Activity').click()
+        cy.get(getTestSelector(TestID.MiniPortfolioNavbar)).contains('Activity').click()
 
         // Open pending order modal
         cy.contains('Swapping').click()
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Transaction details')
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Order pending')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Transaction details')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Order pending')
 
         // Verify fill
         cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
           'orderStatusFilled',
         )
         cy.wait('@orderStatusFilled')
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Order executed')
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Transaction ID')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Order executed')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Transaction ID')
       })
 
       it('can view UniswapX order status progress in activity upon expiry', () => {
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()
-        cy.get(getTestSelector('confirmation-close-icon')).click()
+        cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
         // Open mini portfolio and navigate to activity history
-        cy.get(getTestSelector('web3-status-connected')).click()
+        cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
         cy.intercept(/graphql/, { fixture: 'mini-portfolio/empty_activity.json' })
-        cy.get(getTestSelector('mini-portfolio-navbar')).contains('Activity').click()
+        cy.get(getTestSelector(TestID.MiniPortfolioNavbar)).contains('Activity').click()
 
         // Open pending order modal
         cy.contains('Swapping').click()
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Transaction details')
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Order pending')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Transaction details')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Order pending')
 
         // Verify fill
         cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/expiredStatusResponse.json' }).as(
           'orderStatusExpired',
         )
         cy.wait('@orderStatusExpired')
-        cy.get(getTestSelector('offchain-activity-modal')).contains('Order expired')
+        cy.get(getTestSelector(TestID.OffchainActivityModal)).contains('Order expired')
       })
 
       it('deduplicates remote vs local uniswapx orders', () => {
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()
-        cy.get(getTestSelector('confirmation-close-icon')).click()
+        cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
         // Verify fill
         cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
@@ -284,7 +284,7 @@ describe('UniswapX v2', () => {
         cy.contains('Swapped')
 
         // Open mini portfolio
-        cy.get(getTestSelector('web3-status-connected')).click()
+        cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
 
         cy.fixture('mini-portfolio/uniswapx_activity.json').then((uniswapXActivity) => {
           // Replace fixture's timestamp with current time
@@ -293,10 +293,10 @@ describe('UniswapX v2', () => {
         })
 
         // Open activity history
-        cy.get(getTestSelector('mini-portfolio-navbar')).contains('Activity').click()
+        cy.get(getTestSelector(TestID.MiniPortfolioNavbar)).contains('Activity').click()
 
         // Ensure gql and local order have been deduped, such that there is one swap activity listed
-        cy.get(getTestSelector('activity-content')).contains('Swapped').should('have.length', 1)
+        cy.get(getTestSelector(TestID.ActivityContent)).contains('Swapped').should('have.length', 1)
       })
 
       it('balances should refetch after uniswapx swap is filled', () => {
@@ -304,11 +304,11 @@ describe('UniswapX v2', () => {
         // Expect balances to fetch upon opening mini portfolio
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()
-        cy.get(getTestSelector('confirmation-close-icon')).click()
+        cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
         // Expect balances to refetch after filling
         cy.wait('@orderStatusOpen')
-        cy.get(getTestSelector('web3-status-connected')).click()
+        cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
         cy.wait('@PortfolioBalances')
 
         cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(

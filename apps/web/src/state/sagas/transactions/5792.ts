@@ -1,11 +1,9 @@
-import { JsonRpcSigner } from '@ethersproject/providers'
-import { getAccount } from '@wagmi/core'
+import { getAccount, getConnectorClient } from '@wagmi/core'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
 import {
   HandleOnChainStepParams,
-  getSigner,
   watchForInterruption,
 } from 'state/sagas/transactions/utils'
 import { addTransaction } from 'state/transactions/reducer'
@@ -17,24 +15,61 @@ import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transacti
 import { OnChainTransactionStepBatched } from 'uniswap/src/features/transactions/steps/types'
 import { ValidatedTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
+import type { Hex } from 'viem'
 
 const CURRENT_SEND_CALLS_VERSION = '2.0.0'
+
+function toRpcHexValue(value: ValidatedTransactionRequest['value']): string {
+  if (value === undefined || value === null) {
+    return '0x0'
+  }
+  if (typeof value === 'string') {
+    return value.startsWith('0x') ? value : `0x${BigInt(value).toString(16)}`
+  }
+  // ethers BigNumber / bigint / number
+  try {
+    return `0x${BigInt(value.toString()).toString(16)}`
+  } catch {
+    return '0x0'
+  }
+}
+
 async function sendCalls(params: {
-  signer: JsonRpcSigner
   batchedTxRequests: ValidatedTransactionRequest[]
   from: string
   chainId: number
 }): Promise<string> {
-  const { signer, batchedTxRequests, from } = params
-  const chainId = `0x${params.chainId.toString(16)}`
+  const { batchedTxRequests, from } = params
+  const chainId = `0x${params.chainId.toString(16)}` as Hex
 
-  // the `calls` array passed to sendCalls expects entries to only define `to`, `data`, and `value`
-  const calls = batchedTxRequests.map(({ to, data, value }) => ({ to, data, value }))
-  const result = await signer.provider.send('wallet_sendCalls', [
-    { version: CURRENT_SEND_CALLS_VERSION, calls, from, chainId, atomicRequired: true },
-  ])
+  // Prefer the wagmi connector client (same EIP-1193 path as getCapabilities / Playwright mock wrap).
+  // ethers `JsonRpcSigner.provider.send` can hang or miss wallet_* shims when the transport is HTTP-backed.
+  const client = await getConnectorClient(wagmiConfig, { chainId: params.chainId })
+  const calls = batchedTxRequests.map(({ to, data, value }) => ({
+    to: to as Hex | undefined,
+    data: (data ?? '0x') as Hex,
+    value: toRpcHexValue(value) as Hex,
+  }))
 
-  return result.id
+  const result = await client.request({
+    method: 'wallet_sendCalls',
+    params: [
+      {
+        version: CURRENT_SEND_CALLS_VERSION,
+        calls,
+        from: from as Hex,
+        chainId,
+        atomicRequired: true,
+      },
+    ],
+  })
+
+  // EIP-5792 wallets may return `{ id }` or a bare batch id string.
+  const batchId = typeof result === 'string' ? result : (result as { id?: string } | null)?.id
+  if (typeof batchId !== 'string' || batchId.length === 0) {
+    throw new Error('wallet_sendCalls did not return a batch id')
+  }
+  return batchId
 }
 
 export function* handleAtomicSendCalls(
@@ -51,8 +86,7 @@ export function* handleAtomicSendCalls(
     // Add a watcher to check if the transaction flow during user input
     const { throwIfInterrupted } = yield* watchForInterruption(ignoreInterrupt)
 
-    const signer = yield* call(getSigner, account.address)
-    const batchId = yield* call(() => sendCalls({ signer, batchedTxRequests, from, chainId }))
+    const batchId = yield* call(() => sendCalls({ batchedTxRequests, from, chainId }))
 
     const connectorId = getAccount(wagmiConfig).connector?.id
     const batchInfo = { connectorId, batchId, chainId }
@@ -60,7 +94,8 @@ export function* handleAtomicSendCalls(
     // Add transaction to local state to start polling for status
     yield* put(addTransaction({ from: account.address, info, hash: batchId, chainId, batchInfo }))
 
-    popupRegistry.addPopup({ type: PopupType.Transaction, hash: batchId }, batchId)
+    // Pending until activity finalize replaces (Infinity — same as classic skip-wait pending toast).
+    popupRegistry.addPopup({ type: PopupType.Transaction, hash: batchId, chainId }, batchId, Infinity)
 
     // If the transaction flow was interrupted, throw an error after the step has completed
     yield* call(throwIfInterrupted)

@@ -1,13 +1,12 @@
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+﻿import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { getAddress, MaxUint256, type ContractTransactionResponse } from 'ethers'
 import { ethers } from 'hardhat'
 import {
-  IUniswapV3Pool,
-  IWETH9,
   MockTimeSwapRouter02,
   TestERC20,
   TestUniswapV3Callee,
-} from '../typechain-types'
+} from '../typechain'
+import type { IUniswapV3Pool, IWETH9 } from './shared/externalContractTypes'
 import { asContractTriple, asDeployedContract } from './shared/asDeployedContract'
 import completeFixture from './shared/completeFixture'
 import { ADDRESS_THIS, FeeAmount, TICK_SPACINGS } from './shared/constants'
@@ -15,12 +14,11 @@ import { encodePriceSqrt } from './shared/encodePriceSqrt'
 import { expandTo18Decimals } from './shared/expandTo18Decimals'
 import { expect } from './shared/expect'
 import { encodePath } from './shared/path'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { getMaxTick, getMinTick } from './shared/ticks'
 
 describe('SwapRouter gas tests', function () {
   this.timeout(40000)
-  let wallet: Awaited<ReturnType<typeof ethers.getSigners>>[0]
   let trader: Awaited<ReturnType<typeof ethers.getSigners>>[0]
 
   async function swapRouterFixture() {
@@ -92,7 +90,6 @@ describe('SwapRouter gas tests', function () {
       router,
       tokens,
       pools,
-      wallet: w,
       trader: t,
     }
   }
@@ -103,11 +100,11 @@ describe('SwapRouter gas tests', function () {
   let pools: [IUniswapV3Pool, IUniswapV3Pool, IUniswapV3Pool]
 
   before(async () => {
-    ;[wallet, trader] = await ethers.getSigners()
+    ;[, trader] = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {
-    ;({ router, weth9, tokens, pools, wallet, trader } = await loadFixture(swapRouterFixture))
+    ;({ router, weth9, tokens, pools, trader } = await loadFixture(swapRouterFixture))
   })
 
   async function exactInput(

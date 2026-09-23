@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit tests for sanitizeRouteTokenDecimals.
  * Covers native token handling, stablecoin decimals correction, and V2/V3/V4 pool shapes.
  */
@@ -26,8 +26,8 @@ const WETH_MAINNET = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const RANDOM_TOKEN = '0x1234567890123456789012345678901234567890'
 
 function makeV3Pool(
-  tokenIn: { address: string; chainId: number; symbol: string; decimals: number },
-  tokenOut: { address: string; chainId: number; symbol: string; decimals: number }
+  tokenIn: { address: string; chainId: number; symbol: string; decimals: string },
+  tokenOut: { address: string; chainId: number; symbol: string; decimals: string }
 ): V3PoolInRoute {
   return {
     type: 'v3-pool',
@@ -41,8 +41,8 @@ function makeV3Pool(
 }
 
 function makeV2Pool(
-  tokenIn: { address: string; chainId: number; symbol: string; decimals: number },
-  tokenOut: { address: string; chainId: number; symbol: string; decimals: number }
+  tokenIn: { address: string; chainId: number; symbol: string; decimals: string },
+  tokenOut: { address: string; chainId: number; symbol: string; decimals: string }
 ): V2PoolInRoute {
   return {
     type: 'v2-pool',
@@ -60,8 +60,8 @@ function makeV2Pool(
 }
 
 function makeV4Pool(
-  tokenIn: { address: string; chainId: number; symbol: string; decimals: number },
-  tokenOut: { address: string; chainId: number; symbol: string; decimals: number }
+  tokenIn: { address: string; chainId: number; symbol: string; decimals: string },
+  tokenOut: { address: string; chainId: number; symbol: string; decimals: string }
 ): V4PoolInRoute {
   return {
     type: 'v4-pool',
@@ -86,13 +86,13 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: NATIVE_ADDRESS_FOR_TRADING_API,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'ETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 6,
+            decimals: '6',
           }
         ),
       ],
@@ -101,8 +101,8 @@ describe('sanitizeRouteTokenDecimals', () => {
     expect(out).toHaveLength(1)
     expect(out[0]).toHaveLength(1)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(18)
-    expect(pool.tokenOut.decimals).toBe(6)
+    expect(pool.tokenIn.decimals).toBe('18')
+    expect(pool.tokenOut.decimals).toBe('6')
   })
 
   it('leaves native token (DEFAULT_NATIVE_ADDRESS 0xeeee) decimals unchanged', () => {
@@ -113,21 +113,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: DEFAULT_NATIVE_ADDRESS,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'ETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(18)
-    expect(pool.tokenOut.decimals).toBe(18)
+    expect(pool.tokenIn.decimals).toBe('18')
+    expect(pool.tokenOut.decimals).toBe('18')
   })
 
   it('leaves token with empty address decimals unchanged', () => {
@@ -138,21 +138,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: '',
             chainId: CHAIN_ID_MAINNET,
             symbol: 'ETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 6,
+            decimals: '6',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(18)
-    expect(pool.tokenOut.decimals).toBe(6)
+    expect(pool.tokenIn.decimals).toBe('18')
+    expect(pool.tokenOut.decimals).toBe('6')
   })
 
   it('fixes USDC (mainnet) when decimals are wrong (18 -> 6)', () => {
@@ -163,21 +163,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(18)
-    expect(pool.tokenOut.decimals).toBe(6)
+    expect(pool.tokenIn.decimals).toBe('18')
+    expect(pool.tokenOut.decimals).toBe('6')
   })
 
   it('fixes USDC when decimals are 0 to expected 6', () => {
@@ -188,20 +188,20 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 0,
+            decimals: '0',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenOut.decimals).toBe(6)
+    expect(pool.tokenOut.decimals).toBe('6')
   })
 
   it('fixes unknown token with decimals 0 to DEFAULT_ERC20_DECIMALS', () => {
@@ -212,21 +212,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: RANDOM_TOKEN,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'UNK',
-            decimals: 0,
+            decimals: '0',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(DEFAULT_ERC20_DECIMALS)
-    expect(pool.tokenOut.decimals).toBe(18)
+    expect(pool.tokenIn.decimals).toBe(String(DEFAULT_ERC20_DECIMALS))
+    expect(pool.tokenOut.decimals).toBe('18')
   })
 
   it('leaves unknown token with valid decimals unchanged', () => {
@@ -237,21 +237,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: RANDOM_TOKEN,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'UNK',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V3PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(18)
-    expect(pool.tokenOut.decimals).toBe(18)
+    expect(pool.tokenIn.decimals).toBe('18')
+    expect(pool.tokenOut.decimals).toBe('18')
   })
 
   it('applies fix to V2 pool tokenIn, tokenOut, and reserve0/reserve1 tokens', () => {
@@ -262,23 +262,23 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V2PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(6)
-    expect(pool.tokenOut.decimals).toBe(18)
-    expect(pool.reserve0.token.decimals).toBe(6)
-    expect(pool.reserve1.token.decimals).toBe(18)
+    expect(pool.tokenIn.decimals).toBe('6')
+    expect(pool.tokenOut.decimals).toBe('18')
+    expect(pool.reserve0.token.decimals).toBe('6')
+    expect(pool.reserve1.token.decimals).toBe('18')
   })
 
   it('applies fix to V4 pool tokenIn and tokenOut', () => {
@@ -289,21 +289,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 0,
+            decimals: '0',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const out = sanitizeRouteTokenDecimals(route)
     const pool = out[0][0] as V4PoolInRoute
-    expect(pool.tokenIn.decimals).toBe(6)
-    expect(pool.tokenOut.decimals).toBe(18)
+    expect(pool.tokenIn.decimals).toBe('6')
+    expect(pool.tokenOut.decimals).toBe('18')
   })
 
   it('does not mutate input route', () => {
@@ -314,21 +314,21 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: WETH_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'WETH',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
     ]
     const before = route[0][0] as V3PoolInRoute
     sanitizeRouteTokenDecimals(route)
-    expect((route[0][0] as V3PoolInRoute).tokenIn.decimals).toBe(18)
-    expect((route[0][0] as V3PoolInRoute).tokenOut.decimals).toBe(18)
+    expect((route[0][0] as V3PoolInRoute).tokenIn.decimals).toBe('18')
+    expect((route[0][0] as V3PoolInRoute).tokenOut.decimals).toBe('18')
     expect(route[0][0]).toStrictEqual(before)
   })
 
@@ -340,13 +340,13 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: NATIVE_ADDRESS_FOR_TRADING_API,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'ETH',
-            decimals: 18,
+            decimals: '18',
           },
           {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 18,
+            decimals: '18',
           }
         ),
       ],
@@ -356,13 +356,13 @@ describe('sanitizeRouteTokenDecimals', () => {
             address: USDC_MAINNET,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'USDC',
-            decimals: 0,
+            decimals: '0',
           },
           {
             address: RANDOM_TOKEN,
             chainId: CHAIN_ID_MAINNET,
             symbol: 'UNK',
-            decimals: 0,
+            decimals: '0',
           }
         ),
       ],
@@ -371,12 +371,12 @@ describe('sanitizeRouteTokenDecimals', () => {
     expect(out).toHaveLength(2)
 
     const hop1 = out[0][0] as V3PoolInRoute
-    expect(hop1.tokenIn.decimals).toBe(18)
-    expect(hop1.tokenOut.decimals).toBe(6)
+    expect(hop1.tokenIn.decimals).toBe('18')
+    expect(hop1.tokenOut.decimals).toBe('6')
 
     const hop2 = out[1][0] as V3PoolInRoute
-    expect(hop2.tokenIn.decimals).toBe(6)
-    expect(hop2.tokenOut.decimals).toBe(DEFAULT_ERC20_DECIMALS)
+    expect(hop2.tokenIn.decimals).toBe('6')
+    expect(hop2.tokenOut.decimals).toBe(String(DEFAULT_ERC20_DECIMALS))
   })
 
   it('returns empty route when given empty route', () => {

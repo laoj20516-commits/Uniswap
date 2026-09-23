@@ -49,7 +49,12 @@ describe('usePermit2Sign', () => {
       }) as ReturnType<typeof useWagmiAccount>,
     )
     mocked(useWagmiChainId).mockReturnValue(1)
-    mocked(useWagmiWalletClient).mockReturnValue(createMockUseWalletClientSuccess({ signTypedData }))
+    mocked(useWagmiWalletClient).mockReturnValue(
+      createMockUseWalletClientSuccess({
+        signTypedData,
+        getChainId: jest.fn().mockResolvedValue(1),
+      }),
+    )
     mocked(useWagmiPublicClient).mockReturnValue(createMockViemPublicClientStub({ readContract }))
   })
 
@@ -65,11 +70,19 @@ describe('usePermit2Sign', () => {
       expect(out.serializedPermit.chainId).toBe(1)
     })
 
-    expect(readContract).toHaveBeenCalled()
+    expect(readContract).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: getPermit2Address(1),
+        functionName: 'allowance',
+      }),
+    )
     expect(signTypedData).toHaveBeenCalledWith(
       expect.objectContaining({
         account: walletAddress,
         primaryType: 'PermitSingle',
+        domain: expect.objectContaining({
+          verifyingContract: getPermit2Address(1),
+        }),
       }),
     )
     expect(result.current.error).toBeNull()
@@ -83,6 +96,17 @@ describe('usePermit2Sign', () => {
       const out = await result.current.sign(token, spender, 100n)
       expect(out.nonce).toBe(0n)
       expect(out.signature).toMatch(/^0x[a-fA-F0-9]+$/)
+    })
+  })
+
+  it('should accept tuple allowance with uint48 nonce as number (viem)', async () => {
+    readContract.mockReset()
+    readContract.mockResolvedValue([0n, 0, 0])
+    const { result } = await renderHookAndFlush(() => usePermit2Sign())
+
+    await act(async () => {
+      const out = await result.current.sign(token, spender, 100n)
+      expect(out.nonce).toBe(0n)
     })
   })
 
@@ -111,5 +135,25 @@ describe('usePermit2Sign', () => {
         PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_AMOUNT,
       )
     })
+  })
+
+  it('should reject when wallet active chainId does not match permit domain chainId', async () => {
+    mocked(useWagmiChainId).mockReturnValue(43114)
+    mocked(useWagmiWalletClient).mockReturnValue(
+      createMockUseWalletClientSuccess({
+        signTypedData,
+        getChainId: jest.fn().mockResolvedValue(1),
+      }),
+    )
+
+    const { result } = await renderHookAndFlush(() => usePermit2Sign())
+
+    await act(async () => {
+      await expect(result.current.sign(token, spender, 1n)).rejects.toThrow(
+        PERMIT2_FLOW_PRECONDITION_MESSAGES.CHAIN_ID_MISMATCH,
+      )
+    })
+
+    expect(signTypedData).not.toHaveBeenCalled()
   })
 })

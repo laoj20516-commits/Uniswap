@@ -1,5 +1,9 @@
 import '@nomicfoundation/hardhat-toolbox'
+import '@typechain/hardhat'
 import 'hardhat-watcher'
+
+// Shared mainnet-aligned Hardhat network (Osaka + EIP-170).
+import { v3HardhatNetwork } from '@uniswap/v3-hardhat-network'
 
 const DEFAULT_COMPILER_SETTINGS = {
   version: '0.7.6',
@@ -17,12 +21,12 @@ const DEFAULT_COMPILER_SETTINGS = {
 
 export default {
   typechain: {
-    outDir: 'typechain-types',
+    outDir: 'typechain',
     target: 'ethers-v6',
   },
   networks: {
     hardhat: {
-      allowUnlimitedContractSize: false,
+      ...v3HardhatNetwork,
     },
     mainnet: {
       url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,

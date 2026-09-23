@@ -1,0 +1,5 @@
+{
+  "imageRoot": "/api/image",
+  "configPrefix": "/api/config",
+  "prefixes": ["/api/image/", "/api/config/"]
+}

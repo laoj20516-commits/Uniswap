@@ -15,6 +15,7 @@ import { isSubmittableTrade } from 'state/routing/utils'
 import { ThemedText } from 'theme/components'
 import { Flex, HeightAnimator, styled } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { useFormatter } from 'utils/formatNumbers'
 
@@ -67,13 +68,13 @@ export default function SwapDetailsDropdown(props: SwapDetailsProps) {
         }}
       >
         <StyledHeaderRow
-          data-testid="swap-details-header-row"
+          data-testid={TestID.SwapDetailsHeaderRow}
           onPress={() => setShowDetails(!showDetails)}
           cursor={trade ? 'pointer' : 'initial'}
         >
           <Flex row position="relative" width="fit-content" alignItems="center">
             {trade ? (
-              <LoadingOpacityContainer $loading={syncing} data-testid="trade-price-container">
+              <LoadingOpacityContainer $loading={syncing} data-testid={TestID.TradePriceContainer}>
                 <TradePrice price={trade.executionPrice} />
               </LoadingOpacityContainer>
             ) : loading || syncing ? (
@@ -110,7 +111,7 @@ function AdvancedSwapDetails(props: SwapDetailsProps & { open: boolean }) {
 
   return (
     <HeightAnimator open={open}>
-      <SwapDetailsWrapper gap="sm" data-testid="advanced-swap-details">
+      <SwapDetailsWrapper gap="sm" data-testid={TestID.AdvancedSwapDetails}>
         <SwapLineItem {...lineItemProps} type={SwapLineItemType.PRICE_IMPACT} />
         <SwapLineItem {...lineItemProps} type={SwapLineItemType.MAX_SLIPPAGE} />
         <SwapLineItem {...lineItemProps} type={SwapLineItemType.MINIMUM_OUTPUT} />

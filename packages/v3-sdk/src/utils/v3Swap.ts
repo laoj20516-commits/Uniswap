@@ -1,6 +1,6 @@
 /**
  * Standalone V3 swap simulation (same logic as {@link Pool} private swap).
- * Exported for @uniswap/v4-sdk and other consumers that import `v3Swap` from `@uniswap/v3-sdk`.
+ * Exported for @uniswap/v4-sdk and other consumers that import `v3Swap` from `@laotl5342/v3-sdk`.
  */
 import JSBI from 'jsbi'
 import { FeeAmount } from '../constants.js'

@@ -15,7 +15,9 @@ export function useTransactionCurrencies(args: {
   const addresses = parseAddressesFromArgData(parsedTransactionData?.args)
 
   const addressesFound = [...(to ? [to] : []), ...addresses]
-  const currencyIdsInvolved = chainId ? addressesFound.map((address) => buildCurrencyId(chainId, address)) : []
+  const currencyIdsInvolved = chainId
+    ? addressesFound.map((address) => buildCurrencyId(chainId, address))
+    : []
   const currenciesInvolved = useTokenProjects(currencyIdsInvolved)
   const chainCurrencies = currenciesInvolved?.data?.filter(
     (c) => c.currency.chainId === chainId && !c.currency.isNative,

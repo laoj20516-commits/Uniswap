@@ -1,20 +1,14 @@
-import {
-  BaseProvider,
-  Log,
-  TransactionReceipt,
-} from "@ethersproject/providers";
+import { BaseProvider, Log, TransactionReceipt } from "@ethersproject/providers";
 import { BaseContract, BigNumber, Event, utils } from "ethers";
 
-import MockERC20Abi from "../../abis/MockERC20.json" with { type: "json" };
+import MockERC20Abi from "../../abis/MockERC20.json";
 import {
-  DutchOrderReactor,
-  DutchOrderReactor__factory,
   ExclusiveDutchOrderReactor,
   ExclusiveDutchOrderReactor__factory,
   RelayOrderReactor,
   RelayOrderReactor__factory,
 } from "../contracts/index.js";
-import type { FillEvent } from "../contracts/DutchOrderReactor.js";
+import type { FillEvent } from "../contracts/ExclusiveDutchOrderReactor.js";
 
 const TRANSFER = "Transfer";
 
@@ -43,16 +37,10 @@ export interface FillInfo extends FillData {
 abstract class EventWatcher<TReactor extends BaseContract> {
   constructor(protected reactor: TReactor) {}
 
-  abstract getFillLogs(
-    fromBlock: number,
-    toBlock?: number
-  ): Promise<FillEvent[]>;
+  abstract getFillLogs(fromBlock: number, toBlock?: number): Promise<FillEvent[]>;
   abstract onFill(callback: (fillData: FillData, event: Event) => void): void;
 
-  async getFillEvents(
-    fromBlock: number,
-    toBlock?: number
-  ): Promise<FillData[]> {
+  async getFillEvents(fromBlock: number, toBlock?: number): Promise<FillData[]> {
     const logs = await this.getFillLogs(fromBlock, toBlock);
     return logs.map((log) => log.args);
   }
@@ -63,11 +51,8 @@ abstract class EventWatcher<TReactor extends BaseContract> {
 
     // TODO: deal with batch fills for orders with the same swapper and outToken
     const txs = logs.reduce(
-      (acc, log) =>
-        acc.add(
-          this.reactor.provider.getTransactionReceipt(log.transactionHash)
-        ),
-      new Set<Promise<TransactionReceipt>>()
+      (acc, log) => acc.add(this.reactor.provider.getTransactionReceipt(log.transactionHash)),
+      new Set<Promise<TransactionReceipt>>(),
     );
     const txReceipts = await Promise.all(txs);
     const fills = events.map((e, i) => {
@@ -101,76 +86,34 @@ abstract class EventWatcher<TReactor extends BaseContract> {
 
   getTokenTransfers(logs: Log[], recipient: string) {
     const ERC20Interface = new utils.Interface(MockERC20Abi.abi);
-    return logs.reduce((logAcc, log) => {
-      try {
-        const parsedLog = ERC20Interface.parseLog(log);
-        if (parsedLog.name === TRANSFER && parsedLog.args.to === recipient) {
-          logAcc.push({
-            token: log.address,
-            amount: parsedLog.args.amount,
-          });
+    return logs.reduce(
+      (logAcc, log) => {
+        try {
+          const parsedLog = ERC20Interface.parseLog(log);
+          if (parsedLog.name === TRANSFER && parsedLog.args.to === recipient) {
+            logAcc.push({
+              token: log.address,
+              amount: parsedLog.args.amount,
+            });
+          }
+          return logAcc;
+        } catch (_e) {
+          return logAcc;
         }
-        return logAcc;
-      } catch (e) {
-        return logAcc;
-      }
-    }, [] as { token: string; amount: BigNumber }[]);
-  }
-}
-
-/**
- * Watches `Fill` events on the legacy DutchOrderReactor (execute with DIRECT_FILL callback).
- */
-export class DutchOrderReactorEventWatcher extends EventWatcher<DutchOrderReactor> {
-  constructor(provider: BaseProvider, reactorAddress: string) {
-    const reactor = DutchOrderReactor__factory.connect(
-      reactorAddress,
-      provider
-    );
-    super(reactor);
-  }
-
-  async getFillLogs(fromBlock: number, toBlock?: number): Promise<FillEvent[]> {
-    return await this.reactor.queryFilter(
-      this.reactor.filters.Fill(),
-      fromBlock,
-      toBlock
-    );
-  }
-
-  onFill(callback: (fillData: FillData, event: Event) => void): void {
-    this.reactor.on(
-      this.reactor.filters.Fill(),
-      (orderHash: string, filler: string, swapper: string, nonce: BigNumber, event: Event) => {
-        callback(
-          {
-            orderHash,
-            filler,
-            nonce,
-            swapper,
-          },
-          event
-        );
-      }
+      },
+      [] as { token: string; amount: BigNumber }[],
     );
   }
 }
 
 export class UniswapXEventWatcher extends EventWatcher<ExclusiveDutchOrderReactor> {
   constructor(provider: BaseProvider, reactorAddress: string) {
-    const reactor = ExclusiveDutchOrderReactor__factory.connect(
-      reactorAddress,
-      provider
-    );
+    const reactor = ExclusiveDutchOrderReactor__factory.connect(reactorAddress, provider);
     super(reactor);
   }
 
   async getFillLogs(fromBlock: number, toBlock?: number): Promise<FillEvent[]> {
-    return await this.reactor.queryFilter(
-      this.reactor.filters.Fill(),
-      fromBlock,
-      toBlock
-    );
+    return await this.reactor.queryFilter(this.reactor.filters.Fill(), fromBlock, toBlock);
   }
 
   onFill(callback: (fillData: FillData, event: Event) => void): void {
@@ -184,28 +127,21 @@ export class UniswapXEventWatcher extends EventWatcher<ExclusiveDutchOrderReacto
             nonce,
             swapper,
           },
-          event
+          event,
         );
-      }
+      },
     );
   }
 }
 
 export class RelayEventWatcher extends EventWatcher<RelayOrderReactor> {
   constructor(provider: BaseProvider, reactorAddress: string) {
-    const reactor = RelayOrderReactor__factory.connect(
-      reactorAddress,
-      provider
-    );
+    const reactor = RelayOrderReactor__factory.connect(reactorAddress, provider);
     super(reactor);
   }
 
   async getFillLogs(fromBlock: number, toBlock?: number): Promise<FillEvent[]> {
-    return await this.reactor.queryFilter(
-      this.reactor.filters.Relay(),
-      fromBlock,
-      toBlock
-    );
+    return await this.reactor.queryFilter(this.reactor.filters.Relay(), fromBlock, toBlock);
   }
 
   onFill(callback: (fillData: FillData, event: Event) => void): void {
@@ -219,9 +155,9 @@ export class RelayEventWatcher extends EventWatcher<RelayOrderReactor> {
             nonce,
             swapper,
           },
-          event
+          event,
         );
-      }
+      },
     );
   }
 }

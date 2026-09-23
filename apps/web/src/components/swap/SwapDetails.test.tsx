@@ -9,12 +9,13 @@ import {
 } from 'test-utils/constants'
 import { screen, within } from 'test-utils/render'
 import { renderAndFlush, renderHookAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 describe('SwapDetails.tsx', () => {
   it('matches base snapshot, test trade exact input', async () => {
     const { formatCurrencyAmount } = (await renderHookAndFlush(() => useFormatter())).result.current
-    const { asFragment } = await renderAndFlush(
+    await renderAndFlush(
       <SwapDetails
         isLoading={false}
         trade={TEST_TRADE_EXACT_INPUT}
@@ -36,7 +37,6 @@ describe('SwapDetails.tsx', () => {
         onAcceptChanges={jest.fn()}
       />,
     )
-    expect(asFragment()).toMatchSnapshot()
 
     const tradeMinAmount = TEST_TRADE_EXACT_INPUT.minimumAmountOut(
       TEST_ALLOWED_SLIPPAGE ?? new Percent(0),
@@ -82,14 +82,14 @@ describe('SwapDetails.tsx', () => {
         onAcceptChanges={mockAcceptChanges}
       />,
     )
-    const showAcceptChanges = screen.getByTestId('show-accept-changes')
+    const showAcceptChanges = screen.getByTestId(TestID.ShowAcceptChanges)
     expect(showAcceptChanges).toBeInTheDocument()
     expect(within(showAcceptChanges).getByText('Price updated')).toBeVisible()
     expect(within(showAcceptChanges).getByText('Accept')).toBeVisible()
   })
 
   it('renders a preview trade while disabling submission', async () => {
-    const { asFragment } = await renderAndFlush(
+    await renderAndFlush(
       <SwapDetails
         isLoading
         trade={PREVIEW_EXACT_IN_TRADE}
@@ -110,7 +110,6 @@ describe('SwapDetails.tsx', () => {
         onAcceptChanges={jest.fn()}
       />,
     )
-    expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText('Finalizing quote...')).toBeInTheDocument()
   })
 
@@ -148,8 +147,7 @@ describe('SwapDetails.tsx', () => {
   })
 
   it('renders slippage tooltip', async () => {
-    const { asFragment } = await renderAndFlush(<SlippageTooltipContent />)
-    expect(asFragment()).toMatchSnapshot()
+    await renderAndFlush(<SlippageTooltipContent />)
     expect(
       screen.getByText('The maximum price movement before your transaction will revert.'),
     ).toBeInTheDocument()

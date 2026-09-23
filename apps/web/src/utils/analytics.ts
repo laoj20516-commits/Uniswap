@@ -1,3 +1,4 @@
+import { isNodeProductionEnv } from 'utilities/src/environment/nodeProcessEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 
 // 性能指标类型
@@ -14,7 +15,7 @@ interface Metric {
 
 // 性能监控配置
 const ANALYTICS_CONFIG = {
-  enabled: process.env.NODE_ENV === 'production',
+  enabled: isNodeProductionEnv(),
   endpoint: process.env['NEXT_PUBLIC_ANALYTICS_ENDPOINT'],
   sampleRate: 1.0,
 }
@@ -77,7 +78,7 @@ export const trackError = (error: Error, context: string) => {
 
 // 统一埋点函数，后续可无缝切换第三方埋点SDK
 export function trackEvent(event: string, data?: Record<string, any>) {
-  if (process.env.NODE_ENV !== 'production') {
+  if (!isNodeProductionEnv()) {
     getLogger().debug('analytics', 'trackEvent', '[埋点]', { event, data })
   }
 }

@@ -1,0 +1,85 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "decimals": 6,
+      "name": "Tether USD",
+      "chain": "ETHEREUM",
+      "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "symbol": "USDT",
+      "standard": "ERC20",
+      "market": {
+        "id": "market-usdt-ethereum",
+        "totalValueLocked": {
+          "id": "tvl",
+          "value": 29107779.94,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "price": {
+          "id": "spot",
+          "value": 1,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "volume24H": {
+          "id": "vol24h",
+          "value": 30224882756.99,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "priceHigh52W": {
+          "id": "high52w",
+          "value": 1.01,
+          "__typename": "Amount"
+        },
+        "priceLow52W": {
+          "id": "low52w",
+          "value": 0.99,
+          "__typename": "Amount"
+        },
+        "__typename": "TokenMarket"
+      },
+      "project": {
+        "id": "usdt",
+        "name": "Tether USD",
+        "description": "Tether USD is a stablecoin pegged to the US dollar.",
+        "homepageUrl": "https://tether.to",
+        "twitterName": "Tether_to",
+        "logo": {
+          "id": "0xdac17f958d2ee523a2206206994597c13d831ec7-logo",
+          "url": "/web/token-logos/1_0xdac17f958d2ee523a2206206994597c13d831ec7.png",
+          "__typename": "Image"
+        },
+        "tokens": [
+          {
+            "id": "ETHEREUM_0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "chain": "ETHEREUM",
+            "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "__typename": "Token"
+          }
+        ],
+        "markets": [
+          {
+            "id": "usdt-market-usd",
+            "fullyDilutedValuation": {
+              "id": "fdv",
+              "value": 1000000000,
+              "currency": "USD",
+              "__typename": "Amount"
+            },
+            "marketCap": {
+              "id": "mcap",
+              "value": 1000000000,
+              "currency": "USD",
+              "__typename": "Amount"
+            },
+            "__typename": "TokenProjectMarket"
+          }
+        ],
+        "__typename": "TokenProject"
+      },
+      "__typename": "Token"
+    }
+  }
+}

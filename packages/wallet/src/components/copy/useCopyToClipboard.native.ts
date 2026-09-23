@@ -12,23 +12,25 @@ import { CopyToClipboardFunction } from 'wallet/src/components/copy/useCopyToCli
 export function useCopyToClipboard(): CopyToClipboardFunction {
   const dispatch = useDispatch()
 
-  return useEvent(async ({ textToCopy, copyType }: { textToCopy: string; copyType: CopyNotificationType }) => {
-    try {
-      await setClipboard(textToCopy)
+  return useEvent(
+    async ({ textToCopy, copyType }: { textToCopy: string; copyType: CopyNotificationType }) => {
+      try {
+        await setClipboard(textToCopy)
 
-      dispatch(
-        pushNotification({
-          type: AppNotificationType.Copied,
-          copyType,
-        }),
-      )
-    } catch {
-      dispatch(
-        pushNotification({
-          type: AppNotificationType.CopyFailed,
-          copyType,
-        }),
-      )
-    }
-  })
+        dispatch(
+          pushNotification({
+            type: AppNotificationType.Copied,
+            copyType,
+          }),
+        )
+      } catch {
+        dispatch(
+          pushNotification({
+            type: AppNotificationType.CopyFailed,
+            copyType,
+          }),
+        )
+      }
+    },
+  )
 }

@@ -1,5 +1,5 @@
-import * as linking from 'uniswap/src/utils/linking'
 import { ON_PRESS_EVENT_PAYLOAD } from 'uniswap/src/test/fixtures'
+import * as linking from 'uniswap/src/utils/linking'
 import { LinkButton } from 'wallet/src/components/buttons/LinkButton'
 import { fireEvent, render } from 'wallet/src/test/test-utils'
 
@@ -45,7 +45,11 @@ describe(LinkButton, () => {
       const button = getByText('link text')
       fireEvent.press(button, ON_PRESS_EVENT_PAYLOAD)
 
-      expect(linking.openUri).toHaveBeenCalledWith('https://example.com', openExternalBrowser, isSafeUri)
+      expect(linking.openUri).toHaveBeenCalledWith(
+        'https://example.com',
+        openExternalBrowser,
+        isSafeUri,
+      )
     })
   })
 })

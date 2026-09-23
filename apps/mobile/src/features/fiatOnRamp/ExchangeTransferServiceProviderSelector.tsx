@@ -77,14 +77,17 @@ export function ServiceProviderSelector({
 
   const renderItem = useCallback(
     ({ item: serviceProvider }: ListRenderItemInfo<FORServiceProvider>) => (
-      <CEXItemWrapper serviceProvider={serviceProvider} onSelectServiceProvider={onSelectServiceProvider} />
+      <CEXItemWrapper
+        serviceProvider={serviceProvider}
+        onSelectServiceProvider={onSelectServiceProvider}
+      />
     ),
     [onSelectServiceProvider],
   )
 
   return (
     <Flex grow>
-      <Flex animation="fast" animateEnterExit="fadeInOut" grow>
+      <Flex grow animation="fast" animateEnterExit="fadeInOut">
         <FlatList
           ItemSeparatorComponent={renderItemSeparator}
           bounces={true}

@@ -3,7 +3,9 @@ import type { ProviderService } from 'wallet/src/features/transactions/executeTr
 import { walletContextValue } from 'wallet/src/features/wallet/context'
 import type { SignerManager } from 'wallet/src/features/wallet/signing/SignerManager'
 
-export const createProviderService = (ctx: { getSignerManager: () => SignerManager }): ProviderService => {
+export const createProviderService = (ctx: {
+  getSignerManager: () => SignerManager
+}): ProviderService => {
   const providerManager = walletContextValue.providers
 
   const getProvider: ProviderService['getProvider'] = async (input) => {

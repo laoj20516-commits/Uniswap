@@ -5,7 +5,6 @@ import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress, sanitizeAddressText } from 'uniswap/src/utils/addresses'
 import { shortenAddress } from 'utilities/src/addresses'
 import { trimToLength } from 'utilities/src/primitives/string'
-import { Address } from 'viem'
 
 // Type alias for global types
 type Maybe<T> = T | null | undefined
@@ -25,7 +24,10 @@ type DisplayNameOptions = {
  * @param options.showShortenedEns - Whether to shorten the ENS name to ENS_TRIM_LENGTH characters
  * @param options.includeUnitagSuffix - Whether to include the unitag suffix (.uni.eth) in returned unitag name
  */
-export function useOnchainDisplayName(address: Maybe<string>, options?: DisplayNameOptions): DisplayName | undefined {
+export function useOnchainDisplayName(
+  address: Maybe<string>,
+  options?: DisplayNameOptions,
+): DisplayName | undefined {
   const defaultOptions = {
     showShortenedEns: false,
     includeUnitagSuffix: false,
@@ -43,7 +45,9 @@ export function useOnchainDisplayName(address: Maybe<string>, options?: DisplayN
 
   if (overrideDisplayName) {
     return {
-      name: showShortenedEns ? trimToLength(overrideDisplayName, ENS_TRIM_LENGTH) : overrideDisplayName,
+      name: showShortenedEns
+        ? trimToLength(overrideDisplayName, ENS_TRIM_LENGTH)
+        : overrideDisplayName,
       type: DisplayNameType.ENS,
     }
   }

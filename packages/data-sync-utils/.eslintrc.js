@@ -4,9 +4,10 @@ module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',
   parserOptions: {
-    project: [path.join(__dirname, 'tsconfig.json')],
+    project: './tsconfig.eslint.json',
+    tsconfigRootDir: __dirname,
     ecmaVersion: 2020,
-    sourceType: 'module'
+    sourceType: 'module',
   },
   plugins: ['@typescript-eslint'],
   extends: [
@@ -36,6 +37,16 @@ module.exports = {
       rules: {
         'no-console': 'off'
       }
+    },
+    {
+      // hardhat-env.d.ts and Hardhat tests are outside tsconfig.eslint.json.
+      files: ['hardhat-env.d.ts', 'test/**/*.ts', '**/*.{cjs,mjs,js}'],
+      parserOptions: {
+        project: null,
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+      env: { node: true, es2022: true },
     },
     {
       files: ['.eslintrc.js'],

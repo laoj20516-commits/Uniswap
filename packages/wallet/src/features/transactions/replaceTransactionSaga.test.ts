@@ -3,18 +3,29 @@ import dayjs from 'dayjs'
 import { BigNumber, providers } from 'ethers'
 import MockDate from 'mockdate'
 import { expectSaga } from 'redux-saga-test-plan'
-import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { call } from 'redux-saga/effects'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { addTransaction } from 'uniswap/src/features/transactions/slice'
-import { TransactionOriginType, TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { ethersTransactionRequest, getTxFixtures, transactionDetails } from 'uniswap/src/test/fixtures'
+import {
+  TransactionOriginType,
+  TransactionStatus,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  ethersTransactionRequest,
+  getTxFixtures,
+  transactionDetails,
+} from 'uniswap/src/test/fixtures'
 import * as CreateTransactionId from 'uniswap/src/utils/createTransactionId'
 import { executeTransaction } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
 import { attemptReplaceTransaction } from 'wallet/src/features/transactions/replaceTransactionSaga'
-import { getProvider, getProviderManager, getSignerManager } from 'wallet/src/features/wallet/context'
+import {
+  getProvider,
+  getProviderManager,
+  getSignerManager,
+} from 'wallet/src/features/wallet/context'
 import { selectAccounts } from 'wallet/src/features/wallet/selectors'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { ACCOUNT } from 'wallet/src/test/fixtures'
 import { provider, providerManager, signerManager } from 'wallet/src/test/mocks'
 
@@ -36,7 +47,9 @@ describe(executeTransaction, () => {
 
   beforeAll(() => {
     // Mock uuid for new txns
-    txnUtilSpy = jest.spyOn(CreateTransactionId, 'createTransactionId').mockReturnValue(NEW_UNIQUE_ID)
+    txnUtilSpy = jest
+      .spyOn(CreateTransactionId, 'createTransactionId')
+      .mockReturnValue(NEW_UNIQUE_ID)
     MockDate.reset()
   })
 

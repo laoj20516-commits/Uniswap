@@ -1,0 +1,17 @@
+ds-test/=../universal-router/lib/solmate/lib/ds-test/src/
+forge-std/=../universal-router/lib/forge-std/src/
+permit2/=../universal-router/lib/permit2/
+solmate/=../universal-router/lib/solmate/
+universal-router/=../universal-router/contracts/
+@openzeppelin/contracts/=../universal-router/lib/v4-periphery/lib/v4-core/lib/openzeppelin-contracts/contracts/
+@uniswap/v3-periphery/=../universal-router/lib/v3-periphery/
+@uniswap/v4-periphery/=../universal-router/lib/v4-periphery/
+@uniswap/v4-core/=../universal-router/lib/v4-periphery/lib/v4-core/
+@uniswap/v2-core/=../universal-router/lib/v2-core/
+@uniswap/v3-core/=../universal-router/lib/v3-core/
+@laotl5342/v2-core/=../universal-router/lib/v2-core/
+@laotl5342/v3-core/=../universal-router/lib/v3-core/
+@laotl5342/v3-periphery/=../universal-router/lib/v3-periphery/
+@laotl5342/permit2/=../universal-router/lib/permit2/
+v2-core/=../universal-router/lib/v2-core/
+v3-core/=../universal-router/lib/v3-core/

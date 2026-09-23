@@ -5,8 +5,6 @@ import { ChainId, Currency, Token } from '@uniswap/sdk-core'
 
 import { ID_TO_PROVIDER, UniswapMulticallProvider, V4PoolProvider } from '../../../../src'
 
-require('../../../../scripts/load-monorepo-env.cjs')()
-
 describe('PoolProvider', () => {
   it.skip('can fetch pool state (requires live JSON-RPC)', async () => {
     const chainProvider = ID_TO_PROVIDER(ChainId.SEPOLIA)

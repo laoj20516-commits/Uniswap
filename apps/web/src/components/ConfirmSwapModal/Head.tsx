@@ -2,6 +2,8 @@ import { ConfirmModalState } from 'components/ConfirmSwapModal'
 import { GetHelpHeader } from 'components/Modal/GetHelpHeader'
 import { Trans } from 'react-i18next'
 
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+
 export function SwapHead({
   onDismiss,
   isLimitTrade,
@@ -20,7 +22,7 @@ export function SwapHead({
     <GetHelpHeader
       title={confirmModalState === ConfirmModalState.REVIEWING && swapTitle}
       closeModal={onDismiss}
-      closeDataTestId="confirmation-close-icon"
+      closeDataTestId={TestID.ConfirmationCloseIcon}
     />
   )
 }

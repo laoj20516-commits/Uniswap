@@ -7,13 +7,21 @@
  */
 
 import { getLogger } from '../../../utils/logger.js'
-import { getRpcProviderByChainId } from '../../../utils/rpc.js'
+import {
+  destroyCachedProviderForUrl,
+  getOrCreateCachedJsonRpcProvider,
+  getRpcProviderByChainId,
+} from '../../../utils/rpc.js'
+import { getOrderedRpcUrls, getOrderedRpcUrlsForQuote } from '../../../utils/rpcConfig.js'
+import { shouldPreferLiveRpcForQuotes } from '../../../services/config/quoteDataSourceConfig.js'
+import { isQuoteProbeSwapperAddress } from '../../../constants/chainAddresses.js'
 import { BigNumber } from '@ethersproject/bignumber'
+import type { FeeData } from '@ethersproject/abstract-provider'
 import { parseUnits } from '@ethersproject/units'
-import { defaultAbiCoder, Interface } from '@ethersproject/abi'
 import { JsonRpcProvider } from '@ethersproject/providers'
 import type { TransactionRequest } from '../../../types/tradingApi.js'
 import { UNCONNECTED_ADDRESS } from '../../../constants/chainAddresses.js'
+import { decodeSwapCalldataRevert } from '../contracts/swapContractEncoding.js'
 
 export type GasStrategy = {
   limitInflationFactor: number
@@ -68,40 +76,57 @@ export type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
 /** How `provider.estimateGas` is called (swap needs explicit `value` for Universal Router ETH paths). */
 export type GasEstimateGasCallStyle = 'swap' | 'approval'
 
-const UNIVERSAL_ROUTER_ERROR_FRAGMENTS = [
-  'error ExecutionFailed(uint256 commandIndex, bytes message)',
-  'error ETHNotAccepted()',
-  'error TransactionDeadlinePassed()',
-  'error LengthMismatch()',
-  'error InvalidEthSender()',
-  'error InvalidCommandType(uint256 commandType)',
-  'error BalanceTooLow()',
-  'error ContractLocked()',
-  'error InsufficientToken()',
-  'error InsufficientETH()',
-  'error FromAddressIsNotOwner()',
-  'error V2TooLittleReceived()',
-  'error V2TooMuchRequested()',
-  'error V2InvalidPath()',
-  'error InvalidReserves()',
-  'error InvalidPath()',
-  'error V3InvalidSwap()',
-  'error V3TooLittleReceived()',
-  'error V3TooMuchRequested()',
-  'error V3InvalidAmountOut()',
-  'error V3InvalidCaller()',
-  'error SliceOutOfBounds()',
-  'error NotAllowedReenter()',
-  'error InvalidSignature()',
-  'error UnsafeCast()',
-  'error UnsupportedProtocolError()',
-  'error CauseRevert()',
-]
-
-const universalRouterErrorInterface = new Interface(UNIVERSAL_ROUTER_ERROR_FRAGMENTS)
 const MAINNET_CHAIN_ID = 1
 const LOCAL_GAS_ESTIMATE_RPC_URL = 'http://127.0.0.1:8545'
-const gasEstimateProviderCache = new Map<string, JsonRpcProvider>()
+const RPC_FEE_DATA_TIMEOUT_MS = (() => {
+  const fromEnv = Number(process.env.GAS_ESTIMATE_RPC_TIMEOUT_MS)
+  return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 5000
+})()
+
+async function withRpcTimeout<T>(promise: Promise<T>): Promise<T | null> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<null>((resolve) => {
+        timeoutId = setTimeout(() => resolve(null), RPC_FEE_DATA_TIMEOUT_MS)
+      }),
+    ])
+  } catch {
+    return null
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId)
+    }
+  }
+}
+
+/** @see packages/smart-order-router/src/util/addresses.ts BEACON_CHAIN_DEPOSIT_ADDRESS */
+export const BEACON_CHAIN_DEPOSIT_ADDRESS = '0x00000000219ab540356cBB839Cbe05303d7705Fa'
+
+/**
+ * SOR `EthEstimateGasSimulator`: mainnet native-input UR swaps use beacon deposit as `from`
+ * so gas limit does not depend on the user's ETH balance.
+ */
+export function resolveEstimateGasFromAddress(
+  fromAddress: string,
+  transaction: TransactionRequest,
+  chainId: number,
+): string {
+  if (chainId !== MAINNET_CHAIN_ID) {
+    return fromAddress
+  }
+  try {
+    const value = BigNumber.from(transaction.value ?? '0')
+    if (value.lte(0)) {
+      return fromAddress
+    }
+    return BEACON_CHAIN_DEPOSIT_ADDRESS
+  } catch {
+    return fromAddress
+  }
+}
+const gasEstimateProviderCacheKeys = new Set<string>()
 
 type GasEstimateProviderPick = {
   provider: any | null
@@ -114,20 +139,23 @@ function resolveMainnetGasEstimateRpcUrl(): string {
     process.env.GAS_ESTIMATE_RPC_URL_MAINNET ??
     process.env.GAS_ESTIMATE_RPC_URL
   const trimmed = typeof fromEnv === 'string' ? fromEnv.trim() : ''
-  return trimmed || LOCAL_GAS_ESTIMATE_RPC_URL
+  if (trimmed) {
+    return trimmed
+  }
+  const fromOrdered = shouldPreferLiveRpcForQuotes()
+    ? getOrderedRpcUrlsForQuote(MAINNET_CHAIN_ID)[0]
+    : getOrderedRpcUrls(MAINNET_CHAIN_ID)[0]
+  if (fromOrdered) {
+    return fromOrdered
+  }
+  return LOCAL_GAS_ESTIMATE_RPC_URL
 }
 
 function getOrCreateFixedGasEstimateProvider(chainId: number): JsonRpcProvider {
   const rpcUrl = resolveMainnetGasEstimateRpcUrl()
-  const cacheKey = `${chainId}:${rpcUrl}`
-  const cached = gasEstimateProviderCache.get(cacheKey)
-  if (cached) {
-    return cached
-  }
-  const network = { chainId, name: `chain-${chainId}` }
-  const provider = new JsonRpcProvider(rpcUrl, network)
-  gasEstimateProviderCache.set(cacheKey, provider)
-  return provider
+  // Share quote/approval provider Map so destroyAllRpcProviders / failover clears gas sockets too.
+  gasEstimateProviderCacheKeys.add(`${chainId}:${rpcUrl}`)
+  return getOrCreateCachedJsonRpcProvider(chainId, rpcUrl)
 }
 
 function pickGasEstimateProvider(chainId: number): GasEstimateProviderPick {
@@ -150,7 +178,15 @@ function pickGasEstimateProvider(chainId: number): GasEstimateProviderPick {
 }
 
 export function __resetGasEstimateProviderCacheForTests(): void {
-  gasEstimateProviderCache.clear()
+  for (const key of gasEstimateProviderCacheKeys) {
+    const sep = key.indexOf(':')
+    const chainId = Number.parseInt(key.slice(0, sep), 10)
+    const rpcUrl = key.slice(sep + 1)
+    if (Number.isFinite(chainId) && rpcUrl) {
+      destroyCachedProviderForUrl(chainId, rpcUrl)
+    }
+  }
+  gasEstimateProviderCacheKeys.clear()
 }
 
 export function __resolveMainnetGasEstimateRpcUrlForTests(): string {
@@ -168,37 +204,14 @@ function extractRevertData(error: unknown): string | undefined {
 function decodeRevertData(
   revertData: string | undefined
 ): { selector?: string; errorName?: string; decodedArgs?: string[]; kind: string } | null {
-  if (!revertData || !revertData.startsWith('0x')) {return null}
-  if (revertData.length < 10) {return null}
-
-  const selector = revertData.slice(0, 10)
-
-  try {
-    const parsed = universalRouterErrorInterface.parseError(revertData)
-    return {
-      kind: 'custom-or-standard-error',
-      selector,
-      errorName: parsed.name,
-      decodedArgs: parsed.args.map((a: any) => (typeof a === 'string' ? a : a?.toString?.() ?? String(a))),
-    }
-  } catch {
-    // fallthrough
+  const decoded = decodeSwapCalldataRevert(revertData)
+  if (!decoded) {return null}
+  return {
+    kind: decoded.kind,
+    selector: decoded.selector,
+    errorName: decoded.errorName,
+    decodedArgs: decoded.decodedArgs,
   }
-
-  try {
-    if (selector === '0x08c379a0') {
-      const [msg] = defaultAbiCoder.decode(['string'], '0x' + revertData.slice(10))
-      return { kind: 'Error(string)', selector, errorName: 'Error(string)', decodedArgs: [String(msg)] }
-    }
-    if (selector === '0x4e487b71') {
-      const [code] = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(10))
-      return { kind: 'Panic(uint256)', selector, errorName: 'Panic(uint256)', decodedArgs: [String(code)] }
-    }
-  } catch {
-    // ignore
-  }
-
-  return { kind: 'unknown', selector }
 }
 
 export async function chainSupportsEip1559(chainId: number): Promise<boolean> {
@@ -207,7 +220,10 @@ export async function chainSupportsEip1559(chainId: number): Promise<boolean> {
     if (!provider) {
       return false
     }
-    const feeData = await provider.getFeeData()
+    const feeData = await withRpcTimeout<FeeData>(provider.getFeeData())
+    if (!feeData) {
+      return false
+    }
     return feeData.maxFeePerGas !== null && feeData.maxFeePerGas !== undefined
   } catch (error) {
     getLogger().debug('gasEstimates', 'chainSupportsEip1559', 'Failed to check EIP-1559 support', {
@@ -223,7 +239,10 @@ async function generateLegacyGasEstimate(
   gasStrategy: GasStrategy,
   inflatedGasLimit: BigNumber
 ): Promise<GasEstimateLegacy> {
-  const gasPrice = await provider.getGasPrice()
+  const gasPrice = await withRpcTimeout<BigNumber>(provider.getGasPrice())
+  if (!gasPrice) {
+    throw new Error('getGasPrice timed out or failed')
+  }
   const inflatedGasPrice = gasPrice
     .mul(Math.floor(gasStrategy.priceInflationFactor * 100))
     .div(100)
@@ -258,8 +277,8 @@ export async function generateGasEstimateForStrategy(
       .div(100)
 
     if (supportsEip1559) {
-      const feeData = await provider.getFeeData()
-      if (!feeData.maxFeePerGas || !feeData.maxPriorityFeePerGas) {
+      const feeData = await withRpcTimeout<FeeData>(provider.getFeeData())
+      if (!feeData?.maxFeePerGas || !feeData.maxPriorityFeePerGas) {
         return generateLegacyGasEstimate(provider, gasStrategy, inflatedGasLimit)
       }
 
@@ -385,15 +404,13 @@ export async function generateGasEstimates(
   // 占位 sender（未连接钱包 / quote-only 请求）在任何真实 RPC 上都不可能通过 `eth_estimateGas`：
   // 本地 anvil 会报 `Insufficient funds for gas * price + value`，公共 RPC 会报 `UNPREDICTABLE_GAS_LIMIT`。
   // 事前短路，返回 []，让上层（`getGasEstimatesForClassicQuote` / `createSwapService`）直接走
-  // `generateGasEstimatesWithBaseGasLimit(quote.gasUseEstimate)` 兜底。这样避免：
-  //   1) 无效的 RPC round-trip（本地 anvil 每条 quote 额外 ~20-60ms + 日志刷屏）；
-  //   2) 事后把相同错误反复归类为 "expectedPlaceholderFailure"。
-  if (fromAddress.toLowerCase() === UNCONNECTED_ADDRESS.toLowerCase()) {
+  // `generateGasEstimatesWithBaseGasLimit(quote.gasUseEstimate)` 兜底。真实钱包 swap 不在此短路。
+  if (isQuoteProbeSwapperAddress(fromAddress)) {
     getLogger().debug(
       logService,
       'generateGasEstimates',
-      'Skip estimateGas for placeholder sender (let caller fall back to quote.gasUseEstimate)',
-      { chainId, fromAddress }
+      'Skip estimateGas for quote probe sender (use quote.gasUseEstimate fallback)',
+      { chainId, fromAddress },
     )
     return []
   }
@@ -411,21 +428,37 @@ export async function generateGasEstimates(
       })
     }
 
+    const estimateGasFrom = resolveEstimateGasFromAddress(fromAddress, transaction, chainId)
+    if (estimateGasFrom.toLowerCase() !== fromAddress.toLowerCase()) {
+      getLogger().debug(logService, 'generateGasEstimates', 'Using BEACON_CHAIN_DEPOSIT for mainnet native estimateGas', {
+        chainId,
+        fromAddress,
+        estimateGasFrom,
+      })
+    }
+
     const estimateGasTx =
       estimateGasStyle === 'swap'
         ? {
             to: transaction.to,
             data: transaction.data,
-            from: fromAddress,
+            from: estimateGasFrom,
             value: transaction.value ?? '0',
           }
         : {
             to: transaction.to,
             data: transaction.data,
-            from: fromAddress,
+            from: estimateGasFrom,
           }
 
-    const baseGasEstimate = await provider.estimateGas(estimateGasTx)
+    const baseGasEstimate = await withRpcTimeout(provider.estimateGas(estimateGasTx))
+    if (!baseGasEstimate) {
+      getLogger().warn(logService, 'generateGasEstimates', 'estimateGas timed out or failed', {
+        chainId,
+        fromAddress,
+      })
+      return []
+    }
     const baseGasLimit = BigNumber.from(baseGasEstimate)
     const supportsEip1559 = await chainSupportsEip1559(chainId)
 

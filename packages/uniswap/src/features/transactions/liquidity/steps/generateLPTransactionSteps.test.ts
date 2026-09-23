@@ -9,6 +9,7 @@ import {
   LiquidityTransactionType,
   LiquidityTxAndGasInfo,
 } from 'uniswap/src/features/transactions/liquidity/types'
+import { PermitMethod } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { createMockCurrencyAmount } from 'uniswap/src/test/fixtures/transactions/swap'
 
 const mockTxRequest = {
@@ -137,6 +138,70 @@ describe('Liquidity', () => {
           type: TransactionStepType.IncreasePositionTransaction,
         },
       ])
+    })
+
+    it('should return Permit2 signature + async increase when unsigned with PermitBatch typed data', () => {
+      const permitBatchTypedData = {
+        domain: {
+          name: 'Permit2',
+          chainId: 1,
+          verifyingContract: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+        },
+        types: {
+          PermitBatch: [
+            { name: 'details', type: 'PermitDetails[]' },
+            { name: 'spender', type: 'address' },
+            { name: 'sigDeadline', type: 'uint256' },
+          ],
+          PermitDetails: [
+            { name: 'token', type: 'address' },
+            { name: 'amount', type: 'uint160' },
+            { name: 'expiration', type: 'uint48' },
+            { name: 'nonce', type: 'uint48' },
+          ],
+        },
+        values: {
+          details: [
+            {
+              token: USDC.address,
+              amount: '1',
+              expiration: '2',
+              nonce: '3',
+            },
+            {
+              token: USDT.address,
+              amount: '4',
+              expiration: '5',
+              nonce: '6',
+            },
+          ],
+          spender: '0x1234567890123456789012345678901234567890',
+          sigDeadline: '7',
+        },
+      }
+
+      const liquidityTxContext: IncreasePositionTxAndGasInfo = {
+        ...baseLiquidityTxContext,
+        type: LiquidityTransactionType.Increase,
+        unsigned: true,
+        txRequest: undefined,
+        permit: {
+          method: PermitMethod.TypedData,
+          typedData: permitBatchTypedData,
+        },
+      }
+
+      const steps = generateLPTransactionSteps(liquidityTxContext)
+      expect(steps.map((s) => s.type)).toEqual([
+        TransactionStepType.Permit2Signature,
+        TransactionStepType.IncreasePositionTransactionAsync,
+      ])
+      expect(steps[0]).toMatchObject({
+        type: TransactionStepType.Permit2Signature,
+        domain: permitBatchTypedData.domain,
+        types: permitBatchTypedData.types,
+        values: permitBatchTypedData.values,
+      })
     })
 
     it('should return steps for 2 approvals and 2 revocations', () => {

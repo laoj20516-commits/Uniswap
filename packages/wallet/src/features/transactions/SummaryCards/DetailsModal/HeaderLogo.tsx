@@ -26,7 +26,10 @@ import {
   WrapTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { DappLogoWithWCBadge, LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
+import {
+  DappLogoWithWCBadge,
+  LogoWithTxStatus,
+} from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import {
   SwapTypeTransactionInfo,
   isApproveTransactionInfo,
@@ -106,7 +109,10 @@ export function HeaderLogo({ transactionDetails }: HeaderLogoProps): JSX.Element
       return <WCConfirmHeaderLogo transactionDetails={transactionDetails} typeInfo={typeInfo} />
     } else if (isWrapTransactionInfo(typeInfo)) {
       return <WrapHeaderLogo transactionDetails={transactionDetails} typeInfo={typeInfo} />
-    } else if (isOnRampPurchaseTransactionInfo(typeInfo) || isOnRampTransferTransactionInfo(typeInfo)) {
+    } else if (
+      isOnRampPurchaseTransactionInfo(typeInfo) ||
+      isOnRampTransferTransactionInfo(typeInfo)
+    ) {
       return <OnRampHeaderLogo transactionDetails={transactionDetails} typeInfo={typeInfo} />
     } else if (isOffRampSaleTransactionInfo(typeInfo)) {
       return <OffRampHeaderLogo transactionDetails={transactionDetails} typeInfo={typeInfo} />
@@ -168,7 +174,9 @@ function ApproveHeaderLogo({
   transactionDetails,
   typeInfo,
 }: SpecificHeaderLogoProps<ApproveTransactionInfo>): JSX.Element {
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transactionDetails.chainId, typeInfo.tokenAddress))
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transactionDetails.chainId, typeInfo.tokenAddress),
+  )
   return getLogoWithTxStatus({
     assetType: AssetType.Currency,
     currencyInfo,
@@ -189,7 +197,8 @@ function TokenTransferHeaderLogo({
     assetType: typeInfo.assetType,
     currencyInfo,
     transactionDetails,
-    nftImageUrl: typeInfo.assetType !== AssetType.Currency ? typeInfo.nftSummaryInfo?.imageURL : undefined,
+    nftImageUrl:
+      typeInfo.assetType !== AssetType.Currency ? typeInfo.nftSummaryInfo?.imageURL : undefined,
   })
 }
 
@@ -197,7 +206,9 @@ function OnRampHeaderLogo({
   transactionDetails,
   typeInfo,
 }: SpecificHeaderLogoProps<OnRampPurchaseInfo | OnRampTransferInfo>): JSX.Element {
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress))
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress),
+  )
   return getLogoWithTxStatus({
     assetType: AssetType.Currency,
     currencyInfo,
@@ -205,8 +216,13 @@ function OnRampHeaderLogo({
   })
 }
 
-function OffRampHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLogoProps<OffRampSaleInfo>): JSX.Element {
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress))
+function OffRampHeaderLogo({
+  transactionDetails,
+  typeInfo,
+}: SpecificHeaderLogoProps<OffRampSaleInfo>): JSX.Element {
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress),
+  )
   return getLogoWithTxStatus({
     assetType: AssetType.Currency,
     currencyInfo,
@@ -217,7 +233,9 @@ function OffRampHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLogoP
 function NFTHeaderLogo({
   transactionDetails,
   typeInfo,
-}: SpecificHeaderLogoProps<NFTApproveTransactionInfo | NFTMintTransactionInfo | NFTTradeTransactionInfo>): JSX.Element {
+}: SpecificHeaderLogoProps<
+  NFTApproveTransactionInfo | NFTMintTransactionInfo | NFTTradeTransactionInfo
+>): JSX.Element {
   return getLogoWithTxStatus({
     assetType: AssetType.ERC721,
     transactionDetails,
@@ -225,7 +243,10 @@ function NFTHeaderLogo({
   })
 }
 
-function WCConfirmHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLogoProps<WCConfirmInfo>): JSX.Element {
+function WCConfirmHeaderLogo({
+  transactionDetails,
+  typeInfo,
+}: SpecificHeaderLogoProps<WCConfirmInfo>): JSX.Element {
   return (
     <DappLogoWithWCBadge
       chainId={transactionDetails.chainId}
@@ -236,7 +257,10 @@ function WCConfirmHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLog
   )
 }
 
-function WrapHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLogoProps<WrapTransactionInfo>): JSX.Element {
+function WrapHeaderLogo({
+  transactionDetails,
+  typeInfo,
+}: SpecificHeaderLogoProps<WrapTransactionInfo>): JSX.Element {
   const unwrapped = typeInfo.unwrapped
   const nativeCurrencyInfo = useNativeCurrencyInfo(transactionDetails.chainId)
   const wrappedCurrencyInfo = useWrappedNativeCurrencyInfo(transactionDetails.chainId)

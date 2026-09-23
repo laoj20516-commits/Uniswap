@@ -11,16 +11,18 @@ import {
 } from '@testing-library/react-native'
 import React, { PropsWithChildren } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { MobileWalletNavigationProvider } from 'src/app/MobileWalletNavigationProvider'
 import type { MobileState } from 'src/app/mobileReducer'
+import { MobileWalletNavigationProvider } from 'src/app/MobileWalletNavigationProvider'
 import { navigationRef } from 'src/app/navigation/navigationRef'
 import { store as appStore, persistedReducer } from 'src/app/store'
 import { BlankUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
 import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
+import { SwapFormContextProvider } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import i18n from 'uniswap/src/i18n'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
+import { TestUniswapProvider } from 'uniswap/src/test/TestUniswapProvider'
 import { SharedWalletProvider } from 'wallet/src/providers/SharedWalletProvider'
 
 type AppStore = typeof appStore
@@ -55,7 +57,8 @@ export function renderWithProviders(
     store = configureStore({
       reducer: persistedReducer,
       preloadedState,
-      middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(fiatOnRampAggregatorApi.middleware),
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(fiatOnRampAggregatorApi.middleware),
     }),
     ...renderOptions
   }: ExtendedRenderOptions = {},
@@ -64,6 +67,8 @@ export function renderWithProviders(
 } {
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     // Statsig outside I18n/Redux matches `App.tsx` (`StatsigProviderWrapper` → … → `I18nextProvider` → `SharedWalletProvider`).
+    // `TestUniswapProvider` stands in for production `WalletUniswapProvider` so swap/gas hooks that call
+    // `useUniswapContext` resolve without wiring full wallet signers/navigation (same as packages/uniswap tests).
     return (
       <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
         <I18nextProvider i18n={i18n}>
@@ -71,7 +76,9 @@ export function renderWithProviders(
             <AutoMockedApolloProvider resolvers={resolvers}>
               <BlankUrlProvider>
                 <NavigationContainer ref={navigationRef}>
-                  <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+                  <MobileWalletNavigationProvider>
+                    <TestUniswapProvider>{children}</TestUniswapProvider>
+                  </MobileWalletNavigationProvider>
                 </NavigationContainer>
               </BlankUrlProvider>
             </AutoMockedApolloProvider>
@@ -92,6 +99,7 @@ type ExtendedRenderHookOptions<P> = RenderHookOptions<P> & {
   preloadedState?: PreloadedState<MobileState>
   store?: AppStore
   statsigGateValues?: Record<string, boolean>
+  withSwapFormProvider?: boolean
 }
 
 type RenderHookWithProvidersResult<R, P = undefined> = Omit<RenderHookResult<R, P>, 'rerender'> & {
@@ -130,12 +138,23 @@ export function renderHookWithProviders<P, R>(
     store = configureStore({
       reducer: persistedReducer,
       preloadedState,
-      middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(fiatOnRampAggregatorApi.middleware),
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(fiatOnRampAggregatorApi.middleware),
     }),
     ...renderOptions
   } = (hookOptions ?? {}) as ExtendedRenderHookOptions<P>
 
+  const { withSwapFormProvider = false } = (hookOptions ?? {}) as ExtendedRenderHookOptions<P>
+
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
+    // `SwapFormContextProvider` → `useDerivedSwapInfo` / gas helpers need `useUniswapContext`.
+    // Production mounts `WalletUniswapProvider` under navigation; tests use the shared minimal stand-in
+    // *outside* the swap form (same order as `packages/uniswap` `renderHookWithProviders`).
+    const content = withSwapFormProvider ? (
+      <SwapFormContextProvider>{children}</SwapFormContextProvider>
+    ) : (
+      children
+    )
     return (
       <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
         <I18nextProvider i18n={i18n}>
@@ -143,7 +162,9 @@ export function renderHookWithProviders<P, R>(
             <AutoMockedApolloProvider resolvers={resolvers}>
               <BlankUrlProvider>
                 <NavigationContainer ref={navigationRef}>
-                  <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+                  <MobileWalletNavigationProvider>
+                    <TestUniswapProvider>{content}</TestUniswapProvider>
+                  </MobileWalletNavigationProvider>
                 </NavigationContainer>
               </BlankUrlProvider>
             </AutoMockedApolloProvider>

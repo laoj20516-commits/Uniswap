@@ -23,6 +23,7 @@ import path from 'path'
 import { ethers } from 'ethers'
 import axios from 'axios'
 import { Chain } from '../types/chain.js'
+import { ChainId } from '../types/tradingApi.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
 import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
@@ -45,15 +46,9 @@ const BACKUP_FILE = path.join(getBackendWebDir(), 'localTokens.backup.json')
  * @param chainName - Chain name string (e.g., "BASE", "ETHEREUM")
  * @returns ChainId number, or null if chain is not supported
  */
-function getChainIdFromChainName(chainName: string): number | null {
-  // Convert string to Chain enum (uppercase)
+function getChainIdFromChainName(chainName: string): ChainId | null {
   const chain = chainName.toUpperCase() as Chain
-  const chainId = mapGraphqlChainToTradingApiChainId(chain)
-  if (!chainId) {
-    return null
-  }
-  // Convert ChainId enum to number
-  return chainId as unknown as number
+  return mapGraphqlChainToTradingApiChainId(chain)
 }
 
 // ✅ 使用统一的 RPC provider 函数，而不是硬编码的 RPC URLs
@@ -121,7 +116,6 @@ async function getTokenInfoFromChain(
 
     // ✅ 首先检查地址是否是合约（带重试机制）
     // First check if address is a contract (with retry mechanism)
-    let isContract = false
     try {
       const code = await retryWithBackoff(
         () => provider.getCode(address),
@@ -129,9 +123,7 @@ async function getTokenInfoFromChain(
         1000, // initialDelay (1 second)
         ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
       )
-      if (code && code !== '0x' && code !== '0x0') {
-        isContract = true
-      } else {
+      if (!code || code === '0x' || code === '0x0') {
         console.warn(`Address ${address} is not a contract on chainId ${chainId}`)
         return null
       }
@@ -295,13 +287,45 @@ async function getTokenInfoFromChain(
   }
 }
 
+class CoinGeckoRateLimitError extends Error {
+  constructor() {
+    super('CoinGecko rate limit (429)')
+    this.name = 'CoinGeckoRateLimitError'
+  }
+}
+
+type CoinGeckoTokenInfoOptions = {
+  /** Suppress per-token 404 / network console noise (batch scripts). */
+  quiet?: boolean
+}
+
+function getCoinGeckoContractApiBaseUrl(): string {
+  return process.env.COINGECKO_API_KEY
+    ? 'https://pro-api.coingecko.com/api/v3'
+    : 'https://api.coingecko.com/api/v3'
+}
+
+function buildCoinGeckoContractHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'User-Agent': 'Uniswap-Interface/1.0',
+    Accept: 'application/json',
+  }
+  const apiKey = process.env.COINGECKO_API_KEY
+  if (apiKey) {
+    headers['x-cg-pro-api-key'] = apiKey
+  }
+  return headers
+}
+
 /**
  * Get token info from CoinGecko
  */
 async function getTokenInfoFromCoinGecko(
   chainId: number,
-  address: string
+  address: string,
+  options?: CoinGeckoTokenInfoOptions,
 ): Promise<{ symbol: string; name: string; decimals: number; logoUrl?: string } | null> {
+  const quiet = options?.quiet === true
   try {
     const platformMap: Record<number, string> = {
       1: 'ethereum',
@@ -320,16 +344,11 @@ async function getTokenInfoFromCoinGecko(
       return null
     }
 
-    const apiKey = process.env.COINGECKO_API_KEY
-    const apiKeyParam = apiKey ? `?x_cg_demo_api_key=${apiKey}` : ''
-    const url = `https://api.coingecko.com/api/v3/coins/${platform}/contract/${address.toLowerCase()}${apiKeyParam}`
+    const url = `${getCoinGeckoContractApiBaseUrl()}/coins/${platform}/contract/${address.toLowerCase()}`
 
     const response = await axios.get(url, {
-      timeout: 5000,
-      headers: {
-        'User-Agent': 'Uniswap-Interface/1.0',
-        'Accept': 'application/json',
-      },
+      timeout: 8000,
+      headers: buildCoinGeckoContractHeaders(),
     })
 
     const data = response.data
@@ -342,13 +361,56 @@ async function getTokenInfoFromCoinGecko(
       logoUrl: data.image?.large || data.image?.small || data.image?.thumb,
     }
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) {
-      console.log('Token not found in CoinGecko')
-    } else {
-      console.warn(`Failed to fetch token info from CoinGecko:`, error instanceof Error ? error.message : String(error))
+    if (axios.isAxiosError(error)) {
+      if (error.response?.status === 404) {
+        if (!quiet) {
+          console.log('Token not found in CoinGecko')
+        }
+        return null
+      }
+      if (error.response?.status === 429) {
+        throw new CoinGeckoRateLimitError()
+      }
+    }
+    if (!quiet) {
+      console.warn(
+        `Failed to fetch token info from CoinGecko:`,
+        error instanceof Error ? error.message : String(error),
+      )
     }
     return null
   }
+}
+
+/**
+ * Default USD spot price for newly added stablecoin entries (derivedETH anchor).
+ * Backfill script: src/scripts/backfillLocalTokenMarketPrices.ts
+ */
+const STABLECOIN_SYMBOLS_FOR_DEFAULT_PRICE = new Set([
+  'USDC',
+  'USDT',
+  'DAI',
+  'USDP',
+  'PAX',
+  'TUSD',
+  'BUSD',
+  'FRAX',
+  'LUSD',
+  'GUSD',
+  'USDD',
+  'MIM',
+  'USDE',
+  'USD0',
+  'EURC',
+  'USDC.E',
+])
+
+function defaultUsdPriceForSymbol(symbol: string): number {
+  const upper = symbol.trim().toUpperCase()
+  if (STABLECOIN_SYMBOLS_FOR_DEFAULT_PRICE.has(upper) || upper.startsWith('USD')) {
+    return 1
+  }
+  return 0
 }
 
 /**
@@ -371,6 +433,7 @@ function createTokenEntry(
 
   // Default logo path
   const logoURI = logoUrl || `/web/token-logos/${chainId}_${normalizedAddress}.png`
+  const defaultMarketPriceUsd = defaultUsdPriceForSymbol(symbol)
 
   return {
     chainId,
@@ -422,17 +485,17 @@ function createTokenEntry(
       price: {
         __typename: 'Amount',
         id: `${tokenId}:price`,
-        value: 0,
+        value: defaultMarketPriceUsd,
         currency: 'USD',
       },
       priceHigh52W: {
-        value: 0,
+        value: defaultMarketPriceUsd,
         id: `${tokenId}:priceHigh52W`,
         currency: 'USD',
         __typename: 'Amount',
       },
       priceLow52W: {
-        value: 0,
+        value: defaultMarketPriceUsd,
         id: `${tokenId}:priceLow52W`,
         currency: 'USD',
         __typename: 'Amount',
@@ -707,8 +770,10 @@ if (import.meta.url === `file://${process.argv[1]}` ||
 
 export {
   addTokenToLocalTokens,
+  CoinGeckoRateLimitError,
   createTokenEntry,
   getTokenInfoFromCoinGecko,
-  getTokenInfoFromChain
+  getTokenInfoFromChain,
 }
+export type { CoinGeckoTokenInfoOptions }
 

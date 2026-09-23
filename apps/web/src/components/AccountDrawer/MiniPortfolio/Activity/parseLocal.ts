@@ -463,7 +463,17 @@ export async function transactionToActivity(
       `Failed to parse transaction ${details.hash}`,
       error,
     )
-    return undefined
+    // Still surface Confirmed/Pending title so ActivityPopup is not blank (production toast).
+    return {
+      hash: details.hash,
+      chainId,
+      title: getActivityTitle(getWebTransactionType(details.info), details.status),
+      status: details.status,
+      timestamp: (isConfirmedTx(details) ? details.confirmedTime : details.addedTime) / 1000,
+      from: details.from,
+      descriptor: '',
+      currencyInfos: [],
+    }
   }
 }
 

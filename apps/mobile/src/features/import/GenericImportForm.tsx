@@ -84,7 +84,7 @@ export function GenericImportForm({
       }),
     ]
 
-    return () => {
+    return (): void => {
       keyboardListeners.forEach((listener) => listener.remove())
     }
   }, [])
@@ -155,7 +155,12 @@ export function GenericImportForm({
               py="$spacing16"
               top={0}
             >
-              <Text color="$neutral2" fontSize={INPUT_FONT_SIZE} lineHeight={LINE_HEIGHT} pointerEvents="none">
+              <Text
+                color="$neutral2"
+                fontSize={INPUT_FONT_SIZE}
+                lineHeight={LINE_HEIGHT}
+                pointerEvents="none"
+              >
                 {placeholderLabel}
               </Text>
             </Flex>

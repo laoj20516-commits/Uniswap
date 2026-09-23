@@ -78,7 +78,12 @@ interface EncryptParams {
   additionalData?: string
 }
 // encrypts and returns the cipher text
-export async function encrypt({ plaintext, encryptionKey, iv, additionalData }: EncryptParams): Promise<string> {
+export async function encrypt({
+  plaintext,
+  encryptionKey,
+  iv,
+  additionalData,
+}: EncryptParams): Promise<string> {
   const encoder = new TextEncoder()
   const aad = encoder.encode(additionalData ?? '')
   const ciphertext = await crypto.subtle.encrypt(
@@ -141,7 +146,10 @@ export async function convertBase64SeedToCryptoKey(keyBase64: string): Promise<C
   return window.crypto.subtle.importKey('raw', bytes, AES_GCM_PARAMS, true, ['encrypt', 'decrypt'])
 }
 
-export async function getEncryptionKeyFromPassword(password: string, secretPayload: SecretPayload): Promise<CryptoKey> {
+export async function getEncryptionKeyFromPassword(
+  password: string,
+  secretPayload: SecretPayload,
+): Promise<CryptoKey> {
   const salt = decodeFromStorage(secretPayload.salt)
 
   if (secretPayload.argon2) {
@@ -171,5 +179,8 @@ export async function getEncryptionKeyFromPassword(password: string, secretPaylo
     false,
     ['deriveKey'],
   )
-  return crypto.subtle.deriveKey(pbkdf2Params, keyMaterial, AES_GCM_PARAMS, true, ['encrypt', 'decrypt'])
+  return crypto.subtle.deriveKey(pbkdf2Params, keyMaterial, AES_GCM_PARAMS, true, [
+    'encrypt',
+    'decrypt',
+  ])
 }

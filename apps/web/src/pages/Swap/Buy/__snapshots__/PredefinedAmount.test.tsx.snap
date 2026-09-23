@@ -5,18 +5,26 @@ exports[`PredefinedAmount renders correctly with amount= 100 , currentAmount= "1
   class=""
   style="display: contents;"
 >
-  <div
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg kcuHaF"
-    style="border-color: rgba(34,34,34,0.05);"
+  <span
+    class="_dsp_contents"
   >
     <span
-      class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-      data-disable-theme="true"
-      style="color: rgba(19, 19, 19, 0.63); padding-top: 1px;"
+      class=" _dsp_contents is_Theme"
     >
-      $100
+      <div
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg kcuHaF"
+        style="border-color: rgba(34,34,34,0.05);"
+      >
+        <span
+          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+          data-disable-theme="true"
+          style="color: rgba(19, 19, 19, 0.63); padding-top: 1px;"
+        >
+          $100
+        </span>
+      </div>
     </span>
-  </div>
+  </span>
   <div
     style="display: contents;"
   />
@@ -28,19 +36,27 @@ exports[`PredefinedAmount renders correctly with amount= 300 , currentAmount= "1
   class=""
   style="display: contents;"
 >
-  <div
-    aria-disabled="true"
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg iOfvgC"
-    style="border-color: rgba(34,34,34,0.05);"
+  <span
+    class="_dsp_contents"
   >
     <span
-      class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-      data-disable-theme="true"
-      style="color: rgba(19, 19, 19, 0.35); padding-top: 1px;"
+      class=" _dsp_contents is_Theme"
     >
-      $300
+      <div
+        aria-disabled="true"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg iOfvgC"
+        style="border-color: rgba(34,34,34,0.05);"
+      >
+        <span
+          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+          data-disable-theme="true"
+          style="color: rgba(19, 19, 19, 0.35); padding-top: 1px;"
+        >
+          $300
+        </span>
+      </div>
     </span>
-  </div>
+  </span>
   <div
     style="display: contents;"
   />
@@ -52,18 +68,26 @@ exports[`PredefinedAmount renders correctly with amount= 1000 , currentAmount= "
   class=""
   style="display: contents;"
 >
-  <div
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg dZRNrT"
-    style="border-color: rgba(34,34,34,0.05);"
+  <span
+    class="_dsp_contents"
   >
     <span
-      class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-      data-disable-theme="true"
-      style="color: rgb(19, 19, 19); padding-top: 1px;"
+      class=" _dsp_contents is_Theme"
     >
-      $1000
+      <div
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg dZRNrT"
+        style="border-color: rgba(34,34,34,0.05);"
+      >
+        <span
+          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+          data-disable-theme="true"
+          style="color: rgb(19, 19, 19); padding-top: 1px;"
+        >
+          $1000
+        </span>
+      </div>
     </span>
-  </div>
+  </span>
   <div
     style="display: contents;"
   />
@@ -75,19 +99,27 @@ exports[`PredefinedAmount renders correctly with amount= 1000 , currentAmount= "
   class=""
   style="display: contents;"
 >
-  <div
-    aria-disabled="true"
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg iOfvgC"
-    style="border-color: rgba(34,34,34,0.05);"
+  <span
+    class="_dsp_contents"
   >
     <span
-      class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-      data-disable-theme="true"
-      style="color: rgba(19, 19, 19, 0.35); padding-top: 1px;"
+      class=" _dsp_contents is_Theme"
     >
-      $1000
+      <div
+        aria-disabled="true"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _alignItems-center _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _justifyContent-center _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid sc-aXZVg iOfvgC"
+        style="border-color: rgba(34,34,34,0.05);"
+      >
+        <span
+          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+          data-disable-theme="true"
+          style="color: rgba(19, 19, 19, 0.35); padding-top: 1px;"
+        >
+          $1000
+        </span>
+      </div>
     </span>
-  </div>
+  </span>
   <div
     style="display: contents;"
   />

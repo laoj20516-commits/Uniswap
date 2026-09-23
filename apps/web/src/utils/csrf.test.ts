@@ -1,4 +1,12 @@
-import { clearCsrfToken, getCsrfToken, refreshToken, setCsrfToken } from 'utils/csrf'
+import {
+  clearCsrfToken,
+  CSRF_COOKIE_NAME,
+  CSRF_TRADING_RELATIVE_PATH,
+  getCsrfToken,
+  readCsrfTokenFromDocumentCookie,
+  refreshToken,
+  setCsrfToken,
+} from 'utils/csrf'
 
 const mockApiGet = jest.fn()
 const mockCsrfClientGet = jest.fn()
@@ -28,24 +36,29 @@ describe('csrf utils', () => {
   })
 
   it('returns token from cookie when present', async () => {
-    document.cookie = 'csrf-token=cookie-token; path=/;'
+    document.cookie = `${CSRF_COOKIE_NAME}=cookie-token; path=/;`
     const token = await getCsrfToken()
     expect(token).toBe('cookie-token')
     expect(mockCsrfClientGet).not.toHaveBeenCalled()
   })
 
-  it('fetches csrf token from /api/trading/csrf-token when cookie is missing', async () => {
-    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+  it('readCsrfTokenFromDocumentCookie returns null when cookie missing', () => {
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
+    expect(readCsrfTokenFromDocumentCookie()).toBeNull()
+  })
+
+  it('fetches csrf token from trading csrf endpoint when cookie is missing', async () => {
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
     mockCsrfClientGet.mockResolvedValueOnce({ data: { token: 'server-token' } })
 
     const token = await getCsrfToken()
 
     expect(token).toBe('server-token')
-    expect(mockCsrfClientGet).toHaveBeenCalledWith('/trading/csrf-token')
+    expect(mockCsrfClientGet).toHaveBeenCalledWith(CSRF_TRADING_RELATIVE_PATH)
   })
 
   it('deduplicates concurrent getCsrfToken requests', async () => {
-    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
     let resolveRequest: ((value: { data: { token: string } }) => void) | undefined
     const pending = new Promise<{ data: { token: string } }>((resolve) => {
       resolveRequest = resolve
@@ -62,7 +75,7 @@ describe('csrf utils', () => {
   })
 
   it('retries main csrf fetch once on 401/403 axios error', async () => {
-    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
     mockIsAxiosError.mockReturnValue(true)
     mockCsrfClientGet
       .mockRejectedValueOnce({ response: { status: 401 }, message: 'unauthorized' })
@@ -74,6 +87,19 @@ describe('csrf utils', () => {
     expect(mockCsrfClientGet).toHaveBeenCalledTimes(2)
   })
 
+  it('retries once on axios timeout (ECONNABORTED)', async () => {
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
+    mockIsAxiosError.mockReturnValue(true)
+    mockCsrfClientGet
+      .mockRejectedValueOnce({ code: 'ECONNABORTED', message: 'timeout of 15000ms exceeded' })
+      .mockResolvedValueOnce({ data: { token: 'after-timeout' } })
+
+    const token = await getCsrfToken()
+
+    expect(token).toBe('after-timeout')
+    expect(mockCsrfClientGet).toHaveBeenCalledTimes(2)
+  })
+
   it('refreshToken clears cached token and fetches a new one', async () => {
     setCsrfToken('old-token')
     mockCsrfClientGet.mockResolvedValueOnce({ data: { token: 'new-token' } })
@@ -81,6 +107,25 @@ describe('csrf utils', () => {
     const token = await refreshToken()
 
     expect(token).toBe('new-token')
-    expect(mockCsrfClientGet).toHaveBeenCalledWith('/trading/csrf-token')
+    expect(mockCsrfClientGet).toHaveBeenCalledWith(CSRF_TRADING_RELATIVE_PATH)
+  })
+
+  it('refreshToken waits for in-flight getCsrfToken before forcing a new fetch', async () => {
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
+    let resolveFirst: ((value: { data: { token: string } }) => void) | undefined
+    const firstPending = new Promise<{ data: { token: string } }>((resolve) => {
+      resolveFirst = resolve
+    })
+    mockCsrfClientGet
+      .mockReturnValueOnce(firstPending)
+      .mockResolvedValueOnce({ data: { token: 'forced-token' } })
+
+    const inflight = getCsrfToken()
+    const refreshPromise = refreshToken()
+    resolveFirst?.({ data: { token: 'inflight-token' } })
+
+    await expect(inflight).resolves.toBe('inflight-token')
+    await expect(refreshPromise).resolves.toBe('forced-token')
+    expect(mockCsrfClientGet).toHaveBeenCalledTimes(2)
   })
 })

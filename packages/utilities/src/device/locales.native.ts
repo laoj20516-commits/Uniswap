@@ -1,6 +1,10 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { getLocales } from 'expo-localization'
-import { DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE_TAG, DeviceLocale } from 'utilities/src/device/constants'
+import {
+  DEFAULT_LANGUAGE_CODE,
+  DEFAULT_LANGUAGE_TAG,
+  DeviceLocale,
+} from 'utilities/src/device/constants'
 import { getLogger } from 'utilities/src/logger/logger'
 
 export function getDeviceLocales(): DeviceLocale[] {

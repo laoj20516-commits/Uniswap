@@ -5,7 +5,7 @@
  * 数据源与 listsStore / swappable 一致：server web tokenlist.json 或 packages/default-token-list/build/uniswap-default.tokenlist.json。
  *
  * - getTokenInfoForQuote: 按 (chainId, address 或符号如 USDT/ETH) 解析；地址走 chainified list；符号与同链列表匹配（与 Routing API / CurrencyLookup 一致）；原生占位与 validation.isNativeTokenAddress 一致。
- * - getTokensForQuote: 返回 chainified list 全量 tokens，供 Wormhole 等按 bridgeInfo 解析用。
+ * - getTokensForQuote: 返回 chainified list 全量 tokens，供 quote 相关逻辑按 bridgeInfo 等扩展字段解析。
  */
 
 import { getAddress } from '@ethersproject/address'
@@ -23,7 +23,12 @@ import { getNativeCurrencyDescriptor } from '../graphql/utils/currencyResolver.j
 export type QuoteTokenInfo = { decimals: number; symbol: string; name: string }
 
 function tokenInfoToQuote(token: TokenInfo): QuoteTokenInfo | null {
-  const decimals = token.decimals ?? 18
+  // Tokenlist / chainified list must carry explicit decimals (Uniswap TokenInfo contract).
+  // Do not invent 18 — that poisons quote math for 6/8-dec assets.
+  if (token.decimals == null || !Number.isFinite(Number(token.decimals))) {
+    return null
+  }
+  const decimals = Number(token.decimals)
   const symbol = (token.symbol ?? UNKNOWN_TOKEN_SYMBOL).trim() || UNKNOWN_TOKEN_SYMBOL
   const name = (token.name ?? 'Unknown Token').trim() || 'Unknown Token'
   if (symbol === UNKNOWN_TOKEN_SYMBOL && name === 'Unknown Token') {return null}
@@ -124,7 +129,7 @@ export async function getTokenInfoForQuote(
 }
 
 /**
- * 返回 chainified list 全量 tokens，供 quote 相关逻辑（如 Wormhole getActualChainIdForWormholeToken）按 bridgeInfo 解析。
+ * 返回 chainified list 全量 tokens，供 quote 相关逻辑按 bridgeInfo 等扩展字段解析。
  * 仅此数据源，不查 getLocalTokens。
  */
 export async function getTokensForQuote(): Promise<TokenInfo[]> {

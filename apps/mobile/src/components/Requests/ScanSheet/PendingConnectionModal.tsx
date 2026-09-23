@@ -62,7 +62,12 @@ const SitePermissions = (): JSX.Element => {
       p="$spacing12"
     >
       <Flex centered row justifyContent="space-between">
-        <Text $short={{ variant: 'body3' }} allowFontScaling={false} color="$neutral2" variant="body3">
+        <Text
+          $short={{ variant: 'body3' }}
+          allowFontScaling={false}
+          color="$neutral2"
+          variant="body3"
+        >
           {t('walletConnect.permissions.title')}
         </Text>
       </Flex>
@@ -122,10 +127,17 @@ const SwitchAccountRow = ({ activeAddress, setModalState }: SwitchAccountProps):
   }, [setModalState])
 
   return (
-    <TouchableArea disabled={!accountIsSwitchable} m="$none" testID={TestID.WCDappSwitchAccount} onPress={onPress}>
+    <TouchableArea
+      disabled={!accountIsSwitchable}
+      m="$none"
+      testID={TestID.WCDappSwitchAccount}
+      onPress={onPress}
+    >
       <Flex row justifyContent="space-between">
         <AddressFooter activeAccountAddress={activeAddress} px="$spacing8" />
-        {accountIsSwitchable && <RotatableChevron color="$neutral2" direction="down" height={16} width={16} />}
+        {accountIsSwitchable && (
+          <RotatableChevron color="$neutral2" direction="down" height={16} width={16} />
+        )}
       </Flex>
     </TouchableArea>
   )
@@ -139,7 +151,9 @@ export const PendingConnectionModal = ({ pendingSession, onClose }: Props): JSX.
   const activeAccount = useActiveAccountWithThrow()
   const didOpenFromDeepLink = useSelector(selectDidOpenFromDeepLink)
 
-  const [modalState, setModalState] = useState<PendingConnectionModalState>(PendingConnectionModalState.Hidden)
+  const [modalState, setModalState] = useState<PendingConnectionModalState>(
+    PendingConnectionModalState.Hidden,
+  )
 
   const onPressSettleConnection = useCallback(
     async (approved: boolean) => {
@@ -271,7 +285,7 @@ function PendingConnectionModalContent({
           })}
         </Text>
         <LinkButton
-          color={colors.accent1!.val}
+          color={colors.accent1.val}
           label={formatDappURL(pendingSession.dapp.url)}
           mb="$spacing12"
           px="$spacing8"

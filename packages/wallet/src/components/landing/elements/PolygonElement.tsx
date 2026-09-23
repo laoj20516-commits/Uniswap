@@ -7,7 +7,11 @@ export const PolygonElement = (): JSX.Element => {
 
   return (
     <Flex
-      backgroundColor={isDarkMode ? opacify(10, networkColors.polygon.dark) : opacify(12, networkColors.polygon.light)}
+      backgroundColor={
+        isDarkMode
+          ? opacify(10, networkColors.polygon.dark)
+          : opacify(12, networkColors.polygon.light)
+      }
       borderRadius="$rounded12"
       p="$spacing12"
       transform={[{ rotateZ: '-20deg' }]}

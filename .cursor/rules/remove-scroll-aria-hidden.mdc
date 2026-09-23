@@ -1,0 +1,62 @@
+---
+description: >-
+  Chrome aria-hidden / scroll lock — use ui RemoveScroll (Tamagui CSS overflow),
+  not installAriaHiddenFocusGuard or blur-before-overlay bandaids.
+globs: >-
+  packages/ui/src/components/RemoveScroll/**,packages/ui/src/components/modal/**,packages/ui/src/components/popover/**,apps/web/src/components/AccountDrawer/**,apps/web/src/sideEffects.ts
+alwaysApply: false
+---
+# RemoveScroll vs aria-hidden (overlays)
+
+Align with **Uniswap/interface** production: fix scroll lock so page siblings are **not** `aria-hidden` while a landing/swap CTA retains focus. Do **not** paper over Chrome’s `Blocked aria-hidden on an element because its descendant retained focus` with global blur guards.
+
+## Source of truth
+
+**`ui` `RemoveScroll`** — [packages/ui/src/components/RemoveScroll/](mdc:packages/ui/src/components/RemoveScroll/RemoveScroll.web.tsx)
+
+- Default (`enabled`, `blockScrollEvents` false): `@tamagui/remove-scroll` → **CSS `overflow` on `html` only**. Does **not** aria-hide sibling page roots.
+- Desktop + `blockScrollEvents`: `react-remove-scroll` (event lock; **not** for portaled Sheets/drawers).
+- Re-export from [packages/ui/src/index.ts](mdc:packages/ui/src/index.ts) — prefer `import { RemoveScroll } from 'ui/src'`, not bare `@tamagui/remove-scroll` / `react-remove-scroll` in app modal code.
+
+## Architecture (correct)
+
+```
+Modal / Sheet open
+  └─ Dialog disableRemoveScroll (skip Tamagui Dialog’s built-in lock)
+  └─ Sheet forceRemoveScrollEnabled={false} (skip Sheet Frame’s react-remove-scroll)
+  └─ Outer ui RemoveScroll enabled={isOpen && !disableRemoveScroll}  → CSS overflow
+
+AccountDrawer
+  └─ RemoveScroll enabled={isOpen && isMobileWeb} only
+```
+
+## Anti-patterns (do not reintroduce)
+
+- Wiring **`installAriaHiddenFocusGuard`** into [apps/web/src/sideEffects.ts](mdc:apps/web/src/sideEffects.ts) (or other bootstrap) as the primary fix — upstream does not; it masks RemoveScroll/Dialog misconfiguration.
+- Treating **`blurActiveElementBeforeOverlay`** / **`useBlurFocusUnderAriaHiddenAncestor`** / post-open `el.blur()` as the main fix for landing `data-testid="landing-page"` + focused `TouchableArea` (accent CTA). Optional helpers may exist for nav/edge cases; they are **not** the production scroll-lock contract.
+- Wrapping sheets/drawers with raw **`react-remove-scroll`** (or Sheet’s default modal remove-scroll) so siblings get `aria-hidden` / `data-aria-hidden` while focus stays on the trigger.
+- Enabling AccountDrawer RemoveScroll on **desktop** the same as mobile — upstream locks scroll on **mobile web only**.
+
+## Contracts
+
+### AdaptiveWebModal / WebBottomSheet
+
+- Pass **`disableRemoveScroll`** through to Tamagui `Dialog` and into sheet props when callers opt out.
+- Sheet: **`forceRemoveScrollEnabled={false}`** + outer **`RemoveScroll` from `ui/src/components/RemoveScroll`**.
+- Reference: [AdaptiveWebModal.tsx](mdc:packages/ui/src/components/modal/AdaptiveWebModal.tsx), [AdaptiveWebModalWebBottomSheet.tsx](mdc:packages/ui/src/components/modal/AdaptiveWebModalWebBottomSheet.tsx).
+
+### AccountDrawer
+
+- Wrap with `<RemoveScroll enabled={accountDrawer.isOpen && isMobileWeb}>` ([AccountDrawer/index.tsx](mdc:apps/web/src/components/AccountDrawer/index.tsx)).
+- Desktop drawer/dropdown must not aria-hide the page under a focused CTA.
+
+## Test expectations
+
+- Web Jest maps `ui/src/components/RemoveScroll/RemoveScroll` → `RemoveScroll.web.tsx` ([jest.config.web.cjs](mdc:packages/ui/jest.config.web.cjs)).
+- Prefer assertions that sheets/modals **open and render** over asserting global blur of background focus.
+- Native ui Jest resolves `.native.tsx` (pass-through children); do not expect the web CSS lock there.
+
+## Coordination
+
+- Overlay z-index / Tamagui migration: [production-stability-tamagui.mdc](mdc:.cursor/rules/production-stability-tamagui.mdc).
+- Landing TopLevelModals / drawer vs modal stacking: [embedded-wallet-webauthn-e2e.mdc](mdc:.cursor/rules/embedded-wallet-webauthn-e2e.mdc).

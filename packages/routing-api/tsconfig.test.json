@@ -10,10 +10,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "moduleResolution": "node",
-    "baseUrl": ".",
-    "paths": {
-      "@uniswap/token-lists": ["../token-lists/dist/index.d.ts"]
-    }
+    "baseUrl": "."
   },
   "include": ["test/**/*.ts", "hardhat.config.js"]
 }

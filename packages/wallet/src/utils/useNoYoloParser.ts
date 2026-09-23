@@ -1,17 +1,38 @@
 import { JsonRpcProvider } from '@ethersproject/providers'
-import { ExplorerAbiFetcher, Parser, ProxyAbiFetcher, Transaction, TransactionDescription } from 'no-yolo-signatures'
+import {
+  Parser,
+  ProxyAbiFetcher,
+  SourcifyAbiFetcher,
+  Transaction,
+  TransactionDescription,
+} from 'no-yolo-signatures'
 import { useEffect, useMemo, useState } from 'react'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthTransaction } from 'uniswap/src/types/walletConnect'
 import { getLogger } from 'utilities/src/logger/logger'
+import { EtherscanV2AbiFetcher } from 'wallet/src/utils/etherscanV2AbiFetcher'
+
+/**
+ * WalletConnect calldata decode.
+ *
+ * Upstream `UniverseChainInfo.explorer` is `{ name, url }` only (no `apiURL`).
+ * `no-yolo-signatures` `ExplorerAbiFetcher` still hits deprecated Etherscan V1 `/api`.
+ * Use Sourcify (chainId) + Etherscan API V2 (`chainid` query) instead of chainInfo apiURL.
+ */
+function getEtherscanApiKey(): string | undefined {
+  const key = process.env.REACT_APP_ETHERSCAN_API_KEY
+  return key && key.trim() !== '' ? key.trim() : undefined
+}
 
 export function useNoYoloParser(
   transaction: EthTransaction,
   chainId?: UniverseChainId,
 ): { parsedTransactionData: TransactionDescription | undefined; isLoading: boolean } {
   const [isLoading, setIsLoading] = useState(true)
-  const [parsedTransactionData, setParsedTransactionData] = useState<TransactionDescription | undefined>(undefined)
+  const [parsedTransactionData, setParsedTransactionData] = useState<
+    TransactionDescription | undefined
+  >(undefined)
   const { from, to, value, data } = transaction
 
   const parser = useMemo(() => {
@@ -20,17 +41,19 @@ export function useNoYoloParser(
     }
 
     const rpcUrls = getChainInfo(chainId).rpcUrls
-    const apiURL = getChainInfo(chainId).explorer.apiURL || ''
-
-    const explorerAbiFetcher = new ExplorerAbiFetcher(apiURL)
+    const sourcifyAbiFetcher = new SourcifyAbiFetcher(chainId)
+    const etherscanV2AbiFetcher = new EtherscanV2AbiFetcher(chainId, getEtherscanApiKey())
+    const abiFetchers = [sourcifyAbiFetcher, etherscanV2AbiFetcher]
 
     const rpcUrl =
-      rpcUrls?.default?.http[0] || rpcUrls?.[RPCType.Public]?.http[0] || rpcUrls?.[RPCType.PublicAlt]?.http[0]
+      rpcUrls?.default?.http[0] ||
+      rpcUrls?.[RPCType.Public]?.http[0] ||
+      rpcUrls?.[RPCType.PublicAlt]?.http[0]
     const provider = new JsonRpcProvider(rpcUrl)
 
-    const proxyAbiFetcher = new ProxyAbiFetcher(provider, [explorerAbiFetcher])
+    const proxyAbiFetcher = new ProxyAbiFetcher(provider, abiFetchers)
 
-    return new Parser({ abiFetchers: [proxyAbiFetcher, explorerAbiFetcher] })
+    return new Parser({ abiFetchers: [proxyAbiFetcher, ...abiFetchers] })
   }, [chainId])
 
   useEffect(() => {

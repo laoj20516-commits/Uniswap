@@ -1,14 +1,16 @@
-import Joi from 'joi';
-import { getBootstrapLogger } from '../utils/bootstrapLogger.js';
-import { getRepoRootDir } from '../utils/runtimePaths.js';
-import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js';
-import { validateIntegratorPortionEnvForStartup } from '../services/quoteService.portion.js';
+import Joi from 'joi'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime.js'
+import { validateIntegratorPortionEnvForStartup } from '../services/quoteService.portion.js'
+import { getBootstrapLogger } from '../utils/logger.js'
+import { registerAppConfig } from '../utils/loggerConfigRegistry.js'
+import { getRepoRootDir } from '../utils/runtimePaths.js'
+import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js'
 
 void getRepoRootDir()
 
 // 统一只从 repo 根目录 .env.defaults 加载（与 loadRepoEnvDefaultsOnce / index loadEnvWithTier 同路径）
 // 各服务 *Config 的布尔 env：parseServiceEnvBool（backend/src/services/config/parseServiceEnvBool.ts），不在此 Joi 枚举。
-loadRepoEnvDefaultsOnce();
+loadRepoEnvDefaultsOnce()
 
 // 环境配置验证模式
 const envSchema = Joi.object({
@@ -42,11 +44,10 @@ const envSchema = Joi.object({
   API_KEY: Joi.string().optional(),
   UNISWAP_X_API_KEY: Joi.string().optional(),
   // Uniswap Delegation 地址（用于钱包授权等功能）
-  // 默认值与前端 packages/uniswap/src/constants/addresses.ts 中的 UNISWAP_DELEGATION_ADDRESS 保持一致
-  // 可以通过环境变量 UNISWAP_DELEGATION_ADDRESS 覆盖
+  // Official Calibur impl — see packages/uniswap/src/constants/caliburDeployments.ts + env
   UNISWAP_DELEGATION_ADDRESS: Joi.string()
     .pattern(/^0x[0-9a-fA-F]{40}$/)
-    .default('0x227380efd3392EC33cf148Ade5e0a89D33121814'),
+    .default('0x000000009B1D0aF20D8C6d0A44e162d11F9b8f00'),
 
   // 域名配置
   DOMAIN: Joi.string().default('http://localhost:3000'),
@@ -59,7 +60,7 @@ const envSchema = Joi.object({
   HTTPS_PROXY: Joi.string().allow('').optional(),
 
   // 日志配置
-  LOG_LEVEL: Joi.string().valid('error', 'warn', 'info', 'debug').default('info'),
+  LOG_LEVEL: Joi.string().valid('error', 'warn', 'info', 'http', 'debug').default('info'),
   LOG_FILE: Joi.string().optional(),
   // 详细日志模式（用于调试和诊断）
   VERBOSE_LOGS: Joi.boolean().default(false),
@@ -89,13 +90,14 @@ const envSchema = Joi.object({
   // FeeData 外部 API 配置
   FEEDATA_EXTERNAL_API_ENABLED: Joi.boolean().default(true),
   // FEEDATA_EXTERNAL_API_URL 是可选的，允许空字符串（如果未配置）
-  FEEDATA_EXTERNAL_API_URL: Joi.alternatives().try(
-    Joi.string().uri(),
-    Joi.string().allow('')
-  ).optional(),
+  FEEDATA_EXTERNAL_API_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
   FEEDATA_EXTERNAL_API_KEY: Joi.string().allow('').optional(),
   /** 自建适配/BFF 基址：优先于此发请求（POST JSON），由适配层转 Blockaid 等并返回统一 JSON */
-  FEEDATA_ADAPTER_URL: Joi.alternatives().try(Joi.string().uri(), Joi.string().allow('')).optional(),
+  FEEDATA_ADAPTER_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
   /** 仅请求 FEEDATA_ADAPTER_URL 时使用的 Bearer（可与 FEEDATA_EXTERNAL_API_KEY 不同） */
   FEEDATA_ADAPTER_API_KEY: Joi.string().allow('').optional(),
   /** 注册 POST /v1/fee-data-adapter/token-fees 本地参考 BFF（开发联调） */
@@ -151,18 +153,15 @@ const envSchema = Joi.object({
   // THEGRAPH_API_KEY 是可选的，因为 API key 可能已经嵌入在 UNISWAP_V3_SUBGRAPH_URL 中
   THEGRAPH_API_KEY: Joi.string().allow('').optional(),
   // Subgraph URLs 都是可选的，允许空字符串（如果未配置）或有效的 URI
-  UNISWAP_V3_SUBGRAPH_URL: Joi.alternatives().try(
-    Joi.string().uri(),
-    Joi.string().allow('')
-  ).optional(),
-  UNISWAP_V2_SUBGRAPH_URL: Joi.alternatives().try(
-    Joi.string().uri(),
-    Joi.string().allow('')
-  ).optional(),
-  UNISWAP_V4_SUBGRAPH_URL: Joi.alternatives().try(
-    Joi.string().uri(),
-    Joi.string().allow('')
-  ).optional(),
+  UNISWAP_V3_SUBGRAPH_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  UNISWAP_V2_SUBGRAPH_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  UNISWAP_V4_SUBGRAPH_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
 
   /** POST /api/quote：alpha-router（默认，SOR）| local（兜底 generateQuote）| proxy-official（转发官方 URA） */
   UNIFIED_ROUTING_QUOTE_PROVIDER: Joi.string()
@@ -174,6 +173,19 @@ const envSchema = Joi.object({
     .try(Joi.string().uri(), Joi.string().allow(''))
     .optional(),
   UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS: Joi.number().min(1000).max(120000).optional(),
+  UNIFIED_ROUTING_QUOTE_FALLBACK_PROVIDER: Joi.string()
+    .valid('local', 'alpha-router', 'alpha', 'sor', '')
+    .optional()
+    .allow(''),
+  UNIFIED_ROUTING_OFFICIAL_TRADING_API_BASE: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  UNIFIED_ROUTING_OFFICIAL_TRADING_QUOTE_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  UNIFIED_ROUTING_OFFICIAL_INDICATIVE_QUOTE_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
 
   /** ConnectRPC 未实现端点转发上游（http-proxy target，仅 origin；与前端 apiBaseUrlV2 同源不含 /v2 路径） */
   CONNECT_RPC_PRODUCTION_GATEWAY_URL: Joi.alternatives()
@@ -211,6 +223,30 @@ const envSchema = Joi.object({
   EMBEDDED_WALLET_LOCAL_ANVIL_PRIVATE_KEY: Joi.string().allow('').optional(),
   /** Unitags 本地实现（/api/unitags）；启用后不转发 Cloudflare Gateway */
   UNITAGS_USE_LOCAL: Joi.string().valid('true', 'false', '1', '0', 'yes', '').optional(),
+  /**
+   * Scantastic：`true` 时 `/v2/scantastic` + `/api/scantastic` 走本地完整会话桩
+   *（uuid / blob / otp-state / otp）。`false` 时代理 scantastic.interface.gateway。
+   */
+  SCANTASTIC_LOCAL_STUB: Joi.string().valid('true', 'false', '1', '0', 'yes', '').optional(),
+  /** 本地桩会话持久化文件（默认 backend/.local/scantastic-local-stub.json） */
+  SCANTASTIC_LOCAL_STUB_STORE_PATH: Joi.string().allow('').optional(),
+  /** 可选 HMAC secret；未设置时生成 32 bytes 并写入 STORE_PATH.hmac-key（OTP 明文永不落盘） */
+  SCANTASTIC_LOCAL_STUB_HMAC_SECRET: Joi.string().min(32).allow('').optional(),
+  /** 本地生成的 HMAC key 文件路径覆盖 */
+  SCANTASTIC_LOCAL_STUB_HMAC_SECRET_PATH: Joi.string().allow('').optional(),
+  /**
+   * 本地桩是否强制创建会话 IP 与 POST /blob IP 一致（生产网关行为）。
+   * 默认关闭：模拟器/扩展源 IP 不同会导致本地必挂。
+   */
+  SCANTASTIC_ENFORCE_IP_MATCH: Joi.string().valid('true', 'false', '1', '0', 'yes', '').optional(),
+  /** 覆盖转发到 scantastic 上游的 Origin（无尾斜杠；可为 chrome-extension://…） */
+  SCANTASTIC_UPSTREAM_FORWARD_ORIGIN: Joi.string().allow('').optional(),
+  SCANTASTIC_UPSTREAM_FORWARD_REFERER: Joi.string().allow('').optional(),
+  /**
+   * `/api/gating` 使用本地 statsig.ts（不代理 gating.interface.gateway.uniswap.org）。
+   * 未设置时 development 默认为 true；生产对齐请设 GATING_USE_LOCAL=0 并配置 Statsig Client SDK Key。
+   */
+  GATING_USE_LOCAL: Joi.string().valid('true', 'false', '1', '0', 'yes', 'no', '').optional(),
   /** 可选初始映射：JSON object，key=address, value=username */
   UNITAGS_LOCAL_SEED_JSON: Joi.string().allow('').optional(),
   /** Unitags 本地持久化文件（绝对路径或相对 backend 根）；不设则 `backend/data/unitags-local.json` */
@@ -228,6 +264,8 @@ const envSchema = Joi.object({
   TOKEN_MARKET_UPSTREAM_ORIGIN: Joi.alternatives()
     .try(Joi.string().uri(), Joi.string().allow(''))
     .optional(),
+  /** When true, upstream gateway enrichments are merged into historicalPrice.json (dev closed loop). */
+  TOKEN_MARKET_PERSIST_UPSTREAM_TO_LOCAL: Joi.string().valid('true', 'false', '1', '0').optional(),
 
   /**
    * 允许 POST /v1/interface-data-api/forward 将镜像中的 operation 转发到官方 interface GraphQL。
@@ -235,28 +273,30 @@ const envSchema = Joi.object({
    */
   INTERFACE_DATA_API_FORWARD_ENABLED: Joi.string().valid('true', 'false', '1', '0').optional(),
   INTERFACE_DATA_API_FORWARD_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).optional(),
-}).unknown();
+}).unknown()
 
 // 验证环境变量
-const { error, value: envVars } = envSchema.validate(process.env);
+const { error, value: envVars } = envSchema.validate(process.env)
 
 if (error) {
-  const bootLog = getBootstrapLogger();
-  bootLog.error(`❌ 环境配置验证失败: ${error.message}`);
-  bootLog.error('💡 请检查 .env.defaults 文件配置');
-  process.exit(1);
+  const bootLog = getBootstrapLogger()
+  bootLog.error(`❌ 环境配置验证失败: ${error.message}`)
+  bootLog.error('💡 请检查 .env.defaults 文件配置')
+  process.exit(1)
 }
 
 // CLASSIC 报价 integrator portion（QUOTE_SERVICE_*）；STRICT 模式下配置非法则拒绝启动
-const integratorPortionValidation = validateIntegratorPortionEnvForStartup();
+const integratorPortionValidation = validateIntegratorPortionEnvForStartup()
 if (!integratorPortionValidation.ok) {
   getBootstrapLogger().error(
-    `❌ QUOTE_SERVICE integrator portion 配置无效:\n${integratorPortionValidation.errors.join('\n')}`,
-  );
-  process.exit(1);
+    `❌ QUOTE_SERVICE integrator portion 配置无效:\n${integratorPortionValidation.errors.join(
+      '\n',
+    )}`,
+  )
+  process.exit(1)
 }
 for (const w of integratorPortionValidation.warnings) {
-  getBootstrapLogger().warn(`⚠️ quoteService integrator portion: ${w}`);
+  getBootstrapLogger().warn(`⚠️ quoteService integrator portion: ${w}`)
 }
 
 // 导出验证后的环境变量
@@ -285,8 +325,11 @@ export const config = {
     password: envVars.REDIS_PASSWORD,
     db: envVars.REDIS_DB,
     // ✅ 优先使用 REDIS_CACHE_ENABLED，兼容 REDIS_ENABLED
-    enabled: (envVars.REDIS_CACHE_ENABLED === '1' || envVars.REDIS_CACHE_ENABLED === 'true') ||
-            (envVars.REDIS_ENABLED === '1' || envVars.REDIS_ENABLED === 'true'),
+    enabled:
+      envVars.REDIS_CACHE_ENABLED === '1' ||
+      envVars.REDIS_CACHE_ENABLED === 'true' ||
+      envVars.REDIS_ENABLED === '1' ||
+      envVars.REDIS_ENABLED === 'true',
   },
 
   // 安全配置
@@ -351,9 +394,11 @@ export const config = {
     externalApiEnabled: envVars.FEEDATA_EXTERNAL_API_ENABLED,
     externalApiUrl: envVars.FEEDATA_EXTERNAL_API_URL,
     externalApiKey: envVars.FEEDATA_EXTERNAL_API_KEY,
-    adapterUrl: typeof envVars.FEEDATA_ADAPTER_URL === 'string' ? envVars.FEEDATA_ADAPTER_URL.trim() : '',
+    adapterUrl:
+      typeof envVars.FEEDATA_ADAPTER_URL === 'string' ? envVars.FEEDATA_ADAPTER_URL.trim() : '',
     adapterApiKey:
-      typeof envVars.FEEDATA_ADAPTER_API_KEY === 'string' && envVars.FEEDATA_ADAPTER_API_KEY.length > 0
+      typeof envVars.FEEDATA_ADAPTER_API_KEY === 'string' &&
+      envVars.FEEDATA_ADAPTER_API_KEY.length > 0
         ? envVars.FEEDATA_ADAPTER_API_KEY
         : undefined,
     adapterReferenceEnabled:
@@ -367,11 +412,14 @@ export const config = {
     blockaidApiKey: (() => {
       const a = typeof envVars.BLOCKAID_API_KEY === 'string' ? envVars.BLOCKAID_API_KEY.trim() : ''
       const b =
-        typeof envVars.BLOCKAID_CLIENT_API_KEY === 'string' ? envVars.BLOCKAID_CLIENT_API_KEY.trim() : ''
+        typeof envVars.BLOCKAID_CLIENT_API_KEY === 'string'
+          ? envVars.BLOCKAID_CLIENT_API_KEY.trim()
+          : ''
       return a || b || ''
     })(),
     blockaidBaseUrl: (() => {
-      const raw = typeof envVars.BLOCKAID_BASE_URL === 'string' ? envVars.BLOCKAID_BASE_URL.trim() : ''
+      const raw =
+        typeof envVars.BLOCKAID_BASE_URL === 'string' ? envVars.BLOCKAID_BASE_URL.trim() : ''
       return raw || 'https://api.blockaid.io'
     })(),
     adapterBlockaidEnabled:
@@ -411,7 +459,7 @@ export const config = {
     officialQuoteUrl:
       (envVars.UNIFIED_ROUTING_OFFICIAL_QUOTE_URL || '').trim() ||
       'https://interface.gateway.uniswap.org/api/quote',
-    proxyTimeoutMs: envVars.UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS ?? 45_000,
+    proxyTimeoutMs: envVars.UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS ?? 8_000,
   },
 
   /** ConnectRPC /v2 未命中时转发目标（见 routes/connectrpc/proxy.ts） */
@@ -451,6 +499,19 @@ export const config = {
         ? envVars.TOKEN_MARKET_UPSTREAM_MIN_POINTS
         : 40,
     origin: (envVars.TOKEN_MARKET_UPSTREAM_ORIGIN || '').trim() || 'https://app.uniswap.org',
+    persistUpstreamToLocal: (() => {
+      if (envVars.NODE_ENV === 'test') {
+        return false
+      }
+      const raw = (envVars.TOKEN_MARKET_PERSIST_UPSTREAM_TO_LOCAL || '').trim().toLowerCase()
+      if (raw === 'true' || raw === '1') {
+        return true
+      }
+      if (raw === 'false' || raw === '0') {
+        return false
+      }
+      return envVars.NODE_ENV === 'development'
+    })(),
   },
 
   /** 镜像 GraphQL 转发（见 routes/interfaceDataApiForward.ts）；测试环境由服务内 readInterfaceDataApiForwardEnv 强制关闭 */
@@ -465,14 +526,16 @@ export const config = {
         ? envVars.INTERFACE_DATA_API_FORWARD_TIMEOUT_MS
         : 18_000,
   },
-} as const;
+} as const
 
 // 类型导出
-export type Config = typeof config;
+export type Config = typeof config
+
+registerAppConfig(config)
 
 // 开发环境配置检查（tsx 一次性脚本可设 BACKEND_CLI_QUIET_STARTUP=1 跳过，避免刷屏）
 const backendCliQuietStartup =
-  process.env.BACKEND_CLI_QUIET_STARTUP === '1' || process.env.BACKEND_CLI_QUIET_STARTUP === 'true';
+  process.env.BACKEND_CLI_QUIET_STARTUP === '1' || process.env.BACKEND_CLI_QUIET_STARTUP === 'true'
 if (config.IS_DEVELOPMENT && !backendCliQuietStartup) {
   getBootstrapLogger().info('🔧 开发环境配置', {
     NODE_ENV: config.NODE_ENV,
@@ -481,21 +544,21 @@ if (config.IS_DEVELOPMENT && !backendCliQuietStartup) {
     DATABASE_HOST: config.database.host,
     REDIS_HOST: config.redis.host,
     DOMAIN: config.domain,
-  });
+  })
 }
 
-// 生产环境配置检查
-if (config.IS_PRODUCTION) {
+// 生产环境配置检查（Jest worker 内跳过：允许 NODE_ENV=production 的 resetModules 用例）
+if (config.IS_PRODUCTION && !isUnitTestRuntime()) {
   getBootstrapLogger().info('🚀 生产环境配置', {
     NODE_ENV: config.NODE_ENV,
     BACKEND_PORT: config.BACKEND_PORT,
     ENABLE_METRICS: config.metrics.enabled,
     ENABLE_COMPRESSION: config.compression.enabled,
-  });
+  })
 
   // 生产环境必须配置项检查
   if (!config.security.sessionSecret || config.security.sessionSecret === 'dev-secret') {
-    getBootstrapLogger().error('❌ 生产环境必须配置安全的 SESSION_SECRET');
-    process.exit(1);
+    getBootstrapLogger().error('❌ 生产环境必须配置安全的 SESSION_SECRET')
+    process.exit(1)
   }
 }

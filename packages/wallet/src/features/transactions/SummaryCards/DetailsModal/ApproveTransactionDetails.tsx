@@ -1,13 +1,15 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { useTranslation } from 'react-i18next'
 import { Flex, Text, TouchableArea, isWeb } from 'ui/src'
 import { iconSizes } from 'ui/src/theme'
 import { CurrencyLogo } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { ApproveTransactionInfo, TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  ApproveTransactionInfo,
+  TransactionDetails,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { NumberType } from 'utilities/src/format/numberTypeBridge'
@@ -27,7 +29,9 @@ export function ApproveTransactionDetails({
   const { t } = useTranslation()
   const { formatNumberOrString } = useLocalizationContext()
   const { navigateToTokenDetails } = useWalletNavigation()
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transactionDetails.chainId, typeInfo.tokenAddress))
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transactionDetails.chainId, typeInfo.tokenAddress),
+  )
 
   const { approvalAmount } = typeInfo
 
@@ -35,8 +39,8 @@ export function ApproveTransactionDetails({
     approvalAmount === INFINITE_AMOUNT
       ? t('transaction.amount.unlimited')
       : approvalAmount && approvalAmount !== ZERO_AMOUNT
-        ? formatNumberOrString({ value: approvalAmount, type: NumberType.TokenNonTx })
-        : ''
+      ? formatNumberOrString({ value: approvalAmount, type: NumberType.TokenNonTx })
+      : ''
 
   const symbol = getSymbolDisplayText(currencyInfo?.currency.symbol)
 

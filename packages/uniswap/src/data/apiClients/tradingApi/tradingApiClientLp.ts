@@ -1,6 +1,4 @@
-import { configuredAxiosClient } from 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
-import { request as __request } from 'uniswap/src/data/tradingApi/__generated__/core/request'
-import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
+import { getFeatureFlaggedHeaders } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
 import {
   CheckApprovalLPRequest,
   CheckApprovalLPResponse,
@@ -17,9 +15,13 @@ import {
   MigrateLPPositionRequest,
   MigrateLPPositionResponse,
 } from 'uniswap/src/data/tradingApi/__generated__'
-import { getFeatureFlaggedHeaders } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
+import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
+import { request as __request } from 'uniswap/src/data/tradingApi/__generated__/core/request'
+import { configuredAxiosClient } from 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
 
-export async function createLpPosition(params: CreateLPPositionRequest): Promise<CreateLPPositionResponse> {
+export async function createLpPosition(
+  params: CreateLPPositionRequest,
+): Promise<CreateLPPositionResponse> {
   return await __request<CreateLPPositionResponse>(
     OpenAPI,
     {
@@ -43,7 +45,9 @@ export async function createLpPosition(params: CreateLPPositionRequest): Promise
   )
 }
 
-export async function decreaseLpPosition(params: DecreaseLPPositionRequest): Promise<DecreaseLPPositionResponse> {
+export async function decreaseLpPosition(
+  params: DecreaseLPPositionRequest,
+): Promise<DecreaseLPPositionResponse> {
   return await __request<DecreaseLPPositionResponse>(
     OpenAPI,
     {
@@ -67,7 +71,9 @@ export async function decreaseLpPosition(params: DecreaseLPPositionRequest): Pro
   )
 }
 
-export async function increaseLpPosition(params: IncreaseLPPositionRequest): Promise<IncreaseLPPositionResponse> {
+export async function increaseLpPosition(
+  params: IncreaseLPPositionRequest,
+): Promise<IncreaseLPPositionResponse> {
   return await __request<IncreaseLPPositionResponse>(
     OpenAPI,
     {
@@ -143,7 +149,9 @@ export async function claimLpFees(params: ClaimLPFeesRequest): Promise<ClaimLPFe
   )
 }
 
-export async function migrateLpPosition(params: MigrateLPPositionRequest): Promise<MigrateLPPositionResponse> {
+export async function migrateLpPosition(
+  params: MigrateLPPositionRequest,
+): Promise<MigrateLPPositionResponse> {
   return await __request<MigrateLPPositionResponse>(
     OpenAPI,
     {
@@ -167,7 +175,9 @@ export async function migrateLpPosition(params: MigrateLPPositionRequest): Promi
   )
 }
 
-export async function fetchClaimLpIncentiveRewards(params: ClaimLPRewardsRequest): Promise<ClaimLPRewardsResponse> {
+export async function fetchClaimLpIncentiveRewards(
+  params: ClaimLPRewardsRequest,
+): Promise<ClaimLPRewardsResponse> {
   return await __request<ClaimLPRewardsResponse>(
     OpenAPI,
     {

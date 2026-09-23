@@ -19,23 +19,20 @@ exports[`TokenItem renders without error 1`] = `
     onStartShouldSetResponder={[Function]}
     role="button"
     style={
-      [
-        {
-          "backgroundColor": "transparent",
-          "borderBottomLeftRadius": 12,
-          "borderBottomRightRadius": 12,
-          "borderTopLeftRadius": 12,
-          "borderTopRightRadius": 12,
-          "flexDirection": "column",
-          "opacity": 1,
-          "transform": [
-            {
-              "scale": 1,
-            },
-          ],
-        },
-        {},
-      ]
+      {
+        "backgroundColor": "transparent",
+        "borderBottomLeftRadius": 12,
+        "borderBottomRightRadius": 12,
+        "borderTopLeftRadius": 12,
+        "borderTopRightRadius": 12,
+        "flexDirection": "column",
+        "opacity": 1,
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      }
     }
     testID="token-item-tkn"
   >
@@ -45,7 +42,6 @@ exports[`TokenItem renders without error 1`] = `
       style={
         {
           "alignItems": "center",
-          "color": "#222222",
           "flexDirection": "row",
           "flexGrow": 1,
           "gap": 12,
@@ -138,46 +134,32 @@ exports[`TokenItem renders without error 1`] = `
               }
             }
           />
-          <RCTImageView
-            accessibilityState={
+          <RCTView
+            onBlur={[Function]}
+            onFocus={[Function]}
+            style={
               {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
+                "flexDirection": "column",
               }
             }
-            internal_analyticTag={null}
-            onError={[Function]}
-            onLoad={[Function]}
-            resizeMode="cover"
-            source={
-              [
-                {
-                  "uri": "https://loremflickr.com/640/480",
-                },
-              ]
-            }
-            style={
-              [
-                {
-                  "height": 40,
-                  "width": 40,
-                },
-                {
-                  "overflow": "hidden",
-                },
+            testID="img-token-image"
+          >
+            <img
+              height={40}
+              onError={[Function]}
+              onLoad={[Function]}
+              src="https://loremflickr.com/640/480"
+              style={
                 {
                   "aspectRatio": undefined,
                   "borderRadius": 20,
-                  "flex": undefined,
+                  "objectFit": "contain",
                   "zIndex": 1,
-                },
-              ]
-            }
-            testID="img-token-image"
-          />
+                }
+              }
+              width={40}
+            />
+          </RCTView>
         </RCTView>
       </RCTView>
       <RCTView

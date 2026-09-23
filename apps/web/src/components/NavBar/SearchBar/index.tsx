@@ -15,7 +15,8 @@ import { PropsWithChildren, useCallback, useEffect, useRef, useState } from 'rea
 import { Search } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
-import { Flex, Input, Text, TouchableArea, useMedia } from 'ui/src'
+import { useIsSearchBarVisible } from 'components/NavBar/SearchBar/useIsSearchBarVisible'
+import { Input, Text, TouchableArea, XStack } from 'ui/src'
 import { CloseIconWithHover } from 'ui/src/components/icons/CloseIconWithHover'
 import { breakpoints, zIndexes } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -23,6 +24,9 @@ import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { isE2eTraceCollectorEnabled } from 'tracing/e2eTraceCollector'
+import { publishUniversalSearchUiDiagnostic } from 'tracing/playwrightUniversalSearchDiagnostic'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { KeyAction } from 'utilities/src/device/keyboard/types'
 import { useKeyDown } from 'utilities/src/device/keyboard/useKeyDown'
 import { useOnClickOutside } from 'utilities/src/react/hooks'
@@ -98,8 +102,7 @@ type NavSearchInputProps = PropsWithChildren<{
 
 function NavSearchInput({ isOpen, fullScreen, children, 'data-testid': dataTestId }: NavSearchInputProps) {
   return (
-    <Flex
-      row
+    <XStack
       alignItems="center"
       justifyContent="center"
       minWidth={NAV_SEARCH_MIN_WIDTH}
@@ -123,7 +126,7 @@ function NavSearchInput({ isOpen, fullScreen, children, 'data-testid': dataTestI
       {...(dataTestId ? { 'data-testid': dataTestId } : {})}
     >
       {children}
-    </Flex>
+    </XStack>
   )
 }
 const OpenSearchDropdown = css`
@@ -172,8 +175,8 @@ export const SearchBar = ({
   const searchRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<any>(null)
   const { pathname } = useLocation()
-  const media = useMedia()
-  const isNavSearchInputVisible = !media.xl
+  // Production closed loop: same `(min-width: 1560px)` gate as upstream Navbar/SearchBar.
+  const isNavSearchInputVisible = useIsSearchBarVisible()
   const theme = useTheme()
   const { t } = useTranslation() // subscribe to locale changes
 
@@ -212,8 +215,43 @@ export const SearchBar = ({
     shouldTriggerInInput: true,
   })
 
-  const { data: tokens, loading: tokensAreLoading } = useSearchTokensGql(debouncedSearchValue)
+  const {
+    data: tokens,
+    loading: tokensAreLoading,
+    error: tokensError,
+    rawSearchTokensCount,
+    querySkipped,
+    searchRevampEnabled: searchRevampFromHook,
+  } = useSearchTokensGql(debouncedSearchValue)
   const reducedTokens = tokens?.slice(0, 8) ?? []
+
+  useEffect(() => {
+    if (!isE2eTraceCollectorEnabled()) {
+      return
+    }
+    publishUniversalSearchUiDiagnostic({
+      searchRevampEnabled: searchRevampFromHook,
+      legacySearchOpen: isOpen,
+      searchValue,
+      debouncedSearchQuery: debouncedSearchValue,
+      hasInput: debouncedSearchValue.length > 0,
+      tokensLoading: tokensAreLoading,
+      rawSearchTokensCount,
+      filteredSearchTokensCount: reducedTokens.length,
+      apolloError: tokensError?.message ?? null,
+      querySkipped,
+    })
+  }, [
+    searchRevampFromHook,
+    isOpen,
+    searchValue,
+    debouncedSearchValue,
+    tokensAreLoading,
+    rawSearchTokensCount,
+    reducedTokens.length,
+    tokensError?.message,
+    querySkipped,
+  ])
 
   // clear searchbar when changing pages
   useEffect(() => {
@@ -240,11 +278,10 @@ export const SearchBar = ({
         {isNavSearchInputVisible ? (
           <TouchableArea
             onPress={openSearchModal}
-            data-testid="nav-search-input"
+            data-testid={TestID.NavSearchInput}
             width={NAV_SEARCH_MIN_WIDTH}
           >
-            <Flex
-              row
+            <XStack
               backgroundColor="$surface2"
               borderWidth={1}
               borderColor="$surface3"
@@ -258,7 +295,7 @@ export const SearchBar = ({
                 backgroundColor: '$surface1Hovered',
               }}
             >
-              <Flex row gap="$spacing12">
+              <XStack gap="$spacing12">
                 <SearchIcon data-cy="nav-search-icon">
                   <Search width="20px" height="20px" color={theme.neutral2} />
                 </SearchIcon>
@@ -272,9 +309,9 @@ export const SearchBar = ({
                     {placeholderText}
                   </Text>
                 </Trace>
-              </Flex>
+              </XStack>
               <KeyShortcut>/</KeyShortcut>
-            </Flex>
+            </XStack>
           </TouchableArea>
         ) : (
           <NavIcon onClick={openSearchModal} label={placeholderText}>
@@ -299,7 +336,7 @@ export const SearchBar = ({
           $fullScreen={fullScreen}
         >
           {(!!isNavSearchInputVisible || isOpen) && (
-            <NavSearchInput isOpen={isOpen} fullScreen={fullScreen} data-testid="nav-search-input">
+            <NavSearchInput isOpen={isOpen} fullScreen={fullScreen} data-testid={TestID.NavSearchInput}>
               <SearchIcon data-cy="nav-search-icon">
                 <Search width="20px" height="20px" color={theme.neutral2} />
               </SearchIcon>
@@ -337,7 +374,11 @@ export const SearchBar = ({
             </NavSearchInput>
           )}
           {isOpen && (
-            <SearchBarDropdownContainer $isOpen={isOpen} $fullScreen={fullScreen}>
+            <SearchBarDropdownContainer
+              $isOpen={isOpen}
+              $fullScreen={fullScreen}
+              data-testid="searchbar-dropdown"
+            >
               <SearchBarDropdown
                 toggleOpen={toggleOpen}
                 tokens={reducedTokens}

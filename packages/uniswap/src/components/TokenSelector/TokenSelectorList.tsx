@@ -77,7 +77,8 @@ const TokenOptionItem = memo(function _TokenOptionItem({
   const [showWarningModal, setShowWarningModal] = useState(false)
   const { tokenWarningDismissed } = useDismissedTokenWarnings(currencyInfo.currency)
   const isBlocked = severity === WarningSeverity.Blocked
-  const shouldShowWarningModalOnPress = isBlocked || (severity !== WarningSeverity.None && !tokenWarningDismissed)
+  const shouldShowWarningModalOnPress =
+    isBlocked || (severity !== WarningSeverity.None && !tokenWarningDismissed)
 
   const onAcceptTokenWarning = useCallback(() => {
     setShowWarningModal(false)

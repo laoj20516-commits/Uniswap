@@ -1,11 +1,11 @@
-import { ethers } from 'hardhat'
+﻿import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { MockTimeUniswapV3Pool } from '../typechain/test/MockTimeUniswapV3Pool'
 import { expect } from './shared/expect'
 
 import { poolFixture } from './shared/fixtures'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 import {
   expandTo18Decimals,

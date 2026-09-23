@@ -1,6 +1,7 @@
 import { Currency, Token } from '@uniswap/sdk-core'
-import { FeeAmount } from '@uniswap/v3-sdk'
-import { PoolState, usePool } from 'hooks/usePools'
+import { FeeAmount, Pool } from '@laotl5342/v3-sdk'
+import { FEE_SELECTOR_FEE_TIERS } from 'components/FeeSelector/shared'
+import { PoolState, usePools } from 'hooks/usePools'
 import ms from 'ms'
 import { useMemo } from 'react'
 import {
@@ -8,32 +9,71 @@ import {
   useIsV3SubgraphStaleQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { getLogger } from 'utilities/src/logger/logger'
 
-interface FeeTierDistribution {
+export type FeeTierDistribution = {
   isLoading: boolean
   isError: boolean
   largestUsageFeeTier?: FeeAmount
-
-  // distributions as percentages of overall liquidity
   distributions?: Record<FeeAmount, number | undefined>
+  poolsByFeeTier: Record<FeeAmount, PoolState>
+  poolByFeeTier: Record<FeeAmount, Pool | null>
+}
+
+export function buildPoolsByFeeTier(
+  pools: [PoolState, Pool | null][],
+): Record<FeeAmount, PoolState> {
+  return FEE_SELECTOR_FEE_TIERS.reduce<Record<FeeAmount, PoolState>>(
+    (acc, fee, index) => {
+      acc[fee] = pools[index]?.[0] ?? PoolState.NOT_EXISTS
+      return acc
+    },
+    {
+      [FeeAmount.LOWEST]: PoolState.NOT_EXISTS,
+      [FeeAmount.LOW_200]: PoolState.NOT_EXISTS,
+      [FeeAmount.LOW_300]: PoolState.NOT_EXISTS,
+      [FeeAmount.LOW_400]: PoolState.NOT_EXISTS,
+      [FeeAmount.LOW]: PoolState.NOT_EXISTS,
+      [FeeAmount.MEDIUM]: PoolState.NOT_EXISTS,
+      [FeeAmount.HIGH]: PoolState.NOT_EXISTS,
+    },
+  )
+}
+
+function buildPoolByFeeTier(pools: [PoolState, Pool | null][]): Record<FeeAmount, Pool | null> {
+  return FEE_SELECTOR_FEE_TIERS.reduce<Record<FeeAmount, Pool | null>>(
+    (acc, fee, index) => {
+      acc[fee] = pools[index]?.[1] ?? null
+      return acc
+    },
+    {
+      [FeeAmount.LOWEST]: null,
+      [FeeAmount.LOW_200]: null,
+      [FeeAmount.LOW_300]: null,
+      [FeeAmount.LOW_400]: null,
+      [FeeAmount.LOW]: null,
+      [FeeAmount.MEDIUM]: null,
+      [FeeAmount.HIGH]: null,
+    },
+  )
 }
 
 export function useFeeTierDistribution(
   currencyA: Currency | undefined,
   currencyB: Currency | undefined,
+  chainId?: UniverseChainId,
 ): FeeTierDistribution {
   const { isLoading, error, distributions } = usePoolTVL(currencyA?.wrapped, currencyB?.wrapped)
 
-  // fetch all pool states to determine pool state
-  const [poolStateVeryLow] = usePool(currencyA, currencyB, FeeAmount.LOWEST)
-  const [poolStateLow200] = usePool(currencyA, currencyB, FeeAmount.LOW_200)
-  const [poolStateLow300] = usePool(currencyA, currencyB, FeeAmount.LOW_300)
-  const [poolStateLow400] = usePool(currencyA, currencyB, FeeAmount.LOW_400)
-  const [poolStateLow] = usePool(currencyA, currencyB, FeeAmount.LOW)
-  const [poolStateMedium] = usePool(currencyA, currencyB, FeeAmount.MEDIUM)
-  const [poolStateHigh] = usePool(currencyA, currencyB, FeeAmount.HIGH)
+  const pools = usePools(
+    FEE_SELECTOR_FEE_TIERS.map((fee) => [currencyA, currencyB, fee]),
+    chainId,
+  )
+
+  const poolsByFeeTier = useMemo(() => buildPoolsByFeeTier(pools), [pools])
+  const poolByFeeTier = useMemo(() => buildPoolByFeeTier(pools), [pools])
 
   return useMemo(() => {
     if (isLoading || error || !distributions) {
@@ -41,6 +81,8 @@ export function useFeeTierDistribution(
         isLoading,
         isError: !!error,
         distributions,
+        poolsByFeeTier,
+        poolByFeeTier,
       }
     }
 
@@ -52,67 +94,38 @@ export function useFeeTierDistribution(
         -1,
       )
 
-    const percentages =
-      !isLoading &&
-      !error &&
-      distributions &&
-      poolStateVeryLow !== PoolState.LOADING &&
-      poolStateLow200 !== PoolState.LOADING &&
-      poolStateLow300 !== PoolState.LOADING &&
-      poolStateLow400 !== PoolState.LOADING &&
-      poolStateLow !== PoolState.LOADING &&
-      poolStateMedium !== PoolState.LOADING &&
-      poolStateHigh !== PoolState.LOADING
-        ? {
-            [FeeAmount.LOWEST]:
-              poolStateVeryLow === PoolState.EXISTS
-                ? (distributions[FeeAmount.LOWEST] ?? 0) * 100
-                : undefined,
-            [FeeAmount.LOW_200]:
-              poolStateLow200 === PoolState.EXISTS
-                ? (distributions[FeeAmount.LOW_200] ?? 0) * 100
-                : undefined,
-            [FeeAmount.LOW_300]:
-              poolStateLow300 === PoolState.EXISTS
-                ? (distributions[FeeAmount.LOW_300] ?? 0) * 100
-                : undefined,
-            [FeeAmount.LOW_400]:
-              poolStateLow400 === PoolState.EXISTS
-                ? (distributions[FeeAmount.LOW_400] ?? 0) * 100
-                : undefined,
-            [FeeAmount.LOW]:
-              poolStateLow === PoolState.EXISTS
-                ? (distributions[FeeAmount.LOW] ?? 0) * 100
-                : undefined,
-            [FeeAmount.MEDIUM]:
-              poolStateMedium === PoolState.EXISTS
-                ? (distributions[FeeAmount.MEDIUM] ?? 0) * 100
-                : undefined,
-            [FeeAmount.HIGH]:
-              poolStateHigh === PoolState.EXISTS
-                ? (distributions[FeeAmount.HIGH] ?? 0) * 100
-                : undefined,
-          }
-        : undefined
+    const poolsLoaded = FEE_SELECTOR_FEE_TIERS.every((fee) => poolsByFeeTier[fee] !== PoolState.LOADING)
+
+    const percentages = !isLoading && !error && distributions && poolsLoaded
+      ? FEE_SELECTOR_FEE_TIERS.reduce<Record<FeeAmount, number | undefined>>(
+          (acc, fee) => {
+            acc[fee] =
+              poolsByFeeTier[fee] === PoolState.EXISTS
+                ? (distributions[fee] ?? 0) * 100
+                : undefined
+            return acc
+          },
+          {
+            [FeeAmount.LOWEST]: undefined,
+            [FeeAmount.LOW_200]: undefined,
+            [FeeAmount.LOW_300]: undefined,
+            [FeeAmount.LOW_400]: undefined,
+            [FeeAmount.LOW]: undefined,
+            [FeeAmount.MEDIUM]: undefined,
+            [FeeAmount.HIGH]: undefined,
+          },
+        )
+      : undefined
 
     return {
       isLoading,
       isError: !!error,
       distributions: percentages,
       largestUsageFeeTier: largestUsageFeeTier === -1 ? undefined : largestUsageFeeTier,
+      poolsByFeeTier,
+      poolByFeeTier,
     }
-  }, [
-    isLoading,
-    error,
-    distributions,
-    poolStateVeryLow,
-    poolStateLow,
-    poolStateMedium,
-    poolStateHigh,
-    poolStateLow200,
-    poolStateLow300,
-    poolStateLow400,
-  ])
+  }, [isLoading, error, distributions, poolsByFeeTier, poolByFeeTier])
 }
 
 function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {

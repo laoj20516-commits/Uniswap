@@ -1,12 +1,19 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, Price } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
-import { FeeAmount, TICK_SPACINGS, Pool as V3Pool } from '@uniswap/v3-sdk'
+import { FeeAmount, TICK_SPACINGS, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { Dispatch, SetStateAction } from 'react'
 import { PositionField } from 'types/position'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { TransactionStep } from 'uniswap/src/features/transactions/steps/types'
+import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
+import type { HookEntry } from '@uniswap/client-liquidity/dist/uniswap/liquidity/v2/types_pb'
+
+export enum RangeAmountInputPriceMode {
+  PRICE = 'price',
+  PERCENTAGE = 'percentage',
+}
 export type FeeData = {
   feeAmount: number
   tickSpacing: number
@@ -69,6 +76,8 @@ export type CreateV4PositionInfo = BaseCreatePositionInfo & {
   protocolVersion: ProtocolVersion.V4
   pool?: V4Pool
   boostedApr?: number
+  token0RestCurrencyInfo?: CurrencyInfo
+  token1RestCurrencyInfo?: CurrencyInfo
 }
 
 export type CreateV3PositionInfo = BaseCreatePositionInfo & {
@@ -103,6 +112,10 @@ export type CreatePositionContextType = {
   setCurrentTransactionStep: Dispatch<
     SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>
   >
+  hookSearchModalOpen: boolean
+  setHookSearchModalOpen: Dispatch<SetStateAction<boolean>>
+  selectedHookEntry?: HookEntry
+  setSelectedHookEntry: Dispatch<SetStateAction<HookEntry | undefined>>
 }
 
 export type PriceDifference = {
@@ -117,6 +130,10 @@ export interface PriceRangeState {
   // When these are undefined, LiquidityChartRangeInput will calculate and set reasonable default values.
   minPrice?: string
   maxPrice?: string
+  /** Visual ticks (D3 / upstream). Prefer these over minPrice/maxPrice when set. */
+  minTick?: number
+  maxTick?: number
+  inputMode?: RangeAmountInputPriceMode
   initialPrice: string
   isInitialPriceDirty?: boolean
 }

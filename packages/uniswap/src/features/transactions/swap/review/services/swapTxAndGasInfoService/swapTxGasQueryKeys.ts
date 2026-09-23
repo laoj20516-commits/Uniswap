@@ -1,10 +1,9 @@
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import type { ApprovalAction } from 'uniswap/src/features/transactions/swap/types/trade'
+import type { SwapTxAndGasInfoParameters } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/swapTxAndGasInfoService'
 import type { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
-import type { Trade } from 'uniswap/src/features/transactions/swap/types/trade'
+import type { ApprovalAction, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import type { SwapTxAndGasInfoParameters } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/swapTxAndGasInfoService'
 
 /**
  * Stable key segment for React Query — avoids passing whole `derivedSwapInfo` when a trade exists.
@@ -16,6 +15,9 @@ export type SwapTxGasQueryKeySegment =
       requestId: string
       routing: Routing
       approvalAction: ApprovalAction
+      canBatchTransactions: boolean
+      isBatchingCapabilityPending: boolean
+      swapDelegationAddress: string | null
     }
   | {
       kind: 'tradeless'
@@ -49,6 +51,9 @@ export function getSwapTxAndGasInfoQueryKeySegment(
     requestId: trade.quote.requestId,
     routing: trade.routing,
     approvalAction: approvalTxInfo.tokenApprovalInfo.action,
+    canBatchTransactions: Boolean(params.canBatchTransactions),
+    isBatchingCapabilityPending: Boolean(params.isBatchingCapabilityPending),
+    swapDelegationAddress: params.swapDelegationAddress?.toLowerCase() ?? null,
   }
 }
 

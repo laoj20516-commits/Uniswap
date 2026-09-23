@@ -2,7 +2,7 @@ import { InterfaceEventName, InterfaceSectionName } from 'uniswap/src/features/t
 import { useModalState } from 'hooks/useModalState'
 import { memo, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flex, Text, TouchableArea, useMedia, useScrollbarStyles, useSporeColors } from 'ui/src'
+import { Flex, Text, TouchableArea, useMedia, useScrollbarStyles, useSporeColors, XStack } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { useUpdateScrollLock } from 'uniswap/src/components/modals/ScrollLock'
 import { NetworkFilter } from 'uniswap/src/components/network/NetworkFilter'
@@ -90,7 +90,7 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
             borderColor={!media.sm ? '$none' : undefined}
             py="$none"
             endAdornment={
-              <Flex row alignItems="center">
+              <XStack alignItems="center">
                 <NetworkFilter
                   includeAllNetworks
                   chainIds={enabledChains}
@@ -98,7 +98,7 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
                   onDismiss={dismissNativeKeyboard}
                   onPressChain={onChangeChainFilter}
                 />
-              </Flex>
+              </XStack>
             }
             placeholder={
               poolSearchEnabled
@@ -119,7 +119,7 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
           />
         </Flex>
         {poolSearchEnabled && (
-          <Flex row px="$spacing20" pt="$spacing16" pb="$spacing8" gap="$spacing16">
+          <XStack px="$spacing20" pt="$spacing16" pb="$spacing8" gap="$spacing16">
             {WEB_SEARCH_TABS.map((tab) => (
               <TouchableArea key={tab} onPress={() => setActiveTab(tab)}>
                 <Text color={activeTab === tab ? '$neutral1' : '$neutral2'} variant="buttonLabel2">
@@ -127,7 +127,7 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
                 </Text>
               </TouchableArea>
             ))}
-          </Flex>
+          </XStack>
         )}
         <Flex grow>
           {searchFilter && searchFilter.length > 0 ? (

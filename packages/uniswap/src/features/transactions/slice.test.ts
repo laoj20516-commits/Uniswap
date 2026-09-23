@@ -137,7 +137,9 @@ describe('transaction reducer', () => {
           }),
         )
       } catch (error) {
-        expect(error).toEqual(Error(`updateTransaction: Attempted to update a missing tx with id ${id}`))
+        expect(error).toEqual(
+          Error(`updateTransaction: Attempted to update a missing tx with id ${id}`),
+        )
       }
       expect(store.getState()).toEqual({})
     })
@@ -171,7 +173,9 @@ describe('transaction reducer', () => {
         store.dispatch(finalizeTransaction(finalizedTxAction.payload))
       } catch (error) {
         expect(error).toEqual(
-          Error(`finalizeTransaction: Attempted to finalize a missing tx with id ${finalizedTxAction.payload.id}`),
+          Error(
+            `finalizeTransaction: Attempted to finalize a missing tx with id ${finalizedTxAction.payload.id}`,
+          ),
         )
       }
       expect(store.getState()).toEqual({})
@@ -212,7 +216,9 @@ describe('transaction reducer', () => {
           }),
         )
       } catch (error) {
-        expect(error).toEqual(Error(`cancelTransaction: Attempted to cancel a tx that doesn't exist with id ${id}`))
+        expect(error).toEqual(
+          Error(`cancelTransaction: Attempted to cancel a tx that doesn't exist with id ${id}`),
+        )
       }
       expect(store.getState()).toEqual({})
     })
@@ -256,7 +262,9 @@ describe('transaction reducer', () => {
           }),
         )
       } catch (error) {
-        expect(error).toEqual(Error(`replaceTransaction: Attempted to replace a tx that doesn't exist with id ${id}`))
+        expect(error).toEqual(
+          Error(`replaceTransaction: Attempted to replace a tx that doesn't exist with id ${id}`),
+        )
       }
       expect(store.getState()).toEqual({})
     })

@@ -1,7 +1,22 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`unit/Deposits #onERC721Received on successful transfer with staking data has gas cost 1`] = `235748`;
+exports[`unit/Deposits #onERC721Received on successful transfer with staking data has gas cost 1`] = `
+Object {
+  "calldataByteLength": 324,
+  "gasUsed": 235748,
+}
+`;
 
-exports[`unit/Deposits #transferDeposit has gas cost 1`] = `29200`;
+exports[`unit/Deposits #transferDeposit has gas cost 1`] = `
+Object {
+  "calldataByteLength": 68,
+  "gasUsed": 29200,
+}
+`;
 
-exports[`unit/Deposits #withdrawToken works and has gas cost 1`] = `116743`;
+exports[`unit/Deposits #withdrawToken works and has gas cost 1`] = `
+Object {
+  "calldataByteLength": 132,
+  "gasUsed": 116743,
+}
+`;

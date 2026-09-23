@@ -27,7 +27,7 @@ const protobufNodeModulesTransform = require.resolve('./babel-protobuf-cjs-trans
 const transformIgnorePatterns = [
   // @apollo/client 为 ESM；graphql/client.ts 在 Jest 中需 Babel 转 CJS
   // @uniswap/v4-sdk：部分入口为 ESM `.js`；backend 单测 `jest.requireActual('@uniswap/smart-order-router')` 时需与 babel-protobuf-cjs-transform 一致转 CJS
-  '[/\\\\]node_modules[/\\\\](?!(@apollo[/\\\\]client|@uniswap[/\\\\](?:client-pools|client-explore|client-search|v4-sdk)|lodash-es)([/\\\\]|$))',
+  '[/\\\\]node_modules[/\\\\](?!(@apollo[/\\\\]client|@uniswap[/\\\\](?:client-pools|client-explore|client-search|client-embeddedwallet|v4-sdk)|lodash-es)([/\\\\]|$))',
 ]
 
 module.exports = {

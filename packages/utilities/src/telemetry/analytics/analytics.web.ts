@@ -1,7 +1,19 @@
-import { flush, getUserId, Identify, identify, init, setDeviceId, track } from '@amplitude/analytics-browser'
+import {
+  flush,
+  getUserId,
+  Identify,
+  identify,
+  init,
+  setDeviceId,
+  track,
+} from '@amplitude/analytics-browser'
 import { ANONYMOUS_DEVICE_ID } from '@uniswap/analytics'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { Analytics, TestnetModeConfig, UserPropertyValue } from 'utilities/src/telemetry/analytics/analytics'
+import {
+  Analytics,
+  TestnetModeConfig,
+  UserPropertyValue,
+} from 'utilities/src/telemetry/analytics/analytics'
 import { ApplicationTransport } from 'utilities/src/telemetry/analytics/ApplicationTransport'
 import {
   ALLOW_ANALYTICS_ATOM_KEY,
@@ -129,7 +141,8 @@ export const analytics: Analytics = {
     })
 
     if (processedTestnetEvent) {
-      const { eventName: processedEventName, eventProperties: processedEventProperties } = processedTestnetEvent
+      const { eventName: processedEventName, eventProperties: processedEventProperties } =
+        processedTestnetEvent
       loggers.sendEvent(processedEventName, processedEventProperties)
       track(processedEventName, processedEventProperties)
     }
@@ -138,7 +151,11 @@ export const analytics: Analytics = {
     loggers.flushEvents()
     flush()
   },
-  async setUserProperty(property: string, value: UserPropertyValue, insert?: boolean): Promise<void> {
+  async setUserProperty(
+    property: string,
+    value: UserPropertyValue,
+    insert?: boolean,
+  ): Promise<void> {
     if (!(await getAnalyticsAtomDirect())) {
       return
     }

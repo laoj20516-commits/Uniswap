@@ -6,7 +6,10 @@ export type HiddenFromScreenReadersProps = PropsWithChildren<{
   style?: ViewStyle
 }>
 
-export function HiddenFromScreenReaders({ children, style }: HiddenFromScreenReadersProps): JSX.Element {
+export function HiddenFromScreenReaders({
+  children,
+  style,
+}: HiddenFromScreenReadersProps): JSX.Element {
   return (
     <Flex accessibilityElementsHidden aria-hidden style={style}>
       {children}

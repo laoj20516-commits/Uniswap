@@ -12,6 +12,10 @@ jest.mock('uniswap/src/features/telemetry/send', () => ({
   sendAnalyticsEvent: jest.fn(),
 }))
 
+jest.mock('tracing/e2eTraceCollector', () => ({
+  recordE2eIssue: jest.fn(),
+}))
+
 jest.mock('uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker', () => ({
   ...jest.requireActual('uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'),
   timestampTracker: {

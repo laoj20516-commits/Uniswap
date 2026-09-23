@@ -22,16 +22,47 @@ Currently, there are 2 types of cloudflare functions developed
 
 ## Testing
 
-Testing is done utilizing a custom jest environment as well as Cloudflare's local tester: `wrangler`. Wrangler enables testing locally by running a proxy ("Miniflare") to wrap `localhost`. Tests run against a proxy server, so you'll need to start it before running tests:
+Production closed loop (default for `yarn test:cloud` and `yarn verify:cloud-functions-parity`):
 
-- Manually run `yarn start:cloud` to setup wrangler on `localhost:3000` and proxy on `localhost:3001`
-- Run unit tests with `yarn test:cloud`
+1. Jest **kills** any process listening on `:3000` (Wrangler) and `:4000` (backend GraphQL).
+2. Starts **official backend** (`tsx src/index.ts` — same as `backend dev:simple`).
+3. Ensures **`apps/web/build/index.html`** exists (`yarn build:production` automatically when missing; set `CLOUD_TEST_SKIP_BUILD=1` to fail fast instead).
+4. Starts **Wrangler Pages** (`wrangler pages dev build` + `apps/web/wrangler.toml`) and waits for SPA shell + token meta readiness.
+5. Tears down managed processes in `jest.globalTeardown.cjs`.
 
-TODO(WEB-5914): as of 12/19/24, tests pass locally but fail on CI. Notes on investigation in issue
+- **Full suite** (`yarn test:cloud`): all `functions/**` HTTP E2E against `http://127.0.0.1:3000` + GraphQL on `:4000`. Uses `--forceExit` after managed teardown.
+- **Fast local iteration** (`yarn test:cloud:reuse`): sets `CLOUD_TEST_ALLOW_EXTERNAL_STACK=1` — may reuse healthy `:3000`/`:4000` if already running (non-production closed loop).
+- **Utils only** (`yarn test:cloud:utils`): pure Node utils / `_middleware` unit tests — **no** `:3000` / `:4000` globalSetup. Skips `*.live.test.ts`.
+- **Parity smoke** (`yarn verify:cloud-functions-parity`): same production closed loop as `test:cloud`, runs only `cloudFunctionsParity.test.ts` (also in `local-production-parity` CI).
 
-## Deployment
+Keep the Functions graph Worker-safe: no `UNIVERSE_CHAIN_INFO` / `ui/src/assets` PNG graph on the edge. Explore slug → GraphQL uses `uniswap/.../exploreUrlParamToGraphqlChain`; native placeholder is `uniswap/.../nativeAddress`.
 
-Functions will be deployed to Cloudflare where they will be ran automatically when the appropriate route is hit.
+Meta / OG Workers call GraphQL via `BACKEND_ORIGIN` (same as production Wrangler `[vars]`). Logs: `functions/.jest-cloud-dev-server.log`, `functions/.jest-cloud-backend.log`.
+
+Opt-out flags (debug only):
+
+| Variable | Effect |
+|----------|--------|
+| `CLOUD_TEST_ALLOW_EXTERNAL_STACK=1` | Reuse external `:3000`/`:4000`; do not kill listeners |
+| `CLOUD_TEST_SKIP_BUILD=1` | Do not auto-run `build:production`; fail if `build/index.html` missing |
+| `CLOUD_TEST_SKIP_BACKEND=1` | Skip backend auto-start (Meta/OG will fail) |
+
+Manual stacks (not used by default E2E): `yarn start:cloud:test`, `yarn start:cloud:wrangler`, `yarn start:cloud` (CRA + setupProxy only — not Pages Functions).
+
+CI: `.github/workflows/cloud-functions-e2e.yml` (utils + full `test:cloud`). WEB-5914: `127.0.0.1`, longer startup timeouts, `CLOUD_TEST_WEB_ORIGIN` pinned after Wrangler is ready.
+
+## Failure forensics (E2E closed loop)
+
+When `PLAYWRIGHT_E2E=1` (or `PLAYWRIGHT_RUN_DIR` is set):
+
+1. **`_middleware` / `utils/proxyToBackend`** — ensures `x-request-id`, times the hop, adds `x-e2e-proxy-duration-ms` / `x-e2e-proxy-route` / `x-e2e-proxy-backend-origin`, writes `PAGES_PROXY_*` diary snapshots (Node/wrangler with run-dir).
+2. **Meta injectors** (`explore/tokens|pools`) — emit `CF_META_*` (completed / skipped / failed).
+3. **OG images** (`api/image/tokens|pools`) — emit `CF_OG_IMAGE_*` (completed / empty 404 / failed).
+4. **Config diagnostics** — emit `CF_CONFIG_DIAG_*`.
+
+Contract: `utilities/src/e2e/pagesFunctionsForensics.ts` + `recordPagesFunctionsE2eTrace.ts`. Backend Express mirror: `backend/src/routes/functions`. Amplitude / product telemetry stays separate.
+
+See also `apps/web/playwright/README.md` → Failure forensics.
 
 ## Miscellaneous
 
@@ -39,18 +70,11 @@ Functions will be deployed to Cloudflare where they will be ran automatically wh
 
 ## Scripts
 
-- `yarn start:cloud` (NODE_OPTIONS=--dns-result-order=ipv4first PORT=3001 npx wrangler pages dev --node-compat --proxy=3001 --port=3000 -- yarn start), script to start local wrangler environment
-  - `npx wrangler pages dev`: this basis of this command which starts a local instance of wrangler to test cloud functions
-  - `--node-compat`: wrangler option that enables compatibility with Node.js modules
-  - `--proxy:3001`: telling the proxy to listen on port 3001
-  - `--port=3000`: telling wrangler to run our proxy on port 3000
-  - `NODE_OPTIONS=--dns-result-order=ipv4first`: wrangler still serves to IPv4 which isn't compatible with Node 18 which default resolves to IPv6 so we need to specify to serve to IPv4
-  - `PORT-3001 --yarn start`: runs default yarn start on port 3001
-    - when exiting Miniflare, may need to clean up process on port 3001 separately: `kill $(lsof -t -i:3001)`
-- `yarn test:cloud` (NODE_OPTIONS=--experimental-vm-modules yarn jest functions --watch --config=functions/jest.config.cjs), script to test cloud functions with jest
-
-  - `NODE_OPTIONS=--experimental-vm-modules`: support for ES Modules and Web Assembly
-  - `--config=functions/jest.config.cjs`: Jest config (merges monorepo `config/jest-presets/jest/globals.js` via `with-jest-globals.cjs`)
+- `yarn start:cloud:test` — Wrangler Pages on existing `build/` (`--port=3000`). What `yarn test:cloud` auto-starts.
+- `yarn start:cloud:static` — production build then same Wrangler stack.
+- `yarn start:cloud:wrangler` — CRA on `:3001` + Wrangler proxy/functions on `:3000` (interactive local edge).
+- `yarn start:cloud` — CRA only on `:3000` with `setupProxy` (backend SSR meta mirror; not Pages Functions).
+- `yarn test:cloud` / `yarn test:cloud:reuse` / `yarn test:cloud:utils` / `yarn verify:cloud-functions-parity` — see **Testing** above.
 
   ## Additional Documents
 

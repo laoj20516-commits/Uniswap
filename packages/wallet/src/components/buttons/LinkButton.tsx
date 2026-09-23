@@ -43,7 +43,13 @@ export function LinkButton({
         <Text {...colorStyles} flexShrink={1} variant={textVariant}>
           {label}
         </Text>
-        {showIcon && <ExternalLink color={iconColor ?? color ?? colors.accent1?.get() ?? ''} size={size} strokeWidth={1.5} />}
+        {showIcon && (
+          <ExternalLink
+            color={iconColor ?? color ?? colors.accent1?.get() ?? ''}
+            size={size}
+            strokeWidth={1.5}
+          />
+        )}
       </Flex>
     </TouchableArea>
   )

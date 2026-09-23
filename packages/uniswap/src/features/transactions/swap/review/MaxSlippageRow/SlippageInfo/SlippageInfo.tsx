@@ -50,7 +50,9 @@ export function SlippageInfo({
 
   return (
     <WarningInfo
-      infoButton={isMobileApp ? <LearnMoreLink url={uniswapUrls.helpArticleUrls.swapSlippage} /> : null}
+      infoButton={
+        isMobileApp ? <LearnMoreLink url={uniswapUrls.helpArticleUrls.swapSlippage} /> : null
+      }
       modalProps={{
         backgroundIconColor: colors.surface2?.get(),
         captionComponent: captionContent,

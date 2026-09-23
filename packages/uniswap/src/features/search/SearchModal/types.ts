@@ -7,4 +7,9 @@ export enum SearchTab {
 }
 
 export const WEB_SEARCH_TABS = [SearchTab.All, SearchTab.Tokens, SearchTab.Pools]
-export const MOBILE_SEARCH_TABS = [SearchTab.All, SearchTab.Tokens, SearchTab.Wallets, SearchTab.NFTCollections]
+export const MOBILE_SEARCH_TABS = [
+  SearchTab.All,
+  SearchTab.Tokens,
+  SearchTab.Wallets,
+  SearchTab.NFTCollections,
+]

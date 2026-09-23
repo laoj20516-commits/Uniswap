@@ -75,8 +75,12 @@ export function useSearchTokensGql(
     return [...selectedNetworkResults, ...otherNetworksResults]
   }, [data, isSearchQueryAnAddress, gqlChainFilter])
 
-  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+  const retry: (
+    variables?: Partial<OperationVariables>,
+  ) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
       if (skip) {
         return {
           data: formattedData || [],
@@ -102,7 +106,7 @@ export function useSearchTokensGql(
         loading,
         error: persistedError,
         refetch: retry,
-      }) as GqlResult<CurrencyInfo[]>,
+      } as GqlResult<CurrencyInfo[]>),
     [formattedData, loading, persistedError, retry],
   )
 }

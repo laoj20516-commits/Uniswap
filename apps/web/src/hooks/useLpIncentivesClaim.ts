@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { useDispatch } from 'react-redux'
 import { lpIncentivesClaimSaga } from 'state/sagas/lp_incentives/lpIncentivesSaga'
 import { LpIncentivesClaimParams } from 'state/sagas/lp_incentives/types'
+import { isUniverseChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export function useLpIncentivesClaim() {
   const dispatch = useDispatch()
@@ -10,9 +11,11 @@ export function useLpIncentivesClaim() {
 
   return useCallback(
     (params: Omit<LpIncentivesClaimParams, 'selectChain'>) => {
-      // Create a new callback that will use the latest chainId state
-      const wrappedSelectChain = async (chainId: number) => {
-        return selectChain(chainId)
+      const wrappedSelectChain = async (targetChainId: UniverseChainId) => {
+        if (!isUniverseChainId(targetChainId)) {
+          return false
+        }
+        return selectChain(targetChainId)
       }
       dispatch(
         lpIncentivesClaimSaga.actions.trigger({

@@ -33,15 +33,18 @@ export function* tryGetNonce(
   chainId: UniverseChainId,
 ): SagaIterator<CalculatedNonce | undefined> {
   try {
-    const isPrivateRpcEnabled = getStatsigClient().checkGate(getFeatureFlagName(FeatureFlags.PrivateRpc))
-
-    const flashbotsEnabled = getExperimentValue<Experiments.PrivateRpc, PrivateRpcProperties, boolean>(
-      Experiments.PrivateRpc,
-      PrivateRpcProperties.FlashbotsEnabled,
-      DEFAULT_FLASHBOTS_ENABLED,
+    const isPrivateRpcEnabled = getStatsigClient().checkGate(
+      getFeatureFlagName(FeatureFlags.PrivateRpc),
     )
 
-    const shouldUseFlashbots = isPrivateRpcEnabled && chainId === UniverseChainId.Mainnet && flashbotsEnabled
+    const flashbotsEnabled = getExperimentValue<
+      Experiments.PrivateRpc,
+      PrivateRpcProperties,
+      boolean
+    >(Experiments.PrivateRpc, PrivateRpcProperties.FlashbotsEnabled, DEFAULT_FLASHBOTS_ENABLED)
+
+    const shouldUseFlashbots =
+      isPrivateRpcEnabled && chainId === UniverseChainId.Mainnet && flashbotsEnabled
 
     const provider = shouldUseFlashbots
       ? yield* call(getPrivateProvider, chainId, account)
@@ -51,7 +54,11 @@ export function* tryGetNonce(
 
     // If we're using Flashbots with authentication header as private RPC, it will already account for pending private transactions. Otherwise, add the local pending private transactions.
     if (!shouldUseFlashbots && isPrivateRpcSupportedOnChain(chainId)) {
-      const pendingPrivateTransactionCount = yield* call(getPendingPrivateTxCount, account.address, chainId)
+      const pendingPrivateTransactionCount = yield* call(
+        getPendingPrivateTxCount,
+        account.address,
+        chainId,
+      )
       return {
         nonce: nonce + pendingPrivateTransactionCount,
         pendingPrivateTxCount: pendingPrivateTransactionCount,
@@ -75,16 +82,14 @@ export function* getPendingPrivateTxCount(address: Address, chainId: number): Sa
     return 0
   }
 
-  return pendingTransactions.filter(
-    (tx) => {
-      const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
-      return (
-        tx.chainId === chainId &&
-        tx.status === TransactionStatus.Pending &&
-        isClassic(tx) &&
-        Boolean(classicTx.options?.submitViaPrivateRpc) &&
-        classicTx.hash
-      )
-    },
-  ).length
+  return pendingTransactions.filter((tx) => {
+    const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
+    return (
+      tx.chainId === chainId &&
+      tx.status === TransactionStatus.Pending &&
+      isClassic(tx) &&
+      Boolean(classicTx.options?.submitViaPrivateRpc) &&
+      classicTx.hash
+    )
+  }).length
 }

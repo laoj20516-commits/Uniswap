@@ -1,10 +1,16 @@
-import { connectRpcLongTimeout, connectRpcShortTimeout } from 'utilities/src/time/connect-rpc-timeout-constants.js'
+import {
+  connectRpcLongTimeout,
+  connectRpcShortTimeout,
+} from 'utilities/src/time/connect-rpc-timeout-constants.js'
 import {
   CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
   CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS,
+  MAX_REACT_QUERY_CACHE_TIME_MS,
+  REACT_QUERY_GC_TIME_MS,
   currentTimeInSeconds,
   inXMinutesUnix,
   isStale,
+  reactQueryGcTimeMs,
 } from 'utilities/src/time/time'
 
 function expectPositiveIntegerMs(ms: unknown): asserts ms is number {
@@ -82,5 +88,13 @@ describe('inXMinutesUnix', () => {
     jest.setSystemTime(now) // Ensures that dayjs and Date.now() return the same value
 
     expect(inXMinutesUnix(5)).toBe(Math.floor((now + 5 * 60 * 1000) / 1000))
+  })
+})
+
+describe('reactQueryGcTimeMs / REACT_QUERY_GC_TIME_MS', () => {
+  it('should use zero gcTime under Jest so TanStack Query does not schedule long GC timers', () => {
+    expect(REACT_QUERY_GC_TIME_MS).toBe(0)
+    expect(reactQueryGcTimeMs(MAX_REACT_QUERY_CACHE_TIME_MS)).toBe(0)
+    expect(reactQueryGcTimeMs(60_000)).toBe(0)
   })
 })

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.17;
 
 import {Test} from "forge-std/Test.sol";
 
@@ -236,6 +236,7 @@ contract Permit2LibTest is Test, PermitSignature, GasSnapshot {
     //////////////////////////////////////////////////////////////*/
 
     function testStandardTransferFrom() public {
+        /// forge-lint: disable-next-line(erc20-unchecked-transfer)
         token.transferFrom(address(this), address(0xBEEF), 1e18);
     }
 

@@ -1,0 +1,86 @@
+name: Universal Router tests
+
+on:
+  pull_request:
+    paths:
+      - 'packages/universal-router/**'
+      - 'packages/snapshot-gas-cost/**'
+      - 'packages/v4-periphery/**'
+      - 'packages/permit2/**'
+      - 'packages/v3-periphery/**'
+      - 'packages/v2-core/**'
+      - 'packages/v3-core/**'
+      - 'scripts/sync-universal-router-libs.mjs'
+      - 'scripts/universal-router-mainnet-gate.mjs'
+      - '.github/workflows/universal-router-test.yml'
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'packages/universal-router/**'
+      - 'packages/snapshot-gas-cost/**'
+      - 'packages/v4-periphery/**'
+      - 'packages/permit2/**'
+      - 'packages/v3-periphery/**'
+      - 'packages/v2-core/**'
+      - 'packages/v3-core/**'
+      - 'scripts/sync-universal-router-libs.mjs'
+      - 'scripts/universal-router-mainnet-gate.mjs'
+      - '.github/workflows/universal-router-test.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: universal-router-test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  universal-router-gate:
+    name: Hardhat gate (smoke + Check Ownership)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Typecheck universal-router
+        run: yarn g:typecheck:universal-router
+
+      - name: Hardhat gate (smoke + Check Ownership)
+        run: yarn g:test:universal-router:gate
+        env:
+          CI: 'true'
+          INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+
+  universal-router:
+    name: Full suite (Jest + Hardhat)
+    needs: universal-router-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Universal Router tests (Jest + Hardhat)
+        run: yarn g:test:universal-router
+        env:
+          CI: 'true'
+          INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}

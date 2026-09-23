@@ -148,6 +148,12 @@ export function getEmbeddedWalletAccountAddresses(): string[] {
   return buildEmbeddedWalletAccountAddresses(walletAddress, linkedWalletAddresses)
 }
 
+/** Reactive list of embedded wallet addresses (primary first, then linked). */
+export function useEmbeddedWalletAccountAddresses(): string[] {
+  const { walletAddress, linkedWalletAddresses } = useSyncExternalStore(subscribe, getSnapshot)
+  return buildEmbeddedWalletAccountAddresses(walletAddress, linkedWalletAddresses)
+}
+
 export function setChainId(chainId: number | null) {
   setState({ chainId })
 }

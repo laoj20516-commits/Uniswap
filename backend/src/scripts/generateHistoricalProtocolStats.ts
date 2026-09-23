@@ -21,6 +21,7 @@ import path from 'path'
 import { pathToFileURL } from 'url'
 import { ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
+import { resolveGraphqlChainFromTokenFields } from '../graphql/utils/validation.js'
 import {
   GET_V2_PROTOCOL_STATS_QUERY,
   GET_V3_PROTOCOL_STATS_QUERY,
@@ -683,7 +684,12 @@ async function generateHistoricalProtocolStats(): Promise<void> {
             // Use getLocalTokens() to get LocalTokenDataSource which has market data
             const localTokens = getLocalTokens()
             const chainTokens = localTokens.filter((t: LocalTokenDataSource) => {
-              const tokenChainId = t.chainId || (t.chain ? getChainId(t.chain) : null)
+              const tokenChainId =
+                t.chainId ||
+                (() => {
+                  const resolved = resolveGraphqlChainFromTokenFields(t.chain, t.chainId)
+                  return resolved ? getChainId(resolved) : null
+                })()
               return tokenChainId === chainId
             })
 
@@ -896,7 +902,6 @@ async function generateHistoricalProtocolStats(): Promise<void> {
         // Validate and clean excessive values
         const originalTvl = { ...point.tvl }
         const originalVolume = { ...point.volume }
-        let wasCleaned = false
 
         const cleanPoint: HistoricalProtocolStatsDataPointStructure = {
           ...point,
@@ -917,7 +922,6 @@ async function generateHistoricalProtocolStats(): Promise<void> {
           originalTvl.v2 > maxTVL || originalTvl.v3 > maxTVL || originalTvl.v4 > maxTVL ||
           originalVolume.v2 > maxVolume || originalVolume.v3 > maxVolume || originalVolume.v4 > maxVolume
         ) {
-          wasCleaned = true
           cleanedDataPoints++
           getLogger().warn(`Chain ${chainId} timestamp ${point.timestamp}: Cleaned excessive values`, {
             original: {

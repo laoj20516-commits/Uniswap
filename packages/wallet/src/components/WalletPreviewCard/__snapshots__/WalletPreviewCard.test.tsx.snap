@@ -18,45 +18,41 @@ exports[`renders wallet preview card 1`] = `
     onPressOut={[Function]}
     role="button"
     style={
-      [
-        {
-          "backgroundColor": "#FFFFFF",
-          "borderBottomColor": "rgba(34,34,34,0.05)",
-          "borderBottomLeftRadius": 20,
-          "borderBottomRightRadius": 20,
-          "borderBottomWidth": 1,
-          "borderLeftColor": "rgba(34,34,34,0.05)",
-          "borderLeftWidth": 1,
-          "borderRightColor": "rgba(34,34,34,0.05)",
-          "borderRightWidth": 1,
-          "borderStyle": "solid",
-          "borderTopColor": "rgba(34,34,34,0.05)",
-          "borderTopLeftRadius": 20,
-          "borderTopRightRadius": 20,
-          "borderTopWidth": 1,
-          "flexDirection": "column",
-          "minHeight": 72,
-          "paddingBottom": 12,
-          "paddingLeft": 12,
-          "paddingRight": 12,
-          "paddingTop": 12,
-          "shadowColor": "rgb(0,0,0)",
-          "shadowOffset": {
-            "height": 0,
-            "width": 0,
+      {
+        "backgroundColor": "#FFFFFF",
+        "borderBottomColor": "rgba(34,34,34,0.05)",
+        "borderBottomLeftRadius": 20,
+        "borderBottomRightRadius": 20,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "rgba(34,34,34,0.05)",
+        "borderLeftWidth": 1,
+        "borderRightColor": "rgba(34,34,34,0.05)",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "rgba(34,34,34,0.05)",
+        "borderTopLeftRadius": 20,
+        "borderTopRightRadius": 20,
+        "borderTopWidth": 1,
+        "flexDirection": "column",
+        "minHeight": 72,
+        "opacity": 1,
+        "paddingBottom": 12,
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 12,
+        "shadowColor": "rgb(0,0,0)",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0,
+        },
+        "shadowOpacity": 0.05,
+        "shadowRadius": 8,
+        "transform": [
+          {
+            "scale": 1,
           },
-          "shadowOpacity": 0.05,
-          "shadowRadius": 8,
-        },
-        {
-          "opacity": 1,
-          "transform": [
-            {
-              "scale": 1,
-            },
-          ],
-        },
-      ]
+        ],
+      }
     }
   >
     <View
@@ -66,7 +62,6 @@ exports[`renders wallet preview card 1`] = `
         {
           "alignContent": "center",
           "alignItems": "center",
-          "color": "#222222",
           "flex": 1,
           "flexDirection": "row",
           "justifyContent": "space-between",

@@ -1,6 +1,6 @@
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency } from '@uniswap/sdk-core'
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { Trans } from 'react-i18next'
 import { Flex, styled as tamaguiStyled, Text, Tooltip } from 'ui/src'
 import { DotLine } from 'ui/src/components/icons/DotLine'
@@ -177,7 +177,14 @@ function Route({
       : protocol.toUpperCase()
 
   return (
-    <Flex row justifyContent="space-evenly" flex={1} position="relative" width="auto" py="$spacing4">
+    <Flex
+      row
+      justifyContent="space-evenly"
+      flex={1}
+      position="relative"
+      width="auto"
+      py="$spacing4"
+    >
       <Flex
         alignItems="center"
         position="absolute"
@@ -198,7 +205,15 @@ function Route({
         </OpaqueBadge>
       )}
 
-      <Flex row gap="$spacing4" width="auto" zIndex={2} flex={1} justifyContent="space-evenly" alignItems="center">
+      <Flex
+        row
+        gap="$spacing4"
+        width="auto"
+        zIndex={2}
+        flex={1}
+        justifyContent="space-evenly"
+        alignItems="center"
+      >
         {path.map(([currency0, currency1, feeAmount], index) => (
           <Pool key={index} currency0={currency0} currency1={currency1} feeAmount={feeAmount} />
         ))}

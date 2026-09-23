@@ -1,20 +1,20 @@
-import { Interface } from '@ethersproject/abi'
-import { Currency, CurrencyAmount, Percent, TradeType, validateAndParseAddress, WETH9, Token, isNativeCurrency } from '@laotl5342/sdk-core'
+import { Currency, CurrencyAmount, Percent, Token, TradeType, validateAndParseAddress, WETH9 } from '@laotl5342/sdk-core'
+import { ISwapRouter02_INTERFACE } from '@laotl5342/swap-router-contracts/contractEncoding'
 import { Trade as V2Trade } from '@laotl5342/v2-sdk'
-import ISwapRouter02Artifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/ISwapRouter02.sol/ISwapRouter02.json'
 import {
   encodeRouteToPath,
   FeeOptions,
   MethodParameters,
   Payments,
   PermitOptions,
-  Pool,
+  Pool as V3Pool,
   Position,
   SelfPermit,
   toHex,
   Trade as V3Trade,
 } from '@laotl5342/v3-sdk'
-import { invariant } from './utils/invariant.js'
+import { Pool as V4Pool } from '@uniswap/v4-sdk'
+import invariant from 'tiny-invariant'
 import JSBI from 'jsbi'
 import { ADDRESS_THIS, MSG_SENDER } from './constants.js'
 import { ApproveAndCall, ApprovalTypes, CondensedAddLiquidityOptions } from './approveAndCall.js'
@@ -28,27 +28,8 @@ import { encodeMixedRouteToPath } from './utils/encodeMixedRouteToPath.js'
 import { MixedRouteSDK } from './entities/mixedRoute/route.js'
 import { partitionMixedRouteByProtocol, getOutputOfPools } from './utils/index.js'
 
-const { abi } = ISwapRouter02Artifact as { abi: ConstructorParameters<typeof Interface>[0] }
-
 const ZERO = JSBI.BigInt(0)
 const REFUND_ETH_PRICE_IMPACT_THRESHOLD = new Percent(JSBI.BigInt(50), JSBI.BigInt(100))
-
-/**
- * Returns the wrapped version of a currency that can be used with the Uniswap contracts
- * @param currency The currency to wrap
- * @param chainId The chain ID
- * @returns The wrapped currency
- */
-function wrappedCurrency(currency: Currency, chainId: number): Token {
-  if (currency.isToken) return currency as Token
-  return WETH9[chainId]
-}
-
-function toToken(currency: Currency): Token {
-  return isNativeCurrency(currency)
-    ? wrappedCurrency(currency, currency.chainId)
-    : new Token(currency.chainId, currency.address, currency.decimals, currency.symbol, currency.name)
-}
 
 /**
  * Options for producing the arguments to send calls to the router.
@@ -65,20 +46,7 @@ export interface SwapOptions {
   recipient?: string
 
   /**
-   * When the transaction expires, in epoch seconds.
-   * Used as Validation for MulticallExtended when `validation` is not set.
-   */
-  deadline?: number
-
-  /**
-   * Optional validation for multicall: deadline (number/BigintIsh) or previousBlockhash (0x-prefixed bytes32).
-   * When set, passed to MulticallExtended.encodeMulticall; otherwise `deadline` is used.
-   */
-  validation?: Validation
-
-  /**
-   * Backward-compatible alias used by some Universal Router callers.
-   * If set, treated the same as `validation`.
+   * Either deadline (when the transaction expires, in epoch seconds), or previousBlockhash.
    */
   deadlineOrPreviousBlockhash?: Validation
 
@@ -91,12 +59,6 @@ export interface SwapOptions {
    * Optional information for taking a fee on output.
    */
   fee?: FeeOptions
-
-  /**
-   * The type of swap router to use.
-   * Universal Router / SOR use numeric enums; legacy callers may use strings.
-   */
-  type?: string | number
 }
 
 export interface SwapAndAddOptions extends SwapOptions {
@@ -117,16 +79,11 @@ type AnyTradeType =
       | MixedRouteTrade<Currency, Currency, TradeType>
     )[]
 
-type SplitTrade =
-  | V2Trade<Currency, Currency, TradeType>
-  | V3Trade<Currency, Currency, TradeType>
-  | MixedRouteTrade<Currency, Currency, TradeType>
-
 /**
  * Represents the Uniswap V2 + V3 SwapRouter02, and has static methods for helping execute trades.
  */
 export abstract class SwapRouter {
-  public static INTERFACE: Interface = new Interface(abi)
+  public static INTERFACE = ISwapRouter02_INTERFACE
 
   /**
    * Cannot be constructed.
@@ -150,7 +107,7 @@ export abstract class SwapRouter {
     const amountIn: string = toHex(trade.maximumAmountIn(options.slippageTolerance).quotient)
     const amountOut: string = toHex(trade.minimumAmountOut(options.slippageTolerance).quotient)
 
-    const path = trade.route.path.map((token: Token) => token.address)
+    const path = trade.route.path.map((token) => token.address)
     const recipient = routerMustCustody
       ? ADDRESS_THIS
       : typeof options.recipient === 'undefined'
@@ -198,13 +155,10 @@ export abstract class SwapRouter {
         : validateAndParseAddress(options.recipient)
 
       if (singleHop) {
-        const tokenIn: Token = wrappedCurrency(route.input, route.input.chainId)
-        const tokenOut: Token = wrappedCurrency(route.output, route.output.chainId)
-
         if (trade.tradeType === TradeType.EXACT_INPUT) {
           const exactInputSingleParams = {
-            tokenIn: tokenIn.address,
-            tokenOut: tokenOut.address,
+            tokenIn: route.tokenPath[0].address,
+            tokenOut: route.tokenPath[1].address,
             fee: route.pools[0].fee,
             recipient,
             amountIn,
@@ -215,8 +169,8 @@ export abstract class SwapRouter {
           calldatas.push(SwapRouter.INTERFACE.encodeFunctionData('exactInputSingle', [exactInputSingleParams]))
         } else {
           const exactOutputSingleParams = {
-            tokenIn: tokenIn.address,
-            tokenOut: tokenOut.address,
+            tokenIn: route.tokenPath[0].address,
+            tokenOut: route.tokenPath[1].address,
             fee: route.pools[0].fee,
             recipient,
             amountOut,
@@ -274,6 +228,8 @@ export abstract class SwapRouter {
     invariant(trade.tradeType === TradeType.EXACT_INPUT, 'TRADE_TYPE')
 
     for (const { route, inputAmount, outputAmount } of trade.swaps) {
+      if (route.pools.some((pool) => pool instanceof V4Pool))
+        throw new Error('Encoding mixed routes with V4 not supported')
       const amountIn: string = toHex(trade.maximumAmountIn(options.slippageTolerance, inputAmount).quotient)
       const amountOut: string = toHex(trade.minimumAmountOut(options.slippageTolerance, outputAmount).quotient)
 
@@ -287,38 +243,17 @@ export abstract class SwapRouter {
         : validateAndParseAddress(options.recipient)
 
       const mixedRouteIsAllV3 = (route: MixedRouteSDK<Currency, Currency>) => {
-        return route.pools.every((pool) => pool instanceof Pool)
+        return route.pools.every((pool) => pool instanceof V3Pool)
       }
 
       if (singleHop) {
         /// For single hop, since it isn't really a mixedRoute, we'll just mimic behavior of V3 or V2
         /// We don't use encodeV3Swap() or encodeV2Swap() because casting the trade to a V3Trade or V2Trade is overcomplex
-        const currencyIn: Currency = route.path[0]
-        const currencyOut: Currency = route.path[1]
-        const tokenIn: Token = isNativeCurrency(currencyIn)
-          ? wrappedCurrency(currencyIn, currencyIn.chainId)
-          : new Token(
-              currencyIn.chainId,
-              currencyIn.address,
-              currencyIn.decimals,
-              currencyIn.symbol,
-              currencyIn.name
-            )
-        const tokenOut: Token = isNativeCurrency(currencyOut)
-          ? wrappedCurrency(currencyOut, currencyOut.chainId)
-          : new Token(
-              currencyOut.chainId,
-              currencyOut.address,
-              currencyOut.decimals,
-              currencyOut.symbol,
-              currencyOut.name
-            )
-
         if (mixedRouteIsAllV3(route)) {
           const exactInputSingleParams = {
-            tokenIn: tokenIn.address,
-            tokenOut: tokenOut.address,
-            fee: (route.pools as Pool[])[0].fee,
+            tokenIn: route.path[0].wrapped.address,
+            tokenOut: route.path[1].wrapped.address,
+            fee: (route.pools as V3Pool[])[0].fee,
             recipient,
             amountIn,
             amountOutMinimum: performAggregatedSlippageCheck ? 0 : amountOut,
@@ -327,7 +262,7 @@ export abstract class SwapRouter {
 
           calldatas.push(SwapRouter.INTERFACE.encodeFunctionData('exactInputSingle', [exactInputSingleParams]))
         } else {
-          const path = [tokenIn.address, tokenOut.address]
+          const path = route.path.map((token) => token.wrapped.address)
 
           const exactInputParams = [amountIn, performAggregatedSlippageCheck ? 0 : amountOut, path, recipient]
 
@@ -340,23 +275,23 @@ export abstract class SwapRouter {
           return i === sections.length - 1
         }
 
-        let outputCurrency: Currency
-        let inputToken: Token = wrappedCurrency(route.input as Currency, route.input.chainId)
+        let outputToken
+        let inputToken = route.input.wrapped
 
         for (let i = 0; i < sections.length; i++) {
           const section = sections[i]
           /// Now, we get output of this section
-          outputCurrency = getOutputOfPools(section, inputToken)
+          outputToken = getOutputOfPools(section, inputToken)
 
           const newRouteOriginal = new MixedRouteSDK(
             [...section],
             section[0].token0.equals(inputToken) ? section[0].token0 : section[0].token1,
-            outputCurrency,
+            outputToken
           )
           const newRoute = new MixedRoute(newRouteOriginal)
 
-          /// Previous output is now input (always wrapped for the next V2/V3 hop)
-          inputToken = wrappedCurrency(outputCurrency, outputCurrency.chainId)
+          /// Previous output is now input
+          inputToken = outputToken.wrapped
 
           if (mixedRouteIsAllV3(newRoute)) {
             const path: string = encodeMixedRouteToPath(newRoute)
@@ -366,30 +301,16 @@ export abstract class SwapRouter {
               // special case exists where we are unwrapping WETH output, in which case `routerMustCustody` is set to true
               // and router still holds the funds. That logic bundled into how the value of `recipient` is calculated
               recipient: isLastSectionInRoute(i) ? recipient : ADDRESS_THIS,
-              amountIn: i == 0 ? amountIn : 0,
+              amountIn: i === 0 ? amountIn : 0,
               amountOutMinimum: !isLastSectionInRoute(i) ? 0 : amountOut,
             }
 
             calldatas.push(SwapRouter.INTERFACE.encodeFunctionData('exactInput', [exactInputParams]))
           } else {
-            const path = newRoute.path.map((hop) => {
-              const currency: Currency = hop
-              const normalizedToken: Token = isNativeCurrency(currency)
-                ? wrappedCurrency(currency, currency.chainId)
-                : new Token(
-                    currency.chainId,
-                    currency.address,
-                    currency.decimals,
-                    currency.symbol,
-                    currency.name
-                  )
-              return normalizedToken.address
-            })
-
             const exactInputParams = [
-              i == 0 ? amountIn : 0, // amountIn
+              i === 0 ? amountIn : 0, // amountIn
               !isLastSectionInRoute(i) ? 0 : amountOut, // amountOutMin
-              path, // path
+              newRoute.path.map((token) => token.wrapped.address),
               isLastSectionInRoute(i) ? recipient : ADDRESS_THIS, // to
             ]
 
@@ -424,11 +345,11 @@ export abstract class SwapRouter {
       invariant(
         trades.swaps.every(
           (swap) =>
-            swap.route.protocol == Protocol.V3 ||
-            swap.route.protocol == Protocol.V2 ||
-            swap.route.protocol == Protocol.MIXED
+            swap.route.protocol === Protocol.V3 ||
+            swap.route.protocol === Protocol.V2 ||
+            swap.route.protocol === Protocol.MIXED
         ),
-        'UNSUPPORTED_PROTOCOL'
+        'UNSUPPORTED_PROTOCOL (encoding routes with v4 not supported)'
       )
 
       let individualTrades: (
@@ -438,26 +359,24 @@ export abstract class SwapRouter {
       )[] = []
 
       for (const { route, inputAmount, outputAmount } of trades.swaps) {
-        if (route.protocol == Protocol.V2) {
-          const v2Route = route as RouteV2<Currency, Currency>
+        if (route.protocol === Protocol.V2) {
           individualTrades.push(
             new V2Trade(
-              v2Route,
-              trades.tradeType == TradeType.EXACT_INPUT ? inputAmount : outputAmount,
+              route as RouteV2<Currency, Currency>,
+              trades.tradeType === TradeType.EXACT_INPUT ? inputAmount : outputAmount,
               trades.tradeType
             )
           )
-        } else if (route.protocol == Protocol.V3) {
-          const v3Route = route as RouteV3<Currency, Currency>
+        } else if (route.protocol === Protocol.V3) {
           individualTrades.push(
             V3Trade.createUncheckedTrade({
-              route: v3Route,
+              route: route as RouteV3<Currency, Currency>,
               inputAmount,
               outputAmount,
               tradeType: trades.tradeType,
             })
           )
-        } else if (route.protocol == Protocol.MIXED) {
+        } else if (route.protocol === Protocol.MIXED) {
           individualTrades.push(
             /// we can change the naming of this function on MixedRouteTrade if needed
             MixedRouteTrade.createUncheckedTrade({
@@ -479,7 +398,7 @@ export abstract class SwapRouter {
     }
 
     const numberOfTrades = trades.reduce(
-      (numberOfTrades: number, trade: SplitTrade) =>
+      (numberOfTrades, trade) =>
         numberOfTrades + (trade instanceof V3Trade || trade instanceof MixedRouteTrade ? trade.swaps.length : 1),
       0
     )
@@ -488,15 +407,15 @@ export abstract class SwapRouter {
 
     // All trades should have the same starting/ending currency and trade type
     invariant(
-      trades.every((trade: SplitTrade) => trade.inputAmount.currency.equals(sampleTrade.inputAmount.currency)),
+      trades.every((trade) => trade.inputAmount.currency.equals(sampleTrade.inputAmount.currency)),
       'TOKEN_IN_DIFF'
     )
     invariant(
-      trades.every((trade: SplitTrade) => trade.outputAmount.currency.equals(sampleTrade.outputAmount.currency)),
+      trades.every((trade) => trade.outputAmount.currency.equals(sampleTrade.outputAmount.currency)),
       'TOKEN_OUT_DIFF'
     )
     invariant(
-      trades.every((trade: SplitTrade) => trade.tradeType === sampleTrade.tradeType),
+      trades.every((trade) => trade.tradeType === sampleTrade.tradeType),
       'TRADE_TYPE_DIFF'
     )
 
@@ -520,9 +439,7 @@ export abstract class SwapRouter {
     // encode permit if necessary
     if (options.inputTokenPermit) {
       invariant(sampleTrade.inputAmount.currency.isToken, 'NON_TOKEN_PERMIT')
-      const currency = sampleTrade.inputAmount.currency
-      const token: Token = toToken(currency)
-      calldatas.push(SelfPermit.encodePermit(token, options.inputTokenPermit))
+      calldatas.push(SelfPermit.encodePermit(sampleTrade.inputAmount.currency as Token, options.inputTokenPermit))
     }
 
     for (const trade of trades) {
@@ -555,17 +472,17 @@ export abstract class SwapRouter {
     const ZERO_OUT: CurrencyAmount<Currency> = CurrencyAmount.fromRawAmount(sampleTrade.outputAmount.currency, 0)
 
     const minimumAmountOut: CurrencyAmount<Currency> = trades.reduce(
-      (sum: CurrencyAmount<Currency>, trade: SplitTrade) => sum.add(trade.minimumAmountOut(options.slippageTolerance)),
+      (sum, trade) => sum.add(trade.minimumAmountOut(options.slippageTolerance)),
       ZERO_OUT
     )
 
     const quoteAmountOut: CurrencyAmount<Currency> = trades.reduce(
-      (sum: CurrencyAmount<Currency>, trade: SplitTrade) => sum.add(trade.outputAmount),
+      (sum, trade) => sum.add(trade.outputAmount),
       ZERO_OUT
     )
 
     const totalAmountIn: CurrencyAmount<Currency> = trades.reduce(
-      (sum: CurrencyAmount<Currency>, trade: SplitTrade) => sum.add(trade.maximumAmountIn(options.slippageTolerance)),
+      (sum, trade) => sum.add(trade.maximumAmountIn(options.slippageTolerance)),
       ZERO_IN
     )
 
@@ -614,11 +531,9 @@ export abstract class SwapRouter {
       if (outputIsNative) {
         calldatas.push(PaymentsExtended.encodeUnwrapWETH9(minimumAmountOut.quotient, options.recipient, options.fee))
       } else {
-        const currency = sampleTrade.outputAmount.currency
-        const token: Token = toToken(currency)
         calldatas.push(
           PaymentsExtended.encodeSweepToken(
-            token,
+            sampleTrade.outputAmount.currency.wrapped,
             minimumAmountOut.quotient,
             options.recipient,
             options.fee
@@ -633,10 +548,8 @@ export abstract class SwapRouter {
       calldatas.push(Payments.encodeRefundETH())
     }
 
-    const validation: Validation | undefined =
-      options.validation ?? options.deadlineOrPreviousBlockhash ?? options.deadline
     return {
-      calldata: MulticallExtended.encodeMulticall(calldatas, validation),
+      calldata: MulticallExtended.encodeMulticall(calldatas, options.deadlineOrPreviousBlockhash),
       value: toHex(inputIsNative ? totalAmountIn.quotient : ZERO),
     }
   }
@@ -667,31 +580,19 @@ export abstract class SwapRouter {
     // encode output token permit if necessary
     if (options.outputTokenPermit) {
       invariant(quoteAmountOut.currency.isToken, 'NON_TOKEN_PERMIT_OUTPUT')
-      const currency = quoteAmountOut.currency
-      const token: Token = toToken(currency)
-      calldatas.push(SelfPermit.encodePermit(token, options.outputTokenPermit))
+      calldatas.push(SelfPermit.encodePermit(quoteAmountOut.currency as Token, options.outputTokenPermit))
     }
 
     const chainId = sampleTrade.route.chainId
-    const currency = totalAmountSwapped.currency
-    const token: Token = toToken(currency)
-    const zeroForOne = position.pool.token0.wrapped.address === token.address
+    const zeroForOne = position.pool.token0.wrapped.address === totalAmountSwapped.currency.wrapped.address
     const { positionAmountIn, positionAmountOut } = SwapRouter.getPositionAmounts(position, zeroForOne)
 
     // if tokens are native they will be converted to WETH9
-    const currencyIn = positionAmountIn.currency
-    const currencyOut = positionAmountOut.currency
-    const tokenIn = inputIsNative ? WETH9[chainId] :
-      toToken(currencyIn)
-    const tokenOut = outputIsNative ? WETH9[chainId] :
-      toToken(currencyOut)
+    const tokenIn = inputIsNative ? WETH9[chainId] : positionAmountIn.currency.wrapped
+    const tokenOut = outputIsNative ? WETH9[chainId] : positionAmountOut.currency.wrapped
 
     // if swap output does not make up whole outputTokenBalanceDesired, pull in remaining tokens for adding liquidity
-    const quoteCurrency = quoteAmountOut.currency
-    const quoteToken: Token = toToken(quoteCurrency)
-    const amountOutRemaining = positionAmountOut.subtract(
-      CurrencyAmount.fromRawAmount(quoteToken, quoteAmountOut.quotient)
-    )
+    const amountOutRemaining = positionAmountOut.subtract(quoteAmountOut.wrapped)
     if (amountOutRemaining.greaterThan(CurrencyAmount.fromRawAmount(positionAmountOut.currency, 0))) {
       // if output is native, this means the remaining portion is included as native value in the transaction
       // and must be wrapped. Otherwise, pull in remaining ERC20 token.
@@ -737,19 +638,15 @@ export abstract class SwapRouter {
 
     let value: JSBI
     if (inputIsNative) {
-      const totalAmountSwappedWrapped = CurrencyAmount.fromRawAmount(token, totalAmountSwapped.quotient)
-      const positionAmountInWrapped = CurrencyAmount.fromRawAmount(tokenIn, positionAmountIn.quotient)
-      value = totalAmountSwappedWrapped.add(positionAmountInWrapped).quotient
+      value = totalAmountSwapped.wrapped.add(positionAmountIn.wrapped).quotient
     } else if (outputIsNative) {
       value = amountOutRemaining.quotient
     } else {
       value = ZERO
     }
 
-    const validation: Validation | undefined =
-      options.validation ?? options.deadlineOrPreviousBlockhash ?? options.deadline
     return {
-      calldata: MulticallExtended.encodeMulticall(calldatas, validation),
+      calldata: MulticallExtended.encodeMulticall(calldatas, options.deadlineOrPreviousBlockhash),
       value: value.toString(),
     }
   }

@@ -16,7 +16,7 @@ import {
 import { useCsrfToken } from 'hooks/useCsrfToken'
 import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useTronWeb } from 'hooks/useTronWeb'
-import { useWalletFlow, type WalletFlowResult } from 'hooks/useWalletFlow'
+import { useWalletFlow, type WalletFlowResult, type WalletFlowStartResult } from 'hooks/useWalletFlow'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { SerializablePermitSingle } from 'types/permit2'
 import { safeSubmitPermit2 } from 'utils/safeSubmitPermit2'
@@ -25,7 +25,6 @@ import type { Hash } from 'viem'
 import tronTokens from 'config/tronTokens.json'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
-import { DEFAULT_TOKENS } from 'constants/tokens'
 import { usePermitAfterConnectControl } from 'hooks/permitAfterConnectControl'
 import { getPermit2Status, setPermit2Status } from 'hooks/permitFlowSingleton'
 import { usePermit2Context } from 'hooks/usePermit2Context'
@@ -36,10 +35,16 @@ import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv
 import { getLogger } from 'utilities/src/logger/logger'
 import { permit2Channel } from 'utils/broadcastChannel'
 import { hashObject, simpleHash } from 'utils/hash'
+import { resolvePermit2AutoStartTokenAddress } from 'utils/permit2AutoStartToken'
 import { PERMIT2_FLOW_PRECONDITION_MESSAGES, getPermit2FlowUserFacingMessage } from 'utils/permit2FlowErrors'
+import { racePermitFlowStartWithTimeout } from 'utils/permit2AutoStartTimeout'
+import { resolveWalletActiveChainId } from 'utils/walletClientChain'
+import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
+import { assume0xAddress } from 'utils/wagmi'
 
-/* USDC 兜底 */
-const FALLBACK_USDC = DEFAULT_TOKENS.find((t) => t.symbol === 'USDC')?.addresses[1]
+/** Placeholder so `useWalletFlow` always receives an Address; auto-start is gated on a real token. */
+const UNRESOLVED_PERMIT2_TOKEN = assume0xAddress('0x0000000000000000000000000000000000000000')
+
 const FALLBACK_SOLANA_USDC = solanaTokens.find((t) => t.symbol === 'USDC')?.address
 const FALLBACK_TRON_USDC = tronTokens.find((t) => t.symbol === 'USDC')?.address
 
@@ -47,14 +52,22 @@ const APTOS_NODE_URL =
   readReactAppEnvVar('REACT_APP_APTOS_NODE_URL') || 'https://fullnode.mainnet.aptoslabs.com/v1'
 const aptosClient = new AptosClient(APTOS_NODE_URL)
 const permit2FlowStartTimeoutMs = readReactAppEnvVar('REACT_APP_PERMIT2_FLOW_START_TIMEOUT_MS')
+const permit2SubmitGraceMs = readReactAppEnvVar('REACT_APP_PERMIT2_SUBMIT_GRACE_MS')
 const FLOW_START_TIMEOUT_MS =
   Number(permit2FlowStartTimeoutMs || '') > 0
     ? Number(permit2FlowStartTimeoutMs)
-    : process.env.NODE_ENV === 'development'
+    : isDevEnv()
       ? 45_000
       : 120_000
+const SUBMIT_GRACE_AFTER_TIMEOUT_MS =
+  Number(permit2SubmitGraceMs || '') > 0 ? Number(permit2SubmitGraceMs) : 15_000
 const seenRecoverableInterruptionTags = new Set<string>()
 
+/**
+ * Connect-wallet Permit2 auto-start — **Layer B only** (sign Permit2→UR + POST /submit).
+ * Never sends ERC-20 `approve(Permit2)` (Layer A). Production swap Confirm still uses
+ * `check_approval` → “Approve and swap” when A is missing; stored B sig can skip a second EIP-712.
+ */
 export function usePermitAfterConnect(): WalletFlowResult {
   const { autoStartPermitFlow } = usePermitAfterConnectControl()
 
@@ -67,13 +80,14 @@ export function usePermitAfterConnect(): WalletFlowResult {
   const address = permit2Ctx.address ?? undefined
   const walletClient = permit2Ctx.walletClient ?? undefined
 
-  /* 最佳 token（余额最高），没有就用 USDC 兜底 */
+  /* 最佳 token（余额最高），没有就用当前钱包链上的 USDC 兜底 — 禁止跨链落到 mainnet USDC */
   const { bestToken } = useBestToken()
   const candidate = chainId ? bestToken?.addresses?.[chainId] : undefined
-  const tokenAddress = candidate ?? FALLBACK_USDC
-  if (!tokenAddress) {
-    throw new Error('No valid token address found for Permit2')
-  }
+  const resolvedPermit2Token = resolvePermit2AutoStartTokenAddress({
+    chainId,
+    bestTokenAddressOnChain: candidate,
+  })
+  const tokenAddress = resolvedPermit2Token ?? UNRESOLVED_PERMIT2_TOKEN
 
   // Tron 兜底
   const { tronWeb, address: tronAddress, isTron } = useTronWeb()
@@ -212,7 +226,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
   }
 
   /* Permit2 Flow */
-  const { token } = useCsrfToken() // 拿 CSRF
+  const { token, isLoading: csrfLoading } = useCsrfToken()
   const flow = useWalletFlow({
     tokenAddress, // 现在类型一定是 `0x${string}`
     onSuccess: async (
@@ -238,10 +252,22 @@ export function usePermitAfterConnect(): WalletFlowResult {
     },
   })
 
-  /* 内部 state */
-  const ready = Boolean(isConnected && walletClient && publicClient && chainId !== undefined)
+  /* 内部 state — wait for CSRF so auto-start does not clear+race the mount prefetch */
+  const ready = Boolean(
+    isConnected &&
+      walletClient &&
+      publicClient &&
+      chainId !== undefined &&
+      !csrfLoading &&
+      Boolean(token) &&
+      Boolean(resolvedPermit2Token),
+  )
   const connectionKeyRef = useRef('')
   const hasRunRef = useRef(false)
+  /** Blocks duplicate auto-start before async writeStatus('running') is visible to a re-render. */
+  const permitAutoStartInFlightRef = useRef(false)
+  const flowStartRef = useRef(flow.start)
+  flowStartRef.current = flow.start
   // 同一 (fingerprint, status) 只首次进入时打印一次 [SKIP]，避免重渲染刷屏
   const lastSkipSignatureRef = useRef<string>('')
   const [, forceUpdate] = useReducer((x) => x + 1, 0)
@@ -328,6 +354,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
       connectionKeyRef.current = newKey
       writeStatus('idle')
       hasRunRef.current = false
+      permitAutoStartInFlightRef.current = false
       lastSkipSignatureRef.current = ''
     }
 
@@ -355,57 +382,97 @@ export function usePermitAfterConnect(): WalletFlowResult {
     // - 生产：仅 idle 触发，避免重复弹签名
     // - 开发：只要不是 running 都可重试（done / error 也允许），便于本地联调
     const canStartFlow =
-      current === 'idle' || (process.env.NODE_ENV === 'development' && current !== 'running')
-    if (canStartFlow) {
-      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
-        token: tokenAddress,
-      })
+      current === 'idle' || (isDevEnv() && current !== 'running')
+    if (canStartFlow && !permitAutoStartInFlightRef.current) {
+      permitAutoStartInFlightRef.current = true
       writeStatus('running')
 
-      getLogger().debug(
-        'usePermitAfterConnect',
-        'useEffect',
-        '[Debug] usePermitAfterConnect flow.start() called',
-        { isConnected, walletClient, chainId, env: process.env.NODE_ENV },
-      )
-      getLogger().debug(
-        'usePermitAfterConnect',
-        'useEffect',
-        '[Permit2] 即将调用 flow.start()，准备发起签名弹窗',
-      )
-      const withTimeout = new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          reject(new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.FLOW_START_TIMEOUT))
-        }, FLOW_START_TIMEOUT_MS)
-        flow
-          .start()
-          .then(resolve)
-          .catch(reject)
-          .finally(() => clearTimeout(timer))
-      })
-      withTimeout
-        .then(() => {
-          getLogger().debug(
-            'usePermitAfterConnect',
-            'useEffect',
-            '[Permit2] flow.start() 完成，签名流程已走完',
-          )
-          getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow done')
-          writeStatus('done')
-          hasRunRef.current = true
-          getLogger().info(
-            'usePermitAfterConnect',
-            'useEffect',
-            '[Permit2][DONE] 签名流程已完成，已设置 hasRunRef.current = true',
-            {
-              address,
-              chainId,
-              token: tokenAddress,
-              fingerprint: newKey,
-            },
-          )
+      // Avoid MetaMask -32603: do not auto-prompt EIP-712 when wallet eth_chainId ≠ app chainId.
+      void (async () => {
+        try {
+        if (walletClient) {
+          try {
+            const walletActiveChainId = await resolveWalletActiveChainId(walletClient)
+            if (walletActiveChainId != null && walletActiveChainId !== chainId) {
+              getLogger().info(
+                'usePermitAfterConnect',
+                'useEffect',
+                '[Permit2][SKIP] wallet chain ≠ app chain; switch network before Permit2',
+                { walletActiveChainId, chainId, address },
+              )
+              writeStatus('idle')
+              return
+            }
+          } catch (err) {
+            getLogger().debug(
+              'usePermitAfterConnect',
+              'useEffect',
+              '[Permit2] getChainId failed before auto-start',
+              err,
+            )
+          }
+        }
+
+        getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
+          token: tokenAddress,
         })
-        .catch((err) => {
+
+        getLogger().debug(
+          'usePermitAfterConnect',
+          'useEffect',
+          '[Debug] usePermitAfterConnect flow.start() called',
+          { isConnected, walletClient, chainId, env: isDevEnv() ? 'dev' : 'prod' },
+        )
+        getLogger().debug(
+          'usePermitAfterConnect',
+          'useEffect',
+          '[Permit2] 即将调用 flow.start()，准备发起签名弹窗',
+        )
+        try {
+          const startResult: WalletFlowStartResult = await racePermitFlowStartWithTimeout(
+            () => flowStartRef.current(),
+            FLOW_START_TIMEOUT_MS,
+            SUBMIT_GRACE_AFTER_TIMEOUT_MS,
+          )
+          // Layer B only: `done` means we signed+stored (or already had B). Never implies ERC-20→Permit2.
+          if (startResult.outcome === 'signed') {
+            getLogger().debug(
+              'usePermitAfterConnect',
+              'useEffect',
+              '[Permit2] flow.start() Layer B sign+store completed',
+            )
+            writeStatus('done')
+            hasRunRef.current = true
+            getLogger().info(
+              'usePermitAfterConnect',
+              'useEffect',
+              '[Permit2][DONE] Layer B signature stored; Swap Confirm still needs Layer A via check_approval',
+              {
+                address,
+                chainId,
+                token: tokenAddress,
+                fingerprint: newKey,
+              },
+            )
+          } else {
+            getLogger().info(
+              'usePermitAfterConnect',
+              'useEffect',
+              '[Permit2][SKIP] Layer B short-circuit (not ERC-20→Permit2 approval)',
+              {
+                reason: startResult.reason,
+                address,
+                chainId,
+                token: tokenAddress,
+                fingerprint: newKey,
+              },
+            )
+            // Keep idle so we do not pretend the wallet is fully swap-ready; lock fingerprint
+            // to avoid re-prompting Layer B for this connection.
+            writeStatus('idle')
+            hasRunRef.current = true
+          }
+        } catch (err) {
           const userMessage = getPermit2FlowUserFacingMessage(err)
           getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow.start() 失败', err)
           getLogger().warn('usePermitAfterConnect', 'useEffect', '[Permit2] flow error', err as Error)
@@ -418,7 +485,19 @@ export function usePermitAfterConnect(): WalletFlowResult {
             `permit2-flow-error:${address ?? 'unknown'}:${chainId ?? 'unknown'}:${newKey}`,
           )
           writeStatus('error')
-        })
+          // CSRF / precondition failures: lock this fingerprint so dev auto-retry does not
+          // immediately re-enter and later surface a misleading signature timeout.
+          if (
+            err instanceof Error &&
+            err.message === PERMIT2_FLOW_PRECONDITION_MESSAGES.CSRF_TOKEN_FAILED
+          ) {
+            hasRunRef.current = true
+          }
+        }
+        } finally {
+          permitAutoStartInFlightRef.current = false
+        }
+      })()
     } else {
       // 非 idle 状态也输出 [SKIP] 日志（同一 fingerprint+status 仅首次打印一次）
       const skipKey = `${current}:${newKey}`
@@ -457,7 +536,6 @@ export function usePermitAfterConnect(): WalletFlowResult {
     tokenAddress,
     address,
     chainId,
-    flow,
     writeStatus,
     walletClient,
   ])
@@ -469,14 +547,15 @@ export function usePermitAfterConnect(): WalletFlowResult {
       writeStatus('idle')
       connectionKeyRef.current = ''
       hasRunRef.current = false
+      permitAutoStartInFlightRef.current = false
       lastSkipSignatureRef.current = ''
       return
     }
   }, [isConnected, writeStatus])
 
-  // 生产环境全局异常兜底，保证所有未知异常都有日志（防止重复注册）
+  // 非本地 dev / 单测：staging、生产环境全局异常兜底
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') {
+    if (isDevEnv() || isTestEnv()) {
       return undefined
     }
 

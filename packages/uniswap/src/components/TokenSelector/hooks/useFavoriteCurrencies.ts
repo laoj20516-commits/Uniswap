@@ -9,9 +9,17 @@ import { selectFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 
 export function useFavoriteCurrencies(): GqlResult<CurrencyInfo[]> {
   const favoriteCurrencyIds = useSelector(selectFavoriteTokens)
-  const { data: favoriteTokensOnAllChains, loading, error, refetch } = useTokenProjects(favoriteCurrencyIds)
+  const {
+    data: favoriteTokensOnAllChains,
+    loading,
+    error,
+    refetch,
+  } = useTokenProjects(favoriteCurrencyIds)
 
-  const persistedError = usePersistedError(loading, error instanceof ApolloError ? error : undefined)
+  const persistedError = usePersistedError(
+    loading,
+    error instanceof ApolloError ? error : undefined,
+  )
 
   // useTokenProjects returns each token on Arbitrum, Optimism, Polygon,
   // so we need to filter out the tokens which user has actually favorited

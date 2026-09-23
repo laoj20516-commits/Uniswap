@@ -1,0 +1,27 @@
+{
+  "name": "@uniswap/backend-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK for Uniswap interface backend (ECS Fargate + CloudWatch dashboards)",
+  "dependencies": {
+    "aws-cdk-lib": "^2.137.0",
+    "constructs": "^10.3.0",
+    "source-map-support": "^0.5.21"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "aws-cdk": "^2.137.0",
+    "ts-node": "^10.9.2",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "cdk": "cdk",
+    "synth": "cdk synth",
+    "synth:service": "cdk synth -c deployService=true",
+    "deploy:dashboard": "cdk deploy BackendDashboardStack",
+    "deploy:service": "cdk deploy --all -c deployService=true",
+    "diff": "cdk diff",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import ts-node/register/transpile-only --test test/for-api-widgets-factory.test.mjs"
+  }
+}

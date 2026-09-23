@@ -1,9 +1,9 @@
-import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+﻿import { ethers } from 'hardhat'
+import { loadFixture } from './shared/loadFixture'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { constants, BigNumberish, Contract } from 'ethers'
 import type { Fixture } from './shared/fixtureTypes'
-import type { IUniswapV3Factory, IUniswapV3Pool } from '@laotl5342/v3-core/typechain'
+import type { IUniswapV3Factory } from '@laotl5342/v3-core/typechain'
 import { PositionValueTest, SwapRouter, MockTimeNonfungiblePositionManager, TestERC20 } from '../typechain'
 import { FeeAmount, MaxUint128, TICK_SPACINGS } from './shared/constants'
 import { getMaxTick, getMinTick } from './shared/ticks'
@@ -75,7 +75,6 @@ describe('PositionValue', async () => {
   })
 
   describe('#total', () => {
-    let tokenId: number
     let sqrtRatioX96: BigNumberish
 
     beforeEach(async () => {

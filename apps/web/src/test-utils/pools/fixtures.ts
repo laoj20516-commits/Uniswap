@@ -1,38 +1,24 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { Currency, WETH9 } from '@uniswap/sdk-core'
-import { FeeAmount, Pool, Position } from '@uniswap/v3-sdk'
-import { PoolData } from 'graphql/data/pools/usePoolData'
+import { FeeAmount, Pool, Position } from '@laotl5342/v3-sdk'
 import { PoolStat } from 'state/explore/types'
+import {
+  createMockPoolDataSuccess,
+  createMockPoolTokenUsdc,
+  createMockPoolTokenWeth,
+  createMockUsdcWethPoolData,
+  USDC_WETH_POOL_ADDRESS,
+} from 'test-utils/poolDataTestDoubles'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
-import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export const validParams = {
-  poolAddress: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+  poolAddress: USDC_WETH_POOL_ADDRESS,
   chainName: 'ethereum',
 }
 
-const validPoolToken0 = {
-  id: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-  address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-  symbol: 'USDC',
-  name: 'USD Coin',
-  derivedETH: '0.0006240873011635544626425964678706127',
-  __typename: 'Token',
-  chain: 'ETHEREUM',
-  decimals: 6,
-  project: {
-    id: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-    tokens: [],
-    logo: {
-      id: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-      url: 'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png',
-    },
-  },
-}
-
-export const validBEPoolToken0 = validPoolToken0 as Token
-export const validRestPoolToken0 = validPoolToken0 as unknown as PoolStat['token0']
+export const validBEPoolToken0 = createMockPoolTokenUsdc()
+export const validRestPoolToken0 = validBEPoolToken0 as unknown as PoolStat['token0']
 
 export const validUSDCCurrency = {
   isNative: false,
@@ -49,27 +35,8 @@ export const validUSDCCurrency = {
   wrapped: validBEPoolToken0,
 } as unknown as Currency
 
-const validPoolToken1 = {
-  symbol: 'WETH',
-  name: 'Wrapped Ether',
-  derivedETH: '1',
-  __typename: 'Token',
-  address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-  id: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-  chain: 'ETHEREUM',
-  decimals: 18,
-  project: {
-    id: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-    tokens: [],
-    logo: {
-      id: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-      url: 'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png',
-    },
-  },
-}
-
-export const validBEPoolToken1 = validPoolToken1 as Token
-export const validRestPoolToken1 = validPoolToken1 as unknown as PoolStat['token0']
+export const validBEPoolToken1 = createMockPoolTokenWeth()
+export const validRestPoolToken1 = validBEPoolToken1 as unknown as PoolStat['token0']
 
 export const owner = '0xf5b6bb25f5beaea03dd014c6ef9fa9f3926bf36c'
 
@@ -118,24 +85,7 @@ export const useMultiChainPositionsReturnValue = {
   loading: false,
 }
 
-export const usdcWethPoolAddress = '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640'
+export const usdcWethPoolAddress = USDC_WETH_POOL_ADDRESS
 
-export const validPoolDataResponse = {
-  data: {
-    feeTier: 500,
-    token0: validBEPoolToken0,
-    token1: validBEPoolToken1,
-    token0Price: 1605.481,
-    token1Price: 0.000622,
-    txCount: 5456494,
-    idOrAddress: usdcWethPoolAddress,
-    volumeUSD24HChange: -17.753809465717136,
-    volumeUSD24H: 194273059.265625,
-    tvlUSD: 223166198.4690675,
-    tvlUSDChange: -0.3657085465786977,
-    tvlToken0: 90930713.7356909,
-    tvlToken1: 82526.48678530742,
-  } as PoolData,
-  loading: false,
-  error: false,
-}
+/** Full-field `usePoolData` success double (production `PoolData` shape). */
+export const validPoolDataResponse = createMockPoolDataSuccess(createMockUsdcWethPoolData())

@@ -1,0 +1,530 @@
+﻿
+
+  Check Ownership
+    checks balance ERC20
+      √ passes with sufficient balance (45ms)
+      √ reverts for insufficient balance (56ms)
+
+  UniversalRouter executeSigned
+    √ executes a signed TRANSFER and records nonce usage (491ms)
+    √ reverts when reusing the same nonce (594ms)
+    √ allows replay when nonce is the sentinel max value (465ms)
+    √ reverts when deadline has passed (89ms)
+    √ does not set signed context for regular execute (87ms)
+    √ executeSigned without sender binding can be submitted by another address (802ms)
+
+  Uniswap V2, V3, and V4 Tests:
+    Interleaving routes
+      √ V3, then V2 (2738ms)
+      √ V2, then V3 (153ms)
+    Split routes
+      √ ERC20 --> ERC20 split V2 and V2 different routes, each two hop, with explicit permit transfer from (6227ms)
+      √ ERC20 --> ERC20 split V2 and V2 different routes, each two hop, with explicit permit transfer from batch (191ms)
+      √ ERC20 --> ERC20 split V2 and V2 different routes, each two hop, without explicit permit (121ms)
+      √ PERMIT2 batch can silently fail (213ms)
+      √ ERC20 --> ERC20 split V2 and V2 different routes, different input tokens, each two hop, with batch permit (183ms)
+      √ ERC20 --> ERC20 V3 trades with different input tokens with batch permit and batch transfer (188ms)
+      √ ERC20 --> ERC20 split V2 and V3, one hop (168ms)
+      √ ETH --> ERC20 split V2 and V3, one hop (169ms)
+      √ ERC20 --> ETH split V2 and V3, one hop (119ms)
+      √ ERC20 --> ETH split V2 and V3, exactOut, one hop (135ms)
+      1) ERC20 --> ERC20 split V4 and V4 different routes, with wrap, aggregate slippage
+      Batch reverts
+        √ 2 sub-plans, neither fails (156ms)
+        √ 2 sub-plans, the first fails (171ms)
+        √ 2 sub-plans, both fail but the transaction succeeds (174ms)
+        √ 2 sub-plans, second sub plan fails (161ms)
+
+  Uniswap V2 Tests:
+    Trade on Uniswap with Permit2, giving approval every time
+      √ Permit2 can silently fail (235ms)
+      √ V2 exactIn, permiting the exact amount (166ms)
+      √ V2 exactOut, permiting the maxAmountIn (172ms)
+      √ V2 exactIn, swapping more than max_uint160 should revert (119ms)
+    ERC20 --> ERC20
+      √ completes a V2 exactIn swap (117ms)
+      √ completes a V2 exactOut swap (156ms)
+      √ exactIn trade, where an output fee is taken (92ms)
+      √ completes a V2 exactIn swap with longer path (150ms)
+    ERC20 --> ETH
+      √ completes a V2 exactIn swap (153ms)
+      √ completes a V2 exactOut swap (153ms)
+      √ completes a V2 exactOut swap, with ETH fee (83ms)
+    ETH --> ERC20
+      √ completes a V2 exactIn swap (133ms)
+      √ completes a V2 exactOut swap (153ms)
+
+  Uniswap V3 Tests:
+    Trade on Uniswap with Permit2, giving approval every time
+      √ V3 exactIn, permiting the exact amount (196ms)
+      √ V3 exactOut, permiting the exact amount (219ms)
+    ERC20 --> ERC20
+      √ completes a V3 exactIn swap (167ms)
+      √ completes a V3 exactIn swap with longer path (146ms)
+      √ completes a V3 exactOut swap (169ms)
+      √ completes a V3 exactOut swap with longer path (67ms)
+    ERC20 --> ETH
+      √ completes a V3 exactIn swap (148ms)
+      √ completes a V3 exactOut swap (176ms)
+    ETH --> ERC20
+      √ completes a V3 exactIn swap (5186ms)
+      √ completes a V3 exactOut swap (140ms)
+
+  Uniswap V4 Tests:
+    ERC20 --> ERC20
+      √ completes a v4 exactInSingle swap (175ms)
+      2) completes a v4 exactIn 1 hop swap
+      3) completes a v4 exactIn 2 hop swap
+      4) completes a v4 exactIn 2 hop swap, with take portion on output
+      5) completes a v4 exactIn 2 hop swap, with take portion on input
+      6) completes a v4 exactIn 2 hop swap, with take portion native
+      √ completes a v4 exactOutSingle swap (156ms)
+      7) completes a v4 exactOut 1 hop swap
+      8) completes a v4 exactOut 2 hop swap
+    ETH --> ERC20
+      √ completes a v4 exactInSingle swap (173ms)
+      9) completes a v4 exactIn 1 hop swap
+      10) completes a v4 exactIn 2 hop swap
+      √ completes a v4 exactOutSingle swap (183ms)
+      11) completes a v4 exactOut 1 hop swap
+      12) completes a v4 exactOut 2 hop swap
+    ERC20 --> ETH
+      √ completes a v4 exactInSingle swap (130ms)
+      13) completes a v4 exactIn 1 hop swap
+      14) completes a v4 exactIn 2 hop swap
+      √ completes a v4 exactOutSingle swap (153ms)
+      15) completes a v4 exactOut 1 hop swap
+      16) completes a v4 exactOut 2 hop swap
+
+  UniversalRouter
+    #execute
+      √ reverts if block.timestamp exceeds the deadline
+      √ reverts for an invalid command at index 0
+      √ reverts for an invalid command at index 1
+      √ reverts if paying a portion over 100% of contract balance (50ms)
+      √ reverts if a malicious contract tries to reenter (182ms)
+
+  UniversalRouter
+    partial fills
+      √ reverts if no commands are allowed to revert
+      √ does not revert if failed command allowed to fail
+
+  V3 to V4 Migration Tests:
+    V3 Commands
+      erc721permit
+        √ erc721 permit succeeds (201ms)
+        √ need to call permit when executing V3_POSITION_MANAGER_PERMIT command (88ms)
+        √ only owner of the token can generate a signature to permit another address (77ms)
+        √ other address can call permit on behalf of someone as long as owner of the token generated the signature properly (187ms)
+      decrease liquidity
+        √ decrease liquidity succeeds (221ms)
+        √ cannot decrease liquidity without permiting the router (87ms)
+        √ cannot call decrease liquidity with improper function selector (74ms)
+        √ fails if decrease liquidity call fails (102ms)
+        √ cannot call decrease liquidity if not authorized (270ms)
+        √ eve permits bob for all tokens - he can call decrease even though he is not the owner (213ms)
+        √ eve permits bob for the token and approves router for all her tokens - he can call decrease even though he is not the owner (197ms)
+      collect liquidity
+        √ collect succeeds (265ms)
+        √ collecting the correct amount (433ms)
+        √ collect succeeds with router as recipient (252ms)
+        √ cannot call collect with improper signature (103ms)
+        √ cannot call collect with improper params (91ms)
+        √ cannot call collect if the router is not approved for that tokenid (267ms)
+        √ address cannot call collect if unapproved for that tokenid (434ms)
+      burn liquidity
+        √ burn succeeds (184ms)
+        √ burn fails if you arent approved spender of nft (234ms)
+    V4 Commands
+      √ initializes a pool (157ms)
+      √ mint v4 succeeds (367ms)
+      √ an address can mint on behalf of another address (312ms)
+      √ erc721 permit on v4 fails with invalid selector (181ms)
+      17) increase v4 fails
+      18) decrease v4 does not succeed
+      19) burn v4 does not succeed
+    Migration
+      √ migrate with initialize pool and minting succeeds (309ms)
+      √ migrate with increasing does not succeed (547ms)
+      √ migrate a weth position into an eth position by forwarding eth, with initialize pool (401ms)
+
+  Check Ownership Gas
+    √ gas: balance check ERC20 (55ms)
+
+  Payments Gas Tests
+    Individual Command Tests
+      √ gas: TRANSFER with ERC20
+      √ gas: UNWRAP_WETH (66ms)
+      √ gas: TRANSFER with ETH (82ms)
+      √ gas: SWEEP with ERC20 (68ms)
+      √ gas: WRAP_ETH (85ms)
+      √ gas: UNWRAP_WETH_WITH_FEE (47ms)
+      √ gas: SWEEP_WITH_FEE (66ms)
+
+  Uniswap Gas Tests
+    Trade on UniswapV2
+      with Router02.
+        √ gas: ERC20 --> ERC20 exactIn, one trade, one hop (89ms)
+        √ gas: ERC20 --> ERC20 exactIn, one trade, two hops (116ms)
+        √ gas: ETH --> ERC20 exactIn, one trade, one hop (82ms)
+        √ gas: ERC20 --> ERC20 exactOut, one trade, one hop (69ms)
+        √ gas: ERC20 --> ETH exactOut ETH, one trade, one hop (83ms)
+      with Universal Router.
+        ERC20 --> ERC20
+          √ gas: exactIn, one trade, one hop
+          √ gas: exactIn, one trade, two hops (38ms)
+          √ gas: exactIn, one trade, two hops, MSG_SENDER flag
+          √ gas: exactIn, one trade, three hops (4789ms)
+          √ gas: exactIn, one trade, three hops, no deadline (143ms)
+          √ gas: exactIn trade, where an output fee is taken (47ms)
+          √ gas: exactOut, one trade, one hop (52ms)
+          √ gas: exactOut, one trade, two hops
+          √ gas: exactOut, one trade, three hops (674ms)
+        ERC20 --> ETH
+          √ gas: exactIn, one trade, one hop (40ms)
+          √ gas: exactOut, one trade, one hop (50ms)
+          √ gas: exactOut, with ETH fee
+        ETH --> ERC20
+          √ gas: exactIn, one trade, one hop (40ms)
+          √ gas: exactOut, one trade, one hop (45ms)
+    Trade on UniswapV3
+      with Router02.
+        20) "before each" hook for "gas: ERC20 --> ERC20 exactIn, one trade, one hop"
+      with Universal Router.
+        ERC20 --> ERC20
+          √ gas: exactIn, one trade, one hop (53ms)
+          √ gas: exactIn, one trade, two hops (53ms)
+          √ gas: exactIn, one trade, three hops (4129ms)
+          √ gas: exactOut, one trade, one hop (47ms)
+          √ gas: exactOut, one trade, two hops
+          √ gas: exactOut, one trade, three hops (950ms)
+        ERC20 --> ETH
+          √ gas: exactIn swap (39ms)
+          √ gas: exactOut swap (50ms)
+        ETH --> ERC20
+          √ gas: exactIn swap (52ms)
+          √ gas: exactOut swap
+    Mixing V2 and V3
+      with Universal Router.
+        Interleaving routes
+          √ gas: V3, then V2 (51ms)
+          √ gas: V2, then V3
+        Split routes
+          √ gas: ERC20 --> ERC20 split V2 and V2 different routes, each two hop, with explicit permit
+          √ gas: ERC20 --> ERC20 split V2 and V2 different routes, each two hop, with explicit permit transfer from batch (67ms)
+          √ gas: ERC20 --> ERC20 split V2 and V2 different routes, each two hop, without explicit permit (65ms)
+          √ gas: ERC20 --> ERC20 split V2 and V2 different routes, different input tokens, each two hop, with batch permit (79ms)
+          √ gas: ERC20 --> ERC20 split V2 and V3, one hop (50ms)
+          √ gas: ERC20 --> ERC20 split V2 and V3, one hop, ADDRESS_THIS flag (48ms)
+          √ gas: ETH --> ERC20 split V2 and V3, one hop (38ms)
+          √ gas: ERC20 --> ETH split V2 and V3, one hop (42ms)
+          √ gas: ERC20 --> ETH split V2 and V3, exactOut, one hop (58ms)
+        Batch reverts
+          √ gas: 2 sub-plans, neither fails (60ms)
+          √ gas: 2 sub-plans, the first fails (67ms)
+          √ gas: 2 sub-plans, both fail but the transaction succeeds (57ms)
+          √ gas: 2 sub-plans, second sub plan fails (50ms)
+
+  UniversalRouter Gas Tests
+    √ gas: bytecode size
+
+  Uniswap UX Tests gas:
+    Approvals
+      √ Cost for infinite approval of permit2/swaprouter02 contract (41ms)
+    Comparisons
+      One Time Swapper - Simple Swap
+        √ SwapRouter02 (84ms)
+        √ Permit2 Sign Per Swap (49ms)
+        √ Permit2 Max Approval Swap (60ms)
+      One Time Swapper - Complex Swap
+        √ SwapRouter02 (167ms)
+        √ Permit2 Sign Per Swap (74ms)
+        √ Permit2 Max Approval Swap (62ms)
+      Casual Swapper - 3 swaps
+        √ SwapRouter02 (390ms)
+        √ Permit2 Sign Per Swap (198ms)
+        √ Permit2 Max Approval Swap (155ms)
+      Frequent Swapper - 10 swaps
+        √ SwapRouter02 (1065ms)
+        √ Permit2 Sign Per Swap (547ms)
+        √ Permit2 Max Approval Swap (463ms)
+      Frequent Swapper across 3 swap router versions - 15 swaps across 3 versions
+        √ SwapRouter02 (1630ms)
+        √ Permit2 Sign Per Swap (2133ms)
+        √ Permit2 Max Approval Swap (836ms)
+
+  V3 to V4 Migration Gas Tests
+    V3 Commands
+      erc721permit
+        √ gas: erc721permit (46ms)
+      decrease liquidity
+        √ gas: erc721permit + decreaseLiquidity (47ms)
+      collect
+        √ gas: erc721permit + decreaseLiquidity + collect (63ms)
+      burn
+        √ gas: erc721permit + decreaseLiquidity + collect + burn (51ms)
+    V4 Commands
+      initialize pool
+        √ gas: initialize a pool
+      mint
+        √ gas: mint (117ms)
+        √ gas: migrate and mint (225ms)
+        √ gas: migrate weth position into eth position with forwarding (220ms)
+
+  smoke
+    √ loads mocha
+
+
+Snapshot Summary
+ › 65 snapshots updated from 5 test suites.
+ › 6 snapshots removed from 1 test suite.
+   ↳ test/integration-tests/gas-tests/Uniswap.gas.test.ts
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactIn, one trade, one hop 1
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactIn, one trade, three hops 1
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactIn, one trade, two hops 1
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactOut, one trade, one hop 1
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactOut, one trade, three hops 1
+       • Uniswap Gas Tests Trade on UniswapV3 with Router02. gas: ERC20 --> ERC20 exactOut, one trade, two hops 1
+
+  165 passing (5m)
+  20 failing
+
+  1) Uniswap V2, V3, and V4 Tests:
+       Split routes
+         ERC20 --> ERC20 split V4 and V4 different routes, with wrap, aggregate slippage:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  2) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactIn 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  3) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactIn 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  4) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactIn 2 hop swap, with take portion on output:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  5) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactIn 2 hop swap, with take portion on input:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  6) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactIn 2 hop swap, with take portion native:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  7) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactOut 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  8) Uniswap V4 Tests:
+       ERC20 --> ERC20
+         completes a v4 exactOut 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  9) Uniswap V4 Tests:
+       ETH --> ERC20
+         completes a v4 exactIn 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  10) Uniswap V4 Tests:
+       ETH --> ERC20
+         completes a v4 exactIn 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  11) Uniswap V4 Tests:
+       ETH --> ERC20
+         completes a v4 exactOut 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  12) Uniswap V4 Tests:
+       ETH --> ERC20
+         completes a v4 exactOut 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  13) Uniswap V4 Tests:
+       ERC20 --> ETH
+         completes a v4 exactIn 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  14) Uniswap V4 Tests:
+       ERC20 --> ETH
+         completes a v4 exactIn 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  15) Uniswap V4 Tests:
+       ERC20 --> ETH
+         completes a v4 exactOut 1 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  16) Uniswap V4 Tests:
+       ERC20 --> ETH
+         completes a v4 exactOut 2 hop swap:
+     Error: Transaction reverted without a reason string
+    at UniversalRouter.execute (contracts/UniversalRouter.sol:40)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:264)
+    at UniversalRouter.dispatch (contracts/base/Dispatcher.sol:275)
+    at UniversalRouter.isNotLocked (contracts/base/Lock.sol:19)
+    at UniversalRouter.<unknown> (contracts/UniversalRouter.sol:17)
+    at EdrProviderWrapper.request (D:\my-uniswap-interface-main\node_modules\hardhat\src\internal\hardhat-network\provider\provider.ts:453:41)
+    at async EthersProviderWrapper.send (node_modules\@nomiclabs\hardhat-ethers\src\internal\ethers-provider-wrapper.ts:13:20)
+  
+
+  17) V3 to V4 Migration Tests:
+       V4 Commands
+         increase v4 fails:
+     AssertionError: Expected transaction to be reverted with custom error 'OnlyMintAllowed', but it reverted with custom error 'ExecutionFailed'
+      at async Context.<anonymous> (test\integration-tests\V3ToV4Migration.test.ts:1207:7)
+
+  18) V3 to V4 Migration Tests:
+       V4 Commands
+         decrease v4 does not succeed:
+     AssertionError: Expected transaction to be reverted with custom error 'OnlyMintAllowed', but it reverted with custom error 'ExecutionFailed'
+      at async Context.<anonymous> (test\integration-tests\V3ToV4Migration.test.ts:1255:7)
+
+  19) V3 to V4 Migration Tests:
+       V4 Commands
+         burn v4 does not succeed:
+     AssertionError: Expected transaction to be reverted with custom error 'OnlyMintAllowed', but it reverted with custom error 'ExecutionFailed'
+      at async Context.<anonymous> (test\integration-tests\V3ToV4Migration.test.ts:1303:7)
+
+  20) Uniswap Gas Tests
+       Trade on UniswapV3
+         with Router02.
+           "before each" hook for "gas: ERC20 --> ERC20 exactIn, one trade, one hop":
+     InsufficientReservesError: Insufficient liquidity for this trade.
+      at v3Swap (D:\my-uniswap-interface-main\packages\v3-sdk\src\utils\v3Swap.ts:116:11)
+      at async _Pool.getInputAmount (D:\my-uniswap-interface-main\packages\v3-sdk\src\entities\pool.ts:182:85)
+      at async Function.fromRoute (D:\my-uniswap-interface-main\packages\v3-sdk\src\entities\trade.ts:253:31)
+      at async Function.fromRoute (D:\my-uniswap-interface-main\packages\router-sdk\src\entities\trade.ts:450:23)
+      at async Context.<anonymous> (test\integration-tests\gas-tests\Uniswap.gas.test.ts:415:22)
+
+
+

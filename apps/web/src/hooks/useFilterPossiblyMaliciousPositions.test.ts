@@ -34,10 +34,12 @@ jest.mock('hooks/wagmiHooks', () => ({
 }))
 
 import { BigNumber } from '@ethersproject/bignumber'
+import { NetworkStatus } from '@apollo/client'
 import { apolloClient } from 'graphql/data/apollo/client'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { useFilterPossiblyMaliciousPositions } from 'hooks/useFilterPossiblyMaliciousPositions'
 import { useTokenContractsConstant } from 'hooks/useTokenContractsConstant'
+import { createMockApolloClientQueryResult } from 'test-utils/apolloQueryTestDoubles'
 import { registerJestErc20SymbolReadFixture } from 'test-utils/jestErc20RpcReadFixtures'
 import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { PositionDetails } from 'types/position'
@@ -113,7 +115,7 @@ const GQL_CHAIN = toGraphQLChain(UniverseChainId.Mainnet)
 function buildGqlToken(
   address: string,
   chain: Chain,
-  opts: { symbol: string | null; verified: boolean },
+  opts: { symbol?: string; verified: boolean },
 ): NonNullable<TokenQuery['token']> {
   const projectId = `project_${address}`
   return {
@@ -122,7 +124,7 @@ function buildGqlToken(
     address,
     chain,
     decimals: 18,
-    symbol: (opts.symbol === null ? null : opts.symbol) as string | null,
+    symbol: opts.symbol,
     name: 'Test',
     standard: TokenStandard.Erc20,
     project: {
@@ -155,7 +157,7 @@ function buildGqlToken(
         transfer: 0,
       },
     },
-  } as NonNullable<TokenQuery['token']>
+  }
 }
 
 function tokenFixtureKey(chain: string, address: string): string {
@@ -171,17 +173,23 @@ function installFilterMaliciousPositionFixtures(): void {
   }
   register(ADDR_OP_WETH, buildGqlToken(ADDR_OP_WETH, GQL_CHAIN, { symbol: 'WETH', verified: true }))
   register(ADDR_OP_DAI, buildGqlToken(ADDR_OP_DAI, GQL_CHAIN, { symbol: 'DAI', verified: true }))
-  register(ADDR_MAL0, buildGqlToken(ADDR_MAL0, GQL_CHAIN, { symbol: null, verified: false }))
-  register(ADDR_MAL1, buildGqlToken(ADDR_MAL1, GQL_CHAIN, { symbol: null, verified: false }))
+  register(ADDR_MAL0, buildGqlToken(ADDR_MAL0, GQL_CHAIN, { verified: false }))
+  register(ADDR_MAL1, buildGqlToken(ADDR_MAL1, GQL_CHAIN, { verified: false }))
 
-  mocked(apolloClient.query).mockImplementation(async (opts: { variables?: { chain?: string; address?: string | null } }) => {
-    const v = opts.variables
+  mocked(apolloClient.query).mockImplementation(async (opts) => {
+    const v = opts.variables as { chain?: string; address?: string | null } | undefined
     if (!v?.address) {
-      return { data: { token: null }, loading: false, networkStatus: 7 } as import('@apollo/client').ApolloQueryResult<unknown>
+      return createMockApolloClientQueryResult<TokenQuery>(
+        { __typename: 'Query', token: undefined },
+        NetworkStatus.ready,
+      )
     }
     const key = tokenFixtureKey(String(v.chain ?? GQL_CHAIN), v.address)
-    const token = apolloTokenByFixtureKey.get(key) ?? null
-    return { data: { token }, loading: false, networkStatus: 7 } as import('@apollo/client').ApolloQueryResult<unknown>
+    const token = apolloTokenByFixtureKey.get(key)
+    return createMockApolloClientQueryResult<TokenQuery>(
+      { __typename: 'Query', token },
+      NetworkStatus.ready,
+    )
   })
 
   const erc20SymbolRows: Array<{ address: string; symbol: string }> = [
@@ -213,7 +221,9 @@ describe('useFilterPossiblyMaliciousPositions', () => {
   })
 
   it('sanity: gql fixture maps non-verified tokens off the default list', () => {
-    const info = gqlTokenToCurrencyInfo(buildGqlToken(ADDR_MAL0, Chain.Optimism, { symbol: null, verified: false }))
+    const info = gqlTokenToCurrencyInfo(
+      buildGqlToken(ADDR_MAL0, Chain.Optimism, { verified: false }),
+    )
     expect(info?.safetyInfo?.tokenList).toBe(TokenList.NonDefault)
   })
 

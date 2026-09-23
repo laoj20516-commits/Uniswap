@@ -9,12 +9,15 @@
  *
  * ✅ 原生/0x0000 实现：additionalValidationContract/exclusiveFiller 占位使用 NATIVE_ADDRESS_FOR_TRADING_API；
  *    wrap/unwrap 校验用 getWrappedNativeAddress(tokenInChainId) 与 NATIVE_TOKEN_ADDRESS（DEFAULT_NATIVE_ADDRESS）比对。
+ * ✅ UniswapX orderInfo.input.token：原生占位必须写成该链 WETH（前端用 currencyIn.wrapped.address 校验；
+ *    0x000…0 会导致 DUTCH_* 被丢弃）。output.token 仍保留 Trading API 原生占位（getTokenAddressForApi）。
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { keccak256 } from '@ethersproject/keccak256'
 import { AddressZero } from '@ethersproject/constants'
 import { defaultAbiCoder, _TypedDataEncoder } from '@laotl5342/ethers-lib-utils'
+import { UnsignedV2DutchOrder } from '@laotl5342/uniswapx-sdk'
 import { getCurrentTimestamp } from './time-helpers/index.js'
 import { safeToNumber } from './math-helpers/index.js'
 import {
@@ -28,6 +31,16 @@ import {
   computeMidPriceFormatted,
   computeMidPriceFormattedInverted,
 } from './quoteService.calculations.js'
+import {
+  buildClassicReferenceAmounts,
+  computeLimitMarketMidStrings,
+  resolveLimitOrderOutputAmountRaw,
+} from 'utilities/src/tradingApi/limitOrderMarketPriceLogic.js'
+import {
+  computeLimitMidPriceFormattedFromRaw,
+  computeLimitMidPriceFormattedInvertedFromRaw,
+} from 'utilities/src/tradingApi/limitMidPriceDisplay.js'
+import { resolveTradeTypeAmountQuoteLegs } from './quoteTradeTypeLegs.js'
 import type {
   QuoteRequest,
   ClassicQuoteData,
@@ -49,7 +62,14 @@ import {
   isUniswapXv3Config,
   isUniswapXPriorityOrdersConfig,
 } from './quoteService.types.js'
-import { getChainFromChainId, getStablecoinSymbolByChain } from '../constants/chainAddresses.js'
+import {
+  getChainFromChainId,
+  getStablecoinSymbolByChain,
+  getNativeDisplayByChainId,
+  NATIVE_ADDRESS_FOR_TRADING_API,
+  DEFAULT_NATIVE_ADDRESS,
+  UNCONNECTED_ADDRESS,
+} from '../constants/chainAddresses.js'
 import { STABLECOIN_DECIMALS_BY_KEY } from '../constants/tokenKeys.js'
 import { getLogger } from '../utils/logger.js'
 import { generateRequestId } from './hash-helpers.js'
@@ -59,8 +79,251 @@ import {
 } from '../constants/transactions.js'
 import { getWrappedNativeAddress, NATIVE_TOKEN_ADDRESS } from './quoteService.addresses.js'
 import { generateTimestamp, getCurrentUnixTimestamp } from './time-helpers/index.js'
-import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
 import { validateQuoteRequest } from '../utils/validateTradingApiResponse.js'
+import { AddressValidator, isNativeTokenAddress } from '../graphql/utils/validation.js'
+import { raceAgainstDeadline } from '../utils/rpcOperationTimeout.js'
+import {
+  buildClassicAggregatedOutputs,
+  isClassicPortionActive,
+  PORTION_BASIS_POINTS,
+  type ClassicAggregatedOutput,
+} from './quoteService.portion.js'
+
+/** Bound unknown-ERC20 metadata lookup so LIMIT_ORDER cannot hang past Trading API SLA. */
+const LIMIT_ORDER_TOKEN_INFO_BUDGET_MS = 5_000
+
+type LimitOrderTokenDisplay = { decimals: number; symbol: string; name: string }
+
+/**
+ * UniswapX **input** token: map Trading API native placeholders (0x000…0 / 0xeeee / NATIVE) → wrapped native (WETH…).
+ * Matches frontend `transformTradingApiResponseToTrade` check vs `currencyIn.wrapped.address`.
+ * Do not use for outputs: frontend compares outputs to `getTokenAddressForApi` (keeps 0x000…0 for native out).
+ */
+export async function resolveUniswapXOrderTokenAddress(
+  chainId: number,
+  tokenAddress: string,
+): Promise<string> {
+  const chain = getChainFromChainId(chainId)
+  const lower = String(tokenAddress || '').trim().toLowerCase()
+  const isNativePlaceholder =
+    !lower ||
+    lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase() ||
+    lower === AddressZero.toLowerCase() ||
+    (chain != null && isNativeTokenAddress(tokenAddress, chain))
+
+  if (!isNativePlaceholder) {
+    return tokenAddress
+  }
+
+  const wrapped = await getWrappedNativeAddress(chainId, tokenAddress)
+  if (!wrapped) {
+    throw new Error(`Missing wrapped native address for UniswapX order on chain ${chainId}`)
+  }
+  return wrapped
+}
+
+/**
+ * UniswapX **output** token: pin native placeholders to Trading API `0x000…0`
+ * (`getTokenAddressForApi`). Do not leave `0xeeee…` — FE address check would drop the trade.
+ */
+export function resolveUniswapXOrderOutputTokenAddress(tokenOut: string): string {
+  const lower = String(tokenOut || '').trim().toLowerCase()
+  if (
+    !lower ||
+    lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase() ||
+    lower === AddressZero.toLowerCase() ||
+    lower === DEFAULT_NATIVE_ADDRESS.toLowerCase() ||
+    lower === 'native'
+  ) {
+    return NATIVE_ADDRESS_FOR_TRADING_API
+  }
+  return tokenOut
+}
+
+type DutchDecayOutput = {
+  token: string
+  startAmount: string
+  endAmount: string
+  recipient: string
+}
+
+/**
+ * Split UniswapX dutch outputs into user + fee recipient rows (production fixture shape)
+ * and attach portion* + aggregatedOutputs for frontend getSwapFee.
+ */
+export function applyClassicPortionToDutchDecayOutputs(params: {
+  tokenOut: string
+  recipient: string
+  swapper: string
+  outputStartAmount: BigNumber
+  outputEndAmount: BigNumber
+  classicQuote: ClassicQuoteData
+}): {
+  outputs: DutchDecayOutput[]
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+  aggregatedOutputs: ClassicAggregatedOutput[]
+} {
+  const { tokenOut, recipient, swapper, outputStartAmount, outputEndAmount, classicQuote } = params
+  const portionBips = classicQuote.portionBips ?? 0
+  const portionAmount = classicQuote.portionAmount ?? '0'
+  const portionRecipient = classicQuote.portionRecipient ?? ''
+  const slippagePercent = classicQuote.slippage
+
+  const baseAggregated = (): ClassicAggregatedOutput[] =>
+    buildClassicAggregatedOutputs({
+      tokenOut,
+      outputAmountRaw: outputStartAmount.toString(),
+      swapper,
+      fallbackSwapper: UNCONNECTED_ADDRESS,
+      portionBips: 0,
+      portionAmount: '0',
+      portionRecipient: classicQuote.portionRecipient ?? '0x0000000000000000000000000000000000000002',
+      tradeType: classicQuote.tradeType ?? 'EXACT_INPUT',
+      slippagePercent,
+    })
+
+  if (
+    !isClassicPortionActive({ portionBips, portionAmount, portionRecipient }) ||
+    outputStartAmount.lte(0)
+  ) {
+    return {
+      outputs: [
+        {
+          token: tokenOut,
+          startAmount: outputStartAmount.toString(),
+          endAmount: outputEndAmount.toString(),
+          recipient,
+        },
+      ],
+      aggregatedOutputs: baseAggregated(),
+    }
+  }
+
+  const bips = Math.min(PORTION_BASIS_POINTS, Math.max(0, Math.floor(portionBips)))
+  const userStart = outputStartAmount.mul(PORTION_BASIS_POINTS - bips).div(PORTION_BASIS_POINTS)
+  const userEnd = outputEndAmount.mul(PORTION_BASIS_POINTS - bips).div(PORTION_BASIS_POINTS)
+  const feeStart = outputStartAmount.sub(userStart)
+  const feeEnd = outputEndAmount.sub(userEnd)
+
+  return {
+    outputs: [
+      {
+        token: tokenOut,
+        startAmount: userStart.toString(),
+        endAmount: userEnd.toString(),
+        recipient,
+      },
+      {
+        token: tokenOut,
+        startAmount: feeStart.toString(),
+        endAmount: feeEnd.toString(),
+        recipient: portionRecipient,
+      },
+    ],
+    portionBips: bips,
+    portionAmount: feeStart.toString(),
+    portionRecipient,
+    aggregatedOutputs: buildClassicAggregatedOutputs({
+      tokenOut,
+      outputAmountRaw: outputStartAmount.toString(),
+      swapper,
+      fallbackSwapper: UNCONNECTED_ADDRESS,
+      portionBips: bips,
+      portionAmount: feeStart.toString(),
+      portionRecipient,
+      tradeType: classicQuote.tradeType ?? 'EXACT_INPUT',
+      slippagePercent,
+    }),
+  }
+}
+
+export function applyClassicPortionToPriorityOutputs(params: {
+  tokenOut: string
+  recipient: string
+  swapper: string
+  outputAmount: BigNumber
+  mpsPerPriorityFeeWei: string
+  classicQuote: ClassicQuoteData
+}): {
+  outputs: Array<{
+    token: string
+    amount: string
+    mpsPerPriorityFeeWei: string
+    recipient: string
+  }>
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+  aggregatedOutputs: ClassicAggregatedOutput[]
+} {
+  const dutch = applyClassicPortionToDutchDecayOutputs({
+    tokenOut: params.tokenOut,
+    recipient: params.recipient,
+    swapper: params.swapper,
+    outputStartAmount: params.outputAmount,
+    outputEndAmount: params.outputAmount,
+    classicQuote: params.classicQuote,
+  })
+  return {
+    outputs: dutch.outputs.map((o) => ({
+      token: o.token,
+      amount: o.startAmount,
+      mpsPerPriorityFeeWei: params.mpsPerPriorityFeeWei,
+      recipient: o.recipient,
+    })),
+    portionBips: dutch.portionBips,
+    portionAmount: dutch.portionAmount,
+    portionRecipient: dutch.portionRecipient,
+    aggregatedOutputs: dutch.aggregatedOutputs,
+  }
+}
+
+/**
+ * Resolve tokenIn/tokenOut decimals for LIMIT_ORDER (frontend priceFromLimitOrderQuote contract).
+ * Prefer local native + stablecoin tables — never wait on GraphQL/RPC for those.
+ * Unknown ERC20s use getTokenInfo under a wall-clock budget.
+ */
+export async function resolveLimitOrderTokenDisplay(
+  token: string,
+  chainId: number,
+): Promise<LimitOrderTokenDisplay | null> {
+  const chain = getChainFromChainId(chainId)
+  if (!chain) {
+    return null
+  }
+
+  if (AddressValidator.parseCurrency(chain, token).isNative) {
+    const native = getNativeDisplayByChainId(chainId)
+    return { decimals: native.decimals, symbol: native.symbol, name: native.name }
+  }
+
+  const stableKey = getStablecoinSymbolByChain(chain, token)
+  if (stableKey && stableKey in STABLECOIN_DECIMALS_BY_KEY) {
+    const decimals = STABLECOIN_DECIMALS_BY_KEY[stableKey]
+    return { decimals, symbol: stableKey, name: stableKey }
+  }
+
+  try {
+    const { getTokenInfo } = await import('./quoteService.blockchain.js')
+    const info = await raceAgainstDeadline(
+      getTokenInfo(token, chainId),
+      LIMIT_ORDER_TOKEN_INFO_BUDGET_MS,
+      'LIMIT_ORDER getTokenInfo timeout',
+    )
+    if (info != null && typeof info.decimals === 'number' && Number.isFinite(info.decimals)) {
+      return { decimals: info.decimals, symbol: info.symbol, name: info.name }
+    }
+  } catch (error) {
+    getLogger().warn('quoteService.orderUtils', 'resolveLimitOrderTokenDisplay', 'getTokenInfo failed or timed out', {
+      token,
+      chainId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+  return null
+}
 
 /**
  * 生成随机 nonce（用于订单唯一性）
@@ -89,7 +352,7 @@ export function generateQuoteId(requestId: string): string {
  * 校验 tokenIn/tokenOut/amount/type/chainIds 等格式与范围，无效时抛错。
  */
 function validateQuoteRequestParams(request: QuoteRequest): void {
-  validateQuoteRequest(request as unknown)
+  validateQuoteRequest(request)
 }
 
 /**
@@ -491,9 +754,12 @@ export function generateEncodedOrderPriority(orderInfo: UnsignedPriorityOrderInf
 }
 
 /**
- * 计算荷兰式拍卖的输入/输出金额（公共逻辑）
+ * Dutch V1/V2/V3 auction amounts from classic SOR legs.
+ *
+ * Legs come only from {@link resolveTradeTypeAmountQuoteLegs} (OpenAPI TradeType).
+ * Frontend `validateTrade` requires EXACT_OUTPUT form exact === `orderInfo.outputs[0].startAmount`.
  */
-function calculateDutchAmounts(
+export function calculateDutchAmounts(
   isExactInput: boolean,
   amount: string,
   classicQuote: ClassicQuoteData,
@@ -504,34 +770,46 @@ function calculateDutchAmounts(
   outputStartAmount: BigNumber
   outputEndAmount: BigNumber
 } {
+  const { inputAmount, outputAmount } = resolveTradeTypeAmountQuoteLegs(
+    isExactInput ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
+    amount,
+    classicQuote.quote,
+  )
+
   if (isExactInput) {
-    const inputStartAmount = BigNumber.from(amount)
-    const inputEndAmount = BigNumber.from(amount)
-    const quoteBN = BigNumber.from(classicQuote.quote)
-    const { startAmount, endAmount } = calculateDutchAuctionAmounts(quoteBN, slippageTolerance)
+    const inputStartAmount = BigNumber.from(inputAmount)
+    const inputEndAmount = BigNumber.from(inputAmount)
+    const { startAmount, endAmount } = calculateDutchAuctionAmounts(
+      BigNumber.from(outputAmount),
+      slippageTolerance,
+    )
     return {
       inputStartAmount,
       inputEndAmount,
       outputStartAmount: startAmount,
       outputEndAmount: endAmount,
     }
-  } else {
-    const quoteBN = BigNumber.from(classicQuote.quote)
-    const outputStartAmount = quoteBN
-    const outputEndAmount = quoteBN
-    const amountBN = BigNumber.from(amount)
-    const { startAmount, endAmount } = calculateDutchAuctionAmounts(amountBN, slippageTolerance)
-    return {
-      inputStartAmount: endAmount,
-      inputEndAmount: startAmount,
-      outputStartAmount,
-      outputEndAmount,
-    }
+  }
+
+  // EXACT_OUTPUT: fixed output; dutch raises input over the auction window.
+  const outputStartAmount = BigNumber.from(outputAmount)
+  const outputEndAmount = BigNumber.from(outputAmount)
+  const { startAmount, endAmount } = calculateDutchAuctionAmounts(
+    BigNumber.from(inputAmount),
+    slippageTolerance,
+  )
+  return {
+    inputStartAmount: endAmount,
+    inputEndAmount: startAmount,
+    outputStartAmount,
+    outputEndAmount,
   }
 }
 
 /**
- * 创建 Permit2 数据（公共逻辑）
+ * Legacy placeholder Permit2 envelope (empty types/values).
+ * Prefer {@link createPermitDataFromEncodedV2Order} for DUTCH_V2 — production clients sign
+ * PermitWitnessTransferFrom derived from the encoded order.
  */
 function createPermitData(chainId: number, permit2Address: string) {
   return {
@@ -543,6 +821,15 @@ function createPermitData(chainId: number, permit2Address: string) {
     types: {},
     values: {},
   }
+}
+
+/**
+ * Production Trading API shape: full Permit2 EIP-712 typed data matching `encodedOrder`.
+ * JSON-serializes ethers BigNumbers to `{ type, hex }` for HTTP responses.
+ */
+export function createPermitDataFromEncodedV2Order(encodedOrder: string, chainId: number): unknown {
+  const unsigned = UnsignedV2DutchOrder.parse(encodedOrder, chainId)
+  return JSON.parse(JSON.stringify(unsigned.permitData()))
 }
 
 export async function generateDutchV1Quote(
@@ -608,6 +895,18 @@ export async function generateDutchV1Quote(
     slippageTolerance
   )
 
+  // Input: wrapped native. Output: Trading API native placeholder (0x000…0).
+  const orderTokenIn = await resolveUniswapXOrderTokenAddress(tokenInChainId, tokenIn)
+
+  const portioned = applyClassicPortionToDutchDecayOutputs({
+    tokenOut: resolveUniswapXOrderOutputTokenAddress(tokenOut),
+    recipient,
+    swapper,
+    outputStartAmount,
+    outputEndAmount,
+    classicQuote,
+  })
+
   const orderInfo: DutchOrderInfoJSON = {
     chainId: tokenInChainId,
     permit2Address,
@@ -622,18 +921,11 @@ export async function generateDutchV1Quote(
     exclusiveFiller: NATIVE_ADDRESS_FOR_TRADING_API,
     exclusivityOverrideBps: exclusivityOverrideBps.toString(),
     input: {
-      token: tokenIn,
+      token: orderTokenIn,
       startAmount: inputStartAmount.toString(),
       endAmount: inputEndAmount.toString(),
     },
-    outputs: [
-      {
-        token: tokenOut,
-        startAmount: outputStartAmount.toString(),
-        endAmount: outputEndAmount.toString(),
-        recipient,
-      },
-    ],
+    outputs: portioned.outputs,
   }
 
   const orderHash = generateOrderHash(orderInfo)
@@ -657,6 +949,14 @@ export async function generateDutchV1Quote(
     deadlineBufferSecs,
     slippageTolerance: slippageTolerance.toString(),
     permitData,
+    ...(portioned.portionBips != null
+      ? {
+          portionBips: portioned.portionBips,
+          portionAmount: portioned.portionAmount,
+          portionRecipient: portioned.portionRecipient,
+        }
+      : {}),
+    aggregatedOutputs: portioned.aggregatedOutputs,
   }
 }
 
@@ -722,6 +1022,18 @@ export async function generateDutchV2Quote(
     slippageTolerance
   )
 
+  // Input: wrapped native for frontend UniswapX checks. Output: pin Trading API 0x000…0 for native.
+  const orderTokenIn = await resolveUniswapXOrderTokenAddress(tokenInChainId, tokenIn)
+
+  const portioned = applyClassicPortionToDutchDecayOutputs({
+    tokenOut: resolveUniswapXOrderOutputTokenAddress(tokenOut),
+    recipient,
+    swapper,
+    outputStartAmount,
+    outputEndAmount,
+    classicQuote,
+  })
+
   const orderInfo: UnsignedV2DutchOrderInfoJSON = {
     chainId: tokenInChainId,
     permit2Address,
@@ -732,26 +1044,19 @@ export async function generateDutchV2Quote(
     additionalValidationContract: NATIVE_ADDRESS_FOR_TRADING_API,
     additionalValidationData: '0x',
     input: {
-      token: tokenIn,
+      token: orderTokenIn,
       startAmount: inputStartAmount.toString(),
       endAmount: inputEndAmount.toString(),
     },
-    outputs: [
-      {
-        token: tokenOut,
-        startAmount: outputStartAmount.toString(),
-        endAmount: outputEndAmount.toString(),
-        recipient,
-      },
-    ],
+    outputs: portioned.outputs,
     cosigner,
   }
 
   const orderHash = generateOrderHashV2(orderInfo)
   const encodedOrder = generateEncodedOrderV2(orderInfo)
 
-  // 使用公共函数创建 Permit2 数据
-  const permitData = createPermitData(tokenInChainId, permit2Address)
+  // Derive Permit2 typed data from the same encoded order the client will submit (SDK parity).
+  const permitData = createPermitDataFromEncodedV2Order(encodedOrder, tokenInChainId)
 
   // 生成独立的 quoteId（每个报价应该有独立的 quoteId）
   const quoteId = generateQuoteId(classicQuote.requestId || generateRequestId('req'))
@@ -765,7 +1070,15 @@ export async function generateDutchV2Quote(
     orderHash,
     deadlineBufferSecs,
     slippageTolerance: slippageTolerance.toString(),
-    permitData,
+    permitData: permitData as DutchOrderV2QuoteData['permitData'],
+    ...(portioned.portionBips != null
+      ? {
+          portionBips: portioned.portionBips,
+          portionAmount: portioned.portionAmount,
+          portionRecipient: portioned.portionRecipient,
+        }
+      : {}),
+    aggregatedOutputs: portioned.aggregatedOutputs,
   }
 }
 
@@ -842,10 +1155,20 @@ export async function generateDutchV3Quote(
 
   // DUTCH_V3 使用不同的字段名（maxAmount/minAmount 而不是 endAmount）
   const inputMaxAmount = inputEndAmount
-  const outputMinAmount = outputEndAmount
+
+  // Input token is mapped onto API DutchOrderInfoV3.input.token (see tradingApi mapV3…).
+  const orderTokenIn = await resolveUniswapXOrderTokenAddress(tokenInChainId, tokenIn)
+
+  const portioned = applyClassicPortionToDutchDecayOutputs({
+    tokenOut: resolveUniswapXOrderOutputTokenAddress(tokenOut),
+    recipient,
+    swapper,
+    outputStartAmount,
+    outputEndAmount,
+    classicQuote,
+  })
 
   const inputCurve = generatePriceCurve(inputStartAmount, inputMaxAmount)
-  const outputCurve = generatePriceCurve(outputStartAmount, outputMinAmount)
   const adjustmentPerGweiBaseFee = BigNumber.from(0)
 
   const orderInfo: UnsignedV3DutchOrderInfoJSON = {
@@ -861,23 +1184,21 @@ export async function generateDutchV3Quote(
       adjustmentPerGweiBaseFee: adjustmentPerGweiBaseFee.toString(),
       curve: inputCurve,
     },
-    outputs: [
-      {
-        token: tokenOut,
-        startAmount: outputStartAmount.toString(),
-        minAmount: outputMinAmount.toString(),
-        adjustmentPerGweiBaseFee: adjustmentPerGweiBaseFee.toString(),
-        curve: outputCurve,
-        recipient,
-      },
-    ],
+    outputs: portioned.outputs.map((o) => ({
+      token: o.token,
+      startAmount: o.startAmount,
+      minAmount: o.endAmount,
+      adjustmentPerGweiBaseFee: adjustmentPerGweiBaseFee.toString(),
+      curve: generatePriceCurve(BigNumber.from(o.startAmount), BigNumber.from(o.endAmount)),
+      recipient: o.recipient,
+    })),
     exclusiveFiller: NATIVE_ADDRESS_FOR_TRADING_API,
     exclusivityOverrideBps: '0',
     permit2Signature: '0x',
     startingBaseFee: startingBaseFee.toString(),
   }
 
-  const orderHash = generateOrderHashV3(orderInfo, tokenIn)
+  const orderHash = generateOrderHashV3(orderInfo, orderTokenIn)
   const encodedOrder = generateEncodedOrderV3(orderInfo)
 
   // 使用公共函数创建 Permit2 数据
@@ -889,6 +1210,7 @@ export async function generateDutchV3Quote(
 
   return {
     orderInfo,
+    inputToken: orderTokenIn,
     encodedOrder,
     quoteId,
     requestId,
@@ -897,6 +1219,14 @@ export async function generateDutchV3Quote(
     slippageTolerance: slippageTolerance.toString(),
     permitData,
     classicGasUseEstimateUSD: classicQuote.gasUseEstimateUSD,
+    ...(portioned.portionBips != null
+      ? {
+          portionBips: portioned.portionBips,
+          portionAmount: portioned.portionAmount,
+          portionRecipient: portioned.portionRecipient,
+        }
+      : {}),
+    aggregatedOutputs: portioned.aggregatedOutputs,
   }
 }
 
@@ -973,17 +1303,14 @@ export async function generatePriorityQuote(
     : gasPriceWei.div(10)
   const auctionStartBlock = currentBlockNumber
 
-  // 确定输入和输出金额
-  let inputAmount: BigNumber
-  let outputAmount: BigNumber
-
-  if (isExactInput) {
-    inputAmount = BigNumber.from(amount)
-    outputAmount = BigNumber.from(classicQuote.quote)
-  } else {
-    outputAmount = BigNumber.from(amount)
-    inputAmount = BigNumber.from(classicQuote.quote)
-  }
+  // OpenAPI TradeType legs (same helper as Dutch / Classic HTTP mapping).
+  const legs = resolveTradeTypeAmountQuoteLegs(
+    isExactInput ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
+    amount,
+    classicQuote.quote,
+  )
+  const inputAmount = BigNumber.from(legs.inputAmount)
+  const outputAmount = BigNumber.from(legs.outputAmount)
 
   // 验证金额有效性
   if (inputAmount.lte(0) || outputAmount.lte(0)) {
@@ -1019,6 +1346,17 @@ export async function generatePriorityQuote(
     })
   }
 
+  const orderTokenIn = await resolveUniswapXOrderTokenAddress(tokenInChainId, tokenIn)
+
+  const portioned = applyClassicPortionToPriorityOutputs({
+    tokenOut: resolveUniswapXOrderOutputTokenAddress(tokenOut),
+    recipient,
+    swapper,
+    outputAmount,
+    mpsPerPriorityFeeWei: outputMpsPerPriorityFeeWei.toString(),
+    classicQuote,
+  })
+
   const orderInfo: UnsignedPriorityOrderInfoJSON = {
     reactor: chainAddresses.reactor,
     swapper,
@@ -1027,18 +1365,11 @@ export async function generatePriorityQuote(
     additionalValidationContract: NATIVE_ADDRESS_FOR_TRADING_API,
     additionalValidationData: '0x',
     input: {
-      token: tokenIn,
+      token: orderTokenIn,
       amount: inputAmount.toString(),
       mpsPerPriorityFeeWei: inputMpsPerPriorityFeeWei.toString(),
     },
-    outputs: [
-      {
-        token: tokenOut,
-        amount: outputAmount.toString(),
-        mpsPerPriorityFeeWei: outputMpsPerPriorityFeeWei.toString(),
-        recipient,
-      },
-    ],
+    outputs: portioned.outputs,
     exclusiveFiller: NATIVE_ADDRESS_FOR_TRADING_API,
     exclusivityOverrideBps: '0',
     permit2Signature: '0x',
@@ -1083,6 +1414,14 @@ export async function generatePriorityQuote(
     encodedOrder,
     orderHash,
     slippageTolerance: slippageTolerance.toString(),
+    ...(portioned.portionBips != null
+      ? {
+          portionBips: portioned.portionBips,
+          portionAmount: portioned.portionAmount,
+          portionRecipient: portioned.portionRecipient,
+        }
+      : {}),
+    aggregatedOutputs: portioned.aggregatedOutputs,
   }
 }
 
@@ -1140,8 +1479,12 @@ export async function generateBridgeQuote(
     getTokenInfo(tokenOut, tokenOutChainId),
   ])
 
-  // 使用从桥接服务获取的真实报价（已在 quoteService.ts 中获取）
-  const outputAmount = classicQuote.quote || amount
+  // OpenAPI TradeType: EXACT_OUTPUT keeps request amount on output; quote is variable input.
+  const { inputAmount, outputAmount } = resolveTradeTypeAmountQuoteLegs(
+    tradeType === 'EXACT_OUTPUT' ? 'EXACT_OUTPUT' : 'EXACT_INPUT',
+    amount,
+    classicQuote.quote || amount,
+  )
 
   const exclusivityDeadline = quoteTimestamp + BRIDGE_EXCLUSIVITY_DEADLINE_MINUTES * 60
   const fillDeadline = quoteTimestamp + BRIDGE_FILL_DEADLINE_MINUTES * 60
@@ -1167,7 +1510,7 @@ export async function generateBridgeQuote(
     swapper,
     input: {
       token: tokenIn,
-      amount,
+      amount: inputAmount,
       decimals: inputTokenInfo.decimals.toString(),
     },
     output: {
@@ -1227,63 +1570,52 @@ export async function generateLimitOrderQuote(
   // Get token info；限价页 `priceFromLimitOrderQuote` 要求 input/output.decimals 为 **tokenIn / tokenOut 链上语义**，
   // 不能与 classic.amountDecimals/quoteDecimals 混用（SOR 的 classic 在 EXACT_OUTPUT 下 amount=输出侧 raw、decimals 为输出精度，
   // 若误当作 input.decimals 会导致天文数字）。
-  const { getTokenInfo } = await import('./quoteService.blockchain.js')
-  let inputTokenInfo = await getTokenInfo(tokenIn, tokenInChainId)
-  let outputTokenInfo = await getTokenInfo(tokenOut, tokenOutChainId)
-
-  const chainIn = getChainFromChainId(tokenInChainId)
-  const chainOut = getChainFromChainId(tokenOutChainId)
-  const stableKeyIn = chainIn ? getStablecoinSymbolByChain(chainIn, tokenIn) : undefined
-  const stableKeyOut = chainOut ? getStablecoinSymbolByChain(chainOut, tokenOut) : undefined
-  if (stableKeyIn && stableKeyIn in STABLECOIN_DECIMALS_BY_KEY) {
-    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyIn]
-    if (inputTokenInfo.decimals !== expected) {
-      inputTokenInfo = { ...inputTokenInfo, decimals: expected }
-    }
-  }
-  if (stableKeyOut && stableKeyOut in STABLECOIN_DECIMALS_BY_KEY) {
-    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyOut]
-    if (outputTokenInfo.decimals !== expected) {
-      outputTokenInfo = { ...outputTokenInfo, decimals: expected }
-    }
+  // Native + stables resolve locally; unknown ERC20s use bounded getTokenInfo (no hang under load).
+  const inputTokenInfo = await resolveLimitOrderTokenDisplay(tokenIn, tokenInChainId)
+  const outputTokenInfo = await resolveLimitOrderTokenDisplay(tokenOut, tokenOutChainId)
+  // Runtime hardening: never read `.decimals` on a failed/partial resolve (deterministic entry failure).
+  if (
+    inputTokenInfo == null ||
+    typeof inputTokenInfo.decimals !== 'number' ||
+    !Number.isFinite(inputTokenInfo.decimals) ||
+    outputTokenInfo == null ||
+    typeof outputTokenInfo.decimals !== 'number' ||
+    !Number.isFinite(outputTokenInfo.decimals)
+  ) {
+    getLogger().error('quoteService.orderUtils', 'generateLimitOrderQuote', 'Failed to resolve token decimals', {
+      tokenIn,
+      tokenInChainId,
+      tokenOut,
+      tokenOutChainId,
+      hasInput: inputTokenInfo != null,
+      hasOutput: outputTokenInfo != null,
+    })
+    throw new Error('LIMIT_ORDER quote failed: could not resolve token decimals')
   }
 
   const inputDecimals = inputTokenInfo.decimals
   const outputDecimals = outputTokenInfo.decimals
 
-  // Calculate output amount based on limit price
-  // limitPrice is in output token per input token
-  // For EXACT_INPUT: outputAmount = inputAmount * limitPrice (adjusted for decimals)
-  // For EXACT_OUTPUT: inputAmount = outputAmount / limitPrice (adjusted for decimals)
-  const limitPriceBN = BigNumber.from(limitPrice)
-  const amountBN = BigNumber.from(amount)
+  const syncAmountsWithClassic = options?.syncAmountsWithClassic === true
+  const outputAmount = BigNumber.from(
+    resolveLimitOrderOutputAmountRaw({
+      tradeType,
+      syncAmountsWithClassic,
+      requestAmount: amount,
+      classicAmount: classicQuote.amount,
+      classicQuote: classicQuote.quote,
+      limitPrice,
+      inputDecimals,
+      outputDecimals,
+    }),
+  )
 
-  let outputAmount: BigNumber
-  if (tradeType === 'EXACT_INPUT') {
-    if (options?.syncAmountsWithClassic === true) {
-      outputAmount = BigNumber.from(classicQuote.quote)
-    } else {
-      // outputAmount = (amount * limitPrice * 10^outputDecimals) / 10^inputDecimals
-      const decimalsDiff = outputDecimals - inputDecimals
-      if (decimalsDiff >= 0) {
-        outputAmount = amountBN.mul(limitPriceBN).mul(BigNumber.from(10).pow(decimalsDiff))
-      } else {
-        outputAmount = amountBN.mul(limitPriceBN).div(BigNumber.from(10).pow(-decimalsDiff))
-      }
-    }
-  } else {
-    // inputAmount = (outputAmount * 10^inputDecimals) / (limitPrice * 10^outputDecimals)
-    const decimalsDiff = inputDecimals - outputDecimals
-    if (decimalsDiff >= 0) {
-      outputAmount = amountBN.mul(BigNumber.from(10).pow(decimalsDiff)).div(limitPriceBN)
-    } else {
-      outputAmount = amountBN.div(limitPriceBN.mul(BigNumber.from(10).pow(-decimalsDiff)))
-    }
-  }
-
-  // Get gas info
+  // Get gas info (bounded via getGasPrice → Infura 8s / RPC 5s / local fallback)
   const { getGasPrice } = await import('./quoteService.blockchain.js')
-  const gasPriceWei = await getGasPrice(tokenInChainId)
+  const gasPriceRaw = await getGasPrice(tokenInChainId)
+  const gasPriceWei = BigNumber.isBigNumber(gasPriceRaw)
+    ? gasPriceRaw
+    : BigNumber.from(gasPriceRaw != null ? String(gasPriceRaw) : '20000000000')
   const gasUseEstimate = 150000 // Limit orders may require more gas
 
   // 生成独立的 quoteId（每个报价应该有独立的 quoteId）
@@ -1298,10 +1630,9 @@ export async function generateLimitOrderQuote(
     gasFee: BigNumber.from(gasUseEstimate).mul(gasPriceWei).toString(),
   })
 
-  const classicReferenceAmounts =
-    options?.syncAmountsWithClassic === true && tradeType === 'EXACT_INPUT'
-      ? { inputRaw: classicQuote.amount, outputRaw: classicQuote.quote }
-      : undefined
+  const classicReferenceAmounts = syncAmountsWithClassic
+    ? buildClassicReferenceAmounts(tradeType, classicQuote.amount, classicQuote.quote)
+    : undefined
 
   const parseClassicDecimals = (raw: string | undefined, fallback: number): number => {
     if (raw === undefined || raw === '') {return fallback}
@@ -1310,15 +1641,53 @@ export async function generateLimitOrderQuote(
   }
   const dInMid = parseClassicDecimals(classicQuote.amountDecimals, inputDecimals)
   const dOutMid = parseClassicDecimals(classicQuote.quoteDecimals, outputDecimals)
-  const midPriceFormatted =
-    classicQuote.midPriceFormatted?.trim() ||
-    computeMidPriceFormatted(classicQuote.amount, classicQuote.quote, dInMid, dOutMid)
-  const midPriceFormattedInverted = computeMidPriceFormattedInverted(
-    classicQuote.amount,
-    classicQuote.quote,
-    dInMid,
-    dOutMid,
-  )
+  const limitMidStrings = computeLimitMarketMidStrings({
+    tradeType,
+    classicAmount: classicQuote.amount,
+    classicQuote: classicQuote.quote,
+    tokenInDecimals: inputDecimals,
+    tokenOutDecimals: outputDecimals,
+  })
+  const pickDisplayMid = (raw: string | undefined): string | undefined => {
+    const trimmed = raw?.trim()
+    if (!trimmed || trimmed === '0') {
+      return undefined
+    }
+    return trimmed
+  }
+  // limit_market_price (syncAmountsWithClassic): mid is on tokenIn/tokenOut axis via
+  // buildClassicReferenceAmounts — not SOR classic amount/quote axis (EXACT_OUTPUT classic mid is often "0").
+  const midPriceFormatted = syncAmountsWithClassic
+    ? pickDisplayMid(limitMidStrings.midPriceFormatted) ??
+      (classicReferenceAmounts
+        ? pickDisplayMid(
+            computeLimitMidPriceFormattedFromRaw(
+              classicReferenceAmounts.inputRaw,
+              classicReferenceAmounts.outputRaw,
+              inputDecimals,
+              outputDecimals,
+            ),
+          )
+        : undefined)
+    : pickDisplayMid(classicQuote.midPriceFormatted) ??
+      pickDisplayMid(limitMidStrings.midPriceFormatted) ??
+      pickDisplayMid(computeMidPriceFormatted(classicQuote.amount, classicQuote.quote, dInMid, dOutMid))
+  const midPriceFormattedInverted = syncAmountsWithClassic
+    ? pickDisplayMid(limitMidStrings.midPriceFormattedInverted) ??
+      (classicReferenceAmounts
+        ? pickDisplayMid(
+            computeLimitMidPriceFormattedInvertedFromRaw(
+              classicReferenceAmounts.inputRaw,
+              classicReferenceAmounts.outputRaw,
+              inputDecimals,
+              outputDecimals,
+            ),
+          )
+        : undefined)
+    : pickDisplayMid(limitMidStrings.midPriceFormattedInverted) ??
+      pickDisplayMid(
+        computeMidPriceFormattedInverted(classicQuote.amount, classicQuote.quote, dInMid, dOutMid),
+      )
 
   return {
     requestId,

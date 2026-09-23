@@ -6,6 +6,7 @@ import styled from 'lib/styled-components'
 import { PropsWithChildren } from 'react'
 import { ThemedText } from 'theme/components'
 import { Flex } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export type LineItemData = {
   Label: React.FC
@@ -36,7 +37,7 @@ function ValueWrapper({ children, lineItem, labelHovered, syncing }: ValueWrappe
   const isMobile = useIsMobile()
 
   if (syncing) {
-    return <LoadingRow data-testid="loading-row" height={15} width={loaderWidth ?? 50} />
+    return <LoadingRow data-testid={TestID.LoadingRow} height={15} width={loaderWidth ?? 50} />
   }
 
   if (!TooltipBody) {
@@ -74,7 +75,7 @@ export function DetailLineItem({
 
   return (
     <Flex row alignItems="center" justifyContent="space-between" width="100%">
-      <LabelText {...hoverProps} hasTooltip={!!LineItem.TooltipBody} data-testid="swap-li-label">
+      <LabelText {...hoverProps} hasTooltip={!!LineItem.TooltipBody} data-testid={TestID.SwapLineItemLabel}>
         <LineItem.Label />
       </LabelText>
       <ValueWrapper lineItem={LineItem} labelHovered={labelHovered} syncing={syncing ?? false}>

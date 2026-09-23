@@ -11,7 +11,7 @@ import {Deployers} from "@uniswap/v4-core/test/utils/Deployers.sol";
 import {IERC20} from "forge-std/interfaces/IERC20.sol";
 import {LiquidityOperations} from "./LiquidityOperations.sol";
 import {IAllowanceTransfer} from "permit2/src/interfaces/IAllowanceTransfer.sol";
-import {DeployPermit2} from "permit2/test/utils/DeployPermit2.sol";
+import {DeployPermit2Local} from "./DeployPermit2Local.sol";
 import {HookSavesDelta} from "./HookSavesDelta.sol";
 import {HookModifyLiquidities} from "./HookModifyLiquidities.sol";
 import {Deploy, IPositionDescriptor} from "./Deploy.sol";
@@ -25,7 +25,9 @@ import {PositionConfig} from "../shared/PositionConfig.sol";
 import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 
 /// @notice A shared test contract that wraps the v4-core deployers contract and exposes basic liquidity operations on posm.
-contract PosmTestSetup is Test, Deployers, DeployPermit2, LiquidityOperations {
+/// @dev Uses DeployPermit2Local: Permit2 is 0.8.28 and lives outside this project's solc graph, so
+///      `vm.getDeployedCode` cannot resolve it. Bytecode is etched from the prebuilt mainnet artifact.
+contract PosmTestSetup is Test, Deployers, DeployPermit2Local, LiquidityOperations {
     uint256 constant STARTING_USER_BALANCE = 10_000_000 ether;
 
     IAllowanceTransfer permit2;

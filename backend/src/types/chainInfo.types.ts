@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Backend Chain Info Types
  *
  * 🎯 完全匹配前端 UniverseChainInfo 接口结构
@@ -10,7 +10,7 @@
  * 本文件必须与前端 types.ts 中以下定义保持一致：
  * - RPCType, NetworkLayer, RetryOptions（枚举/接口字面量一致）
  * - BackendChain → BackendChainConfig（chain, backendSupported, isSecondaryChain, nativeTokenBackendAddress）
- * - UniverseChainInfo 相关形状：explorer { name, url, apiURL? }, nativeCurrency.address, wrappedNativeCurrency.address
+ * - UniverseChainInfo 相关形状：explorer { name, url }（上游无 apiURL）, nativeCurrency.address, wrappedNativeCurrency.address
  * - GqlChainId = Exclude<Chain, UnknownChain | EthereumGoerli>（由 GraphQL 生成与 client 映射保证）
  *
  * 另见：chainInfo.ts (UNIVERSE_CHAIN_INFO)、addresses.ts (getNativeAddress)、tokens.ts (WRAPPED_NATIVE_CURRENCY)
@@ -31,6 +31,7 @@ import {
   getWeth9ForChainId,
   getStablecoinAddressByChain,
   NativeCurrencyName,
+  CHAIN_ID_DISPLAY_LABEL,
 } from '../constants/chainAddresses.js'
 import { TokenKey } from '../constants/tokenKeys.js'
 // ✅ chainId → Chain 统一使用 chainAddresses（与 convertNativeAddressInRoute、localDataService、quoteService 一致）
@@ -120,7 +121,6 @@ export interface BackendChainConfig {
 export interface ExplorerInfo {
   readonly name: string
   readonly url: `${string}/`
-  readonly apiURL?: string
 }
 
 /**
@@ -131,54 +131,45 @@ export const EXPLORER_INFO_BY_CHAIN: Partial<Record<ChainEnum, ExplorerInfo>> = 
   [ChainEnum.Ethereum]: {
     name: 'Etherscan',
     url: 'https://etherscan.io/',
-    apiURL: 'https://api.etherscan.io',
   },
   [ChainEnum.Arbitrum]: {
     name: 'Arbiscan',
     url: 'https://arbiscan.io/',
-    apiURL: 'https://api.arbiscan.io',
   },
   [ChainEnum.Avalanche]: {
     name: 'Snowtrace',
     url: 'https://snowtrace.io/',
-    apiURL: 'https://api.snowscan.xyz',
   },
   [ChainEnum.Base]: {
     name: 'BaseScan',
     url: 'https://basescan.org/',
-    apiURL: 'https://api.basescan.org',
   },
   [ChainEnum.Blast]: {
-    name: 'BlastScan',
+    name: 'Blastscan',
     url: 'https://blastscan.io/',
-    apiURL: 'https://api.blastscan.io',
   },
   [ChainEnum.Bnb]: {
     name: 'BscScan',
     url: 'https://bscscan.com/',
-    apiURL: 'https://api.bscscan.com',
   },
   [ChainEnum.Celo]: {
-    name: 'Celoscan',
+    name: 'CeloScan',
     url: 'https://celoscan.io/',
-    apiURL: 'https://api.celoscan.io',
   },
   [ChainEnum.Optimism]: {
-    name: 'Etherscan',
+    name: 'OP Etherscan',
     url: 'https://optimistic.etherscan.io/',
-    apiURL: 'https://api-optimistic.etherscan.io',
   },
   [ChainEnum.Polygon]: {
-    name: 'Polygonscan',
+    name: 'PolygonScan',
     url: 'https://polygonscan.com/',
-    apiURL: 'https://api.polygonscan.com',
   },
   [ChainEnum.Worldchain]: {
-    name: 'OKX',
-    url: 'https://www.okx.com/web3/explorer/world-chain/',
+    name: 'WorldScan',
+    url: 'https://worldscan.org/',
   },
   [ChainEnum.Zksync]: {
-    name: 'zkSync Era Explorer',
+    name: 'ZKsync Explorer',
     url: 'https://explorer.zksync.io/',
   },
   [ChainEnum.Zora]: {
@@ -190,8 +181,12 @@ export const EXPLORER_INFO_BY_CHAIN: Partial<Record<ChainEnum, ExplorerInfo>> = 
     url: 'https://uniscan.xyz/',
   },
   [ChainEnum.Soneium]: {
-    name: 'Soneium Explorer',
-    url: 'https://explorer.soneium.org/',
+    name: 'Blockscout',
+    url: 'https://soneium.blockscout.com/',
+  },
+  [ChainEnum.Monad]: {
+    name: 'MonadVision',
+    url: 'https://monadvision.com/',
   },
   // For chains not explicitly listed, getBackendChainInfo will fall back to a generic explorer
 }
@@ -211,7 +206,7 @@ export const CHAIN_NETWORK_LAYER_BY_CHAIN: Partial<Record<ChainEnum, NetworkLaye
   // L1 testnets
   [ChainEnum.EthereumGoerli]: NetworkLayer.L1,
   [ChainEnum.EthereumSepolia]: NetworkLayer.L1,
-  [ChainEnum.MonadTestnet]: NetworkLayer.L1,
+  [ChainEnum.Monad]: NetworkLayer.L1,
 
   // L2 mainnets
   [ChainEnum.Arbitrum]: NetworkLayer.L2,
@@ -389,19 +384,20 @@ export const CHAIN_META_BY_CHAIN: Partial<Record<ChainEnum, ChainMetaInfo>> = {
     blockPerMainnetEpochForChainId: 1,
     blockWaitMsBeforeWarning: undefined,
   },
-  [ChainEnum.MonadTestnet]: {
+  [ChainEnum.Monad]: {
     docs: 'https://docs.monad.xyz/',
     helpCenterUrl: undefined,
     infoLink: 'https://app.uniswap.org/explore',
     interfaceName: 'monad',
-    label: 'Monad Testnet',
+    label: 'Monad',
     statusPage: undefined,
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
-    supportsV4: false,
-    urlParam: 'monad_testnet',
+    supportsV4: true,
+    urlParam: 'monad',
     blockPerMainnetEpochForChainId: 1,
     blockWaitMsBeforeWarning: undefined,
+    assetRepoNetworkName: 'monad',
   },
   [ChainEnum.Optimism]: {
     assetRepoNetworkName: 'optimism',
@@ -545,12 +541,12 @@ export type ChainRpcConfig = Partial<{
 
 export const CHAIN_RPC_URLS_BY_CHAIN: Partial<Record<ChainEnum, ChainRpcConfig>> = {
   [ChainEnum.Ethereum]: {
-    [RPCType.Public]: { http: ['https://rpc.ankr.com/eth'] },
-    [RPCType.Default]: { http: ['https://rpc.ankr.com/eth'] },
+    [RPCType.Public]: { http: ['https://ethereum.publicnode.com'] },
+    [RPCType.Default]: { http: ['https://ethereum.publicnode.com'] },
     [RPCType.Fallback]: {
-      http: ['https://rpc.ankr.com/eth', 'https://eth-mainnet.public.blastapi.io'],
+      http: ['https://ethereum.publicnode.com', 'https://eth-mainnet.public.blastapi.io'],
     },
-    [RPCType.Interface]: { http: ['https://rpc.ankr.com/eth'] },
+    [RPCType.Interface]: { http: ['https://ethereum.publicnode.com'] },
   },
   [ChainEnum.Arbitrum]: {
     [RPCType.Public]: { http: ['https://arb1.arbitrum.io/rpc'] },
@@ -600,17 +596,16 @@ export const CHAIN_RPC_URLS_BY_CHAIN: Partial<Record<ChainEnum, ChainRpcConfig>>
     },
     [RPCType.Interface]: { http: ['https://rpc.sepolia.org/'] },
   },
-  [ChainEnum.MonadTestnet]: {
-    // 使用占位 RPC，前端依赖 QuickNode，这里提供简单的公共占位
-    [RPCType.Public]: { http: ['https://rpc.monad-testnet.chain'] },
-    [RPCType.Default]: { http: ['https://rpc.monad-testnet.chain'] },
-    [RPCType.Interface]: { http: ['https://rpc.monad-testnet.chain'] },
+  [ChainEnum.Monad]: {
+    [RPCType.Public]: { http: ['https://rpc.monad.xyz'] },
+    [RPCType.Default]: { http: ['https://monad.drpc.org'] },
+    [RPCType.Interface]: { http: ['https://monad.drpc.org'] },
   },
   [ChainEnum.Optimism]: {
     [RPCType.Public]: { http: ['https://mainnet.optimism.io/'] },
     [RPCType.PublicAlt]: { http: ['https://mainnet.optimism.io'] },
     [RPCType.Default]: { http: ['https://mainnet.optimism.io/'] },
-    [RPCType.Fallback]: { http: ['https://rpc.ankr.com/optimism'] },
+    [RPCType.Fallback]: { http: ['https://optimism-rpc.publicnode.com'] },
     [RPCType.Interface]: { http: ['https://mainnet.optimism.io/'] },
   },
   [ChainEnum.Polygon]: {
@@ -848,22 +843,28 @@ export const CHAIN_STABLECOINS_BY_CHAIN: Partial<Record<ChainEnum, ChainStableco
       },
     },
   },
-  [ChainEnum.MonadTestnet]: {
+  [ChainEnum.Monad]: {
     stablecoins: [
       {
-        address: getStablecoinAddressByChain(ChainEnum.MonadTestnet, TokenKey.USDT_MONAD_TESTNET)!,
-        symbol: 'USDT',
+        address: getStablecoinAddressByChain(ChainEnum.Monad, TokenKey.USDC_MONAD)!,
+        symbol: 'USDC',
         decimals: 6,
-        name: 'Tether USD',
+        name: 'USD Coin',
+      },
+      {
+        address: getStablecoinAddressByChain(ChainEnum.Monad, TokenKey.AUSD_MONAD)!,
+        symbol: 'AUSD',
+        decimals: 6,
+        name: 'Agora USD',
       },
     ],
     spotPriceStablecoinAmount: {
-      // Frontend: CurrencyAmount.fromRawAmount(USDT_MONAD_TESTNET, 10_000e6)
+      // Frontend: CurrencyAmount.fromRawAmount(USDC_MONAD, 10_000e6)
       amount: '10000000000',
       decimals: 6,
       currency: {
-        address: getStablecoinAddressByChain(ChainEnum.MonadTestnet, TokenKey.USDT_MONAD_TESTNET)!,
-        symbol: 'USDT',
+        address: getStablecoinAddressByChain(ChainEnum.Monad, TokenKey.USDC_MONAD)!,
+        symbol: 'USDC',
         decimals: 6,
       },
     },
@@ -1141,7 +1142,7 @@ export interface ChainStablecoinConfig {
  * 7. bridge?: string ✅
  * 8. docs: string ✅
  * 9. elementName: ElementNameType → string ✅
- * 10. explorer: { name, url, apiURL? } ✅
+ * 10. explorer: { name, url } ✅（与上游一致，无 apiURL）
  * 11. rpcUrls: { [RPCType.Default]: ChainRPCUrls, ... } ✅
  * 12. helpCenterUrl: string | undefined ✅
  * 13. infoLink: string ✅
@@ -1296,7 +1297,7 @@ const NATIVE_CURRENCY_SYMBOLS: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: NativeCurrencyName.ETHER,
   [ChainEnum.EthereumGoerli]: NativeCurrencyName.ETHER,
   [ChainEnum.AstrochainSepolia]: NativeCurrencyName.ETHER,
-  [ChainEnum.MonadTestnet]: 'MON',
+  [ChainEnum.Monad]: 'MON',
   [ChainEnum.UnknownChain]: NativeCurrencyName.ETHER,
 } as const
 
@@ -1328,7 +1329,7 @@ const NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: 'Ethereum Sepolia ETH',
   [ChainEnum.EthereumGoerli]: 'Ethereum Goerli ETH',
   [ChainEnum.AstrochainSepolia]: 'Unichain Sepolia ETH',
-  [ChainEnum.MonadTestnet]: 'Monad Testnet MON',
+  [ChainEnum.Monad]: 'Monad',
   [ChainEnum.UnknownChain]: 'Ethereum',
 } as const
 
@@ -1358,7 +1359,7 @@ const WRAPPED_NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: 'Wrapped Ether',
   [ChainEnum.EthereumGoerli]: 'Wrapped Ether',
   [ChainEnum.AstrochainSepolia]: 'Wrapped Ether',
-  [ChainEnum.MonadTestnet]: 'Wrapped Monad',
+  [ChainEnum.Monad]: 'Wrapped Monad',
   [ChainEnum.UnknownChain]: 'Wrapped Ether',
 } as const
 
@@ -1388,7 +1389,7 @@ const WRAPPED_NATIVE_CURRENCY_SYMBOLS: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: 'WETH',
   [ChainEnum.EthereumGoerli]: 'WETH',
   [ChainEnum.AstrochainSepolia]: 'WETH',
-  [ChainEnum.MonadTestnet]: 'WMON',
+  [ChainEnum.Monad]: 'WMON',
   [ChainEnum.UnknownChain]: 'WETH',
 } as const
 
@@ -1530,7 +1531,7 @@ export function getBackendChainInfo(chain: Chain, chainId?: number): Partial<Uni
     infoLink: meta?.infoLink ?? '',
     infuraPrefix: meta?.infuraPrefix,
     interfaceName: meta?.interfaceName ?? chain.toLowerCase(),
-    label: meta?.label ?? chain,
+    label: meta?.label ?? CHAIN_ID_DISPLAY_LABEL[actualChainId] ?? chain,
     logo: meta?.logo ?? '', // Logo URL（后端暂时不加载前端图片资源）
     nativeCurrency: getNativeCurrencyInfo(chain), // ✅ 完全匹配前端 nativeCurrency
     networkLayer: CHAIN_NETWORK_LAYER_BY_CHAIN[chain] ?? NetworkLayer.L1, // ✅ 使用按链定义的实际 L1/L2

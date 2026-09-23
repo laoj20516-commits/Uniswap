@@ -10,6 +10,7 @@
 
 import fs from 'fs'
 import path from 'path'
+import '../config/env.js'
 import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
@@ -19,7 +20,7 @@ const URL_TO_FILE_JSON = path.join(LANDING_ASSETS_DIR, 'url-to-file.json')
 
 /** 与 approvedTokens.ts 中 approvedERC721 的 i.seadn.io logoUrl 顺序一致（共 11 条） */
 const SEADN_URLS = [
-  'https://i.seadn.io/gae/70fhKktz1h38x5pHR-DGxL4zP820_kSe5iVR_dDFXEo-etqbU5H_S-qfnvot7bd2AO7VzsRlgiU1AHYtLfKaJZx?auto=format&dpr=1&w=384',
+  'https://i.seadn.io/gae/70fhKktz1h38x5pHR-DGxL4zP820_kSe5iVR_dDFXEo-etqbU5H_S-qfnvot7bd2AO7VzsRlgiU1AHYVtLfKaJZx?auto=format&dpr=1&w=384',
   'https://i.seadn.io/gae/YPrTXYJJn4SiRupatfXX2dzDVbOsSh2yoRVXuFOCpRA70aOkvGlg2rzGRl_U5reKUIykOxJzbCNXlQnwg3MW5Agk5OnAzUFJVZ0J?auto=format&dpr=1&w=384',
   'https://i.seadn.io/gae/J2iIgy5_gmA8IS6sXGKGZeFVZwhldQylk7w7fLepTE9S7ICPCn_dlo8kypX8Ju0N6wvLVOKsbP_7bNGd8cpKmWhFQmqMXOC8q2sOdqw?auto=format&dpr=1&w=512',
   'https://i.seadn.io/gae/TyPJi06xkDXOWeK4wYBCIskRcSJpmtVfVcJbuxNXDVsC39IC_Ls5taMlxpZPYMoUtlPH7YkQ4my1nwUGDIB5C01r97TPlYhkolk-TA?auto=format&dpr=1&w=256',

@@ -1,8 +1,13 @@
 /**
- * E2E：在 monorepo 根目录启动 backend，支持端口占用/启动超时后自动换端口（仅当未固定 UNISWAP_ROUTING_API 本机 URL 时）。
+ * routing-api integ/e2e：在 monorepo 根目录启动 backend（yarn workspace backend …）。
  * 跳过：SKIP_E2E_BACKEND_START=1
  * 尝试次数：E2E_BACKEND_PORT_TRIES（默认 5），从 BACKEND_PORT 或 4000 递增。
- * 单次等待 /health：E2E_BACKEND_START_TIMEOUT_MS（默认 120000）。
+ * 单次等待 /health：E2E_BACKEND_START_TIMEOUT_MS（默认 180000）。
+ *
+ * 生产实践对齐 Playwright start-backend-e2e：
+ * - 默认 AUTO_START_LOCAL_RPC_CHAIN=false（Anvil 冷启动可 >180s，会挡住 listen /health）
+ * - 默认 SKIP_CACHE_WARMUP=true（GraphQL 预热在 listen 之前）
+ * - 需要本机 Anvil 闭环时设 E2E_BACKEND_WITH_ANVIL=1（并酌情加大超时）
  */
 const path = require('path')
 const fs = require('fs')
@@ -138,7 +143,10 @@ async function startBackendForE2eAsync(baseEnv) {
 
   const repoRoot = getRepoRoot()
   const script = (process.env.E2E_BACKEND_START_CMD || 'dev:simple').trim() || 'dev:simple'
-  const timeoutMs = Number(process.env.E2E_BACKEND_START_TIMEOUT_MS || 120000)
+  const withAnvil =
+    process.env.E2E_BACKEND_WITH_ANVIL === '1' || process.env.E2E_BACKEND_WITH_ANVIL === 'true'
+  // Anvil 就绪默认最长 180s；不开 Anvil 时 180s 仍覆盖 token preload + warmup
+  const timeoutMs = Number(process.env.E2E_BACKEND_START_TIMEOUT_MS || (withAnvil ? 360000 : 180000))
   const maxTries = Number(process.env.E2E_BACKEND_PORT_TRIES || 5)
   const fixedPort = getFixedLocalRoutingPort(baseEnv)
   const basePort = fixedPort ?? Number(baseEnv.BACKEND_PORT || process.env.BACKEND_PORT || 4000)
@@ -152,6 +160,14 @@ async function startBackendForE2eAsync(baseEnv) {
       ...baseEnv,
       BACKEND_PORT: String(port),
       UNISWAP_ROUTING_API: `http://127.0.0.1:${port}/api/`,
+      // 对齐 Playwright：不要在 listen 前阻塞拉 Anvil（.env.defaults 默认为 true，shell 优先于 defaults）
+      AUTO_START_LOCAL_RPC_CHAIN: withAnvil ? 'true' : 'false',
+      ...(String(baseEnv.SKIP_CACHE_WARMUP || process.env.SKIP_CACHE_WARMUP || '').trim()
+        ? {}
+        : { SKIP_CACHE_WARMUP: 'true' }),
+      ...(String(baseEnv.BACKEND_CLI_QUIET_STARTUP || process.env.BACKEND_CLI_QUIET_STARTUP || '').trim()
+        ? {}
+        : { BACKEND_CLI_QUIET_STARTUP: '1' }),
       // GET /api/quote（classic）与 POST 对齐走 SOR；未显式设置时避免误用纯 local 分叉
       ...(String(baseEnv.UNIFIED_ROUTING_QUOTE_PROVIDER || '').trim()
         ? {}
@@ -161,7 +177,9 @@ async function startBackendForE2eAsync(baseEnv) {
         : { BACKEND_ROUTE_CACHE_PROVIDER: 'memory' }),
     }
 
-    process.stderr.write(`[e2e-backend] starting: yarn workspace backend ${script} port=${port} (cwd=${repoRoot})\n`)
+    process.stderr.write(
+      `[e2e-backend] starting: yarn workspace backend ${script} port=${port} anvil=${withAnvil ? 'on' : 'off'} timeoutMs=${timeoutMs} (cwd=${repoRoot})\n`
+    )
 
     killBackendProcess()
     await sleep(300)

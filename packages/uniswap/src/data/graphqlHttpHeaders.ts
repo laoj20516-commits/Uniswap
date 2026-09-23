@@ -19,7 +19,9 @@ export function isEligibleUniswapGraphqlApiKeyForGateway(apiKey: string | undefi
 /**
  * 返回可写入 `X-API-KEY` 的字符串；不应发送时返回 `undefined`（空串、仅空白、demo 占位）。
  */
-export function normalizeUniswapGraphqlApiKeyForGateway(apiKey: string | undefined): string | undefined {
+export function normalizeUniswapGraphqlApiKeyForGateway(
+  apiKey: string | undefined,
+): string | undefined {
   const k = (apiKey ?? '').trim()
   if (k.length === 0 || k === UNISWAP_GRAPHQL_DEMO_API_KEY) {
     return undefined

@@ -1,4 +1,4 @@
-{
+﻿{
   "batchSize": 3,
   "delayBetweenBatches": 3000,
   "poolsPerChain": 100,
@@ -35,7 +35,7 @@
     "ZKSYNC": { "enabled": true, "priority": 14 },
     "ETHEREUM_SEPOLIA": { "enabled": true, "priority": 100 },
     "ASTROCHAIN_SEPOLIA": { "enabled": true, "priority": 101 },
-    "MONAD_TESTNET": { "enabled": true, "priority": 102 },
+    "MONAD": { "enabled": true, "priority": 102 },
     "ARBITRUM_SEPOLIA": { "enabled": true, "priority": 103 },
     "BASE_SEPOLIA": { "enabled": true, "priority": 104 },
     "SOLANA": { "enabled": false, "priority": 200 },

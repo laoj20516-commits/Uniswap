@@ -1,0 +1,52 @@
+[
+  {
+    "name": "empty object",
+    "input": {},
+    "expected": ""
+  },
+  {
+    "name": "AuthData + username (avatar-upload shape)",
+    "input": {
+      "x-uni-timestamp": 1700000000000,
+      "username": "alice",
+      "x-uni-address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+    },
+    "expected": "username=alice&x-uni-address=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266&x-uni-timestamp=1700000000000"
+  },
+  {
+    "name": "number and boolean ToString via encodeURIComponent",
+    "input": {
+      "z": false,
+      "a": true,
+      "n": 0,
+      "m": 42
+    },
+    "expected": "a=true&m=42&n=0&z=false"
+  },
+  {
+    "name": "reserved characters in values",
+    "input": {
+      "q": "a b",
+      "amp": "x&y",
+      "eq": "a=b",
+      "pct": "100%"
+    },
+    "expected": "amp=x%26y&eq=a%3Db&pct=100%25&q=a%20b"
+  },
+  {
+    "name": "keys already unordered stay sorted",
+    "input": {
+      "c": 1,
+      "a": 2,
+      "b": 3
+    },
+    "expected": "a=2&b=3&c=1"
+  },
+  {
+    "name": "number vs numeric string encode identically",
+    "input": {
+      "x-uni-timestamp": 100
+    },
+    "expected": "x-uni-timestamp=100"
+  }
+]

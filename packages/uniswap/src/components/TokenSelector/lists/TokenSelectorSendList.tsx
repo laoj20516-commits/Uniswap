@@ -5,8 +5,14 @@ import { Flex } from 'ui/src'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { TokenSelectorList } from 'uniswap/src/components/TokenSelector/TokenSelectorList'
 import { usePortfolioTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioTokenOptions'
-import { OnSelectCurrency, TokenSectionsHookProps } from 'uniswap/src/components/TokenSelector/types'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnSelectCurrency,
+  TokenSectionsHookProps,
+} from 'uniswap/src/components/TokenSelector/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { SectionHeader } from 'uniswap/src/components/lists/SectionHeader'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
@@ -34,7 +40,9 @@ function useTokenSectionsForSend({
   const wrappedRefetch = useMemo(
     () =>
       refetchPortfolioTokenOptions
-        ? async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
+        ? async (
+            _variables?: Partial<OperationVariables>,
+          ): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
             await refetchPortfolioTokenOptions(_variables)
             return {
               data: sections ?? [],
@@ -66,7 +74,9 @@ function EmptyList({ onEmptyActionPress }: { onEmptyActionPress?: () => void }):
       <Flex pt="$spacing16" px="$spacing16">
         <BaseCard.EmptyState
           buttonLabel={
-            onEmptyActionPress ? t('tokens.selector.empty.buy.title') : t('tokens.selector.empty.receive.title')
+            onEmptyActionPress
+              ? t('tokens.selector.empty.buy.title')
+              : t('tokens.selector.empty.receive.title')
           }
           description={t('tokens.selector.empty.buy.message')}
           title={t('tokens.selector.empty.title')}
@@ -95,7 +105,10 @@ function _TokenSelectorSendList({
     activeAccountAddress,
     chainFilter,
   })
-  const emptyElement = useMemo(() => <EmptyList onEmptyActionPress={onEmptyActionPress} />, [onEmptyActionPress])
+  const emptyElement = useMemo(
+    () => <EmptyList onEmptyActionPress={onEmptyActionPress} />,
+    [onEmptyActionPress],
+  )
 
   return (
     <TokenSelectorList

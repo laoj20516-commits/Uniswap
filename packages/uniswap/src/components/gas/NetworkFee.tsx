@@ -66,10 +66,15 @@ export function NetworkFee({
               {t('common.text.notAvailable')}
             </Text>
           ) : uniswapXGasBreakdown ? (
-            <UniswapXFee gasFee={gasFeeFormatted} preSavingsGasFee={uniswapXGasFeeInfo?.preSavingsGasFeeFormatted} />
+            <UniswapXFee
+              gasFee={gasFeeFormatted}
+              preSavingsGasFee={uniswapXGasFeeInfo?.preSavingsGasFeeFormatted}
+            />
           ) : (
             <Text
-              color={gasFee.isLoading ? '$neutral3' : showHighGasFeeUI ? '$statusCritical' : '$neutral1'}
+              color={
+                gasFee.isLoading ? '$neutral3' : showHighGasFeeUI ? '$statusCritical' : '$neutral1'
+              }
               variant="body3"
             >
               {gasFeeFormatted}
@@ -81,7 +86,12 @@ export function NetworkFee({
   )
 }
 
-type UniswapXFeeProps = { gasFee: string; preSavingsGasFee?: string; smaller?: boolean; loading?: boolean }
+type UniswapXFeeProps = {
+  gasFee: string
+  preSavingsGasFee?: string
+  smaller?: boolean
+  loading?: boolean
+}
 export function UniswapXFee({
   gasFee,
   preSavingsGasFee,
@@ -117,7 +127,11 @@ export function UniswapXFee({
         {gasFee}
       </UniswapXText>
       {preSavingsGasFee && (
-        <Text color="$neutral2" textDecorationLine="line-through" variant={smaller ? 'body4' : 'body3'}>
+        <Text
+          color="$neutral2"
+          textDecorationLine="line-through"
+          variant={smaller ? 'body4' : 'body3'}
+        >
           {preSavingsGasFee}
         </Text>
       )}

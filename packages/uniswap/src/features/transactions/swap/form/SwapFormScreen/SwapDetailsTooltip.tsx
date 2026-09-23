@@ -108,7 +108,13 @@ const LineItemValue = ({
   )
 }
 
-const Description = ({ text, learnMoreUrl }: { text: string; learnMoreUrl?: string }): JSX.Element => {
+const Description = ({
+  text,
+  learnMoreUrl,
+}: {
+  text: string
+  learnMoreUrl?: string
+}): JSX.Element => {
   const { t } = useTranslation()
 
   return (
@@ -117,7 +123,12 @@ const Description = ({ text, learnMoreUrl }: { text: string; learnMoreUrl?: stri
         {text}
       </Text>
       {learnMoreUrl && (
-        <Anchor href={learnMoreUrl} rel="noopener noreferrer" target="_blank" textDecorationLine="none">
+        <Anchor
+          href={learnMoreUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+          textDecorationLine="none"
+        >
           <Text variant="buttonLabel4" color="$neutral1">
             {t('common.button.learn')}
           </Text>

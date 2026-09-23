@@ -15,7 +15,7 @@ import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { useAddressFromEns, useENSName } from 'uniswap/src/features/ens/api'
 import { useUnitagByAddress, useUnitagByName } from 'uniswap/src/features/unitags/hooks'
 import { isAddress } from 'utilities/src/addresses'
-import { useCreateTransferTransaction } from 'utils/transfer'
+import { useSendTransferTransaction } from 'state/send/useSendTransferTransaction'
 
 export interface RecipientData {
   address: string
@@ -140,16 +140,13 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
     return tryParseCurrencyAmount(inputInFiat ? exactAmountOut : exactAmountToken, inputCurrency)
   }, [exactAmountOut, exactAmountToken, inputCurrency, inputInFiat])
 
-  const transferInfo = useMemo(() => {
-    return {
-      provider,
-      account: account.address,
-      chainId,
-      currencyAmount: parsedTokenAmount,
-      toAddress: recipientData?.address,
-    }
-  }, [account.address, chainId, parsedTokenAmount, provider, recipientData?.address])
-  const transferTransaction = useCreateTransferTransaction(transferInfo)
+  const transferTransaction = useSendTransferTransaction({
+    provider,
+    account: account.address,
+    chainId,
+    parsedTokenAmount,
+    recipientAddress: recipientData?.address,
+  })
   const gasFee = useTransactionGasFee(transferTransaction, GasSpeed.Normal, !transferTransaction)
   const gasFeeCurrencyAmount = useMemo(() => {
     if (!chainId || !gasFee?.value) {

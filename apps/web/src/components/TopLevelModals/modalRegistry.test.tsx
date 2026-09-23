@@ -45,12 +45,12 @@ jest.mock('state/hooks', () => ({
 describe('ModalRegistry', () => {
   describe('ModalRenderer', () => {
     it('renders nothing when modal name is not in registry', async () => {
-      const { container } = await renderAndFlush(
+      await renderAndFlush(
         <ModalRenderer modalName={'INVALID_MODAL' as (typeof ModalName)[keyof typeof ModalName]} />,
       )
-      expect(container.innerHTML).toBe(
-        '<span style="display: contents;" class=""><div style="display: contents;"></div></span>',
-      )
+      expect(screen.queryByTestId('mock-address-claim-modal')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('mock-banners')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('mock-offchain-activity-modal')).not.toBeInTheDocument()
     })
 
     it('renders AddressClaimModal when modal is open', async () => {

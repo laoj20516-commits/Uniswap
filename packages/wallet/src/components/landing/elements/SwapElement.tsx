@@ -26,7 +26,14 @@ export const SwapElement = (): JSX.Element => {
   )
 
   return (
-    <Flex centered row borderRadius="$rounded12" gap="$spacing4" p="$spacing12" transform={[{ rotateZ: '5deg' }]}>
+    <Flex
+      centered
+      row
+      borderRadius="$rounded12"
+      gap="$spacing4"
+      p="$spacing12"
+      transform={[{ rotateZ: '5deg' }]}
+    >
       <Flex
         centered
         row
@@ -35,7 +42,12 @@ export const SwapElement = (): JSX.Element => {
         gap="$spacing8"
         p="$spacing8"
       >
-        <Image height={imageSizes.image24} resizeMode="contain" source={ETH_LOGO} width={imageSizes.image24} />
+        <Image
+          height={imageSizes.image24}
+          resizeMode="contain"
+          source={ETH_LOGO}
+          width={imageSizes.image24}
+        />
         <Text color={colorPalette.textBase} textAlign="center" variant="body2">
           ETH
         </Text>
@@ -49,7 +61,12 @@ export const SwapElement = (): JSX.Element => {
         gap="$spacing8"
         p="$spacing8"
       >
-        <Image height={imageSizes.image24} resizeMode="contain" source={DAI_LOGO} width={imageSizes.image24} />
+        <Image
+          height={imageSizes.image24}
+          resizeMode="contain"
+          source={DAI_LOGO}
+          width={imageSizes.image24}
+        />
         <Text color={colorPalette.textQuote} textAlign="center" variant="body2">
           DAI
         </Text>

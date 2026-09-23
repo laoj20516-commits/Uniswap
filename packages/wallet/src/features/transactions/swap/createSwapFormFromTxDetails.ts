@@ -8,7 +8,11 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import { currencyAddress, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
+import {
+  currencyAddress,
+  currencyIdToAddress,
+  currencyIdToChain,
+} from 'uniswap/src/utils/currencyId'
 import { getLogger } from 'utilities/src/logger/logger'
 import { getAmountsFromTrade } from 'wallet/src/features/transactions/getAmountsFromTrade'
 
@@ -64,8 +68,8 @@ export function createSwapFormFromTxDetails({
     const exactCurrencyField = isBridging
       ? CurrencyField.INPUT
       : typeInfo.tradeType === TradeType.EXACT_OUTPUT
-        ? CurrencyField.OUTPUT
-        : CurrencyField.INPUT
+      ? CurrencyField.OUTPUT
+      : CurrencyField.INPUT
 
     const { value, currency } =
       exactCurrencyField === CurrencyField.INPUT
@@ -109,7 +113,9 @@ export function createWrapFormFromTxDetails({
     const { typeInfo } = transactionDetails
 
     if (typeInfo.type !== TransactionType.Wrap) {
-      throw new Error(`Tx hash ${txHash} does not correspond to a wrap tx. It is of type ${typeInfo.type}`)
+      throw new Error(
+        `Tx hash ${txHash} does not correspond to a wrap tx. It is of type ${typeInfo.type}`,
+      )
     }
 
     const currencyAmountRaw = typeInfo.currencyAmountRaw

@@ -22,9 +22,9 @@
 
 import { CacheLayer, getCacheLayerFromKey } from '../../interfaces/CacheLayer.js'
 import { TIME_INTERVALS } from '../../services/time-helpers/index.js'
-import { CacheKeys, CURRENCY_ETH_BUNDLE_KEY } from './CacheKeyBuilder.js'
 import { Chain } from '../../types/chain.js'
 import { Currency } from '../../types/graphql.js'
+import { CacheKeys, CURRENCY_ETH_BUNDLE_KEY } from './CacheKeyBuilder.js'
 
 /**
  * Cache TTL Presets (in milliseconds)
@@ -96,7 +96,13 @@ export const CACHE_TTL = {
    * Token Projects 列表缓存（CacheLayer.LAYER2）
    * 格式: tokenProjects:contracts:...，与 CacheKeys.query({ field: 'tokenProjects', ... }) 一致
    */
-  TOKEN_PROJECTS: getTTLByKeySync(CacheKeys.query({ field: 'tokenProjects', contracts: [{ chain: Chain.Ethereum as Chain, address: '0x123...' }] })) ?? TTL_PRESETS.MEDIUM, // 30分钟
+  TOKEN_PROJECTS:
+    getTTLByKeySync(
+      CacheKeys.query({
+        field: 'tokenProjects',
+        contracts: [{ chain: Chain.Ethereum as Chain, address: '0x123...' }],
+      }),
+    ) ?? TTL_PRESETS.MEDIUM, // 30分钟
 
   /**
    * Top V3 Pools 缓存（CacheLayer.LAYER2）
@@ -120,7 +126,10 @@ export const CACHE_TTL = {
    * Transactions 缓存（CacheLayer.LAYER2）
    * 格式: v2Transactions/v3Transactions/v4Transactions:...，与 CacheKeys.query({ field: 'v2Transactions', ... }) 一致
    */
-  TRANSACTIONS: getTTLByKeySync(CacheKeys.query({ field: 'v2Transactions', chain: Chain.Ethereum as Chain, first: 20 })) ?? TTL_PRESETS.SHORT, // 15分钟
+  TRANSACTIONS:
+    getTTLByKeySync(
+      CacheKeys.query({ field: 'v2Transactions', chain: Chain.Ethereum as Chain, first: 20 }),
+    ) ?? TTL_PRESETS.SHORT, // 15分钟
 
   /**
    * TokenProject 下的 Tokens 列表缓存（CacheLayer.LAYER2）
@@ -194,31 +203,50 @@ export const CACHE_TTL = {
    * Token Market 数据缓存（CacheLayer.LAYER3 - Redis）
    * 格式: tokenMarket:layer3:chain:address:USD（字段级，非 Query 根）；原生代币 address 为空（GraphQL 约定）
    */
-  TOKEN_MARKET: getTTLByKeySync(CacheKeys.tokenMarket({ chain: Chain.Ethereum as Chain, address: '0x123...', currency: Currency.Usd })) ?? TTL_PRESETS.SHORT, // 15分钟
+  TOKEN_MARKET:
+    getTTLByKeySync(
+      CacheKeys.tokenMarket({
+        chain: Chain.Ethereum as Chain,
+        address: '0x123...',
+        currency: Currency.Usd,
+      }),
+    ) ?? TTL_PRESETS.SHORT, // 15分钟
 
   /**
    * Token Fee Data 缓存（CacheLayer.LAYER3 - Redis）
    * 格式: tokenFeeData:layer3:chain:address（字段级，非 Query 根）
    */
-  TOKEN_FEE_DATA: getTTLByKeySync(CacheKeys.tokenFeeData({ chain: Chain.Ethereum as Chain, address: '0x123...' })) ?? TTL_PRESETS.LONG, // 1小时
+  TOKEN_FEE_DATA:
+    getTTLByKeySync(
+      CacheKeys.tokenFeeData({ chain: Chain.Ethereum as Chain, address: '0x123...' }),
+    ) ?? TTL_PRESETS.LONG, // 1小时
 
   /**
    * Token Protection Info 缓存（CacheLayer.LAYER3）
    * 格式: tokenProtectionInfo:layer3:chain:address（字段级，非 Query 根）
    */
-  TOKEN_PROTECTION_INFO: getTTLByKeySync(CacheKeys.tokenProtectionInfo({ chain: Chain.Ethereum as Chain, address: '0x123...' })) ?? TTL_PRESETS.LONG, // 1小时
+  TOKEN_PROTECTION_INFO:
+    getTTLByKeySync(
+      CacheKeys.tokenProtectionInfo({ chain: Chain.Ethereum as Chain, address: '0x123...' }),
+    ) ?? TTL_PRESETS.LONG, // 1小时
 
   /**
    * Token Price 缓存（CacheLayer.LAYER3 - Redis）
    * 格式: price:layer3:chain:address:USD
    */
-  TOKEN_PRICE: getTTLByKeySync(CacheKeys.tokenPrice({ chain: Chain.Ethereum as Chain, address: '0x123...' })) ?? TTL_PRESETS.VERY_SHORT, // 5分钟
+  TOKEN_PRICE:
+    getTTLByKeySync(
+      CacheKeys.tokenPrice({ chain: Chain.Ethereum as Chain, address: '0x123...' }),
+    ) ?? TTL_PRESETS.VERY_SHORT, // 5分钟
 
   /**
    * Token Price History 缓存（CacheLayer.LAYER3 - Redis）
    * 格式: priceHistory:layer3:chain:address:USD:duration
    */
-  TOKEN_PRICE_HISTORY: getTTLByKeySync(CacheKeys.tokenPriceHistory({ chain: Chain.Ethereum as Chain, address: '0x123...' })) ?? TTL_PRESETS.SHORT, // 15分钟
+  TOKEN_PRICE_HISTORY:
+    getTTLByKeySync(
+      CacheKeys.tokenPriceHistory({ chain: Chain.Ethereum as Chain, address: '0x123...' }),
+    ) ?? TTL_PRESETS.SHORT, // 15分钟
 
   /**
    * Token Price History 过期仍可用的 TTL（API 失败时使用过期缓存）
@@ -402,7 +430,8 @@ export const CACHE_TTL = {
    * Graph Pool 缓存（quoteService.multihop 按 chainId 缓存的本地图池 TTL，毫秒）
    * 用于 getLocalGraphPoolsForChain 与 getCachedBlockNumberForChain，与 routeCacheTTL.getGraphPoolCacheTTLMs 统一。
    */
-  GRAPH_POOL: TTL_PRESETS.THIRTY_SECONDS, // 30秒
+  /** 多跳图池：与 route TTL 同量级（生产 routing 不会每 30s 重建全链池图）；env GRAPH_POOL_CACHE_TTL 可覆盖 */
+  GRAPH_POOL: TTL_PRESETS.VERY_SHORT, // 5分钟
 
   /**
    * Get Pair 缓存（CacheLayer.LAYER2）
@@ -511,7 +540,14 @@ export const CACHE_TTL = {
   META_POOL: TTL_PRESETS.ONE_WEEK,
 
   /** @deprecated 使用 TOKEN_MARKET 代替 */
-  MARKET: getTTLByKeySync(CacheKeys.tokenMarket({ chain: Chain.Ethereum as Chain, address: '0x123...', currency: Currency.Usd })) ?? TTL_PRESETS.SHORT, // 15分钟
+  MARKET:
+    getTTLByKeySync(
+      CacheKeys.tokenMarket({
+        chain: Chain.Ethereum as Chain,
+        address: '0x123...',
+        currency: Currency.Usd,
+      }),
+    ) ?? TTL_PRESETS.SHORT, // 15分钟
 } as const
 
 /**
@@ -549,38 +585,86 @@ export function getTTLByLayer(layer: CacheLayer, cacheType?: string): number {
   switch (layer) {
     case CacheLayer.LAYER1:
       // 基础数据缓存：使用较长的 TTL
-      if (cacheType === 'token') {return CACHE_TTL.TOKEN}
-      if (cacheType === 'tokenProject') {return CACHE_TTL.TOKEN_PROJECT}
+      if (cacheType === 'token') {
+        return CACHE_TTL.TOKEN
+      }
+      if (cacheType === 'tokenProject') {
+        return CACHE_TTL.TOKEN_PROJECT
+      }
       return TTL_PRESETS.LONG // 默认 1小时
 
     case CacheLayer.LAYER2:
       // 查询结果缓存：使用中等的 TTL
-      if (cacheType === 'poolList') {return CACHE_TTL.POOL_LIST}
-      if (cacheType === 'nftCollections') {return CACHE_TTL.NFT_COLLECTIONS}
-      if (cacheType === 'transactions') {return CACHE_TTL.TRANSACTIONS}
-      if (cacheType === 'portfolios') {return CACHE_TTL.PORTFOLIOS}
-      if (cacheType === 'protocolStats') {return CACHE_TTL.PROTOCOL_STATS}
-      if (cacheType === 'exploreStats') {return CACHE_TTL.EXPLORE_STATS}
-      if (cacheType === 'topTokens') {return CACHE_TTL.TOP_TOKENS}
-      if (cacheType === 'swappableTokens') {return CACHE_TTL.SWAPPABLE_TOKENS}
-      if (cacheType === 'tokenProjects') {return CACHE_TTL.TOKEN_PROJECTS}
-      if (cacheType === 'tokenRankings') {return CACHE_TTL.TOKEN_RANKINGS}
-      if (cacheType === 'searchTokens') {return CACHE_TTL.SEARCH_TOKENS}
-      if (cacheType === 'getPair') {return CACHE_TTL.GET_PAIR}
-      if (cacheType === 'getPool') {return CACHE_TTL.GET_POOL}
-      if (cacheType === 'getRewards') {return CACHE_TTL.GET_REWARDS}
-      if (cacheType === 'getPosition') {return CACHE_TTL.GET_POSITION}
-      if (cacheType === 'listPositions') {return CACHE_TTL.LIST_POSITIONS}
-      if (cacheType === 'listPools') {return CACHE_TTL.LIST_POOLS}
-      if (cacheType === 'image') {return CACHE_TTL.IMAGE}
+      if (cacheType === 'poolList') {
+        return CACHE_TTL.POOL_LIST
+      }
+      if (cacheType === 'nftCollections') {
+        return CACHE_TTL.NFT_COLLECTIONS
+      }
+      if (cacheType === 'transactions') {
+        return CACHE_TTL.TRANSACTIONS
+      }
+      if (cacheType === 'portfolios') {
+        return CACHE_TTL.PORTFOLIOS
+      }
+      if (cacheType === 'protocolStats') {
+        return CACHE_TTL.PROTOCOL_STATS
+      }
+      if (cacheType === 'exploreStats') {
+        return CACHE_TTL.EXPLORE_STATS
+      }
+      if (cacheType === 'topTokens') {
+        return CACHE_TTL.TOP_TOKENS
+      }
+      if (cacheType === 'swappableTokens') {
+        return CACHE_TTL.SWAPPABLE_TOKENS
+      }
+      if (cacheType === 'tokenProjects') {
+        return CACHE_TTL.TOKEN_PROJECTS
+      }
+      if (cacheType === 'tokenRankings') {
+        return CACHE_TTL.TOKEN_RANKINGS
+      }
+      if (cacheType === 'searchTokens') {
+        return CACHE_TTL.SEARCH_TOKENS
+      }
+      if (cacheType === 'getPair') {
+        return CACHE_TTL.GET_PAIR
+      }
+      if (cacheType === 'getPool') {
+        return CACHE_TTL.GET_POOL
+      }
+      if (cacheType === 'getRewards') {
+        return CACHE_TTL.GET_REWARDS
+      }
+      if (cacheType === 'getPosition') {
+        return CACHE_TTL.GET_POSITION
+      }
+      if (cacheType === 'listPositions') {
+        return CACHE_TTL.LIST_POSITIONS
+      }
+      if (cacheType === 'listPools') {
+        return CACHE_TTL.LIST_POOLS
+      }
+      if (cacheType === 'image') {
+        return CACHE_TTL.IMAGE
+      }
       return TTL_PRESETS.MEDIUM // 默认 30分钟
 
     case CacheLayer.LAYER3:
       // 市场数据缓存：使用较短的 TTL
-      if (cacheType === 'tokenMarket') {return CACHE_TTL.TOKEN_MARKET}
-      if (cacheType === 'tokenPrice') {return CACHE_TTL.TOKEN_PRICE}
-      if (cacheType === 'tokenFeeData') {return CACHE_TTL.TOKEN_FEE_DATA}
-      if (cacheType === 'tokenProtectionInfo') {return CACHE_TTL.TOKEN_PROTECTION_INFO}
+      if (cacheType === 'tokenMarket') {
+        return CACHE_TTL.TOKEN_MARKET
+      }
+      if (cacheType === 'tokenPrice') {
+        return CACHE_TTL.TOKEN_PRICE
+      }
+      if (cacheType === 'tokenFeeData') {
+        return CACHE_TTL.TOKEN_FEE_DATA
+      }
+      if (cacheType === 'tokenProtectionInfo') {
+        return CACHE_TTL.TOKEN_PROTECTION_INFO
+      }
       return TTL_PRESETS.SHORT // 默认 15分钟
 
     default:
@@ -604,10 +688,18 @@ export async function getTTLByKey(key: string): Promise<number> {
   if (parsed.type === 'tokenProject' && parsed.layer === CacheLayer.LAYER1) {
     return CACHE_TTL.TOKEN_PROJECT
   }
-  if (parsed.type === 'topV3Pools' || parsed.type === 'topV2Pairs' || parsed.type === 'topV4Pools') {
+  if (
+    parsed.type === 'topV3Pools' ||
+    parsed.type === 'topV2Pairs' ||
+    parsed.type === 'topV4Pools'
+  ) {
     return CACHE_TTL.POOL_LIST
   }
-  if (parsed.type === 'v2Transactions' || parsed.type === 'v3Transactions' || parsed.type === 'v4Transactions') {
+  if (
+    parsed.type === 'v2Transactions' ||
+    parsed.type === 'v3Transactions' ||
+    parsed.type === 'v4Transactions'
+  ) {
     return CACHE_TTL.TRANSACTIONS
   }
   if (parsed.type === 'tokenMarket' || parsed.type === 'price') {
@@ -641,34 +733,34 @@ export async function getTTLByKey(key: string): Promise<number> {
   if (parsed.type === 'image') {
     return CACHE_TTL.IMAGE
   }
-    if (parsed.type === 'tokenRankings') {
-      return CACHE_TTL.TOKEN_RANKINGS
-    }
-    if (parsed.type === 'searchTokens') {
-      return CACHE_TTL.SEARCH_TOKENS
-    }
-    if (parsed.type === 'getPair') {
-      return CACHE_TTL.GET_PAIR
-    }
-    if (parsed.type === 'getPool') {
-      return CACHE_TTL.GET_POOL
-    }
-    if (parsed.type === 'getRewards') {
-      return CACHE_TTL.GET_REWARDS
-    }
-    if (parsed.type === 'getPosition') {
-      return CACHE_TTL.GET_POSITION
-    }
-    if (parsed.type === 'listPositions') {
-      return CACHE_TTL.LIST_POSITIONS
-    }
-    if (parsed.type === 'listPools') {
-      return CACHE_TTL.LIST_POOLS
-    }
-    if (parsed.type === 'protocolStats') {
+  if (parsed.type === 'tokenRankings') {
+    return CACHE_TTL.TOKEN_RANKINGS
+  }
+  if (parsed.type === 'searchTokens') {
+    return CACHE_TTL.SEARCH_TOKENS
+  }
+  if (parsed.type === 'getPair') {
+    return CACHE_TTL.GET_PAIR
+  }
+  if (parsed.type === 'getPool') {
+    return CACHE_TTL.GET_POOL
+  }
+  if (parsed.type === 'getRewards') {
+    return CACHE_TTL.GET_REWARDS
+  }
+  if (parsed.type === 'getPosition') {
+    return CACHE_TTL.GET_POSITION
+  }
+  if (parsed.type === 'listPositions') {
+    return CACHE_TTL.LIST_POSITIONS
+  }
+  if (parsed.type === 'listPools') {
+    return CACHE_TTL.LIST_POOLS
+  }
+  if (parsed.type === 'protocolStats') {
     return CACHE_TTL.PROTOCOL_STATS
   }
-    if (parsed.type === 'exploreStats') {
+  if (parsed.type === 'exploreStats') {
     return CACHE_TTL.EXPLORE_STATS
   }
   if (parsed.type === 'blockInfo') {
@@ -690,8 +782,7 @@ export function getTTLByKeySync(key: string): number {
   // 简单的字符串匹配，避免异步导入
   // Query.token 键为 Token:CHAIN:address（GraphQLTypename）；须排除 Token:tokens:（TokenProject.tokens）
   if (
-    (key.startsWith('token:') ||
-      (key.startsWith('Token:') && !key.startsWith('Token:tokens:'))) &&
+    (key.startsWith('token:') || (key.startsWith('Token:') && !key.startsWith('Token:tokens:'))) &&
     !key.includes('tokenMarket') &&
     !key.includes('tokenFeeData')
   ) {
@@ -710,7 +801,9 @@ export function getTTLByKeySync(key: string): number {
     const afterPrefix = key.slice('tokenProject:'.length)
     const lastColonIdx = afterPrefix.lastIndexOf(':')
     const addressPart = lastColonIdx >= 0 ? afterPrefix.slice(lastColonIdx + 1) : ''
-    if (addressPart === '') {return CACHE_TTL.NATIVE_TOKEN_PROJECT}
+    if (addressPart === '') {
+      return CACHE_TTL.NATIVE_TOKEN_PROJECT
+    }
     // 普通代币：tokenProject:chain:address 格式，使用 1h TTL
     return CACHE_TTL.TOKEN_PROJECT
   }
@@ -732,7 +825,11 @@ export function getTTLByKeySync(key: string): number {
   if (key.startsWith('v3PoolTicks:')) {
     return TTL_PRESETS.MEDIUM
   }
-  if (key.startsWith('topV3Pools:') || key.startsWith('topV2Pairs:') || key.startsWith('topV4Pools:')) {
+  if (
+    key.startsWith('topV3Pools:') ||
+    key.startsWith('topV2Pairs:') ||
+    key.startsWith('topV4Pools:')
+  ) {
     return CACHE_TTL.POOL_LIST
   }
   if (key.startsWith('v3PoolsForTokenPair:') || key.startsWith('v4PoolsForTokenPair:')) {
@@ -765,7 +862,11 @@ export function getTTLByKeySync(key: string): number {
   if (key.startsWith('tokens:')) {
     return TTL_PRESETS.MEDIUM
   }
-  if (key.startsWith('v2Transactions:') || key.startsWith('v3Transactions:') || key.startsWith('v4Transactions:')) {
+  if (
+    key.startsWith('v2Transactions:') ||
+    key.startsWith('v3Transactions:') ||
+    key.startsWith('v4Transactions:')
+  ) {
     // 避免在 CACHE_TTL 初始化期间访问未定义的属性，这里直接使用预设 TTL
     return TTL_PRESETS.SHORT
   }
@@ -934,4 +1035,3 @@ export default {
   msToSeconds,
   secondsToMs,
 }
-

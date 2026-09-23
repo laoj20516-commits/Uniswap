@@ -1,10 +1,11 @@
-import { BigNumber } from '@ethersproject/bignumber'
+﻿import { BigNumber } from '@ethersproject/bignumber'
 import {
-  CHAIN_TO_ADDRESSES_MAP,
   Currency,
   NONFUNGIBLE_POSITION_MANAGER_ADDRESSES,
   TradeType,
   UNI_ADDRESSES,
+  V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES,
+  V4_POSITION_MANAGER_ADDRESSES,
 } from '@uniswap/sdk-core'
 import UniswapXBolt from 'assets/svg/bolt.svg'
 import moonpayLogoSrc from 'assets/svg/moonpay.svg'
@@ -215,15 +216,14 @@ function callsV4PositionManagerContract(assetActivity: TransactionActivity) {
     return false
   }
 
-  // monad testnet does not have v4 support
-  if (supportedChain === UniverseChainId.MonadTestnet) {
-    return false
-  }
-
-  const addresses = CHAIN_TO_ADDRESSES_MAP[supportedChain as unknown as keyof typeof CHAIN_TO_ADDRESSES_MAP]
-  return addresses?.v4PositionManagerAddress
-    ? isSameAddress(assetActivity.details.to, addresses.v4PositionManagerAddress)
-    : false
+  const v4PositionManager = V4_POSITION_MANAGER_ADDRESSES[supportedChain]
+  const permissionedV4PositionManager = V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES[supportedChain]
+  return (
+    (v4PositionManager ? isSameAddress(assetActivity.details.to, v4PositionManager) : false) ||
+    (permissionedV4PositionManager
+      ? isSameAddress(assetActivity.details.to, permissionedV4PositionManager)
+      : false)
+  )
 }
 function callsPositionManagerContract(assetActivity: TransactionActivity) {
   return (

@@ -3,10 +3,10 @@ import { TFunction } from 'i18next'
 import { CheckCircleFilled } from 'ui/src/components/icons/CheckCircleFilled'
 import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
 import { CopyAlt } from 'ui/src/components/icons/CopyAlt'
-import { Heart } from 'ui/src/components/icons/Heart'
-import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { Eye } from 'ui/src/components/icons/Eye'
 import { EyeOff } from 'ui/src/components/icons/EyeOff'
+import { Heart } from 'ui/src/components/icons/Heart'
+import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { ReceiveAlt } from 'ui/src/components/icons/ReceiveAlt'
 import { SendAction } from 'ui/src/components/icons/SendAction'
 import { ShareArrow } from 'ui/src/components/icons/ShareArrow'
@@ -149,12 +149,15 @@ function appendViewDetails(options: MenuOptionItem[], p: TokenContextMenuBuildIn
 }
 
 function appendHideToken(options: MenuOptionItem[], p: TokenContextMenuBuildInput): void {
-  if (!p.actions.includes(TokenContextMenuAction.HideToken) || !p.walletAddress || !p.portfolioBalance) {
+  if (
+    !p.actions.includes(TokenContextMenuAction.HideToken) ||
+    !p.walletAddress ||
+    !p.portfolioBalance
+  ) {
     return
   }
   const pb = p.portfolioBalance
-  const hasMeaningful =
-    pb.quantity > 0 && pb.balanceUSD != null && pb.balanceUSD > 0
+  const hasMeaningful = pb.quantity > 0 && pb.balanceUSD != null && pb.balanceUSD > 0
   if (!hasMeaningful) {
     return
   }
@@ -168,7 +171,9 @@ function appendHideToken(options: MenuOptionItem[], p: TokenContextMenuBuildInpu
   })
 }
 
-export function buildTokenContextMenuDropdownOptions(p: TokenContextMenuBuildInput): MenuOptionItem[] {
+export function buildTokenContextMenuDropdownOptions(
+  p: TokenContextMenuBuildInput,
+): MenuOptionItem[] {
   const options: MenuOptionItem[] = []
   appendCopyAddress(options, p)
   appendFavorite(options, p)

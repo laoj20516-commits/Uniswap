@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from 'state/hooks'
 import { useWalletGetCapabilitiesMutation } from 'state/walletCapabilities/hooks/useWalletGetCapabilitiesMutation'
+import { publishWalletCapabilitiesUnknownReset } from 'state/walletCapabilities/lib/walletCapabilitiesDiagnostics'
 import {
   handleResetWalletCapabilitiesState,
   selectNeedsToCheckCapabilities,
@@ -28,6 +29,7 @@ export function useWalletCapabilitiesStateEffect(): void {
   })
 
   const onDisconnect = useEvent(() => {
+    publishWalletCapabilitiesUnknownReset()
     dispatch(handleResetWalletCapabilitiesState())
   })
 

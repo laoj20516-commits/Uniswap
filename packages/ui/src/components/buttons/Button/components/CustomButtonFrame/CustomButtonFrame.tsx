@@ -1,4 +1,5 @@
-import { GetProps, XStack, styled, type VariantSpreadExtras } from 'tamagui'
+import { forwardRef } from 'react'
+import { GetProps, XStack, styled, type TamaguiElement, type VariantSpreadExtras } from 'tamagui'
 import { FOCUS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { withCommonPressStyle } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/utils'
 import { variantEmphasisHash } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/variantEmphasisHash'
@@ -14,17 +15,17 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
   context: buttonStyledContext,
   name: 'Button',
   tag: 'button',
-  // `createAnimations` from `@tamagui/animations-react-native` can replace the host with
-  // `animationDriver.View` (RN Web `div`) when `animation` is set — `tag: 'button'` is not always
-  // the actual DOM node. Keep an explicit button role for a11y + Testing Library `getByRole('button')`.
+  // Keep an explicit button role for a11y + Testing Library `getByRole('button')` even if an
+  // animation driver swaps the host view.
   accessibilityRole: 'button',
   role: 'button',
   group: 'item',
   '$platform-web': {
     containerType: 'normal',
   },
-  // Default `animation` is supplied by `Button.tsx` so we can omit the key when a host test id
-  // is present (`"animation" in props` must be false for Tamagui to skip the animation driver).
+  // Default `animation` is always supplied by `Button.tsx` / `resolveHostTestableButtonFrameProps`
+  // (never omit the key — Tamagui toggles hook graphs when `"animation" in props` changes).
+  // On web, host test ids use `HostTestableButtonShell` (plain Flex) so DOM `data-testid` remains.
   // Full style transitions (incl. colors). If rgba / alpha interpolation regresses on a platform, restore WALL-6057 `animateOnly: ['transform']`.
   // instead of setting border: 0 when no border, make it 1px but transparent, so the size or alignment of a button won't change unexpectedly between variants
   borderWidth: 1,
@@ -84,7 +85,9 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
         { props }: VariantSpreadExtras<CustomButtonFrameVariantProps>,
       ) => {
         const variant = (untypedVariant || 'default') as ButtonVariant
-        const emphasis = (props.emphasis || 'primary') as NonNullable<ButtonVariantProps['emphasis']>
+        const emphasis = (props.emphasis || 'primary') as NonNullable<
+          ButtonVariantProps['emphasis']
+        >
 
         if (props.disabled && !props.onDisabledPress) {
           return {
@@ -237,4 +240,18 @@ type CustomButtonWithExtraProps = typeof CustomButtonFrameWithoutCustomProps & {
   (props: CustomButtonFramePublicProps): JSX.Element | null
 }
 
-export const CustomButtonFrame = CustomButtonFrameWithoutCustomProps as CustomButtonWithExtraProps
+const CustomButtonFrameStyled = CustomButtonFrameWithoutCustomProps as CustomButtonWithExtraProps
+
+export const CustomButtonFrame = forwardRef<TamaguiElement, CustomButtonFramePublicProps>(
+  function CustomButtonFrame({ accessible, onPress, onPressIn, ...rest }, ref) {
+    return (
+      <CustomButtonFrameStyled
+        ref={ref}
+        accessible={accessible ?? Boolean(onPress ?? onPressIn)}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        {...rest}
+      />
+    )
+  },
+) as CustomButtonWithExtraProps

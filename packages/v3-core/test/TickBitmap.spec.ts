@@ -1,7 +1,7 @@
 import { ethers } from 'hardhat'
 import { TickBitmapTest } from '../typechain/test/TickBitmapTest'
 import { expect } from './shared/expect'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('TickBitmap', () => {
   let tickBitmap: TickBitmapTest

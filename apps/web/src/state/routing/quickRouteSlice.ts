@@ -13,7 +13,9 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
 
-const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
+function routingApiQuickRouteUrl(): string {
+  return `${getUniswapGatewayDnsUrl()}/quickroute`
+}
 
 export const quickRouteApi = createApi({
   reducerPath: 'quickRouteApi',
@@ -44,7 +46,7 @@ export const quickRouteApi = createApi({
 
           const response = await fetch({
             method: 'GET',
-            url: `${UNISWAP_GATEWAY_DNS_URL}/quickroute`,
+            url: routingApiQuickRouteUrl(),
             params: requestBody,
           })
 

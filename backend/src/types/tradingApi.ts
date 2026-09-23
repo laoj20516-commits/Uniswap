@@ -48,7 +48,7 @@ import type { OrderRequest } from '../../../packages/uniswap/src/data/tradingApi
 import type { QuoteRequest } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/QuoteRequest.js';
 import type { WalletCheckDelegationRequestBody } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/WalletCheckDelegationRequestBody.js';
 import type { WalletEncode7702RequestBody } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/WalletEncode7702RequestBody.js';
-import type { ApprovalResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ApprovalResponse.js';
+import type { ApprovalResponse as ApprovalResponseGenerated } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ApprovalResponse.js';
 import type { CheckApprovalLPResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/CheckApprovalLPResponse.js';
 import type { ClaimLPFeesResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ClaimLPFeesResponse.js';
 import type { ClaimLPRewardsResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ClaimLPRewardsResponse.js';
@@ -146,7 +146,7 @@ enum SafetyLevel {
  * Frontend-generated ChainId enum is in packages/uniswap/src/data/tradingApi/__generated__/models/ChainId.ts
  *
  * ✅ 与前端 packages/uniswap/.../__generated__/models/ChainId.ts 保持一致
- * Synced with frontend generated ChainId (include _10143 for compatibility).
+ * Synced with frontend generated ChainId (include _143 Monad; _10143 legacy optional).
  */
 enum ChainId {
     '_1' = 1,
@@ -170,6 +170,9 @@ enum ChainId {
     '_11155111' = 11155111,
     '_143' = 143,
     '_196' = 196,
+    '_59144' = 59144,
+    '_4326' = 4326,
+    '_4217' = 4217,
 }
 
 /**
@@ -231,6 +234,10 @@ enum TradeType {
     EXACT_OUTPUT = 'EXACT_OUTPUT',
 }
 
+/**
+ * Auto slippage strategy (OpenAPI `AutoSlippage`; canonical enum in `@uniswap/trading-api-route-types`).
+ */
+export { AutoSlippage } from '@uniswap/trading-api-route-types'
 
 // Re-export all types
 export type { GetSwappableTokensResponse };
@@ -258,7 +265,10 @@ export type { OrderRequest };
 export type { QuoteRequest };
 export type { WalletCheckDelegationRequestBody };
 export type { WalletEncode7702RequestBody };
-export type { ApprovalResponse };
+export type ApprovalResponse = Omit<ApprovalResponseGenerated, 'approval' | 'cancel'> & {
+  approval: TransactionRequest | null
+  cancel: TransactionRequest | null
+}
 export type { CheckApprovalLPResponse };
 export type { ClaimLPFeesResponse };
 export type { ClaimLPRewardsResponse };
@@ -363,6 +373,7 @@ const CHAIN_ID_TO_NATIVE_SWAP_SYMBOL: Record<ChainId, string> = {
   [ChainId._8453]: 'ETH',
   [ChainId._101]: 'SOL',
   [ChainId._10143]: 'MON',
+  [ChainId._143]: 'MON',
   [ChainId._42161]: 'ETH',
   [ChainId._42220]: 'CELO',
   [ChainId._43114]: 'AVAX',
@@ -371,8 +382,10 @@ const CHAIN_ID_TO_NATIVE_SWAP_SYMBOL: Record<ChainId, string> = {
   [ChainId._1301]: 'ETH',
   [ChainId._84532]: 'ETH',
   [ChainId._11155111]: 'ETH',
-  [ChainId._143]: 'ETH',
   [ChainId._196]: 'ETH',
+  [ChainId._59144]: 'ETH',
+  [ChainId._4326]: 'ETH',
+  [ChainId._4217]: 'ETH',
 };
 
 /** All native symbols the Swap Router API accepts (unique values from CHAIN_ID_TO_NATIVE_SWAP_SYMBOL). Matches frontend SwapRouterNativeAssets. */
@@ -386,9 +399,9 @@ export function isNativeAssetSymbol(symbol: Maybe<string>): boolean {
   return SwapRouterNativeAssetsSymbols.includes(symbol);
 }
 
-/** Native symbol for a given ChainId. */
-export function getNativeSymbolForChainId(chainId: ChainId): string {
-  return CHAIN_ID_TO_NATIVE_SWAP_SYMBOL[chainId];
+/** Native symbol for a given chain id (Trading API ChainId enum or numeric). */
+export function getNativeSymbolForChainId(chainId: ChainId | number): string {
+  return CHAIN_ID_TO_NATIVE_SWAP_SYMBOL[chainId as ChainId]
 }
 
 // Helper type for a single swappable token

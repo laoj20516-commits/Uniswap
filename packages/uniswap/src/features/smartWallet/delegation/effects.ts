@@ -17,10 +17,12 @@ export function getHandleOnUpdateDelegateImplementationState(ctx: {
   }) => void
   onNewDelegateState: (input: { delegations: DelegateImplementationAddressByChain }) => void
   logger?: Logger
-}): (input: { action: PayloadAction<{ chainId: string; delegateImplementationAddress: string }> }) => void {
+}): (input: {
+  action: PayloadAction<{ chainId: string | number; delegateImplementationAddress: string }>
+}) => void {
   const { getOriginalState, getState, logger } = ctx
   function handleOnUpdateDelegateImplementationState(input: {
-    action: PayloadAction<{ chainId: string; delegateImplementationAddress: string }>
+    action: PayloadAction<{ chainId: string | number; delegateImplementationAddress: string }>
   }): void {
     const { action } = input
     logger?.debug(
@@ -32,9 +34,10 @@ export function getHandleOnUpdateDelegateImplementationState(ctx: {
     const currentState = getState()
     // we compare the original state to the current state
     const delegateImplementationByChain = originalState.delegation.delegations
+    const chainKey = String(action.payload.chainId)
     const isNewDelegateImplementationState =
-      !delegateImplementationByChain[action.payload.chainId] ||
-      delegateImplementationByChain[action.payload.chainId] !== action.payload.delegateImplementationAddress
+      !delegateImplementationByChain[chainKey] ||
+      delegateImplementationByChain[chainKey] !== action.payload.delegateImplementationAddress
     // we want the latest state (not the original state) for activeChainId
     const activeChainId = currentState.delegation.activeChainId?.toString()
     const isActiveChain = (chainId: string): boolean => activeChainId === chainId
@@ -54,9 +57,9 @@ export function getHandleOnUpdateDelegateImplementationState(ctx: {
         `Tracking delegation detected event for chain id ${JSON.stringify(action.payload)}`,
       )
       ctx.onDelegationDetected({
-        chainId: parseInt(action.payload.chainId, 10),
+        chainId: Number(action.payload.chainId),
         delegateImplementationAddress: action.payload.delegateImplementationAddress,
-        isActiveChain: isActiveChain(action.payload.chainId),
+        isActiveChain: isActiveChain(chainKey),
       })
     }
   }
@@ -76,7 +79,11 @@ export function getHandleOnSetActiveChainId(ctx: {
   function handleOnSetActiveChainId(input: { action: PayloadAction<{ chainId?: number }> }): void {
     const { action } = input
     if (action.payload.chainId) {
-      logger?.info('effects.ts', 'handleOnSetActiveChainId', `Setting active chain id to ${action.payload.chainId}`)
+      logger?.info(
+        'effects.ts',
+        'handleOnSetActiveChainId',
+        `Setting active chain id to ${action.payload.chainId}`,
+      )
       const chainId = action.payload.chainId.toString()
       const state = getState()
       const delegateImplementationAddress = state.delegation.delegations[chainId]

@@ -16,6 +16,10 @@
  * - getTokenInfo：曾在线/RPC 都失败时抛错 → 已改为返回 fallback（decimals: 18），保证任意 token/链 都有合法 decimals。
  * - POST /v1/swap、/v1/swap_5792、/v1/swap_7702：空 body 曾返回 500 → 已在校验层要求 quote 必填且为对象，现返回 400。
  * - POST /v1/screen（TRM）：由 routes/trm.ts 提供，集成测试见 routes/trm.integration.test.ts。
+ * - POST /v1/quote：tier-C 暖 graph 路径仍对缺态 V4 池做 StateView enrich + 多 URL RPC failover，可超过前端
+ *   Trading API axios 10s 并在全量 Jest 下拖死 120s → 现与 QUOTE_SUBGRAPH_SKIP_ONCHAIN_POOL_REFRESH 对齐跳过
+ *   enrich；handler 使用 QUOTE_REQUEST_DEADLINE_MS（默认 8500）withServiceDeadline；本套 beforeAll 预热 graphPool
+ *   与生产 warmupTradingApiOnStartup 一致。
  *
  * 【测试会暴露的真实问题】
  * - 某端点错误地返回 500 而不是 400（如缺参仍进服务层并抛错）→ 对应 400 用例会失败。
@@ -31,7 +35,11 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import {
+  CSRF_HEADER_NAME,
+  CSRF_ROUTE_PATH,
+} from 'utilities/src/csrf/names.js'
 
 /** 真实 router + 可能触达 RPC/外部依赖；默认 10s 在慢机/冷启动下易超时 */
 jest.setTimeout(120000)
@@ -40,6 +48,7 @@ import request from 'supertest'
 import type { Express } from 'express'
 
 import tradingApiRouter from './index.js'
+import { warmupGraphPoolCache } from '../../services/quoteService.multihop.js'
 import {
   safeValidateQuoteResponse,
   safeValidateGetSwappableTokensResponse,
@@ -90,6 +99,11 @@ function expectErrorShape(res: request.Response) {
 describe('Trading API index integration (real router)', () => {
   let app: Express
 
+  // Match production `warmupTradingApiOnStartup` — cold graphPool transform must not run on first /v1/quote.
+  beforeAll(async () => {
+    await warmupGraphPoolCache([1])
+  }, 120_000)
+
   beforeEach(() => {
     app = createTestApp()
   })
@@ -138,13 +152,13 @@ describe('Trading API index integration (real router)', () => {
     })
   })
 
-  describe('GET /csrf-token', () => {
-    it('returns 200 with token in body and x-csrf-token header', async () => {
-      const res = await request(app).get(`${BASE}/csrf-token`).expect(200)
+  describe(`GET ${CSRF_ROUTE_PATH}`, () => {
+    it(`returns 200 with token in body and ${CSRF_HEADER_NAME} header`, async () => {
+      const res = await request(app).get(`${BASE}${CSRF_ROUTE_PATH}`).expect(200)
       expect(res.body).toHaveProperty('token')
       expect(typeof res.body.token).toBe('string')
       expect(res.body.token.length).toBeGreaterThanOrEqual(32)
-      expect(res.headers['x-csrf-token']).toBeDefined()
+      expect(res.headers[CSRF_HEADER_NAME]).toBeDefined()
     })
   })
 

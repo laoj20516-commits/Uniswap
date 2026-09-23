@@ -7,26 +7,28 @@
  *   pools[0].involvesToken(route.input.wrapped)；若返回 0xeeee，前端解析为 Token(0xeeee)，池子不包含 WETH，触发 Invariant failed: INPUT。
  * 因此 route 中池子的 tokenIn/tokenOut、reserve0/reserve1.token 如是原生，统一替换为该链 wrapped 的 address/symbol/decimals。
  * 数据源：先用 currencyFromChainIdAndAddress 解析 sdk Currency，再用 isNativeCurrency 判断并取 currency.wrapped 回写。
+ *
+ * Token shape matches official `@uniswap/trading-api-route-types` `TokenInRoute` (`decimals: string`).
  */
 
+import { formatTokenInRouteDecimals, type TokenInRoute } from '@uniswap/trading-api-route-types'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 
 /**
- * Route 中 token 的最小形状（仅本函数读写字段）。
- * 与前端 TokenInRoute 一致；不要求索引签名，以便 V2PoolInRoute/V3PoolInRoute 可直接传入。
+ * Minimal token fields this helper reads/writes — official wire `decimals: string`.
  */
 interface TokenInRouteMinimal {
   address?: string
   chainId?: number
   symbol?: string
-  decimals?: number
+  decimals?: TokenInRoute['decimals']
   buyFeeBps?: string
   sellFeeBps?: string
 }
 
 /**
- * Route 中 pool 的最小形状（仅本函数读写字段）；不要求索引签名，与 quoteService V2PoolInRoute/V3PoolInRoute 兼容。
+ * Route pool minimal shape; V2/V3/V4 `TradingApiRoutePool` is assignable.
  */
 interface PoolLikeMinimal {
   tokenIn?: TokenInRouteMinimal
@@ -38,8 +40,9 @@ interface PoolLikeMinimal {
 /**
  * 将 route 池子中的原生代币统一为该链的 **wrapped** 代币（WETH/WPOL/…），以满足前端 V2/V3 Route 的 invariant。
  * 保留 token 上其他字段（如 buyFeeBps、sellFeeBps）不变。
+ * Wrapped `decimals` are written as official wire strings.
  *
- * @param route - 二维数组，每项为一段 path 的 pool 列表（V2/V3 形状，与 quoteService.types V2PoolInRoute/V3PoolInRoute 一致）
+ * @param route - 二维数组，每项为一段 path 的 pool 列表（V2/V3 形状，与 quoteService V2PoolInRoute/V3PoolInRoute 一致）
  * @param chainId - 链 ID（同链 quote 时整条 route 共用）
  * @returns 新 route，池子内原生 token 已替换为该链 wrapped 地址与 symbol/decimals
  */
@@ -62,7 +65,7 @@ export function convertNativeAddressesInRoute<T extends PoolLikeMinimal>(
         ...token,
         address: wrapped.address,
         symbol: wrapped.symbol,
-        decimals: wrapped.decimals,
+        decimals: formatTokenInRouteDecimals(wrapped.decimals),
       }
     }
 

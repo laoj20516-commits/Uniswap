@@ -1,8 +1,17 @@
-/* eslint-disable complexity */
+ 
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
-import { Button, Flex, IconButton, Separator, Text, TouchableArea, isWeb, useSporeColors } from 'ui/src'
+import {
+  Button,
+  Flex,
+  IconButton,
+  Separator,
+  Text,
+  TouchableArea,
+  isWeb,
+  useSporeColors,
+} from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
 import { AlertTriangleFilled, BackArrow, X } from 'ui/src/components/icons'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
@@ -31,7 +40,6 @@ import {
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
-import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { getLogger } from 'utilities/src/logger/logger'
@@ -40,7 +48,10 @@ import { NFTTransfer } from 'wallet/src/components/nfts/NFTTransfer'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { useIsErc20Contract } from 'wallet/src/features/contracts/hooks'
 import { useSendContext } from 'wallet/src/features/transactions/contexts/SendContext'
-import { useSendERC20Callback, useSendNFTCallback } from 'wallet/src/features/transactions/send/hooks/useSendCallback'
+import {
+  useSendERC20Callback,
+  useSendNFTCallback,
+} from 'wallet/src/features/transactions/send/hooks/useSendCallback'
 import { useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
 
 export function SendReviewDetails({
@@ -60,12 +71,15 @@ export function SendReviewDetails({
   const { fullHeight } = useDeviceDimensions()
   const account = useActiveAccountWithThrow()
 
-  const { formatCurrencyAmount, formatNumberOrString, convertFiatAmountFormatted } = useLocalizationContext()
+  const { formatCurrencyAmount, formatNumberOrString, convertFiatAmountFormatted } =
+    useLocalizationContext()
   const { navigateToAccountActivityList } = useWalletNavigation()
 
   const { setScreen } = useTransactionModalContext()
-  const { derivedSendInfo, warnings, txRequest, gasFee, isFiatInput, fiatOffRampMetaData } = useSendContext()
-  const { txId, chainId, recipient, currencyInInfo, currencyAmounts, nftIn, exactAmountFiat } = derivedSendInfo
+  const { derivedSendInfo, warnings, txRequest, gasFee, isFiatInput, fiatOffRampMetaData } =
+    useSendContext()
+  const { txId, chainId, recipient, currencyInInfo, currencyAmounts, nftIn, exactAmountFiat } =
+    derivedSendInfo
 
   const { avatar } = useAvatar(recipient)
 
@@ -76,9 +90,12 @@ export function SendReviewDetails({
   const triggerTransferPendingNotification = useCallback(() => {
     if (!currencyInInfo) {
       // This should never happen. Just keeping TS happy.
-      getLogger().error(new Error('Missing `currencyInInfo` when triggering transfer pending notification'), {
-        tags: { file: 'SendReviewDetails.tsx', function: 'triggerTransferPendingNotification' },
-      })
+      getLogger().error(
+        new Error('Missing `currencyInInfo` when triggering transfer pending notification'),
+        {
+          tags: { file: 'SendReviewDetails.tsx', function: 'triggerTransferPendingNotification' },
+        },
+      )
     } else {
       dispatch(
         pushNotification({
@@ -105,7 +122,7 @@ export function SendReviewDetails({
   const transferERC20Callback = useSendERC20Callback(
     txId,
     chainId as UniverseChainId,
-    recipient as unknown as Address | undefined,
+    recipient as Address | undefined,
     (currencyInInfo ? currencyAddress(currencyInInfo.currency) : undefined) as Address | undefined,
     currencyAmounts[CurrencyField.INPUT]?.quotient.toString(),
     txRequest,
@@ -117,10 +134,9 @@ export function SendReviewDetails({
   const transferNFTCallback = useSendNFTCallback(
     txId,
     chainId as UniverseChainId,
-    recipient as unknown as Address | undefined,
-    (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)?.nftContract?.address as
-      | Address
-      | undefined,
+    recipient as Address | undefined,
+    (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)
+      ?.nftContract?.address as Address | undefined,
     (nftIn && String((nftIn as { tokenId?: string | number | null }).tokenId ?? '')) || undefined,
     txRequest,
     onNext,
@@ -151,7 +167,9 @@ export function SendReviewDetails({
   }, [authTrigger, setScreen, submitTranaction, onSubmitSend])
 
   const { blockingWarning } = warnings
-  const transferWarning = warnings.warnings.find((warning) => warning.severity >= WarningSeverity.Medium)
+  const transferWarning = warnings.warnings.find(
+    (warning) => warning.severity >= WarningSeverity.Medium,
+  )
 
   const [showWarningModal, setShowWarningModal] = useState(false)
   const onShowWarning = (): void => {
@@ -161,12 +179,14 @@ export function SendReviewDetails({
     setShowWarningModal(false)
   }
 
-  const [isErc20ContractAddressWarningChecked, setIsErc20ContractAddressWarningChecked] = useState(false)
+  const [isErc20ContractAddressWarningChecked, setIsErc20ContractAddressWarningChecked] =
+    useState(false)
   const { isERC20ContractAddress, loading: erc20ContractLoading } = useIsErc20Contract(
     recipient,
     chainId as UniverseChainId,
   )
-  const shouldBlockERC20Send = !isErc20ContractAddressWarningChecked && isERC20ContractAddress && !erc20ContractLoading
+  const shouldBlockERC20Send =
+    !isErc20ContractAddressWarningChecked && isERC20ContractAddress && !erc20ContractLoading
 
   const actionButtonDisabled =
     !!blockingWarning ||
@@ -228,7 +248,9 @@ export function SendReviewDetails({
           caption={transferWarning.message}
           rejectText={blockingWarning ? undefined : t('send.warning.modal.button.cta.cancel')}
           acknowledgeText={
-            blockingWarning ? t('send.warning.modal.button.cta.blocking') : t('send.warning.modal.button.cta.confirm')
+            blockingWarning
+              ? t('send.warning.modal.button.cta.blocking')
+              : t('send.warning.modal.button.cta.confirm')
           }
           isOpen={showWarningModal}
           modalName={ModalName.SendWarning}
@@ -351,7 +373,9 @@ export function SendReviewDetails({
 
       <TransactionModalFooterContainer>
         <Flex row gap="$spacing8">
-          {!isWeb && <IconButton icon={<BackArrow />} emphasis="secondary" size="large" onPress={onPrev} />}
+          {!isWeb && (
+            <IconButton icon={<BackArrow />} emphasis="secondary" size="large" onPress={onPrev} />
+          )}
           <Button
             isDisabled={actionButtonProps.disabled}
             icon={ButtonAuthIcon ?? undefined}

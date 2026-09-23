@@ -92,10 +92,9 @@ export const GET_V4_POOLS_FOR_TOKEN_PAIR_QUERY: DocumentNode = gql`
     pools(
       where: {
         or: [
-          { token0: $token0, token1: $token1 }
-          { token0: $token1, token1: $token0 }
+          { token0: $token0, token1: $token1, totalValueLockedUSD_gt: "0" }
+          { token0: $token1, token1: $token0, totalValueLockedUSD_gt: "0" }
         ]
-        totalValueLockedUSD_gt: "0"
       }
       orderBy: "totalValueLockedUSD"
       orderDirection: "desc"

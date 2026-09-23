@@ -28,13 +28,13 @@ import './config/loadEnvWithTier.js'
 
 import cors from 'cors'
 import express, { type NextFunction, type Request, type Response } from 'express'
-import { createServer } from 'http'
 import helmet from 'helmet'
+import { createServer } from 'http'
 import morgan from 'morgan'
 
 import { bootstrapLocalDataSourceApi } from './graphql/services/localDataService.js'
-import { registerConnectRpcEndpoints } from './routes/connectrpc/index.js'
 import { registerDataApiSubmitReportRoute } from './routes/connectrpc/dataApiSubmitReportRoute.js'
+import { registerConnectRpcEndpoints } from './routes/connectrpc/index.js'
 import { attachHttpListenErrorHandler } from './utils/httpServerListen.js'
 import { getLogger } from './utils/logger.js'
 import { initializeRpcConfig } from './utils/rpc.js'
@@ -58,10 +58,13 @@ async function main(): Promise<void> {
       localTokensCount: unifiedStats.localTokensCount,
     })
   } else {
-    getLogger().warn('[connectrpc-stub] unified data source missing or empty — Explore/Pools 等可能无数据', {
-      resolvedPath: unifiedStats.resolvedPath,
-      fileExists: unifiedStats.fileExists,
-    })
+    getLogger().warn(
+      '[connectrpc-stub] unified data source missing or empty — Explore/Pools 等可能无数据',
+      {
+        resolvedPath: unifiedStats.resolvedPath,
+        fileExists: unifiedStats.fileExists,
+      },
+    )
   }
 
   try {
@@ -102,6 +105,7 @@ async function main(): Promise<void> {
         'ALL /v2/uniswap.explore.v1.ExploreStatsService/*',
         'ALL /v2/pools.v1.PoolsService/*',
         'ALL /v2/search.v1.SearchService/*',
+        'ALL /v2/uniswap.liquidity.v2.LiquidityService/HookList',
         'ALL /v2/conversionproxy.v1.ConversionProxyService/*',
         'ALL /v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/*',
         '… + /v2 catch-all proxy for unregistered Connect paths',
@@ -124,6 +128,22 @@ async function main(): Promise<void> {
   const portRaw = process.env.CONNECT_RPC_STUB_PORT ?? process.env.BACKEND_PORT ?? '4002'
   const port = Number.parseInt(String(portRaw), 10) || 4002
   const host = process.env.HOST ?? '0.0.0.0'
+
+  try {
+    const { setBackendE2eProcessIdentity } = await import('./e2e/backendProcessE2eTrace.js')
+    setBackendE2eProcessIdentity({ role: 'connect-rpc-stub', listenPort: port })
+    if (process.env.PLAYWRIGHT_E2E === '1' || process.env.IS_E2E_TEST === 'true') {
+      const { recordE2eBackendTrace } = await import('utilities/src/e2e/recordBackendIssue.js')
+      const { registerE2eBackendDiaryWriter } = await import(
+        'utilities/src/e2e/recordPagesFunctionsE2eTrace.js'
+      )
+      registerE2eBackendDiaryWriter(recordE2eBackendTrace)
+    }
+  } catch (e) {
+    getLogger().warn('[connectrpc-stub] E2E process identity registration failed (non-critical)', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+  }
 
   const httpServer = createServer(app)
   attachHttpListenErrorHandler(httpServer, { port, host, serviceLabel: 'connectrpc-stub' })

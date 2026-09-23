@@ -1,18 +1,14 @@
 import { BigNumber, ethers } from "ethers";
 
 import { OrderInfo } from "./types.js";
-import {
-  encodeExclusiveFillerData,
-  parseValidation,
-  ValidationType,
-} from "./validation.js";
+import { encodeExclusiveFillerData, parseValidation, ValidationType } from "./validation.js";
 
 describe("OrderValidation", () => {
   it("parses an ExclusiveFiller validation", () => {
     const validation = parseValidation(
       makeOrderInfo(
-        "0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e14960000000000000000000000000000000000000000000000000000000000000033"
-      )
+        "0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e14960000000000000000000000000000000000000000000000000000000000000033",
+      ),
     );
     expect(validation).toEqual({
       type: ValidationType.ExclusiveFiller,
@@ -34,8 +30,8 @@ describe("OrderValidation", () => {
   it("parses invalid validation data", async () => {
     const validation = parseValidation(
       makeOrderInfo(
-        "0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496000000000000000000000000000000000000000000000000000000000000033"
-      )
+        "0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496000000000000000000000000000000000000000000000000000000000000033",
+      ),
     );
     expect(validation).toEqual({
       type: ValidationType.None,
@@ -45,15 +41,9 @@ describe("OrderValidation", () => {
 
   it("encodes exclusive filler data", () => {
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(new Date().getTime() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
 
     const orderInfo = makeOrderInfo(validationInfo.additionalValidationData);
     validationInfo.additionalValidationContract = additionalValidationContract;

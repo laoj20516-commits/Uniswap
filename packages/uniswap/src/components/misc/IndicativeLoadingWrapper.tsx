@@ -1,7 +1,10 @@
 import { PropsWithChildren } from 'react'
 import { Flex, Shine } from 'ui/src'
 
-export function IndicativeLoadingWrapper({ children, loading }: PropsWithChildren<{ loading?: boolean }>): JSX.Element {
+export function IndicativeLoadingWrapper({
+  children,
+  loading,
+}: PropsWithChildren<{ loading?: boolean }>): JSX.Element {
   if (loading) {
     return (
       <Shine>

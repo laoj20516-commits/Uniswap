@@ -1,0 +1,113 @@
+---
+description: >-
+  Embedded wallet passkey management & recovery phrase on web — landing TopLevelModals,
+  WebAuthn StrictMode state, drawer/modal z-index, Playwright local-stub E2E patterns.
+globs: apps/web/src/components/AccountDrawer/**,apps/web/src/components/RecoveryPhrase/**,apps/web/src/components/TopLevelModals/**,apps/web/src/playwright/**,apps/web/src/state/passkeyMenu*,apps/web/src/hooks/usePasskeyAuthWithHelpModal.ts,packages/uniswap/src/features/passkey/**
+alwaysApply: false
+---
+# Embedded Wallet, WebAuthn, and Local-Stub E2E
+
+Use with [lifecycle-testing-ci-parity.mdc](mdc:.cursor/rules/lifecycle-testing-ci-parity.mdc) (fix production first) and [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc) (Playwright subsection). Reference E2E: [passkeyManagement.localStub.e2e.test.ts](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/passkeyManagement.localStub.e2e.test.ts), fixtures: [getStartedPasskeySignupFlow.ts](mdc:apps/web/src/playwright/fixtures/getStartedPasskeySignupFlow.ts).
+
+## Routing vs `homepage`
+
+- `apps/web/package.json` `"homepage": "/"` sets CRA `PUBLIC_URL` (app at site root). **It is not the bug.**
+- Embedded wallet signup E2E uses `/?featureFlagOverride=…` → `pathname === '/'` → [useIsPage(PageType.LANDING)](mdc:apps/web/src/hooks/useIsPage.ts) is **true** (query string ignored).
+- **Root cause:** landing uses a **minimal** [TopLevelModals](mdc:apps/web/src/components/TopLevelModals/index.tsx) tree. `dispatch(setOpenModal(RecoveryPhrase))` alone does nothing if `ModalRenderer` for that modal is **not mounted**.
+
+## Production: TopLevelModals on landing
+
+- When embedded wallet is connected on `/`, mount at least **`RecoveryPhrase`** and **`PasskeysHelp`** (see `EmbeddedWalletTopLevelModals` in TopLevelModals).
+- Gate on `account.connector?.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID` so landing perf budget stays intact for visitors without an embedded wallet.
+- Do **not** “fix” missing modals with test-only Redux hacks or longer timeouts.
+
+## Production: WebAuthn + React StrictMode (PasskeyMenu)
+
+- **Jotai atoms** for state that must survive remount during ceremonies:
+  - [passkeyMenuAuthenticatorsAtom](mdc:apps/web/src/state/passkeyMenuAuthenticators.ts)
+  - [passkeyMenuVerifyCredentialAtom](mdc:apps/web/src/state/passkeyMenuVerifyCredential.ts)
+  - [passkeyMenuPendingVerifyAtom](mdc:apps/web/src/state/passkeyMenuPendingVerify.ts)
+  - [passkeyMenuModalStateAtom](mdc:apps/web/src/state/passkeyMenuModalState.ts)
+- Shared display types: [passkeyMenuDisplay.ts](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/passkeyMenuDisplay.ts).
+- After verify WebAuthn succeeds, write **credential + next modal state in the auth mutation async body** ([verifyPasskeyFn](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/PasskeyMenu.tsx) passed to [usePasskeyAuthWithHelpModal](mdc:apps/web/src/hooks/usePasskeyAuthWithHelpModal.ts)), **not only in react-query `onSuccess`** — unmounted instances drop `useState` / orphaned mutation callbacks.
+- [AddPasskeyMenu](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/AddPasskeyMenu.tsx): read `existingCredential` via `getDefaultStore().get(passkeyMenuVerifyCredentialAtom)` inside the register mutation; throws if missing; underlying `registerNewAuthenticator` can still return **false** without a credential.
+- Keep [PasskeyMenu](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/PasskeyMenu.tsx) **outside** drawer `TransitionItem` / `AnimatePresence` when `menu === PASSKEYS` ([DefaultMenu](mdc:apps/web/src/components/AccountDrawer/DefaultMenu.tsx) renders `<PasskeyMenu />` directly).
+- When leaving `MenuState.PASSKEYS`, clear **`passkeyMenuModalStateAtom`**, **`passkeyMenuPendingVerifyAtom`**, **`passkeyMenuVerifyCredentialAtom`** (not during WebAuthn; `passkeyMenuAuthenticatorsAtom` may persist until the next list fetch). Respect [isWebAuthnCeremonyInProgress](mdc:packages/uniswap/src/features/passkey/passkey.ts) (web impl: [passkey.web.ts](mdc:packages/uniswap/src/features/passkey/passkey.web.ts)) for drawer dismiss.
+- Ceremonies serialized via mutex in `passkey.web.ts`; do not add parallel client `getCode` loops for Redux delegation (see [smart-wallet-delegation-sync.mdc](mdc:.cursor/rules/smart-wallet-delegation-sync.mdc)).
+
+## Production: Drawer / modal stacking
+
+- Account drawer uses `zIndexes.modal` (1060) ([AccountDrawer/index.tsx](mdc:apps/web/src/components/AccountDrawer/index.tsx)). Top-level modals at the same layer can **cover** each other even when Redux says the modal is open.
+- [RecoveryPhraseModal](mdc:apps/web/src/components/RecoveryPhrase/Modal.tsx): use **`zIndex={zIndexes.popover}`** (1070) or higher token from [zIndexes.ts](mdc:packages/ui/src/theme/zIndexes.ts).
+- [SettingsMenu](mdc:apps/web/src/components/AccountDrawer/SettingsMenu.tsx): opening recovery phrase should **`openRecoveryPhraseModal()` + `accountDrawer.close()`** so the modal is visible and clickable.
+- Interactive overlays on Tamagui `Flex` + `onPress`: add **`role="button"`** and **`aria-label`** when the control behaves like a button (Reveal overlay in RecoveryPhraseModal).
+
+## Playwright local-stub E2E
+
+**Prerequisites** ([playwright.config.ts](mdc:apps/web/playwright.config.ts) `webServer`):
+
+| Layer | Script | Relevant env |
+|---|---|---|
+| Backend | [start-backend-e2e.mjs](mdc:apps/web/playwright/start-backend-e2e.mjs) | `UNITAGS_USE_LOCAL=true`; fresh stub store via `EMBEDDED_WALLET_LOCAL_STUB_STORE_PATH` → `backend/.local/embedded-wallet-playwright-stub.json`; fresh unitags persist via `UNITAGS_LOCAL_PERSIST_FILE` → `backend/.local/unitags-playwright-local.json` |
+| Frontend | [start-frontend-e2e.mjs](mdc:apps/web/playwright/start-frontend-e2e.mjs) | Same-origin ConnectRPC: `API_BASE_URL_V2_OVERRIDE=/v2`; local gating/Statsig proxy |
+| Inherited | root [.env.defaults](mdc:.env.defaults) | `EMBEDDED_WALLET_LOCAL_STUB=true` (backend local WebAuthn stub) |
+
+**Run:**
+
+```bash
+cd apps/web
+yarn playwright:test passkeyManagement.localStub.e2e.test.ts --workers=1 --trace on
+```
+
+### Test patterns
+
+| Do | Don't |
+|---|---|
+| `page.waitForResponse(...)` **once**, register **before** the click, **outside** `toPass` (see RegisterNewAuthenticator in [passkeyManagement.localStub.e2e.test.ts](mdc:apps/web/src/components/AccountDrawer/PasskeyMenu/passkeyManagement.localStub.e2e.test.ts)) | `waitForResponse` **inside** `expect(async () => …).toPass()` — retry adds a second listener; first attempt may succeed, second waits forever |
+| [domClick](mdc:apps/web/src/playwright/utils/domClick.ts) for Tamagui `TouchableArea` / SVG icons | raw `element.click()` when `onPress` does not fire |
+| `getByRole('heading', { name: 'Your recovery phrase' })` for modal title | `getByText('Your recovery phrase')` — strict mode also matches warning subtext |
+| `getByRole('button', { name: /^Reveal$/i })` after product adds `role="button"` on Reveal | assuming every `Flex`+`onPress` is a button without checking product a11y |
+| Scroll `#wallet-dropdown-scroll-wrapper` before drawer settings rows ([getStartedPasskeySignupFlow.ts](mdc:apps/web/src/playwright/fixtures/getStartedPasskeySignupFlow.ts)) | clicking off-screen drawer rows without scroll |
+| Fix missing ModalRenderer / lost credential / z-index | longer timeouts only when Anvil fork / RPC 403 is the failure |
+
+## TypeScript / composite build
+
+- `apps/web` references `packages/uniswap` via project references → stale `dist/out-tsc` can hide new `TestID` / `isWebAuthnCeremonyInProgress` exports. Refresh: `yarn tsc -b` in `packages/uniswap` when tsc disagrees with source.
+
+## Extension Passkey import (local production loop)
+
+### Playwright `--load-extension` (preferred closed loop)
+
+Hosted under `apps/web` Playwright (reuses stub / WebAuthn / warm stack):
+
+1. Terminal A: `yarn playwright:e2e:stack:start` (from `apps/web`) until frontend ready.
+2. Ensure unpacked build: `yarn playwright:extension:ensure-dev` (or `yarn extension start` once → `apps/extension/dev`).
+3. `yarn playwright:test:extension-passkey` → sets `PLAYWRIGHT_EXTENSION_E2E=1`, project `chromium-extension`, headed, `--workers=1`.
+
+Spec: [extensionPasskeyImport.localStub.extension.e2e.test.ts](mdc:apps/web/src/pages/ExtensionPasskeyAuthPopUp/extensionPasskeyImport.localStub.extension.e2e.test.ts). Fixture: [extensionLoadContext.ts](mdc:apps/web/src/playwright/fixtures/extensionLoadContext.ts).
+
+Flow: CreateWallet (virtual WebAuthn) → CDP `WebAuthn.getCredentials` asserts resident key → `?extensionIdOverride=<discoveredId>` (persists for popup) → Extension onboarding Import Passkey → popup Sign In → `ExportSeedPhrase`. Default `chromium` project ignores `*.extension.e2e.test.ts`. Authenticator id comes from typed `addVirtualAuthenticator` (CDP has no `getVirtualAuthenticators`); popup reuses the same persistent profile.
+
+**Extension host:** Fixture uses Playwright **Chromium** + `--load-extension` (branded Chrome often blocks that flag). `checksIfSupportsSidePanel` matches Uniswap/interface when `chrome.sidePanel` exists; if the API is missing under Chromium, it still returns true when `window.__playwright__binding__` is set (fixture init script) — **do not stub** `chrome.sidePanel`.
+
+**Theme / “No parent?” (production parity, not an E2E special-case):** Official Refresh only ships with **webpack serve + HMR**. One-shot `webpack` / store builds must not inject `$Refresh$.signature()` without HotModuleReplacementPlugin (that was a local defect and broke Tamagui `ThemeStateContext`). `yarn extension start` still gets Refresh+HMR. Also: `useIsDarkMode` → `@tamagui/core`; Define `TAMAGUI_TARGET=web` + `TAMAGUI_REACT_19=false`; Onboarding wraps `OnboardingNavigationProvider` + `WalletUniswapProvider` like upstream.
+
+Non-prod CORS allows any `chrome-extension://` origin so unpacked IDs can drift.
+
+### Manual smoke
+
+1. Web stub CreateWallet on `localhost:3000` with hot stack (`yarn playwright:e2e:stack:start` or equivalent).
+2. Unpacked Extension with non-prod `externally_connectable` including `http://localhost:3000/*`.
+3. Extension Import Passkey → popup `/auth/passkey/extension?request_id=…` → Sign In → `PasskeyCredentialRetrieved` → stub `ExportSeedPhrase`.
+
+If the unpacked Extension ID ≠ `TRUSTED_CHROME_EXTENSION_IDS.local`, override gating `extensionId` (URL `extensionIdOverride` or Feature Flag modal) or set `BACKEND_CORS_EXTRA_ORIGINS=chrome-extension://<id>`. See [apps/extension/README.md](mdc:apps/extension/README.md).
+
+## Infra vs product when triaging failures
+
+| Signal | Likely layer |
+|---|---|
+| `failed to fetch network chain ID`, Anvil fork-url 403, `prepareAnvilTestWallets failed` | Local RPC / Anvil — not passkey UI |
+| ListAuthenticators 200 but skeleton rows | StrictMode + list fetch / atom (product) |
+| Passkey 2 missing, no `RegisterNewAuthenticator` | Missing verify credential or modal state lost on remount |
+| Recovery click, Redux open, no title in DOM | Landing TopLevelModals missing `ModalRenderer` |
+| Title visible, Reveal timeout | ExportSeedPhrase/decrypt failure or wrong locator (not z-index) |

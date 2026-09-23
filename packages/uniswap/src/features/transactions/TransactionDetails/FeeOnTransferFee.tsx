@@ -21,13 +21,23 @@ export function FeeOnTransferFeeGroup({
   // The output token is the one you're buying, therefore it would have a buy fee
   return (
     <Flex gap="$spacing8">
-      {inputTokenInfo.fee.greaterThan(0) && <FeeOnTransferFeeRow feeType="sell" feeInfo={inputTokenInfo} />}
-      {outputTokenInfo.fee.greaterThan(0) && <FeeOnTransferFeeRow feeType="buy" feeInfo={outputTokenInfo} />}
+      {inputTokenInfo.fee.greaterThan(0) && (
+        <FeeOnTransferFeeRow feeType="sell" feeInfo={inputTokenInfo} />
+      )}
+      {outputTokenInfo.fee.greaterThan(0) && (
+        <FeeOnTransferFeeRow feeType="buy" feeInfo={outputTokenInfo} />
+      )}
     </Flex>
   )
 }
 
-function FeeOnTransferFeeRow({ feeType, feeInfo }: { feeType: FoTFeeType; feeInfo: TokenFeeInfo }): JSX.Element {
+function FeeOnTransferFeeRow({
+  feeType,
+  feeInfo,
+}: {
+  feeType: FoTFeeType
+  feeInfo: TokenFeeInfo
+}): JSX.Element {
   const { t } = useTranslation()
   const { severity } = getFeeSeverity(feeInfo.fee)
   const usdAmountLoading = feeInfo.formattedUsdAmount === '-'
@@ -42,7 +52,9 @@ function FeeOnTransferFeeRow({ feeType, feeInfo }: { feeType: FoTFeeType; feeInf
       <Flex row alignItems="center" gap="$spacing4">
         <WarningIcon severity={severity} size="$icon.16" />
         <Text flex={0} variant="body3">
-          {usdAmountLoading ? `${feeInfo.formattedAmount} ${feeInfo.tokenSymbol}` : feeInfo.formattedUsdAmount}
+          {usdAmountLoading
+            ? `${feeInfo.formattedAmount} ${feeInfo.tokenSymbol}`
+            : feeInfo.formattedUsdAmount}
         </Text>
       </Flex>
     </Flex>

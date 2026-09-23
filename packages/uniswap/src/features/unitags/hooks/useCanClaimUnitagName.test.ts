@@ -9,22 +9,25 @@ jest.mock('react-i18next', () => ({
 }))
 
 jest.mock('uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery', () => {
-  const originalModule = jest.requireActual('uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery')
+  const originalModule = jest.requireActual(
+    'uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery',
+  )
   return {
     __esModule: true,
     ...originalModule,
-    useUnitagsUsernameQuery: jest.fn((): { isLoading: boolean; data: { available: boolean } } => ({
+    useUnitagsUsernameQuery: jest.fn((): {
+      isLoading: boolean
+      isFetching: boolean
+      isError: boolean
+      data: { available: boolean } | undefined
+    } => ({
       isLoading: false,
+      isFetching: false,
+      isError: false,
       data: { available: true },
     })),
   }
 })
-
-jest.mock('uniswap/src/features/ens/useENS', () => ({
-  useENS: jest.fn((): { loading: boolean } => ({
-    loading: false,
-  })),
-}))
 
 describe('useCanClaimUnitagName', (): void => {
   beforeEach(() => {
@@ -36,6 +39,7 @@ describe('useCanClaimUnitagName', (): void => {
 
     expect(result.current.error).toBeUndefined()
     expect(result.current.loading).toBe(false)
+    expect(result.current.available).toBe(true)
   })
 
   it('should return an error for a unitag that is too short', (): void => {
@@ -67,10 +71,45 @@ describe('useCanClaimUnitagName', (): void => {
 
     useUnitagsUsernameQueryMock.mockReturnValueOnce({
       isLoading: false,
+      isFetching: false,
+      isError: false,
       data: { available: false },
     })
     const { result } = renderHook(() => useCanClaimUnitagName('unavailable'))
 
     expect(result.current.error).toBe('unitags.claim.error.unavailable')
+    expect(result.current.available).toBe(false)
+  })
+
+  it('should not mark available while the username query has no remote result yet', (): void => {
+    const useUnitagsUsernameQueryMock = useUnitagsUsernameQuery as jest.Mock
+
+    useUnitagsUsernameQueryMock.mockReturnValueOnce({
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+      data: undefined,
+    })
+    const { result } = renderHook(() => useCanClaimUnitagName('pendingname'))
+
+    expect(result.current.loading).toBe(true)
+    expect(result.current.available).toBe(false)
+    expect(result.current.error).toBeUndefined()
+  })
+
+  it('should surface a default error when the username query fails', (): void => {
+    const useUnitagsUsernameQueryMock = useUnitagsUsernameQuery as jest.Mock
+
+    useUnitagsUsernameQueryMock.mockReturnValueOnce({
+      isLoading: false,
+      isFetching: false,
+      isError: true,
+      data: undefined,
+    })
+    const { result } = renderHook(() => useCanClaimUnitagName('networkfail'))
+
+    expect(result.current.error).toBe('unitags.claim.error.default')
+    expect(result.current.available).toBe(false)
+    expect(result.current.loading).toBe(false)
   })
 })

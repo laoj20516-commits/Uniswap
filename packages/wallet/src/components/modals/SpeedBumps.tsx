@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PaginatedModalRenderer, PaginatedModals } from 'uniswap/src/components/modals/PaginatedModals'
+import {
+  PaginatedModalRenderer,
+  PaginatedModals,
+} from 'uniswap/src/components/modals/PaginatedModals'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 
 export type ConditionalModalRenderer = {
@@ -39,7 +42,9 @@ export function SpeedBumps({
       return
     }
 
-    const newModals = modalRenderers.filter(({ condition }) => condition).map(({ renderModal }) => renderModal)
+    const newModals = modalRenderers
+      .filter(({ condition }) => condition)
+      .map(({ renderModal }) => renderModal)
 
     if (newModals.length > 0) {
       dismissNativeKeyboard()
@@ -50,5 +55,11 @@ export function SpeedBumps({
     }
   }, [checkSpeedBumps, modalRenderers, handleConfirm])
 
-  return <PaginatedModals modals={displayedModals ?? []} onClose={handleClose} onFinish={handleConfirm} />
+  return (
+    <PaginatedModals
+      modals={displayedModals ?? []}
+      onClose={handleClose}
+      onFinish={handleConfirm}
+    />
+  )
 }

@@ -1,6 +1,6 @@
 import { FeePoolSelectAction, LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { OutlineCard } from 'components/Card/cards'
 import { FeeOption } from 'components/FeeSelector/FeeOption'
 import { FeeTierPercentageBadge } from 'components/FeeSelector/FeeTierPercentageBadge'
@@ -8,12 +8,11 @@ import { FEE_AMOUNT_DETAIL } from 'components/FeeSelector/shared'
 import { AutoColumn } from 'components/deprecated/Column'
 import { useAccount } from 'hooks/useAccount'
 import { useFeeTierDistribution } from 'hooks/useFeeTierDistribution'
-import { PoolState, usePools } from 'hooks/usePools'
+import { FEE_SELECTOR_FEE_TIERS, isFeeTierSupportedOnChain } from 'components/FeeSelector/shared'
 import styled from 'lib/styled-components'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { Button, Flex, RadioButtonGroup, Text } from 'ui/src'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { useFormatter } from 'utils/formatNumbers'
@@ -48,48 +47,8 @@ export default function FeeSelector({
   const trace = useTrace()
   const { formatDelta } = useFormatter()
 
-  const { isLoading, isError, largestUsageFeeTier, distributions } = useFeeTierDistribution(
-    currencyA,
-    currencyB,
-  )
-
-  // get pool data on-chain for latest states
-  const pools = usePools(
-    [
-      [currencyA, currencyB, FeeAmount.LOWEST],
-      [currencyA, currencyB, FeeAmount.LOW_200],
-      [currencyA, currencyB, FeeAmount.LOW_300],
-      [currencyA, currencyB, FeeAmount.LOW_400],
-      [currencyA, currencyB, FeeAmount.LOW],
-      [currencyA, currencyB, FeeAmount.MEDIUM],
-      [currencyA, currencyB, FeeAmount.HIGH],
-    ],
-    chainId,
-  )
-
-  const poolsByFeeTier: Record<FeeAmount, PoolState> = useMemo(
-    () =>
-      pools.reduce(
-        (acc, [curPoolState, curPool]) => {
-          acc = {
-            ...acc,
-            ...{ [curPool?.fee as FeeAmount]: curPoolState },
-          }
-          return acc
-        },
-        {
-          // default all states to NOT_EXISTS
-          [FeeAmount.LOWEST]: PoolState.NOT_EXISTS,
-          [FeeAmount.LOW_200]: PoolState.NOT_EXISTS,
-          [FeeAmount.LOW_300]: PoolState.NOT_EXISTS,
-          [FeeAmount.LOW_400]: PoolState.NOT_EXISTS,
-          [FeeAmount.LOW]: PoolState.NOT_EXISTS,
-          [FeeAmount.MEDIUM]: PoolState.NOT_EXISTS,
-          [FeeAmount.HIGH]: PoolState.NOT_EXISTS,
-        },
-      ),
-    [pools],
-  )
+  const { isLoading, isError, largestUsageFeeTier, distributions, poolsByFeeTier } =
+    useFeeTierDistribution(currencyA, currencyB, chainId)
 
   const [showOptions, setShowOptions] = useState(false)
 
@@ -112,7 +71,10 @@ export default function FeeSelector({
       return
     }
 
-    if (!largestUsageFeeTier) {
+    if (
+      !largestUsageFeeTier ||
+      (chainId != null && !isFeeTierSupportedOnChain(largestUsageFeeTier, chainId))
+    ) {
       // cannot recommend, open options
       setShowOptions(true)
     } else {
@@ -127,10 +89,12 @@ export default function FeeSelector({
 
       handleFeePoolSelect(largestUsageFeeTier)
     }
-  }, [feeAmount, isLoading, isError, largestUsageFeeTier, handleFeePoolSelect, trace])
+  }, [feeAmount, isLoading, isError, largestUsageFeeTier, chainId, handleFeePoolSelect, trace])
 
   useEffect(() => {
-    setShowOptions(isError)
+    if (isError) {
+      setShowOptions(true)
+    }
   }, [isError])
 
   return (
@@ -197,17 +161,8 @@ export default function FeeSelector({
             flexWrap="wrap"
           >
             <Select>
-              {[
-                FeeAmount.LOWEST,
-                FeeAmount.LOW_200,
-                FeeAmount.LOW_300,
-                FeeAmount.LOW_400,
-                FeeAmount.LOW,
-                FeeAmount.MEDIUM,
-                FeeAmount.HIGH,
-              ].map((_feeAmount, i) => {
-                const { supportedChains } = FEE_AMOUNT_DETAIL[_feeAmount]
-                if ((supportedChains as unknown as UniverseChainId[]).includes(chainId)) {
+              {FEE_SELECTOR_FEE_TIERS.map((_feeAmount, i) => {
+                if (isFeeTierSupportedOnChain(_feeAmount, chainId)) {
                   return (
                     <FeeOption
                       feeAmount={_feeAmount}

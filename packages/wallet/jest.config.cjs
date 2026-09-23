@@ -5,9 +5,18 @@
 // jest-expo prepends RN + Expo setupFiles before this project's entries; those can load Tamagui before
 // `setupFiles` runs. Apply slider/act env when the config loads so it is set in every worker first.
 require('../../config/jest-presets/jest/jest-react-act-env.cjs')
+require('../ui/jest-setup-native-tamagui.cjs')
 
+const path = require('path')
 const preset = require('../../config/jest-presets/jest/jest-preset')
-const { resolveWalletPackageJestCacheDirectory } = require('../../config/jest-presets/jest/wallet-jest-cache-directory.cjs')
+const {
+  resolveWalletPackageJestCacheDirectory,
+} = require('../../config/jest-presets/jest/wallet-jest-cache-directory.cjs')
+const {
+  getUtilitiesNativeModuleNameMapper,
+} = require('../../config/jest-presets/jest/utilities-platform-module-name-mapper.cjs')
+
+const packagesDir = path.join(__dirname, '..')
 
 module.exports = {
   ...preset,
@@ -22,6 +31,7 @@ module.exports = {
   // Stale CI / hung workers: `JEST_FORCE_EXIT=1 yarn test` or `yarn test:coverage:ci` (--forceExit).
   // Do not rely on forceExit for `test:open-handles*` — use jest.open-handles.config.cjs instead.
   forceExit: process.env.CI === 'true' || process.env.JEST_FORCE_EXIT === '1',
+  globalTeardown: require.resolve('./jest.globalTeardown.cjs'),
   // Windows: parallel workers can race on Jest's transform cache (EPERM rename) when many suites import viem/chains.
   ...(process.platform === 'win32' ? { maxWorkers: 1 } : {}),
   collectCoverageFrom: [
@@ -38,11 +48,13 @@ module.exports = {
   },
   haste: {
     defaultPlatform: 'ios',
-    // avoid native because wallet tests assume no .native.ts
+    // Keep wallet-owned stubs (e.g. Keyring.ts) — do not enable haste `native` for this package.
+    // Utilities platform splits are wired via getUtilitiesNativeModuleNameMapper below (Metro parity).
     platforms: ['web', 'ios', 'android'],
   },
   setupFiles: [
     ...(preset.setupFiles ?? []),
+    require.resolve('../ui/jest-setup-native-tamagui.cjs'),
     require.resolve('react-native-gesture-handler/jestSetup'),
     './jest-setup.js',
   ],
@@ -58,6 +70,8 @@ module.exports = {
     '@tamagui/web': '@tamagui/core/native-test',
     // `^ui/(.*)$` resolves `Skeleton` → `Skeleton.tsx` (PlatformSplitStubError). Prefer test mock (see Skeleton.native.mock.tsx).
     '^ui/src/loading/Skeleton$': '<rootDir>/../ui/src/loading/Skeleton.native.mock.tsx',
+    // Metro-parity utilities platform files (must be before `^utilities/(.*)$` catch-all).
+    ...getUtilitiesNativeModuleNameMapper({ packagesDir }),
     // jest-expo merges repo tsconfig paths with <rootDir> only; map workspace packages like uniswap/jest.config.js
     '^uniswap/(.*)$': '<rootDir>/../uniswap/$1',
     '^utilities/(.*)$': '<rootDir>/../utilities/$1',
@@ -65,6 +79,6 @@ module.exports = {
     '^wallet/(.*)$': '<rootDir>/$1',
     '^@uniswap/sdk-core$': '<rootDir>/../sdk-core/src',
   },
-  // permit2-sdk + packages/utilities use NodeNext-style `./foo.js` in TS; moduleNameMapper cannot match relative requests.
-  resolver: require.resolve('./jest-permit2-resolver.cjs'),
+  // permit2-sdk + workspace SDK sources use NodeNext-style `./foo.js` in TS; moduleNameMapper cannot match relative requests.
+  resolver: require.resolve('../../apps/web/jest-permit2-resolver.cjs'),
 }

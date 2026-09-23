@@ -8,9 +8,9 @@ export * from "./DutchOrder.js";
 export * from "./PriorityOrder.js";
 export * from "./RelayOrder.js";
 export * from "./types.js";
-export * from "./validation.js";
 export * from "./V2DutchOrder.js";
 export * from "./V3DutchOrder.js";
+export * from "./validation.js";
 
 export type UniswapXOrder =
   | DutchOrder

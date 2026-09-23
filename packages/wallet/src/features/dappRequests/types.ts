@@ -57,7 +57,9 @@ export const Eip5792AddressHexSchema = z
 export const Eip5792CallDataHexSchema = z
   .string()
   // eslint-disable-next-line security/detect-unsafe-regex -- anchored `0x` + paired hex digits; linear scan for EIP-5792 wire validation
-  .regex(/^0x(?:[0-9a-fA-F]{2})*$/i, { message: 'data must be 0x-prefixed hex encoding full bytes' })
+  .regex(/^0x(?:[0-9a-fA-F]{2})*$/i, {
+    message: 'data must be 0x-prefixed hex encoding full bytes',
+  })
 
 /** Uint256-style quantity; use at least one digit after 0x (e.g. 0x0). */
 export const Eip5792QuantityHexSchema = z
@@ -111,7 +113,9 @@ export const SendCallsParamsWireSchema = z.object({
   chainId: Eip5792ChainIdHexSchema,
   /** Omitted by legacy callers; normalized to `true` in {@link SendCallsParamsSchema}. */
   atomicRequired: z.boolean().optional(),
-  calls: z.array(Eip5792CallSchema).min(1, { message: 'wallet_sendCalls requires at least one call' }),
+  calls: z
+    .array(Eip5792CallSchema)
+    .min(1, { message: 'wallet_sendCalls requires at least one call' }),
   capabilities: z.record(z.string(), CapabilitySchema).optional(),
 })
 
@@ -144,11 +148,9 @@ export function normalizeSendCallsParams(wire: SendCallsParamsWire): SendCallsPa
  * Full parse: validates wire shape, enforces ≥1 call, applies `atomicRequired` default.
  * Cast fixes Zod 3 `ZodEffects` output inference for `parse` / `safeParse` consumers (extension, mobile).
  */
-export const SendCallsParamsSchema = SendCallsParamsWireSchema.transform(normalizeSendCallsParams) as z.ZodType<
-  SendCallsParams,
-  z.ZodTypeDef,
-  z.input<typeof SendCallsParamsWireSchema>
->
+export const SendCallsParamsSchema = SendCallsParamsWireSchema.transform(
+  normalizeSendCallsParams,
+) as z.ZodType<SendCallsParams, z.ZodTypeDef, z.input<typeof SendCallsParamsWireSchema>>
 
 export const SendCallsResultSchema = z.object({
   id: z.string(),
@@ -193,7 +195,11 @@ export type Capability = z.infer<typeof CapabilitySchema>
 export type Call = z.infer<typeof CallSchema>
 export type Eip5792Call = z.infer<typeof Eip5792CallSchema>
 export type SendCallsResult = z.infer<typeof SendCallsResultSchema>
-export type GetCallsStatusTransactionReceiptLog = z.infer<typeof GetCallsStatusTransactionReceiptLogSchema>
-export type GetCallsStatusTransactionReceipt = z.infer<typeof GetCallsStatusTransactionReceiptSchema>
+export type GetCallsStatusTransactionReceiptLog = z.infer<
+  typeof GetCallsStatusTransactionReceiptLogSchema
+>
+export type GetCallsStatusTransactionReceipt = z.infer<
+  typeof GetCallsStatusTransactionReceiptSchema
+>
 export type GetCallsStatusParams = z.infer<typeof GetCallsStatusParamsSchema>
 export type GetCallsStatusResult = z.infer<typeof GetCallsStatusResultSchema>

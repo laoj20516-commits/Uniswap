@@ -9,7 +9,12 @@ export default function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value)
 
   useEffect(() => {
-    // Update debounced value after delay
+    // Skip scheduling when already in sync — avoids post-act setState from a no-op timer
+    // (e.g. Explore SearchBar mount with empty filter while TokenTable tests assert).
+    if (Object.is(value, debouncedValue)) {
+      return undefined
+    }
+
     const handler = setTimeout(() => {
       setDebouncedValue(value)
     }, delay)
@@ -20,7 +25,7 @@ export default function useDebounce<T>(value: T, delay: number): T {
     return () => {
       clearTimeout(handler)
     }
-  }, [value, delay])
+  }, [value, delay, debouncedValue])
 
   return debouncedValue
 }

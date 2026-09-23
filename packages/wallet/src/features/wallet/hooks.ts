@@ -146,7 +146,10 @@ type DisplayNameOptions = {
  * @param options.includeUnitagSuffix - Whether to include the unitag suffix (.uni.eth) in returned unitag name
  * @param options.showLocalName - Whether to show the local wallet name
  */
-export function useDisplayName(address: Maybe<string>, options?: DisplayNameOptions): DisplayName | undefined {
+export function useDisplayName(
+  address: Maybe<string>,
+  options?: DisplayNameOptions,
+): DisplayName | undefined {
   const onchainDisplayName = useOnchainDisplayName(address, options)
 
   // Need to account for pending accounts for use within onboarding
@@ -162,7 +165,8 @@ export function useDisplayName(address: Maybe<string>, options?: DisplayNameOpti
   }
 
   const isDisplayNameENS =
-    onchainDisplayName.type === DisplayNameType.ENS || onchainDisplayName.type === DisplayNameType.Unitag
+    onchainDisplayName.type === DisplayNameType.ENS ||
+    onchainDisplayName.type === DisplayNameType.Unitag
   if (!isDisplayNameENS && showLocalName && localName) {
     return { name: localName, type: DisplayNameType.Local }
   }

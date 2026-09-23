@@ -36,7 +36,6 @@ import { getPoolDetailsURL, getTokenDetailsURL } from 'uniswap/src/utils/linking
 import { useEvent, usePrevious } from 'utilities/src/react/hooks'
 import noop from 'utilities/src/react/noop'
 import { Connector } from 'wagmi'
-import { Address } from 'viem'
 
 // Adapts useEthersProvider to fit uniswap context hook shape
 function useWebProvider(chainId: number) {
@@ -189,12 +188,12 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
     (swapSettings.oneClickSwapEnabled ?? true) && !(swapSettings.oneClickSwapOverrideDisabled ?? false)
 
   const getCanBatchTransactions = useEvent((chainId?: UniverseChainId | undefined) => {
-    return Boolean(
-      isBatchedSwapsFlagEnabled &&
-        isOneClickSwapSettingEnabled &&
-        chainId &&
-        isAtomicBatchingSupportedByChain(chainId),
-    )
+    if (!isBatchedSwapsFlagEnabled || !isOneClickSwapSettingEnabled || !chainId) {
+      return false
+    }
+    // Preserve `undefined` while getCapabilitiesStatus is Unknown — Boolean(undefined)
+    // would collapse to false and race a legacy `/v1/swap` before `/v1/swap_5792`.
+    return isAtomicBatchingSupportedByChain(chainId)
   })
 
   const setActiveChainId = useSetActiveChainId()
@@ -246,13 +245,13 @@ const MismatchContextWrapper = React.memo(function MismatchContextWrapper({
     account.connector,
   )
   const mismatchCallback = useCallback(
-    async (input: { address: string; chainId: number }) => {
+    async (input: { address: string; chainIds: number[] }) => {
       if (!input.address) {
-        return false
+        return Object.fromEntries(input.chainIds.map((chainId) => [String(chainId), false]))
       }
       const address = assume0xAddress(input.address)
       if (!address) {
-        return false
+        return Object.fromEntries(input.chainIds.map((chainId) => [String(chainId), false]))
       }
       return getHasMismatch({ ...input, address })
     },

@@ -1,6 +1,8 @@
+import { isNodeProductionEnv } from 'utilities/src/environment/nodeProcessEnv'
+
 type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
-const isProduction = process.env.NODE_ENV === 'production'
+const isProduction = isNodeProductionEnv()
 const DEBUG_ENABLED = !isProduction
 
 interface LogData {

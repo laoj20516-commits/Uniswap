@@ -14,6 +14,21 @@ export enum ChartType {
   LIQUIDITY = 'Liquidity', // Locked value distributed by tick
 }
 
+/** Upstream Liquidity charts import ChartQueryResult / DataQuality from Charts/utils. */
+export enum DataQuality {
+  VALID = 0,
+  INVALID = 1,
+  STALE = 2,
+}
+
+export type ChartQueryResult<TDataType, TChartType extends ChartType> = {
+  chartType: TChartType
+  entries: TDataType[]
+  loading: boolean
+  dataQuality: DataQuality
+  dataHash?: string
+}
+
 export const CHART_TYPE_LABELS: Record<ChartType | PriceChartType, JSX.Element> = {
   [ChartType.PRICE]: <Trans i18nKey="common.price" />,
   [ChartType.VOLUME]: <Trans i18nKey="common.volume" />,

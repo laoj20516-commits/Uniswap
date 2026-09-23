@@ -22,6 +22,7 @@ import { HandledTransactionInterrupt } from 'uniswap/src/features/transactions/e
 import { UniswapXSignatureStep } from 'uniswap/src/features/transactions/swap/steps/signOrder'
 import { UniswapXTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { slippageToleranceToPercent } from 'uniswap/src/features/transactions/swap/utils/format'
+import { getAddress } from 'viem'
 
 interface HandleUniswapXSignatureStepParams
   extends HandleSignatureStepParams<UniswapXSignatureStep> {
@@ -31,7 +32,6 @@ interface HandleUniswapXSignatureStepParams
 export function* handleUniswapXSignatureStep(params: HandleUniswapXSignatureStepParams) {
   const { analytics, step, trade } = params
   const { quote, routing } = trade.quote
-  const orderHash = quote.orderId
   const chainId = trade.inputAmount.currency.chainId
   const signatureDetails = getUniswapXSignatureInfo(step, trade, chainId, routing)
 
@@ -95,7 +95,13 @@ export function* handleUniswapXSignatureStep(params: HandleUniswapXSignatureStep
 
   yield* put(addSignature(signatureDetails))
 
-  popupRegistry.addPopup({ type: PopupType.Order, orderHash }, orderHash)
+  // Key pending Order toast by the same hash stored on the signature (status → FILLED removes it).
+  // Infinity until FILLED/Failed replace — default dismiss raced terminal toast remount.
+  popupRegistry.addPopup(
+    { type: PopupType.Order, orderHash: signatureDetails.orderHash },
+    signatureDetails.orderHash,
+    Infinity,
+  )
 }
 
 const ROUTING_TO_SIGNATURE_TYPE_MAP: {
@@ -114,14 +120,18 @@ function getUniswapXSignatureInfo(
   routing: Routing.DUTCH_V2 | Routing.DUTCH_V3 | Routing.PRIORITY,
 ): UnfilledUniswapXOrderDetails {
   const swapInfo = getSwapTransactionInfo(trade)
+  // Prefer trade quote orderId (status polls / ActivityPopup keys); fall back to step snapshot.
+  const orderHash = trade.quote.quote.orderId || step.quote.orderId
+  // Checksum so Redux signature keys match wagmi `account.address` in useAllSignatures / useTransaction.
+  const offerer = getAddress(trade.quote.quote.orderInfo.swapper)
 
   return {
     type: ROUTING_TO_SIGNATURE_TYPE_MAP[routing],
-    id: step.quote.orderId,
+    id: orderHash,
     addedTime: Date.now(),
     chainId,
-    offerer: trade.quote.quote.orderInfo.swapper,
-    orderHash: trade.quote.quote.orderId,
+    offerer,
+    orderHash,
     status: UniswapXOrderStatus.OPEN,
     swapInfo,
   }

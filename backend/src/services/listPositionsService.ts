@@ -11,6 +11,8 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { withRpcOperationTimeout } from '../utils/rpcOperationTimeout.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { ListPositionsConfig, DEFAULT_LIST_POSITIONS_CONFIG, loadListPositionsConfig } from './config/listPositionsConfig.js'
 import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
@@ -19,15 +21,13 @@ import { getListPositionsTTLMs } from './routeCacheTTL.js'
 import type { ListPositionsRequest } from '../types/connectrpc.js'
 import { ListPositionsResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 import { Position, ProtocolVersion, PositionStatus } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
-import { getChainFromChainId, isTestnetChainId } from '../constants/chainAddresses.js'
-import { getLocalPoolsByChainId } from '../graphql/services/localDataService.js'
+import { normalizePoolsProtocolVersions } from './poolsProtocolVersion.js'
+import { fetchPositionsFromSubgraph } from '../graphql/services/listPositionsService.subgraph.js'
+import { fetchV4PositionsFromPositionManager } from './listPositionsService.v4PositionManager.js'
 import {
-  fetchPositionsFromSubgraph,
-  getPositionStatus,
-  isPositionHidden,
-} from '../graphql/services/listPositionsService.subgraph.js'
-import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
-import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
+  resolveListPositionsSubgraphTimeoutMs,
+  shouldUseSubgraphForListPositions,
+} from './positionsDataSourcePolicy.js'
 
 /**
  * Custom error for missing owner address
@@ -92,7 +92,7 @@ function validateRequest(
   // ListPositionsRequest 与 proto 一致：唯一字段名为 address（proto address = 1）
   const address = request.address ?? ''
   const chainIds = request.chainIds ?? []
-  const protocolVersions = request.protocolVersions ?? []
+  const protocolVersions = normalizePoolsProtocolVersions(request.protocolVersions)
   const positionStatuses = request.positionStatuses ?? []
   const pageSize = Math.min(
     request.pageSize ?? config.defaultPageSize,
@@ -113,219 +113,29 @@ function validateRequest(
 }
 
 /**
- * Fetch positions from local data (primary data source)
- * For V2: Uses local pool data to construct positions
- * For V3/V4: Returns empty array (positions are NFT-based and not stored locally)
+ * Local pool JSON has pool metadata only — not owner LP balances / NFT holdings.
+ * Fabricating a V2 Position for every local pool (50k+ on mainnet) sync-blocked the
+ * Node event loop after Create (ListPositions from /positions), so `/health` timed out.
+ * Return empty and let subgraph / on-chain paths supply real owner positions.
  */
 async function fetchPositionsFromLocalData(
   owner: string,
   chainIds: number[],
   protocolVersions: ProtocolVersion[],
-  positionStatuses: PositionStatus[],
-  pageSize: number,
-  pageToken: string,
-  includeHidden: boolean,
+  _positionStatuses: PositionStatus[],
+  _pageSize: number,
+  _pageToken: string,
+  _includeHidden: boolean,
   config: ListPositionsConfig
 ): Promise<Position[]> {
-  const allPositions: Position[] = []
-
-  // Parse pageToken for pagination
-  let skip = 0
-  if (pageToken) {
-    const match = pageToken.match(/page_(\d+)_(\d+)/)
-    if (match) {
-      skip = parseInt(match[2], 10)
-    }
-  }
-
-  // Determine which protocol versions to query
-  const queryV2 = protocolVersions.length === 0 || protocolVersions.includes(ProtocolVersion.V2)
-  const queryV3 = protocolVersions.length === 0 || protocolVersions.includes(ProtocolVersion.V3)
-  const queryV4 = protocolVersions.length === 0 || protocolVersions.includes(ProtocolVersion.V4)
-
-  // V3/V4 positions are NFT-based and not stored in local data
-  if (queryV3 || queryV4) {
-    if (config.enableDetailedLogging) {
-      getLogger().debug('ListPositions: V3/V4 positions not available in local data (NFT-based)', {
-        owner,
-        protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
-      })
-    }
-  }
-
-  // Only V2 positions can be constructed from local pool data
-  if (!queryV2) {
-    if (config.enableDetailedLogging) {
-      getLogger().debug('ListPositions: V2 not requested, skipping local data fetch', {
-        owner,
-        protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
-      })
-    }
-    return []
-  }
-
-  try {
-    // Process each chain
-    const chainsToProcess = chainIds.length > 0 ? chainIds : [1] // Default to Ethereum if no chainIds specified
-
-    for (const chainId of chainsToProcess) {
-      const chain = getChainFromChainId(chainId)
-      if (!chain) {
-        if (config.enableDetailedLogging) {
-          getLogger().debug('ListPositions: Unsupported chainId for local data', { chainId })
-        }
-        continue
-      }
-
-      // Filter testnets if configured
-      if (config.filterTestnets && isTestnetChainId(chainId)) {
-        if (config.enableDetailedLogging) {
-          getLogger().debug('ListPositions: Filtering out testnet chain', { chainId, chain })
-        }
-        continue
-      }
-
-      try {
-        // Get local pools for this chain
-        const localPools = getLocalPoolsByChainId(chainId)
-
-        if (config.enableDetailedLogging) {
-          getLogger().debug('ListPositions: Found local pools for chain', {
-            chainId,
-            chain,
-            poolCount: localPools.length,
-          })
-        }
-
-        // Convert local pools to V2 positions
-        // Note: In a real implementation, we would need to check the owner's LP token balance
-        // For now, we return all pools as potential positions (the frontend should filter by balance)
-        for (const pool of localPools) {
-          if (!pool.id || !pool.token0 || !pool.token1) {
-            continue
-          }
-
-          const token0Display = resolveTokenDisplayInfo(
-            pool.token0.address.toLowerCase(),
-            pool.token0.symbol,
-            pool.token0.name,
-            chainId
-          )
-          const token1Display = resolveTokenDisplayInfo(
-            pool.token1.address.toLowerCase(),
-            pool.token1.symbol,
-            pool.token1.name,
-            chainId
-          )
-
-          allPositions.push(
-            buildV2PositionProto({
-              chainId,
-              owner,
-              pairAddress: pool.id.toLowerCase(),
-              pair: {
-                id: pool.id.toLowerCase(),
-                token0: {
-                  id: pool.token0.address.toLowerCase(),
-                  symbol: token0Display.symbol,
-                  name: token0Display.name,
-                  decimals: pool.token0.decimals || 18,
-                },
-                token1: {
-                  id: pool.token1.address.toLowerCase(),
-                  symbol: token1Display.symbol,
-                  name: token1Display.name,
-                  decimals: pool.token1.decimals || 18,
-                },
-                reserve0: pool.token0Supply || '0',
-                reserve1: pool.token1Supply || '0',
-                reserveUSD: pool.totalValueLockedUSD?.value ? String(pool.totalValueLockedUSD.value) : '0',
-                reserveETH: pool.totalValueLockedETH
-                  ? typeof pool.totalValueLockedETH === 'object' && 'value' in pool.totalValueLockedETH
-                    ? String(pool.totalValueLockedETH.value)
-                    : String(pool.totalValueLockedETH)
-                  : '0',
-                totalSupply: pool.totalLiquidityAmount?.value
-                  ? String(pool.totalLiquidityAmount.value)
-                  : typeof pool.totalLiquidity === 'string'
-                    ? pool.totalLiquidity
-                    : '0',
-                createdAtTimestamp: pool.createdAtTimestamp ? String(pool.createdAtTimestamp) : undefined,
-                createdAtBlockNumber: pool.createdAtBlockNumber ? String(pool.createdAtBlockNumber) : undefined,
-              },
-            })
-          )
-        }
-      } catch (error) {
-        if (config.enableDetailedLogging) {
-          getLogger().debug('ListPositions: Local data fetch error for chain', {
-            chainId,
-            chain,
-            owner,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
-      }
-    }
-  } catch (error) {
-    if (config.enableDetailedLogging) {
-      getLogger().debug('ListPositions: Local data fetch error', {
-        owner,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }
-
-  // Filter by positionStatuses if specified
-  let filteredPositions = allPositions
-  if (positionStatuses.length > 0) {
-    filteredPositions = allPositions.filter((position) => {
-      const status = getPositionStatus(position)
-      return positionStatuses.includes(status)
-    })
-
-    if (config.enableDetailedLogging) {
-      getLogger().debug('ListPositions: Filtered local positions by status', {
-        totalPositions: allPositions.length,
-        filteredPositions: filteredPositions.length,
-        requestedStatuses: positionStatuses.map((s) => PositionStatus[s]),
-      })
-    }
-  }
-
-  // Filter hidden positions if includeHidden is false
-  if (!includeHidden) {
-    const beforeHiddenFilter = filteredPositions.length
-    filteredPositions = filteredPositions.filter((position) => !isPositionHidden(position))
-
-    if (config.enableDetailedLogging && beforeHiddenFilter !== filteredPositions.length) {
-      getLogger().debug('ListPositions: Filtered out hidden positions from local data', {
-        beforeFilter: beforeHiddenFilter,
-        afterFilter: filteredPositions.length,
-        hiddenCount: beforeHiddenFilter - filteredPositions.length,
-        includeHidden,
-      })
-    }
-  }
-
-  // Apply pagination
-  const paginatedPositions = filteredPositions.slice(skip, skip + pageSize)
-
   if (config.enableDetailedLogging) {
-    getLogger().debug('ListPositions: Fetched positions from local data', {
+    getLogger().debug('ListPositions: local pools are not owner positions; deferring to subgraph', {
       owner,
       chainIds,
       protocolVersions: protocolVersions.map((v) => ProtocolVersion[v]),
-      totalPositions: allPositions.length,
-      filteredPositions: filteredPositions.length,
-      paginatedPositions: paginatedPositions.length,
-      pageSize,
-      skip,
-      hasNextPage: filteredPositions.length > skip + pageSize,
     })
   }
-
-  return paginatedPositions
+  return []
 }
 
 /**
@@ -411,7 +221,7 @@ export async function getListPositions(
 
     // 1) Local-first: always try local data first
     let positions: Position[] = []
-    let source: 'local' | 'subgraph' | 'empty' = 'empty'
+    let source: 'local' | 'subgraph' | 'positionManager' | 'empty' = 'empty'
     const tBeforeLocal = Date.now()
       try {
       positions = await fetchPositionsFromLocalData(
@@ -448,11 +258,13 @@ export async function getListPositions(
       })
     }
 
-    // 2) If local returns empty and useSubgraph is enabled, fallback to subgraph
-    if (positions.length === 0 && fullConfig.useSubgraph) {
+    // 2) Indexed subgraph (skipped on Anvil exclusive; fail-fast ceiling otherwise)
+    const useSubgraph = shouldUseSubgraphForListPositions(fullConfig.useSubgraph)
+    const subgraphTimeoutMs = resolveListPositionsSubgraphTimeoutMs(fullConfig.subgraphTimeout)
+    if (positions.length === 0 && useSubgraph && subgraphTimeoutMs > 0) {
       const tBeforeSubgraph = Date.now()
       try {
-        positions = await Promise.race([
+        positions = await withRpcOperationTimeout(
           fetchPositionsFromSubgraph(
               owner,
               chainIds,
@@ -464,13 +276,9 @@ export async function getListPositions(
               fullConfig,
               clientOptions
           ),
-          new Promise<Position[]>((_, reject) =>
-            setTimeout(
-              () => reject(new Error('Subgraph query timeout')),
-              fullConfig.subgraphTimeout
-            )
-          ),
-        ])
+          subgraphTimeoutMs,
+          'ListPositions subgraph query',
+        )
         const tAfterSubgraph = Date.now()
         if (positions.length > 0) {
           source = 'subgraph'
@@ -487,7 +295,7 @@ export async function getListPositions(
           stage: 'subgraphFallback',
           elapsedMs: tAfterSubgraph - tBeforeSubgraph,
           count: positions.length,
-          timeoutMs: fullConfig.subgraphTimeout,
+          timeoutMs: subgraphTimeoutMs,
         })
       } catch (error) {
         getLogger().info('getListPositions: stage timing', {
@@ -495,13 +303,13 @@ export async function getListPositions(
           stage: 'subgraphFallback',
           elapsedMs: Date.now() - tBeforeSubgraph,
           count: 0,
-          timeoutMs: fullConfig.subgraphTimeout,
+          timeoutMs: subgraphTimeoutMs,
           failed: true,
         })
         if (isTimeoutError(error)) {
           getLogger().debug('getListPositions: Subgraph timeout', {
               owner,
-            timeout: fullConfig.subgraphTimeout,
+            timeout: subgraphTimeoutMs,
           })
         } else if (isNetworkError(error)) {
           getLogger().debug('getListPositions: Subgraph network error', {
@@ -514,6 +322,44 @@ export async function getListPositions(
             error,
         })
         }
+      }
+    } else if (positions.length === 0 && fullConfig.useSubgraph && (!useSubgraph || subgraphTimeoutMs <= 0)) {
+      getLogger().info('getListPositions: stage timing', {
+        owner,
+        stage: 'subgraphSkipped',
+        elapsedMs: 0,
+        count: 0,
+        timeoutMs: subgraphTimeoutMs,
+        reason: 'indexed_lookups_disabled_or_zero_budget',
+      })
+    }
+
+    // 3) On-chain V4 PositionManager — Anvil / brand-new mints are not in The Graph yet
+    if (positions.length === 0) {
+      const tBeforePm = Date.now()
+      try {
+        positions = await fetchV4PositionsFromPositionManager({
+          owner,
+          chainIds,
+          protocolVersions,
+          pageSize,
+          pageToken,
+        })
+        if (positions.length > 0) {
+          source = 'positionManager'
+        }
+        getLogger().info('getListPositions: stage timing', {
+          owner,
+          stage: 'v4PositionManager',
+          elapsedMs: Date.now() - tBeforePm,
+          count: positions.length,
+        })
+      } catch (pmError) {
+        getLogger().debug('getListPositions: V4 PositionManager fallback failed', {
+          owner,
+          elapsedMs: Date.now() - tBeforePm,
+          error: pmError instanceof Error ? pmError.message : String(pmError),
+        })
       }
     }
 
@@ -555,8 +401,8 @@ export async function getListPositions(
     })
     const tBuiltResponse = Date.now()
 
-    // Cache response
-    if (fullConfig.enableCache) {
+    // Cache non-empty responses only — empty owner lists poison post-Create /positions for TTL
+    if (fullConfig.enableCache && positions.length > 0) {
       setCached(cacheKey, response, getListPositionsTTLMs())
     }
     const tAfterCacheWrite = Date.now()
@@ -624,8 +470,8 @@ export async function initializeListPositionsCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeListPositionsCleanup()
   }, 2000)

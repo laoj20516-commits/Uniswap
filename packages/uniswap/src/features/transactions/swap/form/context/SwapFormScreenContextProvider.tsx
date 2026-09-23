@@ -57,7 +57,14 @@ export function SwapFormScreenContextProvider({
     hideFooter,
   } = useSwapFormContext()
 
-  const { currencyAmounts, currencyBalances, currencies, currencyAmountsUSDValue, wrapType, trade } = derivedSwapInfo
+  const {
+    currencyAmounts,
+    currencyBalances,
+    currencies,
+    currencyAmountsUSDValue,
+    wrapType,
+    trade,
+  } = derivedSwapInfo
 
   // When using fiat input mode, this hook updates the token amount based on the latest fiat conversion rate (currently polled every 15s).
   // In the Extension, the `SwapForm` is not unmounted when the user moves to the `SwapReview` screen,
@@ -73,10 +80,8 @@ export function SwapFormScreenContextProvider({
   usePrefetchSwappableTokens(input)
   usePrefetchSwappableTokens(output)
 
-  const { outputTokenHasBuyTax, exactOutputWillFail, exactOutputWouldFailIfCurrenciesSwitched } = useMemo(
-    () => getExactOutputWillFail({ currencies }),
-    [currencies],
-  )
+  const { outputTokenHasBuyTax, exactOutputWillFail, exactOutputWouldFailIfCurrenciesSwitched } =
+    useMemo(() => getExactOutputWillFail({ currencies }), [currencies])
 
   useUpdateSwapFormOnMountIfExactOutputWillFail(exactOutputWillFail)
 
@@ -138,7 +143,8 @@ export function SwapFormScreenContextProvider({
   const exactValue = isFiatMode ? exactAmountFiat : exactAmountToken
   const exactValueRef = useExactValueRef()
 
-  const decimalPadValueRef = decimalPadControlledField === exactCurrencyField ? exactValueRef : formattedDerivedValueRef
+  const decimalPadValueRef =
+    decimalPadControlledField === exactCurrencyField ? exactValueRef : formattedDerivedValueRef
 
   const { showWarning, showTemporaryFoTWarning } = useTemporaryFoTWarning()
 
@@ -159,7 +165,9 @@ export function SwapFormScreenContextProvider({
    *
    * *********** IMPORTANT! ***********
    */
-  const showFooter = Boolean(!hideFooter && (isMobileApp || (!isBlockedTokens && input && output && exactAmountToken)))
+  const showFooter = Boolean(
+    !hideFooter && (isMobileApp || (!isBlockedTokens && input && output && exactAmountToken)),
+  )
 
   const contextValue: SwapFormScreenContextState = {
     // References
@@ -215,5 +223,7 @@ export function SwapFormScreenContextProvider({
     hoverStyles,
   }
 
-  return <SwapFormScreenContext.Provider value={contextValue}>{children}</SwapFormScreenContext.Provider>
+  return (
+    <SwapFormScreenContext.Provider value={contextValue}>{children}</SwapFormScreenContext.Provider>
+  )
 }

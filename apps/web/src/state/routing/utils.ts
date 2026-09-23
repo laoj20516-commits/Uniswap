@@ -1,5 +1,4 @@
 import { BigNumber } from '@ethersproject/bignumber'
-import { formatUnits } from '@ethersproject/units'
 import { MixedRouteSDK } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Percent, Token } from '@uniswap/sdk-core'
 import {
@@ -16,7 +15,7 @@ import {
   V3DutchOutputJSON,
 } from '@uniswap/uniswapx-sdk'
 import { Pair, Route as V2Route } from '@laotl5342/v2-sdk'
-import { FeeAmount, Pool, Route as V3Route } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool, Route as V3Route } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool, Route as V4Route } from '@uniswap/v4-sdk'
 import { getApproveInfo, getWrapInfo } from 'state/routing/gas'
 import {
@@ -61,8 +60,13 @@ import { BIPS_BASE } from 'uniswap/src/constants/misc'
 import { isAvalanche, isBsc, isPolygon, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { DEFAULT_NATIVE_ADDRESS } from 'uniswap/src/features/chains/chainInfo'
 import { NATIVE_ADDRESS_FOR_TRADING_API } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import {
+  computeLimitMidPriceFormattedFromRaw,
+  computeLimitMidPriceFormattedInvertedFromRaw,
+} from 'utilities/src/tradingApi/limitMidPriceDisplay'
 import { getLogger } from 'utilities/src/logger/logger'
 import { toSlippagePercent } from 'utils/slippage'
+import { formatTokenInRouteDecimals, parseTokenInRouteDecimals } from '@uniswap/trading-api-route-types'
 
 interface RouteResult {
   routev4: V4Route<Currency, Currency> | null
@@ -251,7 +255,7 @@ function isTradingApiNativeSentinelAddress(address: string): boolean {
  * Classic quotes encode routes with wrapped native (e.g. WETH) in pool `tokenIn` / `tokenOut`, while
  * `GetQuoteArgs` uses the sentinel native address. `V3Route` / `V2Route` require `currencyIn` to match
  * the first hop's token — Native ETH !== WETH as `Currency`, which throws `Invariant failed: INPUT`
- * in @uniswap/v3-sdk. Align to wrapped when the serialized route endpoints are wrapped native.
+ * in @laotl5342/v3-sdk. Align to wrapped when the serialized route endpoints are wrapped native.
  *
  * Backend `buildV3PoolInRoute` may also echo Trading API native sentinels (0x0000… / 0xeeee…) instead
  * of wrapped addresses; {@link resolveTokenAddressForClassicPool} normalizes those for `parseToken`.
@@ -340,7 +344,7 @@ function getTradeCurrencies(
     : parseToken({
         address: tokenInAddress,
         chainId: tokenInChainId,
-        decimals: tokenInDecimals,
+        decimals: formatTokenInRouteDecimals(tokenInDecimals),
         symbol: tokenInSymbol ?? serializedTokenIn?.symbol ?? '',
         buyFeeBps: serializedTokenIn?.buyFeeBps,
         sellFeeBps: serializedTokenIn?.sellFeeBps,
@@ -350,7 +354,7 @@ function getTradeCurrencies(
     : parseToken({
         address: tokenOutAddress,
         chainId: tokenOutChainId,
-        decimals: tokenOutDecimals,
+        decimals: formatTokenInRouteDecimals(tokenOutDecimals),
         symbol: tokenOutSymbol ?? serializedTokenOut?.symbol ?? '',
         buyFeeBps: serializedTokenOut?.buyFeeBps,
         sellFeeBps: serializedTokenOut?.sellFeeBps,
@@ -375,9 +379,10 @@ function getTradeCurrencies(
 }
 
 /**
- * Maps URA / Classic quote “portion” fields to {@link SwapFeeInfo}. Kept in sync with backend
- * quote payloads (`portionBips`, `portionAmount`, `portionRecipient` — see
- * `backend/src/services/quoteService.types.ts` and Trading API `POST /v1/quote`).
+ * Maps URA / Classic quote “portion” fields to {@link SwapFeeInfo}.
+ * Trading API DiscriminatedQuoteResponse path uses `uniswap/.../getSwapFee` (aggregatedOutputs-first).
+ * This URA transform path keeps portion* mapping for classic/dutch payloads that expose portion fields
+ * on the quote object (including local UniswapX dutch quotes with fee outputs).
  */
 function getSwapFee(
   data:
@@ -435,66 +440,6 @@ function getClassicTradeDetails(
   }
 }
 
-/** 与 backend `quoteService.calculations.computeMidPriceFormatted` 同式（每 1 单位 input 的 output 人类比 toFixed(6)）。 */
-function computeMidPriceFormattedLikeBackend(
-  amountRaw: string,
-  quoteRaw: string,
-  tokenInDecimals: number,
-  tokenOutDecimals: number,
-): string | undefined {
-  try {
-    const amountBN = BigNumber.from(amountRaw)
-    const quoteBN = BigNumber.from(quoteRaw)
-    if (!amountBN.gt(0)) {
-      return undefined
-    }
-    const amountHuman = formatUnits(amountBN, tokenInDecimals)
-    const quoteHuman = formatUnits(quoteBN, tokenOutDecimals)
-    const amountNum = parseFloat(amountHuman)
-    const quoteNum = parseFloat(quoteHuman)
-    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || amountNum <= 0) {
-      return undefined
-    }
-    const ratio = quoteNum / amountNum
-    if (!Number.isFinite(ratio)) {
-      return undefined
-    }
-    return ratio.toFixed(6)
-  } catch {
-    return undefined
-  }
-}
-
-/** 上式的倒数（每 1 单位 output 的 input 人类比 toFixed(6)），供限价反转展示。 */
-function computeMidPriceFormattedInvertedLikeBackend(
-  amountRaw: string,
-  quoteRaw: string,
-  tokenInDecimals: number,
-  tokenOutDecimals: number,
-): string | undefined {
-  try {
-    const amountBN = BigNumber.from(amountRaw)
-    const quoteBN = BigNumber.from(quoteRaw)
-    if (!quoteBN.gt(0)) {
-      return undefined
-    }
-    const amountHuman = formatUnits(amountBN, tokenInDecimals)
-    const quoteHuman = formatUnits(quoteBN, tokenOutDecimals)
-    const amountNum = parseFloat(amountHuman)
-    const quoteNum = parseFloat(quoteHuman)
-    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || quoteNum <= 0) {
-      return undefined
-    }
-    const ratio = amountNum / quoteNum
-    if (!Number.isFinite(ratio)) {
-      return undefined
-    }
-    return ratio.toFixed(6)
-  } catch {
-    return undefined
-  }
-}
-
 function getNestedClassicQuoteForLimit(data: URAQuoteResponse): ClassicQuoteData | undefined {
   const entries = data.allQuotes
   if (!Array.isArray(entries)) {
@@ -539,13 +484,13 @@ function classicReferenceFromNestedLimitAnchor(data: URAQuoteResponse): { inputR
   return { inputRaw: nested.amount, outputRaw: nested.quote }
 }
 
-function pickLimitOrderMarketPriceFields(data: URAQuoteResponse): LimitOrderMarketPriceFields | undefined {
+export function pickLimitOrderMarketPriceFields(data: URAQuoteResponse): LimitOrderMarketPriceFields | undefined {
   if (!isLimitOrderQuoteResponse(data)) {
     return undefined
   }
   const q = data.quote as UraLimitOrderQuoteData
   const lp = q.limitPrice
-  if (typeof lp !== 'string' || lp === '' || lp === '0') {
+  if (typeof lp !== 'string' || lp === '') {
     return undefined
   }
   const dIn = q.input?.decimals
@@ -574,11 +519,6 @@ function pickLimitOrderMarketPriceFields(data: URAQuoteResponse): LimitOrderMark
     }
   }
   const nestedClassic = getNestedClassicQuoteForLimit(data)
-  const dInNested = nestedClassic ? parseInt(String(nestedClassic.amountDecimals ?? '18'), 10) : NaN
-  const dOutNested = nestedClassic ? parseInt(String(nestedClassic.quoteDecimals ?? '18'), 10) : NaN
-  let midPriceFormatted: string | undefined
-  let midPriceFormattedInverted: string | undefined
-
   const topMid =
     typeof q.midPriceFormatted === 'string' && q.midPriceFormatted.trim() !== ''
       ? q.midPriceFormatted.trim()
@@ -587,32 +527,53 @@ function pickLimitOrderMarketPriceFields(data: URAQuoteResponse): LimitOrderMark
     typeof q.midPriceFormattedInverted === 'string' && q.midPriceFormattedInverted.trim() !== ''
       ? q.midPriceFormattedInverted.trim()
       : ''
+  const hasClassicReference =
+    typeof inputRaw === 'string' &&
+    inputRaw !== '' &&
+    typeof outputRaw === 'string' &&
+    outputRaw !== ''
 
-  if (topMid !== '') {
+  let midPriceFormatted: string | undefined
+  let midPriceFormattedInverted: string | undefined
+
+  if (lp === '0' && topMid !== '') {
     midPriceFormatted = topMid
-    midPriceFormattedInverted =
-      topMidInv !== ''
-        ? topMidInv
-        : nestedClassic && Number.isFinite(dInNested) && Number.isFinite(dOutNested)
-          ? computeMidPriceFormattedInvertedLikeBackend(
-              nestedClassic.amount,
-              nestedClassic.quote,
-              dInNested,
-              dOutNested,
-            )
-          : undefined
-  } else if (nestedClassic && Number.isFinite(dInNested) && Number.isFinite(dOutNested)) {
+    midPriceFormattedInverted = topMidInv !== '' ? topMidInv : undefined
+  } else if (hasClassicReference) {
+    const classicInputRaw = inputRaw as string
+    const classicOutputRaw = outputRaw as string
+    midPriceFormatted = computeLimitMidPriceFormattedFromRaw(
+      classicInputRaw,
+      classicOutputRaw,
+      inputDecimals,
+      outputDecimals,
+    )
+    midPriceFormattedInverted = computeLimitMidPriceFormattedInvertedFromRaw(
+      classicInputRaw,
+      classicOutputRaw,
+      inputDecimals,
+      outputDecimals,
+    )
+  } else if (topMid !== '') {
+    midPriceFormatted = topMid
+    midPriceFormattedInverted = topMidInv !== '' ? topMidInv : undefined
+  } else if (nestedClassic) {
+    const tt = q.tradeType
+    const [nestedInRaw, nestedOutRaw] =
+      tt === 'EXACT_OUTPUT'
+        ? [nestedClassic.quote, nestedClassic.amount]
+        : [nestedClassic.amount, nestedClassic.quote]
     const trimmed =
       typeof nestedClassic.midPriceFormatted === 'string' ? nestedClassic.midPriceFormatted.trim() : ''
     midPriceFormatted =
       trimmed !== ''
         ? trimmed
-        : computeMidPriceFormattedLikeBackend(nestedClassic.amount, nestedClassic.quote, dInNested, dOutNested)
-    midPriceFormattedInverted = computeMidPriceFormattedInvertedLikeBackend(
-      nestedClassic.amount,
-      nestedClassic.quote,
-      dInNested,
-      dOutNested,
+        : computeLimitMidPriceFormattedFromRaw(nestedInRaw, nestedOutRaw, inputDecimals, outputDecimals)
+    midPriceFormattedInverted = computeLimitMidPriceFormattedInvertedFromRaw(
+      nestedInRaw,
+      nestedOutRaw,
+      inputDecimals,
+      outputDecimals,
     )
   }
 
@@ -893,7 +854,7 @@ function parseToken({
   return new Token(
     chainId,
     resolvedAddress,
-    parseInt(decimals.toString()),
+    parseTokenInRouteDecimals(decimals),
     symbol,
     undefined,
     false,

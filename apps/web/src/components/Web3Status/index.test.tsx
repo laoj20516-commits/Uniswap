@@ -1,6 +1,7 @@
 import Web3Status from 'components/Web3Status'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 /**
  * 默认 Jest harness（含 `setupTests.wagmiConnectorsStub`）：不 mock `wagmi` / `useAccount`，
@@ -12,6 +13,12 @@ describe('Web3Status (smoke)', () => {
   it('renders the navbar connect wallet CTA when disconnected', async () => {
     await renderAndFlush(<Web3Status />)
 
-    expect(screen.getByTestId('navbar-connect-wallet')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.NavbarConnectWallet)).toBeInTheDocument()
+  })
+
+  it('exposes exactly one NavbarConnectWallet test id when disconnected', async () => {
+    await renderAndFlush(<Web3Status />)
+
+    expect(screen.getAllByTestId(TestID.NavbarConnectWallet)).toHaveLength(1)
   })
 })

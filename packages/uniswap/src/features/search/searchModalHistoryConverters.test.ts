@@ -1,13 +1,13 @@
-import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import type { NFTCollectionOption, PoolOption } from 'uniswap/src/components/lists/items/types'
+import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
+import { MOCK_POOL_OPTION_ITEM } from 'uniswap/src/features/search/SearchModal/mocks'
 import {
   currencyInfoToTokenSearchResult,
   nftOptionToStoredSearchResult,
   poolOptionToStoredSearchResult,
 } from 'uniswap/src/features/search/searchModalHistoryConverters'
-import { MOCK_POOL_OPTION_ITEM } from 'uniswap/src/features/search/SearchModal/mocks'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 import { ethCurrencyInfo } from 'uniswap/src/test/fixtures'
 

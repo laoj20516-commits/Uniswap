@@ -1,7 +1,6 @@
 import { Interface, LogDescription } from '@ethersproject/abi'
 import { TransactionReceipt } from '@ethersproject/abstract-provider'
-import hre from 'hardhat'
-const { ethers } = hre
+import { ethers } from 'hardhat'
 
 export const V2_EVENTS = new Interface([
   'event Swap(address indexed sender, uint amount0In, uint amount1In, uint amount0Out, uint amount1Out, address indexed to)',
@@ -16,7 +15,7 @@ export function parseEvents(iface: Interface, receipt: TransactionReceipt): (Log
     .map((log: { topics: Array<string>; data: string }) => {
       try {
         return iface.parseLog(log)
-      } catch (e) {
+      } catch (_e) {
         return undefined
       }
     })

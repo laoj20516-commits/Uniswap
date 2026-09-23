@@ -61,35 +61,38 @@ describe('effects', () => {
         action: { chainId: '1', delegateImplementationAddress: '0xupdatedAddress' },
         expectedIsActiveChain: true,
       },
-    ])('should trigger callbacks when $description', ({ currentState, action, expectedIsActiveChain }) => {
-      // Setup
-      getState.mockReturnValue(currentState)
+    ])(
+      'should trigger callbacks when $description',
+      ({ currentState, action, expectedIsActiveChain }) => {
+        // Setup
+        getState.mockReturnValue(currentState)
 
-      const handler = getHandleOnUpdateDelegateImplementationState({
-        getOriginalState,
-        getState,
-        onDelegationDetected: mockOnDelegationDetected,
-        onNewDelegateState: mockOnNewDelegateState,
-      })
+        const handler = getHandleOnUpdateDelegateImplementationState({
+          getOriginalState,
+          getState,
+          onDelegationDetected: mockOnDelegationDetected,
+          onNewDelegateState: mockOnNewDelegateState,
+        })
 
-      // Execute
-      handler({
-        action: {
-          payload: action,
-        } as PayloadAction<{ chainId: string; delegateImplementationAddress: string }>,
-      })
+        // Execute
+        handler({
+          action: {
+            payload: action,
+          } as PayloadAction<{ chainId: string; delegateImplementationAddress: string }>,
+        })
 
-      // Verify
-      expect(mockOnNewDelegateState).toHaveBeenCalledWith({
-        delegations: currentState.delegation.delegations,
-      })
+        // Verify
+        expect(mockOnNewDelegateState).toHaveBeenCalledWith({
+          delegations: currentState.delegation.delegations,
+        })
 
-      expect(mockOnDelegationDetected).toHaveBeenCalledWith({
-        chainId: parseInt(action.chainId, 10),
-        delegateImplementationAddress: action.delegateImplementationAddress,
-        isActiveChain: expectedIsActiveChain,
-      })
-    })
+        expect(mockOnDelegationDetected).toHaveBeenCalledWith({
+          chainId: parseInt(action.chainId, 10),
+          delegateImplementationAddress: action.delegateImplementationAddress,
+          isActiveChain: expectedIsActiveChain,
+        })
+      },
+    )
 
     test.each([
       // Scenario 3: No change to existing delegate implementation

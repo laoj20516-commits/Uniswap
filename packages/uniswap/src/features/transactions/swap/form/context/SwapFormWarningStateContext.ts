@@ -15,7 +15,9 @@ interface SwapFormWarningState {
   handleHideViewOnlyModal: () => void
 }
 
-export const SwapFormWarningStateContext = createContext<SwapFormWarningState>(null as unknown as SwapFormWarningState)
+export const SwapFormWarningStateContext = createContext<SwapFormWarningState>(
+  null as unknown as SwapFormWarningState,
+)
 
 export const useSwapFormWarningState = (): SwapFormWarningState => {
   const swapFormWarningState = useContext(SwapFormWarningStateContext)

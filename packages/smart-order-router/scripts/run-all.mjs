@@ -78,17 +78,21 @@ function runStep(name, enabled, cmd) {
 
   logNote(`>>> [${name}] RUNNING`)
   const shell = process.platform === 'win32'
+  // Stream to logfile so long steps (integ-sharded) are visible while RUNNING — spawnSync
+  // buffered until exit, which looked like a hang when AUTO_ANVIL retried for a long time.
+  const out = fs.openSync(logfile, 'w')
   const result = spawnSync(cmd, {
     cwd: ROOT_DIR,
     shell,
-    encoding: 'utf8',
+    stdio: ['ignore', out, out],
     env: process.env,
   })
+  try {
+    fs.closeSync(out)
+  } catch {
+    /* ignore */
+  }
   const exitCode = result.status ?? 1
-  const log =
-    (result.stdout || '') +
-    (result.stderr ? (result.stdout ? '\n' : '') + result.stderr : '')
-  fs.writeFileSync(logfile, log || `(no output, exit=${exitCode})\n`, 'utf8')
 
   const status = stepStatus(exitCode)
   fs.appendFileSync(

@@ -60,7 +60,7 @@ export default function Pools({ account }: { account?: string }) {
       }
     : undefined
 
-  const { data: closedData } = useGetPositionsQuery(closedInput, false)
+  const { data: closedData, isLoading: isClosedLoading } = useGetPositionsQuery(closedInput, false)
 
   const openPositions = useMemo(
     () => data?.positions.map(parseRestPosition).filter(isPositionInfo),
@@ -135,11 +135,17 @@ export default function Pools({ account }: { account?: string }) {
     )
   }
 
-  if (!openPositions && isLoading) {
+  // Wait for both open and closed ListPositions queries before choosing empty vs list —
+  // otherwise open=[] + closed still loading renders a blank AnimatePresence (no empty copy).
+  const isPositionsLoading = isLoading || isClosedLoading
+  if (isPositionsLoading && (!openPositions || !closedPositions)) {
     return <PortfolioSkeleton />
   }
 
-  if (!openPositions || (openPositions?.length === 0 && closedPositions?.length === 0)) {
+  if (
+    (openPositions?.length ?? 0) === 0 &&
+    (closedPositions?.length ?? 0) === 0
+  ) {
     return <EmptyWalletModule type="pool" onNavigateClick={accountDrawer.close} />
   }
 

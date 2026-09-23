@@ -74,6 +74,15 @@ jest.mock('ui/src/components/swipeablecards/ClickableWithinGesture', () => {
   return jest.requireActual('ui/src/components/swipeablecards/ClickableWithinGesture.native.tsx')
 })
 
+// Wallet jest maps `uniswap/*` without Metro `.native` resolution — use the native noop hook.
+jest.mock('uniswap/src/features/smartWallet/mismatch/useOnDisconnectEffect', () => {
+  return jest.requireActual('uniswap/src/features/smartWallet/mismatch/useOnDisconnectEffect.native.tsx')
+})
+
+jest.mock('utilities/src/connection/useIsOffline', () => {
+  return jest.requireActual('utilities/src/connection/useIsOffline.native')
+})
+
 import crypto from "crypto"
 Object.defineProperty(global, "crypto", {
   value: {

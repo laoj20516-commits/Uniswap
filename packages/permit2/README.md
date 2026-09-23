@@ -2,6 +2,18 @@
 
 Permit2 introduces a low-overhead, next-generation token approval/meta-tx system to make token approvals easier, more secure, and more consistent across applications.
 
+## Monorepo closed loop (with `packages/permit2-sdk`)
+
+This package is the **Solidity source of truth** (`@laotl5342/permit2`), kept in sync with [Uniswap/permit2](https://github.com/Uniswap/permit2) @ `cc56ad0…` (same pin as Universal Router `sync-mainnet-libs`): **solc / pragma `0.8.17`**.
+
+The TypeScript client lives in `packages/permit2-sdk` and **does not** declare an npm dependency on this package (same as Uniswap/permit2 vs Uniswap/sdks).
+
+Production alignment:
+
+- Apps / backend / UR integration: sign & read via `@uniswap/permit2-sdk` (workspace → `@laotl5342/permit2-sdk`)
+- Contract compile / deploy / Universal Router: this package + Foundry `lib/*`
+- Hash parity: `cd ../permit2-sdk && yarn test:forge` (TS digests in `interop.json` signed against nested `permit2/` @ `0ded3a98`, not this package's cc56ad0 pin — see `permit2-sdk/test/README.md`)
+
 ## Features
 
 - **Signature Based Approvals**: Any ERC20 token, even those that do not support [EIP-2612](https://eips.ethereum.org/EIPS/eip-2612), can now use permit style approvals. This allows applications to have a single transaction flow by sending a permit signature along with the transaction data when using `Permit2` integrated contracts.

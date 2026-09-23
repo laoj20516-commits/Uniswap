@@ -20,6 +20,31 @@ describe('gateway', () => {
       expect(getUniswapGatewayDnsUrl()).toBe('https://api.example.com')
     })
 
+    it('should coerce loopback absolute gateway URL to same-origin path in the browser', () => {
+      env[key] = 'http://127.0.0.1:4000/api'
+      const previousWindow = globalThis.window
+      // jsdom / Jest: simulate CRA page on localhost so CSP-safe same-origin proxy path is used.
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: { location: { hostname: 'localhost' } },
+      })
+      try {
+        expect(getUniswapGatewayDnsUrl()).toBe('/api')
+      } finally {
+        if (previousWindow === undefined) {
+           
+          delete (globalThis as { window?: unknown }).window
+        } else {
+          Object.defineProperty(globalThis, 'window', {
+            configurable: true,
+            writable: true,
+            value: previousWindow,
+          })
+        }
+      }
+    })
+
     it('should throw when REACT_APP_UNISWAP_GATEWAY_DNS is undefined', () => {
       delete env[key]
       expect(() => getUniswapGatewayDnsUrl()).toThrow(

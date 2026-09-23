@@ -12,7 +12,11 @@ import { Flex, Square, Text } from 'ui/src'
 import { PapersText, Passkey, QrCode, WalletFilled } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ExtensionOnboardingFlow, ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import {
+  ExtensionOnboardingFlow,
+  ExtensionOnboardingScreens,
+} from 'uniswap/src/types/screens/extension'
 
 export function SelectImportMethod(): JSX.Element {
   const { t } = useTranslation()
@@ -41,7 +45,12 @@ export function SelectImportMethod(): JSX.Element {
           title={t('onboarding.import.selectMethod.title')}
           onBack={(): void => navigate(`/${TopLevelRoutes.Onboarding}`, { replace: true })}
         >
-          <Flex gap="$spacing12" mt="$spacing24" width="100%">
+          <Flex
+            gap="$spacing12"
+            mt="$spacing24"
+            width="100%"
+            testID={TestID.ExtensionOnboardingSelectImportMethod}
+          >
             {showErrorMessage && (
               <Flex mb="$spacing8">
                 <Text color="$statusCritical" variant="body3" textAlign="center" width="100%">
@@ -54,7 +63,9 @@ export function SelectImportMethod(): JSX.Element {
               title={t('onboarding.import.selectMethod.recoveryPhrase.title')}
               subtitle={t('onboarding.import.selectMethod.recoveryPhrase.subtitle')}
               onPress={(): void =>
-                navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Import}`, { replace: true })
+                navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Import}`, {
+                  replace: true,
+                })
               }
             />
 
@@ -63,12 +74,15 @@ export function SelectImportMethod(): JSX.Element {
               title={t('onboarding.import.selectMethod.mobileApp.title')}
               subtitle={t('onboarding.import.selectMethod.mobileApp.subtitle')}
               onPress={(): void =>
-                navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Scan}`, { replace: true })
+                navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Scan}`, {
+                  replace: true,
+                })
               }
             />
 
             <OptionCard
               Icon={Passkey}
+              testID={TestID.ExtensionOnboardingImportPasskeyOption}
               title={t('onboarding.import.selectMethod.passkey.title')}
               subtitle={t('onboarding.import.selectMethod.passkey.subtitle')}
               onPress={(): void =>

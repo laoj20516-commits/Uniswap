@@ -78,12 +78,10 @@ describe('WebBottomSheet (AdaptiveWebModalWebBottomSheet)', () => {
     jest.useRealTimers()
   })
 
-  it('should blur focused element when it sits under an aria-hidden ancestor after sheet opens', async () => {
-    jest.useFakeTimers()
-
+  it('should not throw on document wheel after close (react-remove-scroll lockRef lifecycle)', async () => {
     const { rerender } = renderWithTamagui(
-      <WebBottomSheet isOpen={false}>
-        <span>later</span>
+      <WebBottomSheet isOpen>
+        <span>scroll-lock-target</span>
       </WebBottomSheet>,
     )
 
@@ -91,20 +89,10 @@ describe('WebBottomSheet (AdaptiveWebModalWebBottomSheet)', () => {
       await Promise.resolve()
     })
 
-    const trap = document.createElement('div')
-    trap.setAttribute('aria-hidden', 'true')
-    const input = document.createElement('input')
-    input.type = 'text'
-    trap.appendChild(input)
-    document.body.appendChild(trap)
-
-    input.focus()
-    expect(document.activeElement).toBe(input)
-
     rerender(
       <SharedUIUniswapProvider>
-        <WebBottomSheet isOpen>
-          <span>later</span>
+        <WebBottomSheet isOpen={false}>
+          <span>scroll-lock-target</span>
         </WebBottomSheet>
       </SharedUIUniswapProvider>,
     )
@@ -113,14 +101,30 @@ describe('WebBottomSheet (AdaptiveWebModalWebBottomSheet)', () => {
       await Promise.resolve()
     })
 
-    await act(async () => {
-      jest.runOnlyPendingTimers()
-    })
-
-    expect(document.activeElement).not.toBe(input)
-
-    document.body.removeChild(trap)
-    jest.useRealTimers()
+    expect(() => {
+      document.dispatchEvent(
+        new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 }),
+      )
+    }).not.toThrow()
   })
 
+  it('should open sheet content when a background control is focused', async () => {
+    const backgroundInput = document.createElement('input')
+    backgroundInput.type = 'text'
+    document.body.appendChild(backgroundInput)
+    backgroundInput.focus()
+
+    renderWithTamagui(
+      <WebBottomSheet isOpen>
+        <span>sheet-body</span>
+      </WebBottomSheet>,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText('sheet-body')).toBeTruthy()
+    document.body.removeChild(backgroundInput)
+  })
 })

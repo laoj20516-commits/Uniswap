@@ -10,7 +10,10 @@ type ScrollDownOverlayProps = {
   onScrollDownPress: () => void
 }
 
-export function ScrollDownOverlay({ onScrollDownPress, scrollDownButonText }: ScrollDownOverlayProps): JSX.Element {
+export function ScrollDownOverlay({
+  onScrollDownPress,
+  scrollDownButonText,
+}: ScrollDownOverlayProps): JSX.Element {
   const { t } = useTranslation()
   const { fullHeight, fullWidth } = useDeviceDimensions()
   const colors = useSporeColors()
@@ -32,8 +35,8 @@ export function ScrollDownOverlay({ onScrollDownPress, scrollDownButonText }: Sc
         <Svg height="100%" width={fullWidth}>
           <Defs>
             <LinearGradient id="scroll-button-fadeout" x1="0" x2="0" y1="0" y2="1">
-              <Stop offset="0" stopColor={colors.surface1!.val} stopOpacity="0" />
-              <Stop offset="0.75" stopColor={colors.surface1!.val} stopOpacity="1" />
+              <Stop offset="0" stopColor={colors.surface1.val} stopOpacity="0" />
+              <Stop offset="0.75" stopColor={colors.surface1.val} stopOpacity="1" />
             </LinearGradient>
           </Defs>
           <Rect fill="url(#scroll-button-fadeout)" height="100%" width="100%" x={0} y={0} />

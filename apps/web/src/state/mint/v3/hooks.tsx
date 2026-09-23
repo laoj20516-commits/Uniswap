@@ -9,7 +9,7 @@ import {
   nearestUsableTick,
   priceToClosestTick,
   tickToPrice as tickToPriceV3,
-} from '@uniswap/v3-sdk'
+} from '@laotl5342/v3-sdk'
 import { Pool as V4Pool, tickToPrice as tickToPriceV4 } from '@uniswap/v4-sdk'
 import { BIG_INT_ZERO } from 'constants/misc'
 import { useAccount } from 'hooks/useAccount'

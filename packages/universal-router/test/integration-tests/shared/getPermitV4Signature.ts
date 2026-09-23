@@ -1,7 +1,7 @@
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumberish, constants, Signature } from 'ethers'
 import { splitSignature } from 'ethers/lib/utils'
-import { PositionManager } from '../../../typechain'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { PositionManager } from '../../typechain'
 
 export default async function getPermitV4Signature(
   wallet: SignerWithAddress,

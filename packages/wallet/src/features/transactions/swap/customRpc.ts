@@ -18,5 +18,7 @@ export function useShouldUsePrivateRpc(chainId: Maybe<UniverseChainId>): boolean
   const swapProtectionSettingEnabled = useSwapProtectionSetting() === SwapProtectionSetting.On
   const privateRpcSupportedOnChain = chainId ? isPrivateRpcSupportedOnChain(chainId) : false
 
-  return Boolean(privateRpcFeatureEnabled && swapProtectionSettingEnabled && privateRpcSupportedOnChain)
+  return Boolean(
+    privateRpcFeatureEnabled && swapProtectionSettingEnabled && privateRpcSupportedOnChain,
+  )
 }

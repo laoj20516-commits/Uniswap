@@ -2,18 +2,18 @@ import { Logger } from '@ethersproject/logger';
 import { flags } from '@oclif/command';
 import { Protocol } from '@uniswap/router-sdk';
 import { Currency, Percent, TradeType } from '@uniswap/sdk-core';
+import { UniversalRouterVersion } from '@uniswap/universal-router-sdk';
 import _ from 'lodash';
 
+import type { SwapRoute } from '../../src/routers/router';
+import { parseAmount as parseAmountFromAmounts } from '../../src/util/amounts';
 import {
   ID_TO_CHAIN_ID,
   nativeOnChain,
 } from '../../src/util/chains';
-import { parseAmount as parseAmountFromAmounts } from '../../src/util/amounts';
-import type { SwapRoute } from '../../src/routers/router';
 import { NATIVE_NAMES_BY_ID } from '../../src/util/chains';
 import { TO_PROTOCOL } from '../../src/util/protocols';
 import { BaseCommand } from '../base-command';
-import { UniversalRouterVersion } from '@uniswap/universal-router-sdk';
 
 enum SwapType {
   UNIVERSAL_ROUTER,
@@ -29,7 +29,7 @@ class MapWithLowerCaseKey<V> extends Map<string, V> {
   }
 }
 
-require('../scripts/load-monorepo-env.cjs')()
+// Env is loaded once in bin/cli (load-monorepo-env + load-package-env).
 
 Logger.globalLogger();
 Logger.setLogLevel(Logger.levels.DEBUG);
@@ -116,7 +116,7 @@ export class Quote extends BaseCommand {
         protocols = _.map(protocolsStr.split(','), (protocolStr) =>
           TO_PROTOCOL(protocolStr)
         );
-      } catch (err) {
+      } catch (_err) {
         throw new Error(
           `Protocols invalid. Valid options: ${Object.values(Protocol)}`
         );

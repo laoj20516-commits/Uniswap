@@ -58,6 +58,7 @@
     "extension.js",
     "mobile.js",
     "overrides/tamaguiConfigEntry.js",
+    "overrides/outOfProjectJs.js",
     "plugins/no-unwrapped-t.js",
     "plugins/custom-map-sort.js",
     "plugins/prevent-this-method-destructure.js",
@@ -75,7 +76,8 @@
   },
   "repository": "https://github.com/Uniswap/eslint-config",
   "scripts": {
-    "format": "../../scripts/prettier.sh",
+    "format": "node ../../scripts/prettier.mjs",
+    "format:check": "node ../../scripts/prettier.mjs --check",
     "lint": "eslint .",
     "test": "jest",
     "verify:craco-test": "node ./scripts/verify-craco-test-no-jest-config.cjs",

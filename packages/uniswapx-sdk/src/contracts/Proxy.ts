@@ -23,7 +23,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export interface ProxyInterface extends utils.Interface {
   functions: {

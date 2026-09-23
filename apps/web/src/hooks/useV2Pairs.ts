@@ -11,12 +11,56 @@ export enum PairState {
   INVALID = 3,
 }
 
+type V2PairToken = Currency['wrapped'] | undefined
+
+type V2GetReservesResult = { result?: readonly [bigint, bigint, number] }
+
+export function computeV2PairStates(
+  pairCount: number,
+  tokens: [V2PairToken, V2PairToken][],
+  data: readonly V2GetReservesResult[] | undefined,
+  isLoading: boolean,
+): [PairState, Pair | null][] {
+  if (isLoading) {
+    return Array.from({ length: pairCount }, () => [PairState.LOADING, null])
+  }
+
+  return Array.from({ length: pairCount }, (_, i) => {
+    const tokenA = tokens[i]?.[0]
+    const tokenB = tokens[i]?.[1]
+
+    if (!tokenA || !tokenB || tokenA.equals(tokenB)) {
+      return [PairState.INVALID, null]
+    }
+
+    const result = data?.[i]?.result
+    if (!result) {
+      return [PairState.NOT_EXISTS, null]
+    }
+
+    const [reserve0, reserve1] = result
+    const [token0, token1] = tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA]
+
+    return [
+      PairState.EXISTS,
+      new Pair(
+        CurrencyAmount.fromRawAmount(token0, reserve0.toString()),
+        CurrencyAmount.fromRawAmount(token1, reserve1.toString()),
+      ),
+    ]
+  })
+}
+
 export function useV2Pairs(
   currencies: [Currency | undefined, Currency | undefined][],
 ): [PairState, Pair | null][] {
   const chainId = currencies[0]?.[0]?.chainId
   const tokens = useMemo(
-    () => currencies.map(([currencyA, currencyB]) => [currencyA?.wrapped, currencyB?.wrapped]),
+    () =>
+      currencies.map(
+        ([currencyA, currencyB]) =>
+          [currencyA?.wrapped, currencyB?.wrapped] as [V2PairToken, V2PairToken],
+      ),
     [currencies],
   )
 
@@ -78,37 +122,10 @@ export function useV2Pairs(
     }, [pairAddresses, chainId]),
   })
 
-  return useMemo(() => {
-    if (isLoading) {
-      return Array.from({ length: pairAddresses.length }, () => [PairState.LOADING, null])
-    }
-
-    return (
-      data?.map(({ result }, i) => {
-        const tokenA = tokens[i][0]
-        const tokenB = tokens[i][1]
-
-        if (!tokenA || !tokenB || tokenA.equals(tokenB)) {
-          return [PairState.INVALID, null]
-        }
-
-        if (!result) {
-          return [PairState.NOT_EXISTS, null]
-        }
-
-        const [reserve0, reserve1] = result
-        const [token0, token1] = tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA]
-
-        return [
-          PairState.EXISTS,
-          new Pair(
-            CurrencyAmount.fromRawAmount(token0, reserve0.toString()),
-            CurrencyAmount.fromRawAmount(token1, reserve1.toString()),
-          ),
-        ]
-      }) ?? []
-    )
-  }, [data, isLoading, pairAddresses.length, tokens])
+  return useMemo(
+    () => computeV2PairStates(pairAddresses.length, tokens, data, isLoading),
+    [data, isLoading, pairAddresses.length, tokens],
+  )
 }
 
 export function useV2Pair(tokenA?: Currency, tokenB?: Currency): [PairState, Pair | null] {

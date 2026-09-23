@@ -1,11 +1,9 @@
 {
-    "extends": "./tsconfig.base.json",
-    "compilerOptions": {
-      "module": "esnext",
-      "outDir": "dist/esm",
-      "target": "ES2020",
-      "declaration": true,
-      "sourceMap": true
-    },
-    "include": ["src/**/*", "abis/**/*"]
-  }
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "outDir": "dist/esm",
+    "target": "es2015"
+  },
+  "include": ["src/**/*", "abis/**/*"]
+}

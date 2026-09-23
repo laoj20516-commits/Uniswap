@@ -10,8 +10,51 @@
  */
 
 import type { Chain } from '../../types/chain.js'
+import { Chain as ChainEnum } from '../../types/chain.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
-import { validateChain, validateChainWithWarning, normalizeChain } from './chainService.js'
+import {
+  getChainFromChainId,
+  normalizeChain,
+  validateChain,
+  validateChainWithWarning,
+} from './chainService.js'
+
+/**
+ * SDK / local-data chain labels that are not GraphQL Chain enum members.
+ * Until schema adds these chains, map to UNKNOWN_CHAIN for IContract.chain resolution.
+ */
+const SDK_CHAIN_ALIASES: Readonly<Record<string, Chain>> = {
+  MONAD: ChainEnum.Monad,
+  LINEA: ChainEnum.UnknownChain,
+  MEGAETH: ChainEnum.UnknownChain,
+  TEMPO: ChainEnum.UnknownChain,
+}
+
+/** Normalize chain inputs from local token data (numeric chainId, numeric strings, SDK-only names). */
+function coerceContractChainInput(chain: Chain | string | number): Chain | string {
+  if (typeof chain === 'number') {
+    if (!Number.isFinite(chain)) {
+      return String(chain)
+    }
+    const fromId = getChainFromChainId(Math.trunc(chain))
+    return fromId ?? String(chain)
+  }
+  if (typeof chain !== 'string') {
+    return chain
+  }
+  const trimmed = chain.trim()
+  if (/^\d+$/.test(trimmed)) {
+    const fromId = getChainFromChainId(parseInt(trimmed, 10))
+    if (fromId) {
+      return fromId
+    }
+  }
+  const alias = SDK_CHAIN_ALIASES[trimmed.toUpperCase()]
+  if (alias) {
+    return alias
+  }
+  return chain
+}
 
 /** IContract 形状：schema interface IContract { chain: Chain!, address: String } */
 export interface IContractShape {
@@ -22,28 +65,30 @@ export interface IContractShape {
 /**
  * 校验并返回可用于 IContract.chain 的 Chain。
  * 查询入口（如 token、nftAssets）建议用 resolveContractChainWithWarning，测试网会打 warning。
+ * Local/JSON may store chainId in `chain` (1 / "1"); coerce to GraphQL Chain enum at this boundary only.
+ * Do not pass raw chainId into getChainId — getChainId accepts GraphQL Chain enum only.
  */
 export function resolveContractChain(
-  chain: Chain | string | null | undefined,
-  operation = 'contract'
+  chain: Chain | string | number | null | undefined,
+  operation = 'contract',
 ): Chain {
   if (chain == null || (typeof chain === 'string' && chain.trim() === '')) {
     return normalizeChain(undefined) as Chain
   }
-  return validateChain(chain, operation)
+  return validateChain(coerceContractChainInput(chain), operation)
 }
 
 /**
  * 同 resolveContractChain，但使用 validateChainWithWarning（测试网会打 warning）。
  */
 export function resolveContractChainWithWarning(
-  chain: Chain | string | null | undefined,
-  operation: string
+  chain: Chain | string | number | null | undefined,
+  operation: string,
 ): Chain {
   if (chain == null || (typeof chain === 'string' && chain.trim() === '')) {
     return normalizeChain(undefined) as Chain
   }
-  return validateChainWithWarning(chain as Chain, operation)
+  return validateChainWithWarning(coerceContractChainInput(chain) as Chain, operation)
 }
 
 /**
@@ -54,7 +99,7 @@ export function resolveContractChainWithWarning(
 export function resolveContractId(
   chain: Chain,
   address: string | null | undefined,
-  options?: { separator?: ':' | '_' }
+  options?: { separator?: ':' | '_' },
 ): string {
   const sep = options?.separator ?? ':'
   const a = address == null || address === '' ? '' : String(address).trim()
@@ -67,11 +112,13 @@ export function resolveContractId(
  */
 export function normalizeContractForIContract(
   chain: Chain | string | null | undefined,
-  address: string | null | undefined
+  address: string | null | undefined,
 ): IContractShape {
   const resolvedChain = resolveContractChain(chain)
   const resolvedAddress =
-    address == null || (typeof address === 'string' && address.trim() === '') ? undefined : String(address).trim()
+    address == null || (typeof address === 'string' && address.trim() === '')
+      ? undefined
+      : String(address).trim()
   return { chain: resolvedChain, address: resolvedAddress ?? undefined }
 }
 
@@ -79,7 +126,9 @@ export function normalizeContractForIContract(
  * 从 GraphQL ContractInput 规范化得到 IContractShape。
  * 用于 portfolios(lookupTokens)、token 等接收 ContractInput 的查询参数统一处理。
  */
-export function normalizeFromContractInput(input: ContractInput | null | undefined): IContractShape {
+export function normalizeFromContractInput(
+  input: ContractInput | null | undefined,
+): IContractShape {
   if (input == null || typeof input !== 'object') {
     return normalizeContractForIContract(undefined, undefined)
   }

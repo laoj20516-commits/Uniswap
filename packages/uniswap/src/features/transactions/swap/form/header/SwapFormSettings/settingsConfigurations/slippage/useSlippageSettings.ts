@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
@@ -11,10 +11,15 @@ import {
 } from 'uniswap/src/constants/transactions'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { useOptionalSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
+import { normalizeSlippageTolerance } from 'uniswap/src/features/transactions/swap/types/trade'
 
 const SLIPPAGE_INCREMENT = 0.1
 
-export function useSlippageSettings(params?: { saveOnBlur?: boolean; isBridgeTrade?: boolean }): {
+export function useSlippageSettings(params?: {
+  saveOnBlur?: boolean
+  isBridgeTrade?: boolean
+  autoSlippageToleranceOverride?: number
+}): {
   isEditingSlippage: boolean
   autoSlippageEnabled: boolean
   showSlippageWarning: boolean
@@ -60,8 +65,26 @@ export function useSlippageSettings(params?: { saveOnBlur?: boolean; isBridgeTra
   const [inputWarning, setInputWarning] = useState<string | undefined>()
 
   // Fall back to default slippage if there is no trade specified.
-  // Separate from inputSlippageTolerance since autoSlippage updates when the trade quote updates
-  const autoSlippageTolerance = tradeAutoSlippage ?? derivedAutoSlippageTolerance ?? MAX_AUTO_SLIPPAGE_TOLERANCE
+  // Separate from inputSlippageTolerance since autoSlippage updates when the trade quote updates.
+  // Coerce: Trading API / UniswapX quotes may send slippageTolerance as a string.
+  const autoSlippageTolerance = normalizeSlippageTolerance(
+    tradeAutoSlippage ??
+      params?.autoSlippageToleranceOverride ??
+      derivedAutoSlippageTolerance ??
+      MAX_AUTO_SLIPPAGE_TOLERANCE,
+    MAX_AUTO_SLIPPAGE_TOLERANCE,
+  )
+
+  useEffect(() => {
+    if (autoSlippageEnabled && tradeAutoSlippage !== undefined) {
+      updateTransactionSettings({
+        autoSlippageTolerance: normalizeSlippageTolerance(
+          tradeAutoSlippage,
+          MAX_AUTO_SLIPPAGE_TOLERANCE,
+        ),
+      })
+    }
+  }, [autoSlippageEnabled, tradeAutoSlippage, updateTransactionSettings])
 
   // Determine numerical currentSlippage value to use based on inputSlippageTolerance string value
   // ex. if inputSlippageTolerance is '' or '.', currentSlippage is set to autoSlippageTolerance
@@ -193,7 +216,8 @@ export function useSlippageSettings(params?: { saveOnBlur?: boolean; isBridgeTra
       }
 
       const newSlippage =
-        currentSlippageToleranceNum + (type === PlusMinusButtonType.Plus ? SLIPPAGE_INCREMENT : -SLIPPAGE_INCREMENT)
+        currentSlippageToleranceNum +
+        (type === PlusMinusButtonType.Plus ? SLIPPAGE_INCREMENT : -SLIPPAGE_INCREMENT)
       const constrainedNewSlippage =
         type === PlusMinusButtonType.Plus
           ? Math.min(newSlippage, MAX_CUSTOM_SLIPPAGE_TOLERANCE)
@@ -208,7 +232,12 @@ export function useSlippageSettings(params?: { saveOnBlur?: boolean; isBridgeTra
         updateTransactionSettings({ customSlippageTolerance: constrainedNewSlippage })
       }
     },
-    [autoSlippageEnabled, currentSlippageToleranceNum, updateInputWarning, updateTransactionSettings],
+    [
+      autoSlippageEnabled,
+      currentSlippageToleranceNum,
+      updateInputWarning,
+      updateTransactionSettings,
+    ],
   )
 
   return {

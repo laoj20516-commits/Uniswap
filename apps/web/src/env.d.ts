@@ -17,5 +17,3 @@ declare module 'tamagui' {
     groupNames(): TamaguiGroupNames
   }
 }
-
-// ImportMeta types are now defined in root index.d.ts for consistency across all apps

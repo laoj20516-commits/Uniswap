@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { GestureResponderEvent } from 'react-native'
 import { Flex, TouchableArea } from 'ui/src'
-import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/staggerSpring200'
+import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/delay200ms'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
@@ -13,6 +13,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/form/body/DefaultTokenOptions/constants'
 import { useOnSelectCurrency } from 'uniswap/src/features/transactions/swap/form/hooks/useOnSelectCurrency'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import { resolveCurrencyLogoFromInfo } from 'uniswap/src/utils/resolveCurrencyLogoFromInfo'
 import { isHoverable } from 'utilities/src/platform'
 
 export const TokenIcon = ({
@@ -26,7 +27,8 @@ export const TokenIcon = ({
   numOptions: number
   currencyField?: CurrencyField
 }): JSX.Element => {
-  const { logoUrl, currency } = currencyInfo
+  const { currency } = currencyInfo
+  const { uri, fallbackSrcs, chainId, symbol } = resolveCurrencyLogoFromInfo(currencyInfo)
   const onSelectCurrency = useOnSelectCurrency({})
   const sendSelectCurrencyEvent = useSendSelectCurrencyEvent({ currencyField })
   const animationIndex = numOptions - index - 1
@@ -88,7 +90,13 @@ export const TokenIcon = ({
               }
             : {})}
         >
-          <TokenLogo url={logoUrl} symbol={currency.symbol} chainId={currency.chainId} size={logoSize} />
+          <TokenLogo
+            chainId={chainId}
+            fallbackSrcs={fallbackSrcs}
+            size={logoSize}
+            symbol={symbol}
+            url={uri}
+          />
         </TouchableArea>
       </Trace>
     </Flex>

@@ -8,7 +8,10 @@ type FoTWarningRowProps = {
   outputTokenHasBuyTax: boolean
 }
 
-export function FoTWarningRow({ currencies, outputTokenHasBuyTax }: FoTWarningRowProps): JSX.Element {
+export function FoTWarningRow({
+  currencies,
+  outputTokenHasBuyTax,
+}: FoTWarningRowProps): JSX.Element {
   const { t } = useTranslation()
   const fotCurrencySymbol = outputTokenHasBuyTax
     ? currencies[CurrencyField.OUTPUT]?.currency.symbol

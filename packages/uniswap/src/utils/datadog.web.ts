@@ -1,5 +1,12 @@
-import { datadogLogs } from '@datadog/browser-logs'
-import { RumEvent, RumEventDomainContext, RumFetchResourceEventDomainContext, datadogRum } from '@datadog/browser-rum'
+import type {
+  RumEvent,
+  RumEventDomainContext,
+  RumFetchResourceEventDomainContext,
+} from '@datadog/browser-rum'
+import {
+  getBrowserDatadogLogs,
+  getBrowserDatadogRum,
+} from 'utilities/src/logger/datadog/browserDatadogSdkLazy'
 import { config } from 'uniswap/src/config'
 import {
   DatadogIgnoredErrorsConfigKey,
@@ -9,9 +16,13 @@ import {
   DynamicConfigs,
 } from 'uniswap/src/features/gating/configs'
 import { Experiments } from 'uniswap/src/features/gating/experiments'
-import { WALLET_FEATURE_FLAG_NAMES, WEB_FEATURE_FLAG_NAMES } from 'uniswap/src/features/gating/flags'
+import {
+  WALLET_FEATURE_FLAG_NAMES,
+  WEB_FEATURE_FLAG_NAMES,
+} from 'uniswap/src/features/gating/flags'
 import { getDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
+import { flushDatadogRumUserPropertyQueue } from 'uniswap/src/utils/datadogRumUserProperty'
 import { getUniqueId } from 'utilities/src/device/getUniqueId.web'
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { isBetaEnv } from 'utilities/src/environment/env'
@@ -23,7 +34,6 @@ import {
 } from 'utilities/src/logger/datadog/localDatadogSink'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isInterface } from 'utilities/src/platform'
-import { flushDatadogRumUserPropertyQueue } from 'uniswap/src/utils/datadogRumUserProperty'
 
 // In case Statsig is not available
 const EXTENSION_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
@@ -46,7 +56,9 @@ export function datadogWebRumBeforeSend(event: RumEvent, context: RumEventDomain
       DatadogIgnoredErrorsValType
     >(DynamicConfigs.DatadogIgnoredErrors, DatadogIgnoredErrorsConfigKey.Errors, [])
 
-    const ignoredError = ignoredErrors.find(({ messageContains }) => event.error?.message.includes(messageContains))
+    const ignoredError = ignoredErrors.find(({ messageContains }) =>
+      event.error?.message.includes(messageContains),
+    )
     if (ignoredError && Math.random() > ignoredError.sampleRate) {
       return false
     }
@@ -113,12 +125,16 @@ async function runDatadogWebInit(appName: string): Promise<void> {
   >(
     DynamicConfigs.DatadogSessionSampleRate,
     DatadogSessionSampleRateKey.Rate,
-    isExtension ? EXTENSION_DEFAULT_DATADOG_SESSION_SAMPLE_RATE : INTERFACE_DEFAULT_DATADOG_SESSION_SAMPLE_RATE,
+    isExtension
+      ? EXTENSION_DEFAULT_DATADOG_SESSION_SAMPLE_RATE
+      : INTERFACE_DEFAULT_DATADOG_SESSION_SAMPLE_RATE,
   )
 
   const sharedDatadogConfig = {
     clientToken: config.datadogClientToken,
-    service: isInterface ? `web-${getDatadogEnvironment()}` : `extension-${getDatadogEnvironment()}`,
+    service: isInterface
+      ? `web-${getDatadogEnvironment()}`
+      : `extension-${getDatadogEnvironment()}`,
     env: getDatadogEnvironment(),
     // Web uses the git commit hash to indicate release version.
     version: isExtension ? process.env.VERSION : process.env.REACT_APP_GIT_COMMIT_HASH,
@@ -126,6 +142,12 @@ async function runDatadogWebInit(appName: string): Promise<void> {
   }
 
   const shouldUseFullSampleRate = localDevDatadogEnabled || (isInterface && isBetaEnv())
+
+  const datadogRum = getBrowserDatadogRum()
+  const datadogLogs = getBrowserDatadogLogs()
+  if (!datadogRum || !datadogLogs) {
+    return
+  }
 
   datadogRum.init({
     ...sharedDatadogConfig,
@@ -171,7 +193,10 @@ async function runDatadogWebInit(appName: string): Promise<void> {
 
   datadogRum.setGlobalContextProperty('app', appName)
 
-  for (const [_, flagKey] of [...WEB_FEATURE_FLAG_NAMES.entries(), ...WALLET_FEATURE_FLAG_NAMES.entries()]) {
+  for (const [_, flagKey] of [
+    ...WEB_FEATURE_FLAG_NAMES.entries(),
+    ...WALLET_FEATURE_FLAG_NAMES.entries(),
+  ]) {
     datadogRum.addFeatureFlagEvaluation(
       // Datadog has a limited set of accepted symbols in feature flags
       // https://docs.datadoghq.com/real_user_monitoring/guide/setup-feature-flag-data-collection/?tab=reactnative#feature-flag-naming

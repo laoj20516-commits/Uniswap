@@ -14,7 +14,11 @@ type PaginatedModalsProps = {
   onFinish: () => void
 }
 
-export function PaginatedModals({ modals, onClose, onFinish }: PaginatedModalsProps): JSX.Element | null {
+export function PaginatedModals({
+  modals,
+  onClose,
+  onFinish,
+}: PaginatedModalsProps): JSX.Element | null {
   const previousPagesRef = useRef<Set<number>>(new Set())
   const [shownModalIndex, setShownModalIndex] = useState(0)
 
@@ -50,7 +54,12 @@ export function PaginatedModals({ modals, onClose, onFinish }: PaginatedModalsPr
   const renderModal = modals[shownModalIndex]
 
   return renderModal ? (
-    <Page modalIndex={shownModalIndex} renderModal={renderModal} onClose={handleClose} onConfirm={handleConfirm} />
+    <Page
+      modalIndex={shownModalIndex}
+      renderModal={renderModal}
+      onClose={handleClose}
+      onConfirm={handleConfirm}
+    />
   ) : null
 }
 
@@ -61,6 +70,15 @@ type PageProps = {
   onConfirm: () => void
 }
 
-const Page = memo(function _Page({ modalIndex, renderModal, onClose, onConfirm }: PageProps): JSX.Element | null {
-  return renderModal({ onClose: () => onClose(modalIndex), onAcknowledge: onConfirm, key: modalIndex })
+const Page = memo(function _Page({
+  modalIndex,
+  renderModal,
+  onClose,
+  onConfirm,
+}: PageProps): JSX.Element | null {
+  return renderModal({
+    onClose: () => onClose(modalIndex),
+    onAcknowledge: onConfirm,
+    key: modalIndex,
+  })
 })

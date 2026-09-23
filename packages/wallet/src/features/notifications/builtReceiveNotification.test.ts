@@ -7,7 +7,11 @@ import {
 import { receiveTokenTransactionInfo } from 'uniswap/src/test/fixtures'
 import { buildReceiveNotification } from 'wallet/src/features/notifications/buildReceiveNotification'
 import { createFinalizedTxAction } from 'wallet/src/features/notifications/notificationWatcherSaga.test'
-import { receiveCurrencyTxNotification, receiveNFTNotification, signerMnemonicAccount } from 'wallet/src/test/fixtures'
+import {
+  receiveCurrencyTxNotification,
+  receiveNFTNotification,
+  signerMnemonicAccount,
+} from 'wallet/src/test/fixtures'
 
 const account = signerMnemonicAccount()
 

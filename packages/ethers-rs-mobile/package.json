@@ -34,7 +34,15 @@
   "main": "index.js",
   "scripts": {
     "build": "wasm-pack build --target bundler --release",
-    "dev": "wasm-pack build --target bundler --dev"
+    "dev": "wasm-pack build --target bundler --dev",
+    "typecheck": "node ./scripts/cargo-typecheck.cjs",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js -c .eslintrc.cjs index.js utils.js --max-warnings=0 && node ./scripts/cargo-fmt.cjs --check && node ./scripts/cargo-clippy.cjs",
+    "lint:fix": "node ../../node_modules/eslint/bin/eslint.js -c .eslintrc.cjs index.js utils.js --fix && node ./scripts/cargo-fmt.cjs"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.0.0"
+  }
 }

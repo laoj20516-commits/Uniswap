@@ -12,7 +12,6 @@ import {
 } from 'src/features/walletConnect/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
-import { Address } from 'viem'
 
 const EIP155_MAINNET = 'eip155:1'
 const EIP155_POLYGON = 'eip155:137'
@@ -23,11 +22,15 @@ const TEST_ADDRESS = '0xdFb84E543C39ACa3c6a39ea4e3B6c40eE7d2EBdA' as Address
 
 describe(getAccountAddressFromEIP155String, () => {
   it('handles valid eip155 mainnet address', () => {
-    expect(getAccountAddressFromEIP155String(`${EIP155_MAINNET}:${TEST_ADDRESS}`)).toBe(TEST_ADDRESS)
+    expect(getAccountAddressFromEIP155String(`${EIP155_MAINNET}:${TEST_ADDRESS}`)).toBe(
+      TEST_ADDRESS,
+    )
   })
 
   it('handles valid eip155 polygon address', () => {
-    expect(getAccountAddressFromEIP155String(`${EIP155_POLYGON}:${TEST_ADDRESS}`)).toBe(TEST_ADDRESS)
+    expect(getAccountAddressFromEIP155String(`${EIP155_POLYGON}:${TEST_ADDRESS}`)).toBe(
+      TEST_ADDRESS,
+    )
   })
 
   it('handles invalid eip155 address', () => {
@@ -37,18 +40,15 @@ describe(getAccountAddressFromEIP155String, () => {
 
 describe(getSupportedWalletConnectChains, () => {
   it('handles list of valid chains', () => {
-    expect(getSupportedWalletConnectChains([EIP155_MAINNET, EIP155_POLYGON, EIP155_OPTIMISM])).toEqual([
-      UniverseChainId.Mainnet,
-      UniverseChainId.Polygon,
-      UniverseChainId.Optimism,
-    ])
+    expect(
+      getSupportedWalletConnectChains([EIP155_MAINNET, EIP155_POLYGON, EIP155_OPTIMISM]),
+    ).toEqual([UniverseChainId.Mainnet, UniverseChainId.Polygon, UniverseChainId.Optimism])
   })
 
   it('handles list of valid chains including an invalid chain', () => {
-    expect(getSupportedWalletConnectChains([EIP155_MAINNET, EIP155_POLYGON, EIP155_LINEA_UNSUPPORTED])).toEqual([
-      UniverseChainId.Mainnet,
-      UniverseChainId.Polygon,
-    ])
+    expect(
+      getSupportedWalletConnectChains([EIP155_MAINNET, EIP155_POLYGON, EIP155_LINEA_UNSUPPORTED]),
+    ).toEqual([UniverseChainId.Mainnet, UniverseChainId.Polygon])
   })
 })
 
@@ -109,9 +109,13 @@ describe(parseGetCapabilitiesRequest, () => {
   }
 
   it('handles request with address only', () => {
-    const result = parseGetCapabilitiesRequest(EthMethod.WalletGetCapabilities, mockTopic, mockInternalId, mockDapp, [
-      TEST_ADDRESS,
-    ])
+    const result = parseGetCapabilitiesRequest(
+      EthMethod.WalletGetCapabilities,
+      mockTopic,
+      mockInternalId,
+      mockDapp,
+      [TEST_ADDRESS],
+    )
 
     expect(result).toEqual({
       type: EthMethod.WalletGetCapabilities,
@@ -130,10 +134,13 @@ describe(parseGetCapabilitiesRequest, () => {
 
   it('handles request with address and chain IDs', () => {
     const chainIds = [UniverseChainId.Mainnet, UniverseChainId.Polygon]
-    const result = parseGetCapabilitiesRequest(EthMethod.WalletGetCapabilities, mockTopic, mockInternalId, mockDapp, [
-      TEST_ADDRESS,
-      chainIds.map((c) => c.toString()),
-    ])
+    const result = parseGetCapabilitiesRequest(
+      EthMethod.WalletGetCapabilities,
+      mockTopic,
+      mockInternalId,
+      mockDapp,
+      [TEST_ADDRESS, chainIds.map((c) => c.toString())],
+    )
 
     expect(result).toEqual({
       type: EthMethod.WalletGetCapabilities,
@@ -166,7 +173,14 @@ describe(parseSignRequest, () => {
     const message = '0x48656c6c6f20576f726c64' // "Hello World" in hex
     const params = [message, TEST_ADDRESS]
 
-    const result = parseSignRequest(EthMethod.PersonalSign, mockTopic, mockInternalId, mockChainId, mockDapp, params)
+    const result = parseSignRequest(
+      EthMethod.PersonalSign,
+      mockTopic,
+      mockInternalId,
+      mockChainId,
+      mockDapp,
+      params,
+    )
 
     expect(result).toEqual({
       type: EthMethod.PersonalSign,
@@ -189,7 +203,14 @@ describe(parseSignRequest, () => {
     const message = '0x48656c6c6f20576f726c64' // "Hello World" in hex
     const params = [TEST_ADDRESS, message]
 
-    const result = parseSignRequest(EthMethod.EthSign, mockTopic, mockInternalId, mockChainId, mockDapp, params)
+    const result = parseSignRequest(
+      EthMethod.EthSign,
+      mockTopic,
+      mockInternalId,
+      mockChainId,
+      mockDapp,
+      params,
+    )
 
     expect(result).toEqual({
       type: EthMethod.EthSign,
@@ -212,7 +233,14 @@ describe(parseSignRequest, () => {
     const typedData = '{"types":{"EIP712Domain":[]},"domain":{},"primaryType":"Mail","message":{}}'
     const params = [TEST_ADDRESS, typedData]
 
-    const result = parseSignRequest(EthMethod.SignTypedData, mockTopic, mockInternalId, mockChainId, mockDapp, params)
+    const result = parseSignRequest(
+      EthMethod.SignTypedData,
+      mockTopic,
+      mockInternalId,
+      mockChainId,
+      mockDapp,
+      params,
+    )
 
     expect(result).toEqual({
       type: EthMethod.SignTypedData,
@@ -392,7 +420,14 @@ describe(parseGetCallsStatusRequest, () => {
     const requestId = '0x0000000000000000000000000000000000000000000000000000000000000001'
     const account = TEST_ADDRESS
 
-    const result = parseGetCallsStatusRequest(mockTopic, mockInternalId, mockChainId, mockDapp, [requestId], account)
+    const result = parseGetCallsStatusRequest(
+      mockTopic,
+      mockInternalId,
+      mockChainId,
+      mockDapp,
+      [requestId],
+      account,
+    )
 
     expect(result).toEqual({
       type: EthMethod.WalletGetCallsStatus,

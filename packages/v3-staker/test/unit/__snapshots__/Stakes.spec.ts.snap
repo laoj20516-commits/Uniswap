@@ -1,7 +1,22 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`unit/Stakes #claimReward when requesting the full amount has gas cost 1`] = `57865`;
+exports[`unit/Stakes #claimReward when requesting the full amount has gas cost 1`] = `
+Object {
+  "calldataByteLength": 100,
+  "gasUsed": 57865,
+}
+`;
 
-exports[`unit/Stakes #stakeToken works and has gas cost 1`] = `115402`;
+exports[`unit/Stakes #stakeToken works and has gas cost 1`] = `
+Object {
+  "calldataByteLength": 196,
+  "gasUsed": 115402,
+}
+`;
 
-exports[`unit/Stakes #unstakeToken works and has gas cost 1`] = `81545`;
+exports[`unit/Stakes #unstakeToken works and has gas cost 1`] = `
+Object {
+  "calldataByteLength": 196,
+  "gasUsed": 81545,
+}
+`;

@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
-import { Address } from 'viem'
-import { getUniconColors, passesContrast, useExtractedColors, useIsDarkMode, useSporeColors } from 'ui/src'
+import {
+  getUniconColors,
+  passesContrast,
+  useExtractedColors,
+  useIsDarkMode,
+  useSporeColors,
+} from 'ui/src'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
 
 type AvatarColors = {

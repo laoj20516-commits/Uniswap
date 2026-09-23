@@ -4,7 +4,11 @@ jest.mock('uniswap/src/config', () => ({
   },
 }))
 
-import { ALL_NETWORKS_ARG, getConnectRpcBaseUrl, restQueryEnabled } from 'uniswap/src/data/rest/base'
+import {
+  ALL_NETWORKS_ARG,
+  getConnectRpcBaseUrl,
+  restQueryEnabled,
+} from 'uniswap/src/data/rest/base'
 import {
   assignGlobalWindowForTest,
   clearGlobalWindowForTest,
@@ -56,4 +60,3 @@ describe('data/rest/base', () => {
     expect(getConnectRpcBaseUrl()).toBe('http://127.0.0.1:4173/v2')
   })
 })
-

@@ -198,7 +198,7 @@ function createChromeExtensionStub() {
       onActivated: createChromeEventStub(),
       onUpdated: createChromeEventStub(),
       sendMessage: jest.fn(() => Promise.resolve()),
-      query: jest.fn((queryInfo, callback) => {
+      query: jest.fn((_queryInfo, callback) => {
         const res = []
         if (typeof callback === 'function') {
           callback(res)
@@ -258,24 +258,39 @@ jest.mock('redux-persist', () => {
   const real = jest.requireActual('redux-persist')
   return {
     ...real,
-    persistReducer: jest.fn().mockImplementation((config, reducers) => reducers),
+    persistReducer: jest.fn().mockImplementation((_config, reducers) => reducers),
   }
 })
 
-// Mock expo clipboard lib due to native deps
-jest.mock('expo-clipboard', () => ({
-  setString: jest.fn(),
-  setStringAsync: jest.fn(),
-  getStringAsync: () => Promise.resolve(),
-}))
-jest.mock('expo-blur', () => ({ BlurView: {} }))
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  ImpactFeedbackStyle: jest.fn(),
-}))
-jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => 'ExpoLinearGradient' }))
-jest.mock('expo-screen-capture', () => ({ addScreenshotListener: jest.fn() }))
+// Mock expo clipboard lib due to native deps.
+// `virtual: true` matches expo-web-browser / expo-local-authentication below so packages that
+// only consume the shared Jest preset (e.g. utilities) need not declare unused expo modules.
+jest.mock(
+  'expo-clipboard',
+  () => ({
+    setString: jest.fn(),
+    setStringAsync: jest.fn(),
+    getStringAsync: () => Promise.resolve(),
+  }),
+  { virtual: true },
+)
+jest.mock('expo-blur', () => ({ BlurView: {} }), { virtual: true })
+jest.mock(
+  'expo-haptics',
+  () => ({
+    impactAsync: jest.fn(),
+    notificationAsync: jest.fn(),
+    ImpactFeedbackStyle: jest.fn(),
+  }),
+  { virtual: true },
+)
+jest.mock(
+  'expo-linear-gradient',
+  () => ({ LinearGradient: () => 'ExpoLinearGradient' }),
+  { virtual: true },
+)
+jest.mock('expo-screen-capture', () => ({ addScreenshotListener: jest.fn() }), { virtual: true })
+
 jest.mock(
   'expo-local-authentication',
   () => ({

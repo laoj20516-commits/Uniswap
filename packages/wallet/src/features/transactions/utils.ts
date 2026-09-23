@@ -57,7 +57,10 @@ export function getIsCancelable(tx: TransactionDetails): boolean {
   if (isBridge(tx) && tx.sendConfirmed) {
     return false
   }
-  if (tx.status === TransactionStatus.Pending && (isUniswapX(tx) || Object.keys(tx.options?.request).length > 0)) {
+  if (
+    tx.status === TransactionStatus.Pending &&
+    (isUniswapX(tx) || Object.keys(tx.options?.request).length > 0)
+  ) {
     return true
   }
   return false
@@ -116,14 +119,20 @@ export function isOnRampTransaction(tx: TransactionDetails): boolean {
 }
 
 export function isOffRampTransaction(tx: TransactionDetails): boolean {
-  return tx.typeInfo.type === TransactionType.LocalOffRamp || tx.typeInfo.type === TransactionType.OffRampSale
+  return (
+    tx.typeInfo.type === TransactionType.LocalOffRamp ||
+    tx.typeInfo.type === TransactionType.OffRampSale
+  )
 }
 
 export function isFORTransaction(tx: TransactionDetails): boolean {
   return isOnRampTransaction(tx) || isOffRampTransaction(tx)
 }
 
-export function getDiff(value1: number | string | undefined, value2: number | undefined): number | undefined {
+export function getDiff(
+  value1: number | string | undefined,
+  value2: number | undefined,
+): number | undefined {
   if (typeof value1 === 'string') {
     value1 = Number(value1)
   }
@@ -137,7 +146,9 @@ export function getPercentageError(
   if (typeof estimated === 'string') {
     estimated = Number(estimated)
   }
-  return diff !== undefined && estimated !== undefined && estimated !== 0 ? (diff / estimated) * 100 : undefined
+  return diff !== undefined && estimated !== undefined && estimated !== 0
+    ? (diff / estimated) * 100
+    : undefined
 }
 
 export function getRPCErrorCategory(error: Error): string {

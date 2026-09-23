@@ -1,9 +1,12 @@
-import { Signer, providers } from 'ethers'
+import { providers } from 'ethers'
 import { AccountMeta, AccountType } from 'uniswap/src/features/accounts/types'
+import {
+  ethersTransactionReceipt,
+  ethersTransactionResponse,
+} from 'uniswap/src/test/fixtures/lib/ethers'
 import { TransactionSigner } from 'wallet/src/features/transactions/executeTransaction/services/TransactionSignerService/transactionSignerService'
 import { createTransactionSignerService } from 'wallet/src/features/transactions/executeTransaction/services/TransactionSignerService/transactionSignerServiceImpl'
-import { Provider } from 'wallet/src/features/transactions/executeTransaction/services/providerService'
-import { SignerManager } from 'wallet/src/features/wallet/signing/SignerManager'
+import { createMockEthersSigner, createMockSignerManager } from 'wallet/src/test/mocks'
 
 describe('TransactionSignerService', () => {
   // Mock dependencies
@@ -14,22 +17,19 @@ describe('TransactionSignerService', () => {
   const mockSignTransaction = jest.fn()
   const mockEstimateGas = jest.fn()
 
-  const mockSigner = {
+  const mockSigner = createMockEthersSigner({
     populateTransaction: mockPopulateTransaction,
     signTransaction: mockSignTransaction,
     connect: mockSignerConnect,
     estimateGas: mockEstimateGas,
-  } as unknown as Signer
+  })
 
   const mockSendTransaction = jest.fn()
-  const mockProvider = {
-    sendTransaction: mockSendTransaction,
-  } as unknown as Provider
+  const mockProvider = new providers.StaticJsonRpcProvider('http://127.0.0.1:8545')
+  mockProvider.sendTransaction = mockSendTransaction
 
   const mockGetSignerForAccount = jest.fn()
-  const mockSignerManager = {
-    getSignerForAccount: mockGetSignerForAccount,
-  } as unknown as SignerManager
+  const mockSignerManager = createMockSignerManager(mockGetSignerForAccount)
 
   const mockAccount = {
     address: '0x1234567890123456789012345678901234567890',
@@ -127,7 +127,11 @@ describe('TransactionSignerService', () => {
     it('should handle signing errors', async () => {
       // Arrange
       const service = createTestService()
-      const request = { to: '0xabcd', value: '0x123', gasLimit: '0x5000' } as providers.TransactionRequest
+      const request = {
+        to: '0xabcd',
+        value: '0x123',
+        gasLimit: '0x5000',
+      } as providers.TransactionRequest
       const error = new Error('User rejected signing')
       mockSignTransaction.mockRejectedValue(error)
 
@@ -143,18 +147,16 @@ describe('TransactionSignerService', () => {
       const signedTx =
         '0x02f86c0105849502f90082500094abcd80823039a08cb1593ca382884e2d2248a81942c93afa94e7190146dbdf7aa93ced3c6ba4ea11fa01bb62ef729131b4f3fab2977c9b9e83cd4b3781fab393db1a1dec3fbad97982'
 
-      const txResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: '0x1234567890123456789012345678901234567890',
-        wait: jest.fn().mockResolvedValue({
-          status: 1, // success
-          gasUsed: { toString: (): string => '21000' },
-        }),
-        nonce: 5,
-        gasLimit: { toString: (): string => '21000' },
-        value: { toString: (): string => '100000000000000000' }, // 0.1 ETH
-      } as unknown as providers.TransactionResponse
+        wait: jest.fn().mockResolvedValue(
+          ethersTransactionReceipt({
+            status: 1,
+          }),
+        ),
+      })
 
       mockSendTransaction.mockResolvedValue(txResponse)
 
@@ -212,15 +214,16 @@ describe('TransactionSignerService', () => {
       const signedTx =
         '0x02f86c0105849502f90082500094abcd80823039a08cb1593ca382884e2d2248a81942c93afa94e7190146dbdf7aa93ced3c6ba4ea11fa01bb62ef729131b4f3fab2977c9b9e83cd4b3781fab393db1a1dec3fbad97982'
 
-      const txResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: '0x1234567890123456789012345678901234567890',
-        wait: jest.fn().mockResolvedValue({
-          status: 1,
-          gasUsed: { toString: (): string => '21000' },
-        }),
-      } as unknown as providers.TransactionResponse
+        wait: jest.fn().mockResolvedValue(
+          ethersTransactionReceipt({
+            status: 1,
+          }),
+        ),
+      })
 
       // Mock the individual steps
       mockPopulateTransaction.mockResolvedValue(populatedRequest)
@@ -255,7 +258,9 @@ describe('TransactionSignerService', () => {
       mockPopulateTransaction.mockRejectedValue(error)
 
       // Act & Assert
-      await expect(service.signAndSendTransaction({ request })).rejects.toThrow('Transaction underpriced')
+      await expect(service.signAndSendTransaction({ request })).rejects.toThrow(
+        'Transaction underpriced',
+      )
     })
 
     it('should handle canceled signing by user', async () => {
@@ -268,7 +273,9 @@ describe('TransactionSignerService', () => {
       mockSignTransaction.mockRejectedValue(new Error('User denied transaction signature'))
 
       // Act & Assert
-      await expect(service.signAndSendTransaction({ request })).rejects.toThrow('User denied transaction signature')
+      await expect(service.signAndSendTransaction({ request })).rejects.toThrow(
+        'User denied transaction signature',
+      )
     })
   })
 
@@ -280,7 +287,9 @@ describe('TransactionSignerService', () => {
       const request = { to: '0xabcd', value: '0x123' } as providers.TransactionRequest
 
       // Act & Assert
-      await expect(service.prepareTransaction({ request })).rejects.toThrow('Provider not available')
+      await expect(service.prepareTransaction({ request })).rejects.toThrow(
+        'Provider not available',
+      )
     })
 
     it('should handle signer not available for account', async () => {
@@ -290,7 +299,9 @@ describe('TransactionSignerService', () => {
       const request = { to: '0xabcd', value: '0x123' } as providers.TransactionRequest
 
       // Act & Assert
-      await expect(service.prepareTransaction({ request })).rejects.toThrow('No signer available for this account')
+      await expect(service.prepareTransaction({ request })).rejects.toThrow(
+        'No signer available for this account',
+      )
     })
   })
 })

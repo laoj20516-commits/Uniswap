@@ -1,22 +1,19 @@
-import { UniversalRouter, IWETH9, ERC20 } from '../../../typechain'
-import { expect } from '../shared/expect'
-import { ALICE_ADDRESS } from '../shared/constants'
-import { abi as TOKEN_ABI } from '../../../artifacts/solmate/src/tokens/ERC20.sol/ERC20.json'
-import { abi as WETH_ABI } from '../../../artifacts/@uniswap/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9.json'
-import { resetFork, WETH, DAI } from '../shared/mainnetForkHelpers'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import hre from 'hardhat'
+import hre, { ethers } from 'hardhat'
+import { ERC20, IWETH9, UniversalRouter } from '../../typechain'
+import { WETH_ABI } from '../shared/abis'
+import { ALICE_ADDRESS } from '../shared/constants'
 import deployUniversalRouter from '../shared/deployUniversalRouter'
+import { expect } from '../shared/expect'
+import { DAI, resetFork, TOKEN_ABI, WETH } from '../shared/mainnetForkHelpers'
 import { RoutePlanner } from '../shared/planner'
-
-const { ethers } = hre
 
 describe('UniversalRouter Gas Tests', () => {
   let alice: SignerWithAddress
-  let planner: RoutePlanner
+  let _planner: RoutePlanner
   let router: UniversalRouter
-  let daiContract: ERC20
-  let wethContract: IWETH9
+  let _daiContract: ERC20
+  let _wethContract: IWETH9
 
   beforeEach(async () => {
     await resetFork()
@@ -25,10 +22,10 @@ describe('UniversalRouter Gas Tests', () => {
       method: 'hardhat_impersonateAccount',
       params: [ALICE_ADDRESS],
     })
-    daiContract = new ethers.Contract(DAI.address, TOKEN_ABI, alice) as ERC20
-    wethContract = new ethers.Contract(WETH.address, WETH_ABI, alice) as IWETH9
+    _daiContract = new ethers.Contract(DAI.address, TOKEN_ABI, alice) as ERC20
+    _wethContract = new ethers.Contract(WETH.address, WETH_ABI, alice) as IWETH9
     router = (await deployUniversalRouter(alice.address)).connect(alice) as UniversalRouter
-    planner = new RoutePlanner()
+    _planner = new RoutePlanner()
   })
 
   it('gas: bytecode size', async () => {

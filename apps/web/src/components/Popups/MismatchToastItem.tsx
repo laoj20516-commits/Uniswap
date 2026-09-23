@@ -9,6 +9,7 @@ import { spacing } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useEvent } from 'utilities/src/react/hooks'
 
 export const MismatchToastItem = React.memo((props: { onDismiss: () => void }): JSX.Element => {
@@ -34,7 +35,7 @@ export const MismatchToastItem = React.memo((props: { onDismiss: () => void }): 
 
   return (
     <Trace logImpression eventOnTrigger={InterfaceEventNameLocal.LimitedWalletSupportToastShown}>
-      <Toast onPress={onPress}>
+      <Toast onPress={onPress} testID={TestID.MismatchToast}>
         <Toast.Icon>
           <WalletIcon />
         </Toast.Icon>

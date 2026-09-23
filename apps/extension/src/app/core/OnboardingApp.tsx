@@ -1,4 +1,4 @@
-import '@tamagui/core/reset.css'
+﻿import '@tamagui/core/reset.css'
 import 'src/app/Global.css'
 import 'symbol-observable' // Needed by `reduxed-chrome-storage` as polyfill, order matters
 
@@ -35,6 +35,7 @@ import { OTPInput } from 'src/app/features/onboarding/scan/OTPInput'
 import { ScanToOnboard } from 'src/app/features/onboarding/scan/ScanToOnboard'
 import { ScantasticContextProvider } from 'src/app/features/onboarding/scan/ScantasticContextProvider'
 import { OnboardingRoutes, TopLevelRoutes } from 'src/app/navigation/constants'
+import { OnboardingNavigationProvider } from 'src/app/navigation/providers'
 import { setRouter, setRouterState } from 'src/app/navigation/state'
 import { initExtensionAnalytics } from 'src/app/utils/analytics'
 import { checksIfSupportsSidePanel } from 'src/app/utils/chrome'
@@ -68,7 +69,9 @@ const allRoutes = [
         steps={{
           [CreateOnboardingSteps.ClaimUnitag]: <ClaimUnitagScreen />,
           [CreateOnboardingSteps.Password]: <PasswordCreate />,
-          [CreateOnboardingSteps.Complete]: <Complete tryToClaimUnitag flow={ExtensionOnboardingFlow.New} />,
+          [CreateOnboardingSteps.Complete]: (
+            <Complete tryToClaimUnitag flow={ExtensionOnboardingFlow.New} />
+          ),
         }}
       />
     ),
@@ -93,7 +96,9 @@ const allRoutes = [
         steps={{
           [ImportPasskeySteps.InitiatePasskeyAuth]: <InitiatePasskeyAuth />,
           [ImportPasskeySteps.PasskeyImport]: <PasskeyImport />,
-          [ImportOnboardingSteps.Password]: <PasswordImport flow={ExtensionOnboardingFlow.Passkey} />,
+          [ImportOnboardingSteps.Password]: (
+            <PasswordImport flow={ExtensionOnboardingFlow.Passkey} />
+          ),
           [ImportOnboardingSteps.Select]: <SelectWallets flow={ExtensionOnboardingFlow.Passkey} />,
           [ImportOnboardingSteps.Complete]: <Complete flow={ExtensionOnboardingFlow.Passkey} />,
         }}
@@ -107,7 +112,9 @@ const allRoutes = [
         key={OnboardingRoutes.Import}
         steps={{
           [ImportOnboardingSteps.Mnemonic]: <ImportMnemonic />,
-          [ImportOnboardingSteps.Password]: <PasswordImport flow={ExtensionOnboardingFlow.Import} />,
+          [ImportOnboardingSteps.Password]: (
+            <PasswordImport flow={ExtensionOnboardingFlow.Import} />
+          ),
           [ImportOnboardingSteps.Select]: <SelectWallets flow={ExtensionOnboardingFlow.Import} />,
           [ImportOnboardingSteps.Complete]: <Complete flow={ExtensionOnboardingFlow.Import} />,
         }}
@@ -156,7 +163,9 @@ function ScantasticFlow({ isResetting = false }: { isResetting?: boolean }): JSX
       steps={{
         [ScanOnboardingSteps.Scan]: <ScanToOnboard />,
         [ScanOnboardingSteps.OTP]: <OTPInput />,
-        [ScanOnboardingSteps.Password]: <PasswordImport allowBack={false} flow={ExtensionOnboardingFlow.Scantastic} />,
+        [ScanOnboardingSteps.Password]: (
+          <PasswordImport allowBack={false} flow={ExtensionOnboardingFlow.Scantastic} />
+        ),
         [ScanOnboardingSteps.Select]: <SelectWallets flow={ExtensionOnboardingFlow.Scantastic} />,
         [ScanOnboardingSteps.Complete]: isResetting ? (
           <ResetComplete />
@@ -193,7 +202,9 @@ export default function OnboardingApp(): JSX.Element {
     <PersistGate persistor={getReduxPersistor()}>
       <BaseAppContainer appName={DatadogAppNameTag.Onboarding}>
         <PrimaryAppInstanceDebuggerLazy />
-        <RouterProvider router={router} />
+        <OnboardingNavigationProvider>
+          <RouterProvider router={router} />
+        </OnboardingNavigationProvider>
       </BaseAppContainer>
     </PersistGate>
   )

@@ -17,6 +17,7 @@ import { EllipsisTamaguiStyle } from 'theme/components/styles'
 import { Flex, Text, TouchableArea, WebBottomSheet, useMedia, useSporeColors } from 'ui/src'
 import { Check } from 'ui/src/components/icons/Check'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 
 type HeaderAction = {
@@ -126,7 +127,7 @@ export const TokenDetailsHeader = () => {
       mb="$spacing20"
       $sm={{ mb: '$spacing8', alignItems: 'flex-start' }}
       animation="quick"
-      data-testid="token-info-container"
+      data-testid={TestID.TokenInfoContainer}
     >
       <Flex
         row
@@ -135,7 +136,12 @@ export const TokenDetailsHeader = () => {
         gap="$gap12"
       >
         <PortfolioLogo currencies={[currency]} chainId={currency.chainId} size={32} />
-        <Flex row gap="$gap8" alignItems="center">
+        <Flex
+          row
+          gap="$gap8"
+          alignItems="center"
+          data-testid={TestID.TokenDetailsHeaderText}
+        >
           <Text variant="heading3" minWidth={40} {...EllipsisTamaguiStyle}>
             {currency.name ?? t('tdp.nameNotFound')}
           </Text>

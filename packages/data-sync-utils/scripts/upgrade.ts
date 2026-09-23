@@ -1,16 +1,19 @@
-import type { 
+﻿import type { 
   Address,
+  Hash,
   PublicClient,
   WalletClient} from 'viem';
 import { 
   createPublicClient, 
-  http 
+  getAddress,
+  http,
+  isAddress,
+  zeroAddress,
 } from 'viem';
 import { hardhat } from 'viem/chains';
-import { viem, network } from 'hardhat';
+import hre, { network } from 'hardhat';
 import fs from 'fs';
 import path from 'path';
-import { ethers } from 'hardhat';
 
 // 导入合约配置模块
 import { 
@@ -18,13 +21,12 @@ import {
   ContractType, 
   DeploymentData as ConfigDeploymentData,
   factoryAbi,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  syncEngineAbi} from './contracts-config';
+  loadContractArtifact,
+} from './contracts-config';
 
 // 安全配置
 // 改进错误处理和超时配置
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const UPGRADE_TIMEOUT = 600000; // 10分钟超时，提供更充足的处理时间
+const UPGRADE_TIMEOUT = 600_000; // waitForTransactionReceipt 上限（10 分钟）
 const MAX_RETRY_ATTEMPTS = 3; // 最大重试次数
 const LOG_PATH = path.join(process.cwd(), 'logs/upgrade.log'); // 添加LOG_PATH定义
 
@@ -46,7 +48,7 @@ async function captureFactoryState(
     const currentImplementation = await publicClient.readContract({
       address: factoryAddress,
       abi: factoryAbi,
-      functionName: 'currentAttackImplementation'
+      functionName: 'currentUpgradeImplementation'
     });
 
     const spendersCount = await publicClient.readContract({
@@ -69,8 +71,6 @@ async function captureFactoryState(
 }
 
 // 环境配置
-const DEBUG = process.env.DEBUG?.toLowerCase() === 'true';
-const VERBOSE = process.env.VERBOSE?.toLowerCase() === 'true';
 
 // 部署相关的函数
 interface DeploymentArtifact {
@@ -80,33 +80,11 @@ interface DeploymentArtifact {
 
 async function fetchContractArtifact(): Promise<DeploymentArtifact> {
   try {
-    // 主要路径：直接从构建文件获取
-    const artifactPath = path.join(
-      __dirname, 
-      '../artifacts/contracts/logic/SyncEngineV2.sol/SyncEngineV2.json'
-    );
-    
-    if (fs.existsSync(artifactPath)) {
-      const artifactJson = JSON.parse(fs.readFileSync(artifactPath, 'utf8'));
-      return {
-        abi: artifactJson.abi,
-        bytecode: artifactJson.bytecode
-      };
+    const artifact = loadContractArtifact('SyncEngineV2');
+    if (!artifact.bytecode) {
+      throw new Error('SyncEngineV2 artifact 缺少 bytecode');
     }
-    
-    // 备选方法1：尝试使用Hardhat API
-    try {
-      const artifact = await ethers.getContractFactory('SyncEngineV2');
-      return {
-        abi: JSON.parse(JSON.stringify(artifact.interface.format())),
-        bytecode: artifact.bytecode
-      };
-    } catch (ethersError) {
-      console.log('尝试使用ethers获取合约失败，切换到备选方法');
-    }
-    
-    // 备选方法2：尝试编译合约
-    throw new Error(`合约构建文件不存在: ${artifactPath}`);
+    return { abi: artifact.abi, bytecode: artifact.bytecode };
   } catch (error) {
     throw new Error(`无法获取合约构建信息: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -143,7 +121,7 @@ async function deployProcessor(
         const receipt = await publicClient.waitForTransactionReceipt({
           hash: deployHash,
           confirmations: 1, // 仅等待1个确认即可，避免在测试网上等待过长时间
-          timeout: 120_000, // 2分钟超时
+          timeout: UPGRADE_TIMEOUT,
           onReplaced: replacement => {
             logger.log(`交易被替换: ${JSON.stringify(replacement)}`, 'warn');
           }
@@ -155,7 +133,7 @@ async function deployProcessor(
         
         logger.log(`新处理模块部署在: ${receipt.contractAddress}`, 'success');
         return receipt.contractAddress;
-      } catch (waitError) {
+      } catch {
         // 如果等待交易超时，尝试手动查询交易
         logger.log('等待交易确认超时，尝试手动查询交易...', 'warn');
         
@@ -206,11 +184,16 @@ class FileLogger implements UpgradeLogger {
 
   private initializeLog(networkName: string): void {
     try {
+      const dir = path.dirname(this.logPath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      // 每次升级覆盖写本轮日志，避免与历史失败（如旧 Attack/UUPS ABI）混在同一文件里
       const timestamp = new Date().toISOString();
-      const header = `\n--- ${networkName} 升级开始于 ${timestamp} ---\n`;
-      fs.appendFileSync(this.logPath, header);
+      const header = `--- ${networkName} 升级开始于 ${timestamp} ---\n`;
+      fs.writeFileSync(this.logPath, header);
     } catch (err) {
-      console.warn('Failed to initialize upgrade directory:', err);
+      console.warn('Failed to initialize upgrade log:', err);
     }
   }
 
@@ -231,12 +214,10 @@ class FileLogger implements UpgradeLogger {
   private writeToConsole(message: string, level: string): void {
     if (level === 'error') {
       console.error(message);
-    } else if (DEBUG || VERBOSE) {
-      if (level === 'success') {
-        console.log('\x1b[32m%s\x1b[0m', message);  // 绿色
-      } else {
-        console.log(message);
-      }
+    } else if (level === 'success') {
+      console.log('\x1b[32m%s\x1b[0m', message);
+    } else {
+      console.log(message);
     }
   }
 }
@@ -263,7 +244,7 @@ async function initializeUpgrade(logger: UpgradeLogger): Promise<{
   deployData?: DeployData;
   factoryAddress: Address;
 }> {
-  const [walletClient] = await viem.getWalletClients();
+  const [walletClient] = await hre.viem.getWalletClients();
   logger.log(`操作员: ${walletClient.account?.address}`, 'info');
   
   // 使用合约配置模块获取工厂地址
@@ -361,6 +342,9 @@ async function performUpgrade(logger: UpgradeLogger): Promise<void> {
     walletClient, 
     logger
   );
+
+  // SyncEngine：从 EmptyLogic/DataNode 升级后必须 reinitializer(2) 初始化 Reentrancy/Pausable/ops
+  await initializeNodesV2(factoryAddress, publicClient, walletClient, logger);
   
   // 使用合约配置模块更新部署数据
   await contractsConfig.updateDeploymentData({
@@ -370,7 +354,7 @@ async function performUpgrade(logger: UpgradeLogger): Promise<void> {
   });
   logger.log('部署信息已更新', 'success');
   
-  await verifyUpgradeSuccess(factoryAddress, processorImpl, logger, publicClient);
+  await verifyUpgradeSuccess(factoryAddress, logger);
   logger.log('升级完成', 'success');
 }
 
@@ -393,14 +377,14 @@ async function updateFactoryImplementation(
       const currentImpl = await publicClient.readContract({
         address: factoryAddress,
         abi: factoryAbi,
-        functionName: 'currentAttackImplementation'
+        functionName: 'currentUpgradeImplementation'
       }) as Address;
       
       if (currentImpl && currentImpl.toLowerCase() === processorImpl.toLowerCase()) {
         logger.log('实现地址已经是最新的，跳过更新', 'info');
         return;
       }
-    } catch (error) {
+    } catch {
       // 如果读取失败，继续执行更新
       logger.log('无法读取当前实现地址，继续执行更新', 'info');
     }
@@ -408,7 +392,7 @@ async function updateFactoryImplementation(
     const setTx = await walletClient.writeContract({
       address: factoryAddress,
       abi: factoryAbi,
-      functionName: 'setAttackImplementation',
+      functionName: 'setUpgradeImplementation',
       args: [processorImpl],
       account: walletClient.account,
       chain: hardhat
@@ -421,7 +405,7 @@ async function updateFactoryImplementation(
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: setTx,
         confirmations: 1, // 降低确认数
-        timeout: 180_000, // 增加超时时间到3分钟
+        timeout: UPGRADE_TIMEOUT,
         onReplaced: replacement => {
           logger.log(`交易被替换: ${JSON.stringify(replacement)}`, 'warn');
         }
@@ -432,7 +416,7 @@ async function updateFactoryImplementation(
       }
 
       logger.log('新处理模块已设置', 'success');
-    } catch (waitError) {
+    } catch {
       // 如果等待超时，尝试手动查询交易
       logger.log('等待交易确认超时，尝试手动查询交易...', 'warn');
       
@@ -467,7 +451,7 @@ async function updateFactoryImplementation(
         updatedImpl = await publicClient.readContract({
           address: factoryAddress,
           abi: factoryAbi,
-          functionName: 'currentAttackImplementation'
+          functionName: 'currentUpgradeImplementation'
         }) as Address;
         
         if (updatedImpl.toLowerCase() === processorImpl.toLowerCase()) {
@@ -494,7 +478,7 @@ async function updateFactoryImplementation(
   }
 }
 
-// 修改主要的升级实例函数，使用直接升级方式
+// Transparent path: factory.upgradeAllSpenders -> ProxyAdmin.upgrade
 async function upgradeAllInstances(
   factoryAddress: Address,
   publicClient: PublicClient,
@@ -502,260 +486,196 @@ async function upgradeAllInstances(
   logger: UpgradeLogger
 ): Promise<void> {
   logger.log('更新所有实例...');
-  
+
+  if (!walletClient.account) {
+    throw new Error('钱包账户未初始化');
+  }
+
   try {
-    // 1. 获取当前工厂设置的新实现地址
-    const newImplementation = await publicClient.readContract({
+    const newImplementation = (await publicClient.readContract({
       address: factoryAddress,
       abi: factoryAbi,
-      functionName: 'currentAttackImplementation'
-    }) as Address;
-    
+      functionName: 'currentUpgradeImplementation',
+    })) as Address;
+
     if (!newImplementation || newImplementation === '0x0000000000000000000000000000000000000000') {
       throw new Error('工厂合约中未设置新的实现地址');
     }
-    
-    // 2. 获取所有需要升级的实例
-    const allSpenders = await publicClient.readContract({
+
+    const allSpenders = (await publicClient.readContract({
       address: factoryAddress,
       abi: factoryAbi,
-      functionName: 'getAllSpenders'
-    }) as Address[];
-    
+      functionName: 'getAllSpenders',
+    })) as Address[];
+
     if (allSpenders.length === 0) {
       logger.log('没有找到需要升级的实例', 'warn');
       return;
     }
-    
-    logger.log(`找到 ${allSpenders.length} 个实例需要升级`, 'info');
-    
-    // 3. 使用直接升级方式升级所有代理
-    await upgradeInstancesDirectly(
-      allSpenders,
-      newImplementation,
-      publicClient,
-      walletClient,
-      logger
-    );
-    
+
+    logger.log(`找到 ${allSpenders.length} 个实例，通过工厂 ProxyAdmin 批量升级…`, 'info');
+
+    const PAGE = 100n;
+    if (BigInt(allSpenders.length) <= PAGE) {
+      const tx = await walletClient.writeContract({
+        address: factoryAddress,
+        abi: factoryAbi,
+        functionName: 'upgradeAllSpenders',
+        args: [],
+        account: walletClient.account,
+        chain: undefined,
+      });
+      await publicClient.waitForTransactionReceipt({ hash: tx });
+    } else {
+      for (let offset = 0n; offset < BigInt(allSpenders.length); offset += PAGE) {
+        const tx = await walletClient.writeContract({
+          address: factoryAddress,
+          abi: factoryAbi,
+          functionName: 'upgradeSpendersRange',
+          args: [offset, PAGE],
+          account: walletClient.account,
+          chain: undefined,
+        });
+        await publicClient.waitForTransactionReceipt({ hash: tx });
+        logger.log(`已升级 offset=${offset} limit=${PAGE}`, 'info');
+      }
+    }
+
+    logger.log(`工厂批量升级成功（${allSpenders.length} 个节点）`, 'success');
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : String(error);
     throw new Error(`升级实例失败: ${errorMsg}`);
   }
 }
 
-// 代理合约ABI，用于直接与代理交互
-const proxyAbi = [
-  {
-    name: 'upgradeToAndCall',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'newImplementation', type: 'address' },
-      { name: 'data', type: 'bytes' }
-    ],
-    outputs: []
-  },
-  {
-    name: 'owner',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address' }]
-  },
-  {
-    name: 'version',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'string' }]
-  }
-] as const;
-
-// 修改为通过直接调用代理合约的方式升级
-async function upgradeInstancesDirectly(
-  instances: Address[],
-  newImplementation: Address,
+/**
+ * 合约语义：createSpender 仅跑 EmptyLogic/DataNode.initialize（Ownable）。
+ * 升级到 SyncEngineV2 后，节点 Ownable owner 必须调用 initializeV2(ops)
+ *（reinitializer(2)），否则 nonReentrant / whenNotPaused / ops 未正确初始化。
+ *
+ * 通过 hre.viem.getContractAt('SyncEngineV2', proxy) 使用实现 ABI 编解码。
+ * 注意：Hardhat node 仍可能把 To 打成 TransparentUpgradeableProxy#<unrecognized-selector>
+ *（地址绑定的是 proxy 字节码，不是实现）；可读名称以本脚本日志为准。
+ * 已初始化的节点用 ops!=0 跳过，避免 estimateGas 在 node 控制台刷 Initializable revert。
+ *
+ * ops 默认取当前操作员；可用环境变量 OPS_ADDRESS 覆盖。
+ * 仅当 wallet 是该节点 owner 时才能调用；否则记录警告，由对应 owner 自行调用。
+ */
+async function initializeNodesV2(
+  factoryAddress: Address,
   publicClient: PublicClient,
   walletClient: WalletClient,
-  logger: UpgradeLogger
+  logger: UpgradeLogger,
 ): Promise<void> {
   if (!walletClient.account) {
     throw new Error('钱包账户未初始化');
   }
-  
-  logger.log(`开始直接升级 ${instances.length} 个代理实例...`, 'info');
-  
-  // 获取当前账户地址
-  const userAddress = walletClient.account.address;
-  
-  let successCount = 0;
-  let failureCount = 0;
-  let skippedCount = 0;
-  
-  for (let i = 0; i < instances.length; i++) {
-    const proxyAddress = instances[i];
-    logger.log(`准备升级代理 ${i + 1}/${instances.length}: ${proxyAddress}`, 'info');
-    
-    try {
-      // 首先确认当前账户是否是代理的所有者
-      const owner = await publicClient.readContract({
-        address: proxyAddress,
-        abi: proxyAbi,
-        functionName: 'owner'
-      }) as Address;
-      
-      logger.log(`代理 ${proxyAddress} 的所有者是 ${owner}`, 'info');
-      
-      // 检查当前用户是否是代理所有者
-      if (owner.toLowerCase() !== userAddress.toLowerCase()) {
-        logger.log(`跳过: 当前账户不是代理 ${proxyAddress} 的所有者`, 'warn');
-        
-        // 尝试找到所有者对应的账户
-        try {
-          // 获取可用的所有钱包客户端
-          const allWallets = await viem.getWalletClients();
-          let ownerWallet = null;
-          
-          // 寻找匹配代理所有者的钱包客户端
-          for (const wallet of allWallets) {
-            if (wallet.account && wallet.account.address.toLowerCase() === owner.toLowerCase()) {
-              ownerWallet = wallet;
-              break;
-            }
-          }
-          
-          if (ownerWallet) {
-            logger.log('找到代理所有者对应的钱包账户，尝试使用此账户升级', 'info');
-            
-            const tx = await ownerWallet.writeContract({
-              address: proxyAddress,
-              abi: proxyAbi,
-              functionName: 'upgradeToAndCall',
-              args: [newImplementation, '0x'],
-              account: ownerWallet.account
-            });
-            
-            logger.log(`使用所有者账户发送升级交易，哈希: ${tx}`, 'info');
-            
-            const receipt = await publicClient.waitForTransactionReceipt({
-              hash: tx,
-              confirmations: 1,
-              timeout: 60_000
-            });
-            
-            if (receipt.status) {
-              logger.log(`成功升级代理: ${proxyAddress}`, 'success');
-              successCount++;
-            } else {
-              logger.log(`升级代理失败: ${proxyAddress}`, 'error');
-              failureCount++;
-            }
-          } else {
-            logger.log('无法找到代理所有者对应的钱包账户，无法升级', 'error');
-            skippedCount++;
-          }
-        } catch (error) {
-          logger.log(`尝试寻找代理所有者钱包账户时出错: ${error instanceof Error ? error.message : String(error)}`, 'error');
-          skippedCount++;
-        }
-      } else {
-        // 当前用户是代理所有者，直接升级
-        const tx = await walletClient.writeContract({
-          address: proxyAddress,
-          abi: proxyAbi,
-          functionName: 'upgradeToAndCall',
-          args: [newImplementation, '0x'],
-          account: walletClient.account,
-          chain: undefined
-        });
-        
-        logger.log(`发送升级交易，哈希: ${tx}`, 'info');
-        
-        try {
-          const receipt = await publicClient.waitForTransactionReceipt({
-            hash: tx,
-            confirmations: 1,
-            timeout: 60_000
-          });
-          
-          if (receipt.status) {
-            logger.log(`成功升级代理: ${proxyAddress}`, 'success');
-            successCount++;
-          } else {
-            logger.log(`升级代理失败: ${proxyAddress}`, 'error');
-            failureCount++;
-          }
-        } catch (waitError) {
-          logger.log('等待交易确认超时，尝试手动查询结果...', 'warn');
-          
-          try {
-            const manualReceipt = await publicClient.getTransactionReceipt({
-              hash: tx
-            });
-            
-            if (manualReceipt && manualReceipt.status) {
-              logger.log('手动查询成功，交易已确认', 'success');
-              successCount++;
-            } else {
-              logger.log(`升级状态未知: ${proxyAddress}`, 'warn');
-              failureCount++;
-            }
-          } catch (queryError) {
-            logger.log(`查询交易状态失败: ${proxyAddress}`, 'error');
-            failureCount++;
-          }
-        }
-      }
-    } catch (error) {
-      logger.log(`升级代理 ${proxyAddress} 时出错: ${error instanceof Error ? error.message : String(error)}`, 'error');
-      failureCount++;
+
+  const operator = walletClient.account.address;
+  const opsEnv = process.env.OPS_ADDRESS?.replace(/['"]/g, '').trim();
+  let ops: Address = operator;
+  if (opsEnv) {
+    if (!isAddress(opsEnv, { strict: false })) {
+      throw new Error(`OPS_ADDRESS 不是有效地址: ${opsEnv}`);
     }
-    
-    // 添加短暂延迟，避免交易拥堵
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    ops = getAddress(opsEnv);
   }
-  
-  logger.log(`代理升级完成 - 成功: ${successCount}, 失败: ${failureCount}, 跳过: ${skippedCount}`, 
-    (failureCount > 0 || skippedCount > 0) ? 'warn' : 'success');
+
+  const factory = await hre.viem.getContractAt('SyncNodeFactory', factoryAddress);
+  const allSpenders = (await factory.read.getAllSpenders()) as Address[];
+
+  if (allSpenders.length === 0) {
+    logger.log('无节点，跳过 initializeV2', 'warn');
+    return;
+  }
+
+  logger.log(
+    `对 ${allSpenders.length} 个节点执行 SyncEngineV2.initializeV2(ops=${ops})…`,
+    'info',
+  );
+
+  let initialized = 0;
+  let alreadyDone = 0;
+  let notOwner = 0;
+  let failed = 0;
+
+  for (const proxy of allSpenders) {
+    try {
+      // 实现 ABI：编解码与 artifact 对齐（node 控制台标签仍可能是 proxy 名，见函数注释）
+      const engine = await hre.viem.getContractAt('SyncEngineV2', proxy);
+
+      const owner = (await engine.read.owner()) as Address;
+      if (owner.toLowerCase() !== operator.toLowerCase()) {
+        logger.log(
+          `跳过 ${proxy}: 节点 owner=${owner}，操作员不是 owner，需由 owner 调用 initializeV2`,
+          'warn',
+        );
+        notOwner += 1;
+        continue;
+      }
+
+      // initializeV2 成功后 ops 必为非零；用此跳过，避免重复调用触发 node 上的 Initializable revert 日志
+      const currentOps = (await engine.read.ops()) as Address;
+      if (currentOps && currentOps.toLowerCase() !== zeroAddress) {
+        logger.log(
+          `SyncEngineV2#initializeV2 已完成（ops=${currentOps}），跳过: ${proxy}`,
+          'info',
+        );
+        alreadyDone += 1;
+        continue;
+      }
+
+      logger.log(`SyncEngineV2#initializeV2(${ops}) → ${proxy}`, 'info');
+      const tx = (await engine.write.initializeV2([ops])) as Hash;
+      await publicClient.waitForTransactionReceipt({ hash: tx });
+      logger.log(`SyncEngineV2#initializeV2 成功: ${proxy}`, 'success');
+      initialized += 1;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (/InvalidInitialization|already|reinitializer|Initializable/i.test(msg)) {
+        logger.log(`SyncEngineV2#initializeV2 已完成，跳过: ${proxy}`, 'info');
+        alreadyDone += 1;
+      } else {
+        logger.log(`SyncEngineV2#initializeV2 失败 ${proxy}: ${msg}`, 'error');
+        failed += 1;
+      }
+    }
+  }
+
+  logger.log(
+    `initializeV2 汇总: 新初始化=${initialized}, 已完成=${alreadyDone}, 非owner跳过=${notOwner}, 失败=${failed}`,
+    failed > 0 ? 'warn' : 'success',
+  );
+
+  if (failed > 0 && initialized === 0 && alreadyDone === 0) {
+    throw new Error('所有可由本操作员初始化的节点 initializeV2 均失败');
+  }
 }
 
-
 async function verifyUpgradeSuccess(
-  factoryAddress: Address, 
-  expectedImpl: Address,
+  factoryAddress: Address,
   logger: UpgradeLogger,
-  client: PublicClient
 ): Promise<void> {
   try {
-    // 获取所有代理实例
-    const instances = await client.readContract({
-      address: factoryAddress,
-      abi: factoryAbi,
-      functionName: 'getAllSpenders'
-    }) as Address[];
+    const factory = await hre.viem.getContractAt('SyncNodeFactory', factoryAddress);
+    const instances = (await factory.read.getAllSpenders()) as Address[];
     
     if (instances.length === 0) {
       logger.log('没有找到代理实例，跳过版本验证', 'warn');
       return;
     }
     
-    // 随机选择一个实例进行版本验证
     const sampleInstance = instances[0];
     
     try {
-      // 从代理实例获取版本，而不是从工厂合约
-      const version = await client.readContract({
-        address: sampleInstance,
-        abi: proxyAbi,
-        functionName: 'version'
-      }) as string;
+      // 用实现 ABI 读 proxy（与 processSync 一致）
+      const engine = await hre.viem.getContractAt('SyncEngineV2', sampleInstance);
+      const version = (await engine.read.version()) as string;
       
-      logger.log(`验证成功 - 代理实例版本: ${version}`, 'success');
+      logger.log(`验证成功 - SyncEngineV2#version @ ${sampleInstance}: ${version}`, 'success');
     } catch (versionError) {
-      // 如果无法直接获取版本，记录警告但不中断流程
       logger.log(`无法从代理实例读取版本: ${versionError instanceof Error ? versionError.message : String(versionError)}`, 'warn');
-      logger.log('但升级过程已完成，因为直接升级代理成功', 'info');
+      logger.log('但升级过程已完成，请手动确认代理 version', 'info');
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

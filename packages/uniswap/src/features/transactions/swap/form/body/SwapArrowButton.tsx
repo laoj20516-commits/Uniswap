@@ -1,9 +1,18 @@
-import { FlexProps, TouchableArea, TouchableAreaProps, useIsShortMobileDevice, useSporeColors } from 'ui/src'
+import {
+  FlexProps,
+  TouchableArea,
+  TouchableAreaProps,
+  useIsShortMobileDevice,
+  useSporeColors,
+} from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
 import { PRESS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { iconSizes } from 'ui/src/theme'
 
-type SwapArrowButtonProps = Pick<TouchableAreaProps, 'disabled' | 'testID' | 'onPress' | 'backgroundColor'> & {
+type SwapArrowButtonProps = Pick<
+  TouchableAreaProps,
+  'disabled' | 'testID' | 'onPress' | 'backgroundColor'
+> & {
   iconSize?: number
 }
 

@@ -1,11 +1,16 @@
 /* eslint-disable max-lines */
 import { useApolloClient } from '@apollo/client'
 import { useIsFocused } from '@react-navigation/native'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Freeze } from 'react-freeze'
 import { useTranslation } from 'react-i18next'
 import { StyleProp, View, ViewProps, ViewStyle } from 'react-native'
-import Animated, { FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated'
+import Animated, {
+  FadeIn,
+  interpolateColor,
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated'
 import { SceneRendererProps, TabBar } from 'react-native-tab-view'
 import { useDispatch, useSelector } from 'react-redux'
 import { NavBar, SWAP_BUTTON_HEIGHT } from 'src/app/navigation/NavBar'
@@ -89,7 +94,9 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
   // Report balances at most every 24 hours, checking every 15 seconds when app is open
   useLastBalancesReporter()
 
-  const [routeTabIndex, setRouteTabIndex] = useState(props?.route?.params?.tab ?? HomeScreenTabIndex.Tokens)
+  const [routeTabIndex, setRouteTabIndex] = useState(
+    props?.route?.params?.tab ?? HomeScreenTabIndex.Tokens,
+  )
   // Ensures that tabIndex has the proper value between the empty state and non-empty state
   const tabIndex = showEmptyWalletState ? HomeScreenTabIndex.Tokens : routeTabIndex
 
@@ -239,13 +246,22 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
   const viewOnlyLabel = t('home.warning.viewOnly')
 
   const promoBanner = useMemo(
-    () => <OnboardingIntroCardStack isLoading={!isTabsDataLoaded} showEmptyWalletState={showEmptyWalletState} />,
+    () => (
+      <OnboardingIntroCardStack
+        isLoading={!isTabsDataLoaded}
+        showEmptyWalletState={showEmptyWalletState}
+      />
+    ),
     [showEmptyWalletState, isTabsDataLoaded],
   )
 
   const contentHeader = useMemo(() => {
     return (
-      <Flex backgroundColor="$surface1" pb={showEmptyWalletState ? '$spacing8' : '$spacing16'} px="$spacing12">
+      <Flex
+        backgroundColor="$surface1"
+        pb={showEmptyWalletState ? '$spacing8' : '$spacing16'}
+        px="$spacing12"
+      >
         <AccountHeader />
         <Flex py="$spacing20" px="$spacing12">
           <PortfolioBalance owner={activeAccount.address} />
@@ -254,7 +270,14 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
           <HomeScreenQuickActions />
         ) : (
           <TouchableArea mt="$spacing8" onPress={onPressViewOnlyLabel}>
-            <Flex centered row backgroundColor="$surface2" borderRadius="$rounded12" minHeight={40} p="$spacing8">
+            <Flex
+              centered
+              row
+              backgroundColor="$surface2"
+              borderRadius="$rounded12"
+              minHeight={40}
+              p="$spacing8"
+            >
               <Text color="$neutral2" variant="body2">
                 {viewOnlyLabel}
               </Text>
@@ -264,10 +287,19 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
         {promoBanner}
       </Flex>
     )
-  }, [showEmptyWalletState, activeAccount.address, isSignerAccount, onPressViewOnlyLabel, viewOnlyLabel, promoBanner])
+  }, [
+    showEmptyWalletState,
+    activeAccount.address,
+    isSignerAccount,
+    onPressViewOnlyLabel,
+    viewOnlyLabel,
+    promoBanner,
+  ])
 
-  const paddingTop = headerHeight + TAB_BAR_HEIGHT + (showEmptyWalletState ? 0 : TAB_STYLES.tabListInner.paddingTop)
-  const paddingBottom = insets.bottom + SWAP_BUTTON_HEIGHT + TAB_STYLES.tabListInner.paddingBottom + spacing.spacing12
+  const paddingTop =
+    headerHeight + TAB_BAR_HEIGHT + (showEmptyWalletState ? 0 : TAB_STYLES.tabListInner.paddingTop)
+  const paddingBottom =
+    insets.bottom + SWAP_BUTTON_HEIGHT + TAB_STYLES.tabListInner.paddingBottom + spacing.spacing12
 
   const contentContainerStyle = useMemo<StyleProp<ViewStyle>>(
     () => ({ paddingTop, paddingBottom }),
@@ -310,14 +342,22 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
     backgroundColor: interpolateColor(
       currentScrollValue.value,
       [0, headerHeightDiff],
-      [colors.surface1!.val, colors.surface1!.val],
+      [colors.surface1.val, colors.surface1.val],
     ),
   }))
 
   const apolloClient = useApolloClient()
 
   const renderTabLabel = useCallback(
-    ({ route, focused, isExternalProfile }: { route: HomeRoute; focused: boolean; isExternalProfile?: boolean }) => {
+    ({
+      route,
+      focused,
+      isExternalProfile,
+    }: {
+      route: HomeRoute
+      focused: boolean
+      isExternalProfile?: boolean
+    }) => {
       const { textStyleType: theme, enableNotificationBadge, ...rest } = route
       return (
         <TabLabel
@@ -349,8 +389,8 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
             style={[
               TAB_STYLES.tabBar,
               {
-                backgroundColor: colors.surface1!.get(),
-                borderBottomColor: colors.surface3!.get(),
+                backgroundColor: colors.surface1.get(),
+                borderBottomColor: colors.surface3.get(),
                 paddingLeft: spacing.spacing12,
               },
             ]}
@@ -359,21 +399,47 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
         </Animated.View>
       )
     },
-    [colors.surface1, colors.surface3, isLayoutReady, renderTabLabel, routes, tabBarStyle, tabIndex],
+    [
+      colors.surface1,
+      colors.surface3,
+      isLayoutReady,
+      renderTabLabel,
+      routes,
+      tabBarStyle,
+      tabIndex,
+    ],
   )
 
   const [refreshing, setRefreshing] = useState(false)
+  const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
 
-  const onRefreshHomeData = useCallback(async () => {
+  useEffect(() => {
+    return (): void => {
+      if (refreshTimeoutRef.current) {
+        clearTimeout(refreshTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const onRefreshHomeData = useCallback(async (): Promise<void> => {
     setRefreshing(true)
 
     await apolloClient.refetchQueries({
-      include: [...TOKENS_TAB_DATA_DEPENDENCIES, ...NFTS_TAB_DATA_DEPENDENCIES, ...ACTIVITY_TAB_DATA_DEPENDENCIES],
+      include: [
+        ...TOKENS_TAB_DATA_DEPENDENCIES,
+        ...NFTS_TAB_DATA_DEPENDENCIES,
+        ...ACTIVITY_TAB_DATA_DEPENDENCIES,
+      ],
     })
 
     // Artificially delay 0.5 second to show the refresh animation
-    const timeout = setTimeout(() => setRefreshing(false), 500)
-    return () => clearTimeout(timeout)
+    if (refreshTimeoutRef.current) {
+      clearTimeout(refreshTimeoutRef.current)
+    }
+    refreshTimeoutRef.current = setTimeout(() => {
+      setRefreshing(false)
+      refreshTimeoutRef.current = undefined
+    }, 500)
   }, [apolloClient])
 
   const renderTab = useCallback(

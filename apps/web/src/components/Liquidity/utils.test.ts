@@ -1,4 +1,73 @@
-import { HookFlag, getFlagsFromContractAddress, parseRestPosition } from 'components/Liquidity/utils'
+import { ProtocolVersion, Pool as RestPool } from '@uniswap/client-pools/dist/pools/v1/types_pb'
+import { Token } from '@uniswap/sdk-core'
+import { FeeAmount, TICK_SPACINGS, TickMath } from '@laotl5342/v3-sdk'
+import {
+  HookFlag,
+  getFlagsFromContractAddress,
+  getPoolFromRest,
+  parseRestPosition,
+  resolveTickSpacingFromFeeAmount,
+} from 'components/Liquidity/utils'
+
+const TOKEN0 = new Token(1, '0x0000000000000000000000000000000000000001', 18, 'T0')
+const TOKEN1 = new Token(1, '0x0000000000000000000000000000000000000002', 18, 'T1')
+
+describe('getPoolFromRest', () => {
+  // Upstream: pass REST tick/sqrt through to SDK Pool (backend must emit matching fields).
+  it('should construct V4 pool when REST tick matches sqrtPriceX96', () => {
+    const tick = 100
+    const sqrtPriceX96 = TickMath.getSqrtRatioAtTick(tick).toString()
+    const pool = new RestPool({
+      fee: FeeAmount.MEDIUM,
+      sqrtPriceX96,
+      liquidity: '0',
+      tick,
+      tickSpacing: TICK_SPACINGS[FeeAmount.MEDIUM],
+    })
+
+    const sdkPool = getPoolFromRest({
+      pool,
+      token0: TOKEN0,
+      token1: TOKEN1,
+      protocolVersion: ProtocolVersion.V4,
+      hooks: '0x0000000000000000000000000000000000000000',
+    })
+
+    expect(sdkPool).toBeDefined()
+    expect(sdkPool?.tickCurrent).toBe(tick)
+  })
+
+  it('should return undefined when pool or tokens are missing', () => {
+    expect(
+      getPoolFromRest({
+        pool: undefined,
+        token0: TOKEN0,
+        token1: TOKEN1,
+        protocolVersion: ProtocolVersion.V4,
+        hooks: '0x0000000000000000000000000000000000000000',
+      }),
+    ).toBeUndefined()
+  })
+})
+
+describe('resolveTickSpacingFromFeeAmount', () => {
+  it('should prefer valid pool tickSpacing from API', () => {
+    expect(resolveTickSpacingFromFeeAmount(FeeAmount.MEDIUM, 60)).toBe(60)
+    expect(resolveTickSpacingFromFeeAmount(FeeAmount.MEDIUM, 12)).toBe(12)
+  })
+
+  it('should use TICK_SPACINGS when pool spacing is missing or invalid', () => {
+    expect(resolveTickSpacingFromFeeAmount(FeeAmount.MEDIUM, 0)).toBe(TICK_SPACINGS[FeeAmount.MEDIUM])
+    expect(resolveTickSpacingFromFeeAmount(FeeAmount.MEDIUM, null)).toBe(TICK_SPACINGS[FeeAmount.MEDIUM])
+    expect(resolveTickSpacingFromFeeAmount(FeeAmount.LOWEST, undefined)).toBe(
+      TICK_SPACINGS[FeeAmount.LOWEST],
+    )
+  })
+
+  it('should use fee heuristic for non-standard fee amounts', () => {
+    expect(resolveTickSpacingFromFeeAmount(1000)).toBe(20)
+  })
+})
 
 describe('parseRestPosition', () => {
   it('should return undefined when nested position payload is missing', () => {

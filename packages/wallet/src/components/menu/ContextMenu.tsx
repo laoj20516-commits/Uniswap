@@ -57,8 +57,13 @@ export function ContextMenu({
   const triggerOffsetHeight = triggerContainerRef.current?.offsetHeight ?? 0
   const triggerBottomPosition = triggerContainerRef.current?.getBoundingClientRect().bottom ?? 0
   const isTriggerBelowViewport = window.innerHeight - triggerBottomPosition < 0
-  const fallbackOffset = -triggerOffsetHeight + (triggerOffsetHeight || DEFAULT_OFFSET_TOKEN_BALANCE_HEIGHT)
-  const offset = isOffsetProvided ? customOffset : isTriggerBelowViewport ? fallbackOffset : -triggerOffsetHeight
+  const fallbackOffset =
+    -triggerOffsetHeight + (triggerOffsetHeight || DEFAULT_OFFSET_TOKEN_BALANCE_HEIGHT)
+  const offset = isOffsetProvided
+    ? customOffset
+    : isTriggerBelowViewport
+    ? fallbackOffset
+    : -triggerOffsetHeight
 
   const contentShadowProps = {
     shadowColor: '$shadowColor' as const,

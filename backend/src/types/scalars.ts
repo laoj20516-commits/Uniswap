@@ -86,3 +86,18 @@ export function parseSafe(input: string): JsonValue | null {
     return null
   }
 }
+
+/**
+ * Human-readable reason when {@link parseSafe} would return null (for logs / diagnostics).
+ */
+export function diagnoseJsonParseFailure(input: string): string {
+  try {
+    const parsed = JSON.parse(input)
+    if (!isJsonValue(parsed)) {
+      return 'not_rfc8259_json_value'
+    }
+    return 'ok'
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}

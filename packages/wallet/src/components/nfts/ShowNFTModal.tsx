@@ -30,13 +30,18 @@ export function ShowNFTModal(): JSX.Element {
   return (
     <>
       <Flex>
-        <InformationBanner infoText={t('hidden.nfts.info.banner.text')} onPress={handlePressToken} />
+        <InformationBanner
+          infoText={t('hidden.nfts.info.banner.text')}
+          onPress={handlePressToken}
+        />
       </Flex>
 
       <InfoLinkModal
         showCloseButton
         buttonText={t('common.button.close')}
-        description={isExtension ? t('hidden.nfts.info.text.extension') : t('hidden.nfts.info.text.mobile')}
+        description={
+          isExtension ? t('hidden.nfts.info.text.extension') : t('hidden.nfts.info.text.mobile')
+        }
         icon={
           <Flex centered backgroundColor="$surface3" borderRadius="$rounded12" p="$spacing12">
             <ShieldCheck color="$neutral1" size="$icon.24" />

@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { ColorTokens, Switch as TamaguiSwitch } from 'tamagui'
 import { Check } from 'ui/src/components/icons'
 import { Flex, FlexProps } from 'ui/src/components/layout'
-import { SWITCH_THUMB_HEIGHT, SWITCH_TRACK_HEIGHT, SWITCH_TRACK_WIDTH } from 'ui/src/components/switch/shared'
+import {
+  SWITCH_THUMB_HEIGHT,
+  SWITCH_TRACK_HEIGHT,
+  SWITCH_TRACK_WIDTH,
+} from 'ui/src/components/switch/shared'
 import { SwitchProps } from 'ui/src/components/switch/types'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { coalesceTestIdProps, getHostTestId } from 'ui/src/utils/coalesceTestIdProps'
@@ -71,7 +75,7 @@ export function Switch({
     if (isDisabledStyling) {
       return colors.white?.val ?? '#ffffff'
     }
-    return isBranded ? (colors.accent1?.val ?? '') : (colors.neutral1?.val ?? '')
+    return isBranded ? colors.accent1?.val ?? '' : colors.neutral1?.val ?? ''
   })()
 
   const coalescedRest = coalesceTestIdProps(rest)
@@ -107,8 +111,8 @@ export function Switch({
             ? '$accent1Hovered'
             : '$neutral3Hovered'
           : checked
-            ? '$accent3Hovered'
-            : '$neutral3Hovered',
+          ? '$accent3Hovered'
+          : '$neutral3Hovered',
         cursor: 'pointer',
       }}
       justifyContent="center"
@@ -164,8 +168,8 @@ export function Switch({
                 ? '$accent1Hovered'
                 : '$neutral3Hovered'
               : isBranded
-                ? '$neutral3Hovered'
-                : '$neutral3Hovered',
+              ? '$neutral3Hovered'
+              : '$neutral3Hovered',
           }}
           borderColor="transparent"
           borderRadius="$roundedFull"

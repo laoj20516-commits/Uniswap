@@ -51,6 +51,19 @@ module.exports = {
   },
   overrides: [
     {
+      files: ['**/*.{cjs,mjs,js}', 'scripts/**', 'hardhat.config.*'],
+      parserOptions: {
+        project: null,
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+      env: { node: true, es2022: true },
+      rules: {
+        '@typescript-eslint/no-require-imports': 'off',
+        '@typescript-eslint/no-var-requires': 'off',
+      },
+    },
+    {
       files: ['test/**/*.ts'],
       env: { jest: true },
       rules: {

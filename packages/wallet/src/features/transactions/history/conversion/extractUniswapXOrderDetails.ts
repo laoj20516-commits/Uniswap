@@ -17,7 +17,9 @@ import {
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { deriveCurrencyAmountFromAssetResponse } from 'wallet/src/features/transactions/history/utils'
 
-export function extractUniswapXOrderDetails(transaction: TransactionListQueryResponse): TransactionDetails | null {
+export function extractUniswapXOrderDetails(
+  transaction: TransactionListQueryResponse,
+): TransactionDetails | null {
   if (transaction?.details.__typename !== TransactionDetailsType.UniswapXOrder) {
     return null
   }
@@ -32,7 +34,10 @@ export function extractUniswapXOrderDetails(transaction: TransactionListQueryRes
     return null
   }
 
-  const routing = transaction.details.swapOrderType === SwapOrderType.Limit ? Routing.DUTCH_LIMIT : Routing.DUTCH_V2
+  const routing =
+    transaction.details.swapOrderType === SwapOrderType.Limit
+      ? Routing.DUTCH_LIMIT
+      : Routing.DUTCH_V2
 
   return {
     routing,

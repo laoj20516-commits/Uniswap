@@ -29,6 +29,8 @@ jest.mock('./runtimePaths.js', () => ({
 import fs from 'fs'
 import {
   resolveLogoUrlFromJson,
+  resolveTokenFromLogoUrl,
+  extractCoingeckoImageId,
   clearLogoResolverCacheForTesting,
   LOGO_URIS_FILENAMES,
 } from './tokenLogoResolver.js'
@@ -146,6 +148,60 @@ describe('tokenLogoResolver', () => {
       })
       const url = resolveLogoUrlFromJson(1, '0xaaa0000000000000000000000000000000000001')
       expect(url).toBeNull()
+    })
+  })
+
+  describe('extractCoingeckoImageId', () => {
+    it('should extract image id from coin-images and assets coingecko hosts', () => {
+      expect(
+        extractCoingeckoImageId(
+          'https://coin-images.coingecko.com/coins/images/7598/large/WBTCLOGO.png?1764496367',
+        ),
+      ).toBe('7598')
+      expect(
+        extractCoingeckoImageId(
+          'https://assets.coingecko.com/coins/images/7598/thumb/wrapped_bitcoin_wbtc.png?1548822744',
+        ),
+      ).toBe('7598')
+    })
+
+    it('should return null for non-coingecko URLs', () => {
+      expect(extractCoingeckoImageId('https://raw.githubusercontent.com/trustwallet/assets/logo.png')).toBeNull()
+    })
+  })
+
+  describe('resolveTokenFromLogoUrl', () => {
+    it('should resolve WBTC from coin-images URL via coingecko_uris image id', () => {
+      const wbtc = '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599'
+      const cache: LogoResolverCacheBag = {
+        chain: {},
+        logo: {},
+        coingecko: {
+          [wbtc]: 'https://assets.coingecko.com/coins/images/7598/thumb/wrapped_bitcoin_wbtc.png?1548822744',
+        },
+      }
+      const token = resolveTokenFromLogoUrl(
+        'https://coin-images.coingecko.com/coins/images/7598/large/WBTCLOGO.png?1764496367',
+        cache,
+      )
+      expect(token).toEqual({ chainId: 1, address: wbtc })
+    })
+
+    it('should prefer chain_logo_uris when image id matches per-chain key', () => {
+      const wbtc = '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599'
+      const cache: LogoResolverCacheBag = {
+        chain: {
+          [`8453_${wbtc}`]:
+            'https://assets.coingecko.com/coins/images/7598/thumb/wrapped_bitcoin_wbtc.png?1548822744',
+        },
+        logo: {},
+        coingecko: {},
+      }
+      const token = resolveTokenFromLogoUrl(
+        'https://coin-images.coingecko.com/coins/images/7598/large/WBTCLOGO.png',
+        cache,
+      )
+      expect(token).toEqual({ chainId: 8453, address: wbtc })
     })
   })
 })

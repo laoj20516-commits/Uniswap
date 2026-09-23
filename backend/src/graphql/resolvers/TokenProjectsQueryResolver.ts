@@ -11,21 +11,36 @@
  * @see {@link ../services/tokenProjectsService.ts} 唯一数据源
  */
 
-import { getLogger } from '../../utils/logger.js'
-import { setCached, CACHE_TTL } from '../utils/graphQLcache.js'
-import { CacheKeys } from '../utils/CacheKeyBuilder.js'
-import { AddressValidator } from '../utils/validation.js'
-import { extractFieldArguments, shouldShortCircuitQueryField } from '../utils/extractFieldsFromInfo.js'
-import { getCachedForResolvedField } from '../utils/resolveFieldCache.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import type { QueryTokenProjectsArgs } from '../../types/graphql.queries.js'
-import type { GraphQLContext } from '../server.js'
 import type { GraphQLResolveInfo } from 'graphql'
+import {
+  elapsedMonotonicMs,
+  generateTimestamp,
+  getMonotonicMs,
+} from '../../services/time-helpers/index.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
-import { generateTimestamp } from '../../services/time-helpers/index.js'
+import type { QueryTokenProjectsArgs } from '../../types/graphql.queries.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { getLogger } from '../../utils/logger.js'
+import type { GraphQLContext } from '../server.js'
+import { CacheKeys } from '../utils/CacheKeyBuilder.js'
+import {
+  extractFieldArguments,
+  shouldShortCircuitQueryField,
+} from '../utils/extractFieldsFromInfo.js'
+import { CACHE_TTL, setCached } from '../utils/graphQLcache.js'
+import { getCachedForResolvedField } from '../utils/resolveFieldCache.js'
+import { AddressValidator, filterTokenProjectsWithValidChainAddress } from '../utils/validation.js'
 
 /** Schema 返回类型 [TokenProject]：与 tokenProjects(...): [TokenProject] 一致 */
 type TokenProjectsResolverResult = Array<ResolversParentTypes['TokenProject'] | null>
+
+/** Coalesce concurrent tokenProjects fetches for the same contracts cache key. */
+const tokenProjectsInflight = new Map<string, Promise<TokenProjectsResolverResult>>()
+
+/** Test-only: reset inflight map between Jest cases. */
+export function resetTokenProjectsInflightForTests(): void {
+  tokenProjectsInflight.clear()
+}
 
 /**
  * Helper function to create error context for logging
@@ -33,7 +48,7 @@ type TokenProjectsResolverResult = Array<ResolversParentTypes['TokenProject'] | 
 function createErrorContext(
   operation: string,
   params: Record<string, unknown>,
-  requestId?: string
+  requestId?: string,
 ): Record<string, unknown> {
   return {
     operation,
@@ -49,7 +64,7 @@ function createErrorContext(
 function logErrorWithContext(
   operation: string,
   error: unknown,
-  context: Record<string, unknown>
+  context: Record<string, unknown>,
 ): void {
   const errorMessage = error instanceof Error ? error.message : String(error)
   const isValidationError = error instanceof AddressValidator.ValidationError
@@ -70,28 +85,31 @@ function logErrorWithContext(
 
 /**
  * Helper function to measure performance
+ * Monotonic clock: wall generateTimestamp('ms') can jump (NTP/TIME_OFFSET) and fake multi-second "slow" logs.
  */
 async function measurePerformance<T>(
   operation: string,
   fn: () => Promise<T>,
-  context: Record<string, unknown>
+  context: Record<string, unknown>,
 ): Promise<T> {
-  const startTime = Number(generateTimestamp('ms'))
+  const startMark = getMonotonicMs()
   try {
     const result = await fn()
-    const duration = Number(generateTimestamp('ms')) - startTime
+    const duration = Math.round(elapsedMonotonicMs(startMark))
     if (duration > 1000) {
       getLogger().debug(`${operation}: Slow operation`, {
         ...context,
-        duration: `${duration}ms`,
+        duration,
+        durationMs: duration,
       })
     }
     return result
   } catch (error) {
-    const duration = Number(generateTimestamp('ms')) - startTime
+    const duration = Math.round(elapsedMonotonicMs(startMark))
     logErrorWithContext(operation, error, {
       ...context,
       duration,
+      durationMs: duration,
       requestId: context.requestId || (`req_${Number(generateTimestamp('unix'))}` as string),
     })
     throw error
@@ -108,16 +126,20 @@ async function measurePerformance<T>(
  * 输入/输出类型均为 [TokenProject]（TokenProjectsResolverResult）。
  */
 function deduplicateTokenProjectsTokens(
-  projects: TokenProjectsResolverResult
+  projects: TokenProjectsResolverResult,
 ): TokenProjectsResolverResult {
   const seenTokenKey = new Set<string>()
   return projects.map((project) => {
-    if (!project?.tokens?.length) {return project}
+    if (!project?.tokens?.length) {
+      return project
+    }
     const tokens = project.tokens as Array<{ chain: string; address?: string | null }>
     const dedupedTokens = tokens.filter((t) => {
       const addr = (t?.address ?? '').toString().toLowerCase()
       const key = `${t?.chain ?? ''}:${addr}`
-      if (seenTokenKey.has(key)) {return false}
+      if (seenTokenKey.has(key)) {
+        return false
+      }
       seenTokenKey.add(key)
       return true
     })
@@ -125,10 +147,17 @@ function deduplicateTokenProjectsTokens(
   })
 }
 
+/** Dedupe + chain/address validation before any tokenProjects response leaves the API. */
+function normalizeTokenProjectsResponse(
+  projects: TokenProjectsResolverResult,
+): TokenProjectsResolverResult {
+  return filterTokenProjectsWithValidChainAddress(deduplicateTokenProjectsTokens(projects))
+}
+
 async function getTokenProjectsFromMultiLayerCache(
   cacheKey: string,
   context: GraphQLContext,
-  logContext: Record<string, unknown>
+  logContext: Record<string, unknown>,
 ): Promise<TokenProjectsResolverResult | null> {
   const memoryCached = context.cacheDataSource.getCached<TokenProjectsResolverResult>(cacheKey)
   if (memoryCached != null) {
@@ -192,14 +221,22 @@ export async function tokenProjects(
   _: ResolversParentTypes['Query'],
   args: QueryTokenProjectsArgs,
   context: GraphQLContext,
-  info?: GraphQLResolveInfo
+  info?: GraphQLResolveInfo,
 ): Promise<TokenProjectsResolverResult> {
   if (!info) {
     throw new Error('GraphQLResolveInfo object is required')
   }
-  const cached = getCachedForResolvedField<TokenProjectsResolverResult>(info, context.cacheDataSource, _)
-  if (cached != null) {return deduplicateTokenProjectsTokens(cached)}
-  if (shouldShortCircuitQueryField(info)) {return []}
+  const cached = getCachedForResolvedField<TokenProjectsResolverResult>(
+    info,
+    context.cacheDataSource,
+    _,
+  )
+  if (cached != null) {
+    return normalizeTokenProjectsResponse(cached)
+  }
+  if (shouldShortCircuitQueryField(info)) {
+    return []
+  }
   const argsFromInfo = extractFieldArguments(info, 'tokenProjects') ?? {}
   const params: QueryTokenProjectsArgs = {
     contracts: (argsFromInfo.contracts as ContractInput[] | undefined) ?? args.contracts,
@@ -210,21 +247,33 @@ export async function tokenProjects(
     {
       contractCount: contracts?.length || 0,
     },
-    context.requestId || (`req_${Number(generateTimestamp('unix'))}` as string)
+    context.requestId || (`req_${Number(generateTimestamp('unix'))}` as string),
   )
 
   /** contracts: [ContractInput!]!，缺省时用 [] 以便缓存键一致 */
-  const rawContractsForCache: QueryTokenProjectsArgs['contracts'] = (contracts ?? []) as QueryTokenProjectsArgs['contracts']
+  const rawContractsForCache: QueryTokenProjectsArgs['contracts'] = (contracts ??
+    []) as QueryTokenProjectsArgs['contracts']
+  context._tokenProjectsRequestContracts = rawContractsForCache ?? []
   const buildCacheKey = (): string => CacheKeys.tokenProjects({ contracts: rawContractsForCache })
 
-  return await measurePerformance<TokenProjectsResolverResult>(
+  const cacheKey = buildCacheKey()
+  const inflightExisting = tokenProjectsInflight.get(cacheKey)
+  if (inflightExisting) {
+    getLogger().debug('tokenProjects: inflight coalesce', {
+      ...requestContext,
+      cacheKey,
+    })
+    return inflightExisting
+  }
+
+  const fetchTask = measurePerformance<TokenProjectsResolverResult>(
     'tokenProjects',
     async (): Promise<TokenProjectsResolverResult> => {
       try {
         const writeToMultiLayerCache = async (
           cacheKey: string,
           data: TokenProjectsResolverResult,
-          _ctx: Record<string, unknown>
+          _ctx: Record<string, unknown>,
         ): Promise<void> => {
           const { getTTLByKeySync } = await import('../utils/CacheTTL.js')
           const memoryTTL = getTTLByKeySync(cacheKey)
@@ -232,12 +281,14 @@ export async function tokenProjects(
         }
 
         const cacheKey = buildCacheKey()
-        const cached = await getTokenProjectsFromMultiLayerCache(
-          cacheKey,
-          context,
-          requestContext
-        )
-        if (cached != null) {return deduplicateTokenProjectsTokens(cached)}
+        const cached = await getTokenProjectsFromMultiLayerCache(cacheKey, context, requestContext)
+        if (cached != null) {
+          const { warmupTokenProjectsNestedTokenFields } = await import(
+            '../utils/tokenProjectsQueryWarmup.js'
+          )
+          const warmed = await warmupTokenProjectsNestedTokenFields(cached, info, context)
+          return normalizeTokenProjectsResponse(warmed)
+        }
 
         getLogger().debug('tokenProjects cache MISS, fetching project data', {
           ...requestContext,
@@ -260,7 +311,11 @@ export async function tokenProjects(
           projectCount: validProjects.length,
           projectsWithLogo: validProjects.filter((p) => p?.logo).length,
         })
-        return deduplicateTokenProjectsTokens(validProjects)
+        const { warmupTokenProjectsNestedTokenFields } = await import(
+          '../utils/tokenProjectsQueryWarmup.js'
+        )
+        const warmed = await warmupTokenProjectsNestedTokenFields(validProjects, info, context)
+        return normalizeTokenProjectsResponse(warmed)
       } catch (error) {
         if (error instanceof AddressValidator.ValidationError) {
           logErrorWithContext('tokenProjects', error, requestContext)
@@ -268,7 +323,8 @@ export async function tokenProjects(
         }
         try {
           const cacheKey = buildCacheKey()
-          const staleMemoryCache = context.cacheDataSource.getCached<TokenProjectsResolverResult>(cacheKey)
+          const staleMemoryCache =
+            context.cacheDataSource.getCached<TokenProjectsResolverResult>(cacheKey)
           if (staleMemoryCache != null && staleMemoryCache.length > 0) {
             getLogger().debug('tokenProjects: Returning stale cache data due to error', {
               ...requestContext,
@@ -276,7 +332,7 @@ export async function tokenProjects(
               count: staleMemoryCache.length,
               error: error instanceof Error ? error.message : String(error),
             })
-            return deduplicateTokenProjectsTokens(staleMemoryCache)
+            return normalizeTokenProjectsResponse(staleMemoryCache)
           }
         } catch {
           // ignore
@@ -284,10 +340,8 @@ export async function tokenProjects(
         return []
       }
     },
-    requestContext
+    requestContext,
   ).catch((error: unknown) => {
-    // ✅ 最外层错误处理：确保所有错误都被捕获并记录
-    // 但只记录一次，避免重复日志
     const errorMessage = error instanceof Error ? error.message : String(error)
     const isValidationError = error instanceof AddressValidator.ValidationError
 
@@ -303,9 +357,15 @@ export async function tokenProjects(
         stack: error instanceof Error ? error.stack : undefined,
       })
     }
-
-    // ✅ 始终返回空数组，确保 GraphQL 查询不会失败
     return []
   })
-}
 
+  tokenProjectsInflight.set(cacheKey, fetchTask)
+  try {
+    return await fetchTask
+  } finally {
+    if (tokenProjectsInflight.get(cacheKey) === fetchTask) {
+      tokenProjectsInflight.delete(cacheKey)
+    }
+  }
+}

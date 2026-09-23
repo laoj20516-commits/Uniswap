@@ -1,9 +1,9 @@
 import { createSelector, Selector } from '@reduxjs/toolkit'
 import { AppNotification } from 'uniswap/src/features/notifications/types'
 import { UniswapState } from 'uniswap/src/state/uniswapReducer'
-import { Address } from 'viem'
 
-const selectNotificationQueue = (state: UniswapState): AppNotification[] => state.notifications.notificationQueue
+const selectNotificationQueue = (state: UniswapState): AppNotification[] =>
+  state.notifications.notificationQueue
 
 export const makeSelectAddressNotifications = (): Selector<
   UniswapState,
@@ -28,7 +28,11 @@ const selectNotificationStatus = (
   [userAddress: string]: boolean | undefined
 } => state.notifications.notificationStatus
 
-export const makeSelectHasNotifications = (): Selector<UniswapState, boolean | undefined, [Address | null]> =>
+export const makeSelectHasNotifications = (): Selector<
+  UniswapState,
+  boolean | undefined,
+  [Address | null]
+> =>
   createSelector(
     selectNotificationStatus,
     (_: UniswapState, address: Address | null) => address,

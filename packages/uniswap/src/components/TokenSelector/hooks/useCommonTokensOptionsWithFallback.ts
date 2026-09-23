@@ -2,15 +2,14 @@ import { useMemo } from 'react'
 import { filter } from 'uniswap/src/components/TokenSelector/filter'
 import { useAllCommonBaseCurrencies } from 'uniswap/src/components/TokenSelector/hooks/useAllCommonBaseCurrencies'
 import { useCommonTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useCommonTokensOptions'
+import { currencyInfosToTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/useCurrencyInfosToTokenOptions'
 import {
   isTokenExcludedFromQuickSelect,
   useQuickSelectExcludedTokens,
 } from 'uniswap/src/components/TokenSelector/hooks/useQuickSelectExcludedTokens'
-import { currencyInfosToTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/useCurrencyInfosToTokenOptions'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { Address } from 'viem'
 
 export function useCommonTokensOptionsWithFallback(
   address: Address | undefined,
@@ -21,9 +20,13 @@ export function useCommonTokensOptionsWithFallback(
   const excludedTokens = useQuickSelectExcludedTokens()
 
   const commonBases = useMemo(() => {
-    if (!chainFilter || !commonBaseCurrencies?.length) {return undefined}
+    if (!chainFilter || !commonBaseCurrencies?.length) {
+      return undefined
+    }
     const filtered = commonBaseCurrencies.filter((currency) => {
-      if (currency.currency.isNative) {return true}
+      if (currency.currency.isNative) {
+        return true
+      }
       return !isTokenExcludedFromQuickSelect(
         currency.currency.chainId,
         currency.currency.address,

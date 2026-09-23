@@ -1,3 +1,4 @@
+import { Flex } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName, SectionName } from 'uniswap/src/features/telemetry/events'
@@ -8,6 +9,7 @@ import {
 import type { TransactionSettingConfig } from 'uniswap/src/features/transactions/components/settings/types'
 import { SwapFormScreen } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/SwapFormScreen'
 import { SwapReviewScreen } from 'uniswap/src/features/transactions/swap/review/SwapReviewScreen/SwapReviewScreen'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isInterface } from 'utilities/src/platform'
 
 export function CurrentScreen({
@@ -39,9 +41,17 @@ export function CurrentScreen({
         padding="$spacing12"
         onClose={() => setScreen(TransactionScreen.Form)}
       >
-        <Trace logImpression section={SectionName.SwapReview}>
-          <SwapReviewScreen hideContent={false} onSubmitSwap={onSubmitSwap} />
-        </Trace>
+        <Flex
+          testID={TestID.SwapReviewModal}
+          width="100%"
+          {...(isInterface
+            ? { 'data-state': screen === TransactionScreen.Review ? 'open' : 'closed' }
+            : {})}
+        >
+          <Trace logImpression section={SectionName.SwapReview}>
+            <SwapReviewScreen hideContent={false} onSubmitSwap={onSubmitSwap} />
+          </Trace>
+        </Flex>
       </Modal>
     </>
   )

@@ -36,6 +36,24 @@ export function isLikelyPrivateLanHttpOrigin(origin: string): boolean {
   }
 }
 
+/**
+ * Non-production CORS origins for the Chrome extension (passkey popup → localhost backend).
+ * IDs match `TRUSTED_CHROME_EXTENSION_IDS` in `packages/utilities/src/environment/extensionId.ts`.
+ */
+export const TRUSTED_CHROME_EXTENSION_CORS_IDS = {
+  local: 'ceofpnbcmdjbibjjdniemjemmgaibeih',
+  dev: 'afhngfaoadjjlhbgopehflaabbgfbcmn',
+} as const
+
+export function getTrustedChromeExtensionCorsOrigins(): string[] {
+  return Object.values(TRUSTED_CHROME_EXTENSION_CORS_IDS).map((id) => `chrome-extension://${id}`)
+}
+
+/** Unpacked Extension IDs drift by load path; allow any chrome-extension origin in non-prod. */
+export function isChromeExtensionOrigin(origin: string): boolean {
+  return origin.startsWith('chrome-extension://')
+}
+
 /** Parse comma-separated extra CORS origins from env (exact match). */
 export function parseExtraCorsOrigins(raw: string | undefined): string[] {
   if (!raw || !raw.trim()) {

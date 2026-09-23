@@ -7,9 +7,14 @@ import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
 
-export function useToggleFavoriteCallback(id: CurrencyId, isFavoriteToken: boolean): () => void {
+export function useToggleFavoriteCallback(
+  id: CurrencyId,
+  isFavoriteToken: boolean,
+  /** When set, skips GraphQL `useTokenQuery` — callers that already have token metadata (e.g. context menu rows) should pass this. */
+  tokenName?: string,
+): () => void {
   const dispatch = useDispatch()
-  const token = useCurrencyInfo(id)
+  const tokenFromQuery = useCurrencyInfo(id, { skip: tokenName !== undefined })
 
   return useCallback(() => {
     if (isFavoriteToken) {
@@ -19,9 +24,9 @@ export function useToggleFavoriteCallback(id: CurrencyId, isFavoriteToken: boole
         address: currencyIdToAddress(id.toLowerCase()),
         chain: currencyIdToChain(id) as number,
         type: 'token',
-        name: token?.currency.name,
+        name: tokenName ?? tokenFromQuery?.currency.name,
       })
       dispatch(addFavoriteToken({ currencyId: id.toLowerCase() }))
     }
-  }, [dispatch, id, isFavoriteToken, token])
+  }, [dispatch, id, isFavoriteToken, tokenFromQuery, tokenName])
 }

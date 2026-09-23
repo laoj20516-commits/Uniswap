@@ -16,7 +16,10 @@ import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
-import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
+import {
+  EditAccountAction,
+  editAccountActions,
+} from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { useAccounts, useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 import { setFinishedOnboarding } from 'wallet/src/features/wallet/slice'
 
@@ -38,7 +41,12 @@ export const RemoveWalletContent = ({
   const signerAccounts = useSignerAccounts()
   const accountsMap = useAccounts()
   const { targetAccount, hasAccountsLeftAfterRemoval, accountsToRemove, shouldRemoveMnemonic } =
-    determineRemoveWalletConditions({ accountsMap, signerAccounts, targetAddress: address, replaceMnemonic })
+    determineRemoveWalletConditions({
+      accountsMap,
+      signerAccounts,
+      targetAddress: address,
+      replaceMnemonic,
+    })
 
   const [inProgress, setInProgress] = useState(false)
   const [currentStep, setCurrentStep] = useState<RemoveWalletStep>(
@@ -157,7 +165,8 @@ export const RemoveWalletContent = ({
     return null
   }
 
-  const { title, description, Icon, iconColorLabel, actionButtonLabel, iconBackgroundColor } = modalContent
+  const { title, description, Icon, iconColorLabel, actionButtonLabel, iconBackgroundColor } =
+    modalContent
 
   const labelColor: ThemeKeys = iconColorLabel
   const backgroundColor: ThemeKeys = iconBackgroundColor
@@ -170,10 +179,10 @@ export const RemoveWalletContent = ({
           borderRadius="$rounded12"
           p="$spacing12"
           style={{
-            backgroundColor: colors[backgroundColor]!.val,
+            backgroundColor: colors[backgroundColor].val,
           }}
         >
-          <Icon color={colors[labelColor]!.val} size="$icon.24" />
+          <Icon color={colors[labelColor].val} size="$icon.24" />
         </Flex>
         <Flex gap="$spacing8">
           <Text textAlign="center" variant="body1">
@@ -192,7 +201,12 @@ export const RemoveWalletContent = ({
           </>
         ) : (
           <Flex row gap={inProgress ? '$none' : '$spacing12'} pt="$spacing12">
-            <Button size="large" emphasis="tertiary" isDisabled={inProgress} onPress={handleOnClose}>
+            <Button
+              size="large"
+              emphasis="tertiary"
+              isDisabled={inProgress}
+              onPress={handleOnClose}
+            >
               {t('common.button.cancel')}
             </Button>
 

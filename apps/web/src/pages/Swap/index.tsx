@@ -2,6 +2,11 @@ import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { ChainSwitchErrorCallout } from 'components/ChainSwitch/ChainSwitchErrorCallout'
+import { useSyncWalletChainFromSwapUrl } from 'hooks/useSyncWalletChainFromSwapUrl'
+import { useSyncSwapStateOnWalletChainChange } from 'hooks/useSyncSwapStateOnWalletChainChange'
+import { EnableSmartWalletCallout } from 'components/smartWallet/EnableSmartWalletCallout'
+import { SmartWalletSwapEffects } from 'components/smartWallet/SmartWalletSwapEffects'
+import { SwapBridgeRoutePill } from 'components/swap/SwapBridgeRoutePill'
 import { SwapBottomCard } from 'components/SwapBottomCard'
 import { SwitchLocaleLink } from 'components/SwitchLocaleLink'
 import { PageWrapper } from 'components/swap/styled'
@@ -17,8 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { useSelector } from 'react-redux'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MultichainContextProvider } from 'state/multichain/MultichainContext'
-import { useSwapCallback } from 'state/sagas/transactions/swapSaga'
-import { useWrapCallback } from 'state/sagas/transactions/wrapSaga'
+import { useCreateSwapExecutionCallbacks } from 'state/sagas/transactions/useCreateSwapExecutionCallbacks'
 import { SwapAndLimitContextProvider } from 'state/swap/SwapContext'
 import { useInitialCurrencyState } from 'state/swap/hooks'
 import { CurrencyState } from 'state/swap/types'
@@ -216,8 +220,7 @@ function UniversalSwapFlow({
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const swapCallback = useSwapCallback()
-  const wrapCallback = useWrapCallback()
+  // Swap callbacks must be created under SmartWalletSwapEffects (see SwapTabPanel).
 
   useEffect(() => {
     if (pathname === '/send' && isIFramed()) {
@@ -257,8 +260,9 @@ function UniversalSwapFlow({
     }))
   }, [t, currentTab])
 
-  const swapSettings = useWebSwapSettings()
-  const resetDisableOneClickSwap = useResetOverrideOneClickSwapFlag()
+  useSyncWalletChainFromSwapUrl()
+  // Wallet→form/URL sync (MetaMask chain switch, etc.) — must stay under SwapForm + Multichain providers.
+  useSyncSwapStateOnWalletChainChange()
 
   return (
     <Flex gap="$spacing16">
@@ -276,22 +280,16 @@ function UniversalSwapFlow({
       )}
       <ChainSwitchErrorCallout variant="featured" />
       {currentTab === SwapTab.Swap && (
-        <Flex gap="$spacing16" width="100%">
-          <SwapDependenciesContextProvider swapCallback={swapCallback} wrapCallback={wrapCallback}>
-            <SwapFlow
-              settings={swapSettings}
-              hideHeader={hideHeader}
-              hideFooter={hideFooter}
-              onClose={noop}
-              swapRedirectCallback={swapRedirectCallback}
-              onCurrencyChange={onCurrencyChange}
-              prefilledState={prefilledState}
-              tokenColor={tokenColor}
-              onSubmitSwap={resetDisableOneClickSwap}
-            />
-          </SwapDependenciesContextProvider>
-          <SwapBottomCard />
-        </Flex>
+        <SmartWalletSwapEffects>
+          <SwapTabPanel
+            hideHeader={hideHeader}
+            hideFooter={hideFooter}
+            prefilledState={prefilledState}
+            onCurrencyChange={onCurrencyChange}
+            swapRedirectCallback={swapRedirectCallback}
+            tokenColor={tokenColor}
+          />
+        </SmartWalletSwapEffects>
       )}
       {currentTab === SwapTab.Limit && <LimitFormWrapper onCurrencyChange={onCurrencyChange} />}
       {currentTab === SwapTab.Send && (
@@ -300,6 +298,63 @@ function UniversalSwapFlow({
       {currentTab === SwapTab.Buy && (
         <BuyForm disabled={disableTokenInputs} initialCurrency={prefilledState?.output} />
       )}
+    </Flex>
+  )
+}
+
+/**
+ * Must render under {@link SmartWalletSwapEffects} so `useCreateSwapExecutionCallbacks` receives
+ * the real post-swap nudge `onSwapSubmitted` (not the context default noop).
+ */
+function SwapTabPanel({
+  hideHeader,
+  hideFooter,
+  prefilledState,
+  onCurrencyChange,
+  swapRedirectCallback,
+  tokenColor,
+}: {
+  hideHeader?: boolean
+  hideFooter?: boolean
+  prefilledState?: SwapFormState
+  onCurrencyChange?: (selected: CurrencyState, isBridgePair?: boolean) => void
+  swapRedirectCallback?: SwapRedirectFn
+  tokenColor?: string
+}): JSX.Element {
+  const createSwapExecutionCallbacks = useCreateSwapExecutionCallbacks()
+  const { swapCallback, wrapCallback } = createSwapExecutionCallbacks()
+  const swapSettings = useWebSwapSettings()
+  const resetDisableOneClickSwap = useResetOverrideOneClickSwapFlag()
+
+  return (
+    <Flex gap="$spacing16" width="100%">
+      <EnableSmartWalletCallout />
+      <SwapDependenciesContextProvider swapCallback={swapCallback} wrapCallback={wrapCallback}>
+        <SwapFlow
+          settings={swapSettings}
+          hideHeader={hideHeader}
+          hideFooter={hideFooter}
+          onClose={noop}
+          swapRedirectCallback={swapRedirectCallback}
+          onCurrencyChange={
+            onCurrencyChange
+              ? (selected, isBridgePair) =>
+                  onCurrencyChange(
+                    {
+                      inputCurrency: selected.inputCurrency ?? null,
+                      outputCurrency: selected.outputCurrency ?? null,
+                    },
+                    isBridgePair,
+                  )
+              : undefined
+          }
+          prefilledState={prefilledState}
+          tokenColor={tokenColor}
+          onSubmitSwap={resetDisableOneClickSwap}
+        />
+      </SwapDependenciesContextProvider>
+      <SwapBridgeRoutePill />
+      <SwapBottomCard />
     </Flex>
   )
 }

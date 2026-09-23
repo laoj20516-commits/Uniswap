@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
-import { NFTCollectionOption, OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
+import {
+  NFTCollectionOption,
+  OnchainItemListOptionType,
+} from 'uniswap/src/components/lists/items/types'
 import {
   Chain,
   CollectionSearchQuery,
@@ -7,10 +10,11 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { Address } from 'viem'
 
 function gqlNFTToNFTCollectionOption(
-  node: NonNullable<NonNullable<NonNullable<NonNullable<CollectionSearchQuery>['nftCollections']>['edges']>[0]>['node'],
+  node: NonNullable<
+    NonNullable<NonNullable<NonNullable<CollectionSearchQuery>['nftCollections']>['edges']>[0]
+  >['node'],
 ): NFTCollectionOption | null {
   const contract = node?.nftContracts?.[0]
   // Only show NFT results that have fully populated results

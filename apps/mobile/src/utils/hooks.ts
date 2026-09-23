@@ -11,7 +11,7 @@ export function usePollOnFocusOnly(
   useFocusEffect(
     useCallback(() => {
       startPolling(pollingInterval)
-      return () => {
+      return (): void => {
         stopPolling()
       }
     }, [startPolling, stopPolling, pollingInterval]),
@@ -29,7 +29,10 @@ export function usePollOnFocusOnly(
  * @param {number} timeoutMs - The delay in milliseconds before executing the callback.
  * @returns {void}
  */
-export function useFunctionAfterNavigationTransitionEndWithDelay(fn: () => void, timeoutMs = 100): void {
+export function useFunctionAfterNavigationTransitionEndWithDelay(
+  fn: () => void,
+  timeoutMs = 100,
+): void {
   const navigation = useAppStackNavigation()
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export function useFunctionAfterNavigationTransitionEndWithDelay(fn: () => void,
       timeout = setTimeout(fn, timeoutMs)
     })
 
-    return () => {
+    return (): void => {
       timeout && clearTimeout(timeout)
       unsubscribe()
     }

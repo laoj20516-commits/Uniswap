@@ -4,7 +4,10 @@ import { useDispatch } from 'react-redux'
 import { Flex, Switch, Text, TouchableArea } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { useHideSmallBalancesSetting, useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
+import {
+  useHideSmallBalancesSetting,
+  useHideSpamTokensSetting,
+} from 'uniswap/src/features/settings/hooks'
 import { setHideSmallBalances, setHideSpamTokens } from 'uniswap/src/features/settings/slice'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { isExtension } from 'utilities/src/platform'
@@ -88,7 +91,12 @@ function PortfolioBalanceOption({
   const { isTestnetModeEnabled } = useEnabledChains()
 
   return (
-    <TouchableArea alignItems="center" flexDirection="row" justifyContent="space-between" py="$spacing12">
+    <TouchableArea
+      alignItems="center"
+      flexDirection="row"
+      justifyContent="space-between"
+      py="$spacing12"
+    >
       <Flex row shrink>
         <Flex shrink ml="$spacing16">
           <Text color="$neutral1" variant="subheading2">

@@ -76,7 +76,7 @@ function Section({ title, items, closeMenu }: MenuSection) {
     </Flex>
   )
 }
-export function MenuDropdown({ close }: { close?: () => void }) {
+export function MenuDropdown({ close, isOpen = false }: { close?: () => void; isOpen?: boolean }) {
   const { t } = useTranslation()
   const isConversionTrackingEnabled = useFeatureFlag(FeatureFlags.ConversionTracking)
   const menuContent = useMenuContent()
@@ -94,7 +94,7 @@ export function MenuDropdown({ close }: { close?: () => void }) {
   }, [tabs])
 
   return (
-    <NavDropdown isOpen={false} dataTestId={TestID.NavCompanyDropdown}>
+    <NavDropdown isOpen={isOpen} dataTestId={TestID.NavCompanyDropdown}>
       <Container>
         <Flex gap="$spacing20">
           {!areTabsVisible && (

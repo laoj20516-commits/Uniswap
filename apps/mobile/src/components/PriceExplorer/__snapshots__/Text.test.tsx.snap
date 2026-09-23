@@ -3,7 +3,7 @@
 exports[`DatetimeText renders loading state 1`] = `null`;
 
 exports[`DatetimeText renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "alignItems": "flex-end",
@@ -15,38 +15,32 @@ exports[`DatetimeText renders without error 1`] = `
 >
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     maxFontSizeMultiplier={1.4}
     style={
-      {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.65)",
-            "light": "rgba(19, 19, 19, 0.63)",
-          },
+      [
+        {
+          "padding": 0,
         },
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 19,
-        "fontWeight": "400",
-        "lineHeight": 24.7,
-        "padding": 0,
-      }
+        {
+          "color": "rgba(19, 19, 19, 0.63)",
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 19,
+          "fontWeight": "400",
+          "lineHeight": 24.7,
+        },
+        undefined,
+      ]
     }
     text="Thursday, November 1st, 2023"
     underlineColorAndroid="transparent"
     value="Thursday, November 1st, 2023"
   />
-</View>
+</RCTView>
 `;
 
 exports[`PriceText renders loading state 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "row",
@@ -56,36 +50,39 @@ exports[`PriceText renders loading state 1`] = `
 >
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "fontSize": 106,
-        },
-      }
-    }
     maxFontSizeMultiplier={1.2}
     style={
-      {
-        "color": "#131313",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 106,
-        "fontWeight": "400",
-        "lineHeight": 50.879999999999995,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 53,
+          "fontWeight": "400",
+          "lineHeight": 50.879999999999995,
+        },
+        [
+          {
+            "color": "#131313",
+          },
+          {
+            "fontSize": 106,
+          },
+        ],
+      ]
     }
     testID="wholePart"
     text="-"
     underlineColorAndroid="transparent"
     value="-"
   />
-</View>
+</RCTView>
 `;
 
 exports[`PriceText renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "row",
@@ -95,25 +92,28 @@ exports[`PriceText renders without error 1`] = `
 >
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "fontSize": 106,
-        },
-      }
-    }
     maxFontSizeMultiplier={1.2}
     style={
-      {
-        "color": "#131313",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 106,
-        "fontWeight": "400",
-        "lineHeight": 50.879999999999995,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 53,
+          "fontWeight": "400",
+          "lineHeight": 50.879999999999995,
+        },
+        [
+          {
+            "color": "#131313",
+          },
+          {
+            "fontSize": 97.50000000000001,
+          },
+        ],
+      ]
     }
     testID="wholePart"
     text="$55"
@@ -122,37 +122,39 @@ exports[`PriceText renders without error 1`] = `
   />
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "color": "rgba(19, 19, 19, 0.35)",
-          "fontSize": 106,
-        },
-      }
-    }
     maxFontSizeMultiplier={1.2}
     style={
-      {
-        "color": "rgba(19, 19, 19, 0.35)",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 106,
-        "fontWeight": "400",
-        "lineHeight": 50.879999999999995,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 53,
+          "fontWeight": "400",
+          "lineHeight": 50.879999999999995,
+        },
+        [
+          {
+            "color": "rgba(19, 19, 19, 0.35)",
+          },
+          {
+            "fontSize": 97.50000000000001,
+          },
+        ],
+      ]
     }
     testID="decimalPart"
     text=".00"
     underlineColorAndroid="transparent"
     value=".00"
   />
-</View>
+</RCTView>
 `;
 
 exports[`PriceText renders without error less than a dollar 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "row",
@@ -162,25 +164,28 @@ exports[`PriceText renders without error less than a dollar 1`] = `
 >
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "fontSize": 106,
-        },
-      }
-    }
     maxFontSizeMultiplier={1.2}
     style={
-      {
-        "color": "#131313",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 106,
-        "fontWeight": "400",
-        "lineHeight": 50.879999999999995,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 53,
+          "fontWeight": "400",
+          "lineHeight": 50.879999999999995,
+        },
+        [
+          {
+            "color": "#131313",
+          },
+          {
+            "fontSize": 83.57142857142857,
+          },
+        ],
+      ]
     }
     testID="wholePart"
     text="$0"
@@ -189,37 +194,39 @@ exports[`PriceText renders without error less than a dollar 1`] = `
   />
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "color": "#131313",
-          "fontSize": 106,
-        },
-      }
-    }
     maxFontSizeMultiplier={1.2}
     style={
-      {
-        "color": "#131313",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 106,
-        "fontWeight": "400",
-        "lineHeight": 50.879999999999995,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 53,
+          "fontWeight": "400",
+          "lineHeight": 50.879999999999995,
+        },
+        [
+          {
+            "color": "#131313",
+          },
+          {
+            "fontSize": 83.57142857142857,
+          },
+        ],
+      ]
     }
     testID="decimalPart"
     text=".0500"
     underlineColorAndroid="transparent"
     value=".0500"
   />
-</View>
+</RCTView>
 `;
 
 exports[`RelativeChangeText renders loading state 1`] = `
-<View
+<RCTView
   style={
     {
       "alignItems": "center",
@@ -230,7 +237,7 @@ exports[`RelativeChangeText renders loading state 1`] = `
   }
   testID="relative-price-change"
 >
-  <View
+  <RCTView
     style={
       {
         "alignItems": "center",
@@ -239,7 +246,7 @@ exports[`RelativeChangeText renders loading state 1`] = `
     }
     testID="text-placeholder"
   >
-    <View
+    <RCTView
       style={
         {
           "alignItems": "center",
@@ -248,21 +255,20 @@ exports[`RelativeChangeText renders loading state 1`] = `
         }
       }
     >
-      <View
+      <RCTView
         accessibilityElementsHidden={true}
         importantForAccessibility="no-hide-descendants"
       >
-        <Text
-          allowFontScaling={true}
+        <RCTText
+          accessible={true}
+          allowFontScaling={false}
+          ellipsizeMode="tail"
+          isHighlighted={false}
           maxFontSizeMultiplier={1.4}
+          selectionColor={null}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
+              "color": "transparent",
               "fontFamily": "Basel Grotesk",
               "fontSize": 19,
               "fontWeight": "400",
@@ -270,20 +276,14 @@ exports[`RelativeChangeText renders loading state 1`] = `
               "opacity": 0,
             }
           }
-          suppressHighlighting={true}
         >
           00.00%
-        </Text>
-      </View>
-      <View
+        </RCTText>
+      </RCTView>
+      <RCTView
         style={
           {
-            "backgroundColor": {
-              "dynamic": {
-                "dark": "#1F1F1F",
-                "light": "#F9F9F9",
-              },
-            },
+            "backgroundColor": "#F9F9F9",
             "borderBottomLeftRadius": 999999,
             "borderBottomRightRadius": 999999,
             "borderTopLeftRadius": 999999,
@@ -297,13 +297,13 @@ exports[`RelativeChangeText renders loading state 1`] = `
           }
         }
       />
-    </View>
-  </View>
-</View>
+    </RCTView>
+  </RCTView>
+</RCTView>
 `;
 
 exports[`RelativeChangeText renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "alignItems": "center",
@@ -318,7 +318,6 @@ exports[`RelativeChangeText renders without error 1`] = `
     align="xMidYMid"
     bbHeight={16}
     bbWidth={16}
-    collapsable={false}
     fill="none"
     focusable={false}
     meetOrSlice={0}
@@ -372,30 +371,28 @@ exports[`RelativeChangeText renders without error 1`] = `
   </RNSVGSvgView>
   <TextInput
     allowFontScaling={true}
-    collapsable={false}
     editable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
-          "color": "#E10F0F",
-        },
-      }
-    }
     maxFontSizeMultiplier={1.4}
     style={
-      {
-        "color": "#E10F0F",
-        "fontFamily": "Basel Grotesk",
-        "fontSize": 19,
-        "fontWeight": "400",
-        "lineHeight": 24.7,
-        "padding": 0,
-      }
+      [
+        {
+          "padding": 0,
+        },
+        {
+          "fontFamily": "Basel Grotesk",
+          "fontSize": 19,
+          "fontWeight": "400",
+          "lineHeight": 24.7,
+        },
+        {
+          "color": "#E10F0F",
+        },
+      ]
     }
     testID="relative-change-text"
     text="10.00%"
     underlineColorAndroid="transparent"
     value="10.00%"
   />
-</View>
+</RCTView>
 `;

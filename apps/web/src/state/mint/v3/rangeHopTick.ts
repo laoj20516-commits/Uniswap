@@ -1,4 +1,4 @@
-import { nearestUsableTick, TickMath } from '@uniswap/v3-sdk'
+import { nearestUsableTick, TickMath } from '@laotl5342/v3-sdk'
 
 /**
  * {@link tickToPriceV3} / {@link tickToPriceV4} call {@link TickMath.getSqrtRatioAtTick}, which

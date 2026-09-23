@@ -12,7 +12,7 @@ describe('Paths', () => {
     const appPaths: string[] = routes.map((routeDef) => routeDef.path)
     appPaths.forEach((path) => {
       // We don't want to expose these fallback routes to the Cloudflare function.
-      if (path === '*' || path === '/not-found') {
+      if (path === '*' || path === '/not-found' || path.startsWith('/__playwright__/')) {
         return
       }
       expect(paths).toContain(path)

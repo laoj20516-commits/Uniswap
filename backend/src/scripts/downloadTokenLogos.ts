@@ -23,7 +23,6 @@ import { getLocalTokens, getTokensFromTokenList, getUnifiedDataSource } from '..
 import { Chain } from '../types/chain.js'
 import { getChainId } from '../graphql/client.js'
 import type { LocalTokenDataSource, UnifiedDataSourceStructure } from '../types/dataSource.types.js'
-import type { AxiosError } from 'axios'
 
 // 路径配置（与 localDataService、imageProxy 统一使用 backend/src/web）
 const WEB_DATA_DIR = getBackendWebDir()
@@ -60,19 +59,33 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000]
 const WSRV_PROXY = 'https://wsrv.nl/'
 
 function is403Error(error: unknown): boolean {
-  if (axios.isAxiosError(error)) {return (error as AxiosError).response?.status === 403}
+  if (axios.isAxiosError(error)) {return error.response?.status === 403}
   return String(error).includes('403') || String(error).includes('Forbidden')
 }
 
 function isRetryableError(error: unknown): boolean {
   if (axios.isAxiosError(error)) {
-    const code = (error as AxiosError).code
-    const status = (error as AxiosError).response?.status
+    const code = error.code
+    const status = error.response?.status
     if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED') {return true}
     if (status === 403 || status === 429 || (status && status >= 500)) {return true}
   }
   const msg = String(error instanceof Error ? error.message : error)
   return msg.includes('ECONNRESET') || msg.includes('ETIMEDOUT') || msg.includes('403')
+}
+
+/** axios `responseType: 'arraybuffer'` may be Buffer (Node) or ArrayBuffer / TypedArray. */
+function arrayBufferLikeToBuffer(data: unknown): Buffer {
+  if (Buffer.isBuffer(data)) {
+    return data
+  }
+  if (data instanceof ArrayBuffer) {
+    return Buffer.from(data)
+  }
+  if (ArrayBuffer.isView(data)) {
+    return Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+  }
+  throw new Error('Expected ArrayBuffer, TypedArray, or Buffer')
 }
 
 /**
@@ -150,7 +163,18 @@ export async function downloadTokenLogosMain(
           headers: BROWSER_LIKE_HEADERS,
           validateStatus: (status) => status >= 200 && status < 300,
         })
-        if (!response.data || (response.data as Buffer).length === 0) {
+        if (!response.data) {
+          lastError = new Error('Empty response data')
+          break
+        }
+        let imageBuffer: Buffer
+        try {
+          imageBuffer = arrayBufferLikeToBuffer(response.data)
+        } catch {
+          lastError = new Error('Invalid response data')
+          break
+        }
+        if (imageBuffer.length === 0) {
           lastError = new Error('Empty response data')
           break
         }
@@ -163,11 +187,11 @@ export async function downloadTokenLogosMain(
         const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${extension}`)
         const dir = path.dirname(finalPath)
         if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
-        fs.writeFileSync(finalPath, Buffer.from(response.data as unknown as Uint8Array))
+        fs.writeFileSync(finalPath, imageBuffer)
         getLogger().info('downloadTokenLogos: Image downloaded successfully', {
           logoUrl,
           savePath: finalPath,
-          size: (response.data as Buffer).length,
+          size: imageBuffer.length,
           chainId,
           address,
         })
@@ -193,20 +217,28 @@ export async function downloadTokenLogosMain(
           headers: BROWSER_LIKE_HEADERS,
           validateStatus: (s) => s >= 200 && s < 300,
         })
-        if (proxyRes.data && (proxyRes.data as Buffer).length > 0) {
-          const ct = (proxyRes.headers['content-type'] as string) || ''
-          let ext = 'png'
-          if (ct.includes('svg')) {ext = 'svg'}
-          else if (ct.includes('webp')) {ext = 'webp'}
-          else if (ct.includes('jpeg') || ct.includes('jpg')) {ext = 'jpg'}
-          const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${ext}`)
-          const dir = path.dirname(finalPath)
-          if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
-          fs.writeFileSync(finalPath, Buffer.from(proxyRes.data as unknown as Uint8Array))
-          getLogger().info('downloadTokenLogos: Image downloaded via wsrv.nl proxy (403 fallback)', {
-            chainId, address, savePath: finalPath,
-          })
-          return { success: true, savedPath: finalPath }
+        if (proxyRes.data) {
+          let proxyBuffer: Buffer
+          try {
+            proxyBuffer = arrayBufferLikeToBuffer(proxyRes.data)
+          } catch {
+            proxyBuffer = Buffer.alloc(0)
+          }
+          if (proxyBuffer.length > 0) {
+            const ct = (proxyRes.headers['content-type'] as string) || ''
+            let ext = 'png'
+            if (ct.includes('svg')) {ext = 'svg'}
+            else if (ct.includes('webp')) {ext = 'webp'}
+            else if (ct.includes('jpeg') || ct.includes('jpg')) {ext = 'jpg'}
+            const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${ext}`)
+            const dir = path.dirname(finalPath)
+            if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
+            fs.writeFileSync(finalPath, proxyBuffer)
+            getLogger().info('downloadTokenLogos: Image downloaded via wsrv.nl proxy (403 fallback)', {
+              chainId, address, savePath: finalPath,
+            })
+            return { success: true, savedPath: finalPath }
+          }
         }
       } catch {
         // 代理也失败，继续返回原错误
@@ -217,9 +249,9 @@ export async function downloadTokenLogosMain(
     let statusCode: number | undefined
 
     if (axios.isAxiosError(error)) {
-      statusCode = (error as AxiosError).response?.status
-      errorCode = (error as AxiosError).code
-      errorMessage = (error as AxiosError).response?.statusText || (error as AxiosError).message || 'Axios error'
+      statusCode = error.response?.status
+      errorCode = error.code
+      errorMessage = error.response?.statusText || error.message || 'Axios error'
       if (statusCode) {errorMessage = `HTTP ${statusCode}: ${errorMessage}`}
       else if (errorCode) {errorMessage = `${errorCode}: ${errorMessage}`}
     } else if (error instanceof Error) {
@@ -237,21 +269,17 @@ export async function downloadTokenLogosMain(
 
     if (axios.isAxiosError(error)) {
       // Axios 错误
-      statusCode = (error as AxiosError).response?.status
-      errorCode = (error as AxiosError).code
-      errorMessage = (error as AxiosError).response?.statusText  || (error as AxiosError).message  || 'Axios error'
+      statusCode = error.response?.status
+      errorCode = error.code
+      errorMessage = error.response?.statusText || error.message || 'Axios error'
 
       if (statusCode) {
-        errorMessage = `HTTP ${statusCode}: ${errorMessage as string}`
+        errorMessage = `HTTP ${statusCode}: ${errorMessage}`
       } else if (errorCode) {
         errorMessage = `${errorCode}: ${errorMessage}`
       }
     } else if (error instanceof Error) {
       errorMessage = error.message
-      errorCode = (error as unknown as AxiosError).code
-      if (errorCode) {
-        errorMessage = `${errorCode}: ${errorMessage}`
-      }
     } else {
       errorMessage = String(error)
     }
@@ -339,7 +367,7 @@ export async function getAlternativeLogoUrl(
 export async function downloadFromAlternativeSource(
   chainId?: number,
   address?: string,
-  logoUrl?: string,
+  _logoUrl?: string,
   savePath?: string,
   baseDir?: string
 ): Promise<{ success: boolean; error?: string; savedPath?: string; source?: string }> {
@@ -400,7 +428,7 @@ function getTokensToDownload(options: {
     const tokenListTokens = getTokensFromTokenList()
 
     // 合并所有 tokens（去重，优先使用 getLocalTokens 的结果）
-    const tokenMap = new Map<string, (typeof allTokens)[0] & { chain: string; savePath: string }>()
+    const tokenMap = new Map<string, (typeof allTokens)[0] & { chain: Chain; savePath: string }>()
 
     const getSavePath = (t: LocalTokenDataSource) => {
       const logoUrl = (t.project?.logoURI ?? t.logoURI) as string | undefined
@@ -419,10 +447,8 @@ function getTokensToDownload(options: {
           key,
           {
             ...token,
-            // Fix typing: ensure the "chain" property is always of type Chain
-            chain: token.chain
-              ? (typeof token.chain === 'string' ? (token.chain as Chain) : token.chain)
-              : Chain.Ethereum,
+            chain:
+              typeof token.chain === 'string' ? (token.chain as Chain) : Chain.Ethereum,
             savePath: getSavePath(token),
           }
         )
@@ -437,10 +463,8 @@ function getTokensToDownload(options: {
             key,
             {
               ...token,
-              // Fix typing: ensure the "chain" property is always of type Chain
-              chain: token.chain
-                ? (typeof token.chain === 'string' ? (token.chain as Chain) : token.chain)
-                : Chain.Ethereum,
+              chain:
+                typeof token.chain === 'string' ? (token.chain as Chain) : Chain.Ethereum,
               savePath: getSavePath(token),
             }
           )
@@ -818,8 +842,8 @@ async function main() {
 
     // 更新进度条
     const processed = Math.min(i + CONCURRENT_LIMIT, tokensToDownload.length)
-    if (progressBar && typeof (progressBar as any).update === 'function') {
-      (progressBar as any).update(processed, {
+    if (progressBar) {
+      progressBar.update(processed, {
         success: successCount,
         skipped: skippedCount,
         failed: failureCount,
@@ -841,9 +865,7 @@ async function main() {
   }
 
   // 停止进度条
-  if (progressBar && typeof (progressBar as unknown as { stop: () => void }).stop === 'function') {
-    (progressBar as unknown as { stop: () => void }).stop()
-  }
+  progressBar?.stop()
 
   // 输出结果
   getLogger().info('downloadTokenLogos: Download completed', {

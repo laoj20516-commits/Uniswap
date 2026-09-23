@@ -1,6 +1,14 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Flex, Image, Text, TouchableArea, UniversalImage, UniversalImageResizeMode } from 'ui/src'
+import {
+  Button,
+  Flex,
+  Image,
+  Text,
+  TouchableArea,
+  UniversalImage,
+  UniversalImageResizeMode,
+} from 'ui/src'
 import { ALL_NETWORKS_LOGO } from 'ui/src/assets'
 import { GlobeFilled } from 'ui/src/components/icons/GlobeFilled'
 import { X } from 'ui/src/components/icons/X'

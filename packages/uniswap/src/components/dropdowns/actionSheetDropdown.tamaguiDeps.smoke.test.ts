@@ -1,23 +1,23 @@
 /**
- * Smoke: `ActionSheetDropdown` must not rely on `tamagui` barrel for `Portal` / `AnimatePresence`
- * (webpack can leave those exports undefined while Jest tests that mock `tamagui` still pass).
- * These assertions target the same subpath entry points as production code.
+ * Smoke: `ActionSheetDropdown` must resolve Portal / AnimatePresence / styled via the same
+ * `ui/src/tamagui/*` entry points used in production (not the `tamagui` barrel — webpack can
+ * leave those named exports undefined while Jest mocks of `tamagui` still pass).
  */
 describe('ActionSheetDropdown tamagui subpath deps (webpack parity)', () => {
-  it('exposes Portal from @tamagui/portal', () => {
-    const { Portal } = require('@tamagui/portal')
+  it('exposes Portal from ui/src/tamagui/portal', () => {
+    const { Portal } = require('ui/src/tamagui/portal')
     expect(Portal).toBeDefined()
     expect(typeof Portal === 'function' || typeof Portal === 'object').toBe(true)
   })
 
-  it('exposes AnimatePresence from @tamagui/animate-presence', () => {
-    const { AnimatePresence } = require('@tamagui/animate-presence')
+  it('exposes AnimatePresence from ui/src/tamagui/animatePresence', () => {
+    const { AnimatePresence } = require('ui/src/tamagui/animatePresence')
     expect(AnimatePresence).toBeDefined()
     expect(typeof AnimatePresence === 'function' || typeof AnimatePresence === 'object').toBe(true)
   })
 
-  it('exposes styled from @tamagui/web (ui/tamagui/styled re-export path)', () => {
-    const { styled } = require('@tamagui/web')
+  it('exposes styled from ui/src/tamagui/styled', () => {
+    const { styled } = require('ui/src/tamagui/styled')
     expect(typeof styled).toBe('function')
   })
 })

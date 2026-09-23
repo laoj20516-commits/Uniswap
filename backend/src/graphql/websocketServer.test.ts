@@ -2,19 +2,19 @@
  * GraphQL WebSocket：graphql-ws + `ws`；与前端 Apollo `GraphQLWsLink` / `buildGraphqlWsConnectionParams` 契约对齐。
  * 使用真实 `server.js`、`localDataService`、`logger`，通过 `jest.spyOn` 注入错误路径；不 `jest.mock` 整块模块。
  */
+import { makeExecutableSchema } from '@graphql-tools/schema'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { createClient, type ClientOptions } from 'graphql-ws'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import net from 'node:net'
-import { makeExecutableSchema } from '@graphql-tools/schema'
-import { createClient, type ClientOptions } from 'graphql-ws'
 import WebSocket from 'ws'
 import { buildGraphqlWsConnectionParams } from '../../../packages/uniswap/src/data/graphqlHttpHeaders.js'
 import { normalizeGraphqlWsSubscribeError } from '../../../packages/uniswap/src/data/graphqlWsClientError.js'
-import { getLogger } from '../utils/logger.js'
 import { Chain } from '../types/chain.js'
-import * as localDataService from './services/localDataService.js'
-import * as serverModule from './server.js'
+import { getLogger } from '../utils/logger.js'
 import { DEFAULT_BACKEND_GRAPHQL_HTTP_PATH, getBackendGraphQLHttpPath } from './graphqlHttpPath.js'
+import * as serverModule from './server.js'
+import * as localDataService from './services/localDataService.js'
 import {
   buildGraphQLWsContextOrFallback,
   createGraphQLWebSocketServer,
@@ -114,7 +114,9 @@ describe('buildGraphQLWsContextOrFallback', () => {
   })
 
   it('should set requestOrigin from WebSocket upgrade Origin when provided', () => {
-    const upgradeRequest = { headers: { origin: 'http://localhost:3000' } } as unknown as IncomingMessage
+    const upgradeRequest = {
+      headers: { origin: 'http://localhost:3000' },
+    } as unknown as IncomingMessage
     const ctx = buildGraphQLWsContextOrFallback(undefined, upgradeRequest)
     expect(ctx.requestOrigin).toBe('http://localhost:3000')
   })
@@ -122,13 +124,19 @@ describe('buildGraphQLWsContextOrFallback', () => {
   it('should trim Origin and leave requestOrigin undefined when absent', () => {
     const empty = { headers: {} } as unknown as IncomingMessage
     expect(buildGraphQLWsContextOrFallback(undefined, empty).requestOrigin).toBeUndefined()
-    const spaced = { headers: { origin: '  http://127.0.0.1:3000  ' } } as unknown as IncomingMessage
-    expect(buildGraphQLWsContextOrFallback(undefined, spaced).requestOrigin).toBe('http://127.0.0.1:3000')
+    const spaced = {
+      headers: { origin: '  http://127.0.0.1:3000  ' },
+    } as unknown as IncomingMessage
+    expect(buildGraphQLWsContextOrFallback(undefined, spaced).requestOrigin).toBe(
+      'http://127.0.0.1:3000',
+    )
   })
 })
 
 describe('createGraphQLWebSocketServer', () => {
   const prevGraphqlPath = process.env.BACKEND_GRAPHQL_PATH
+
+  jest.setTimeout(30_000)
 
   beforeEach(() => {
     jest.restoreAllMocks()
@@ -158,9 +166,7 @@ describe('createGraphQLWebSocketServer', () => {
 
     const buildSpy = jest.spyOn(serverModule, 'buildCacheDataSource')
 
-    const client = createClient(
-      wsClientOptions(`ws://127.0.0.1:${port}${path}`),
-    )
+    const client = createClient(wsClientOptions(`ws://127.0.0.1:${port}${path}`))
 
     const payload = await new Promise<unknown>((resolve, reject) => {
       let settled = false

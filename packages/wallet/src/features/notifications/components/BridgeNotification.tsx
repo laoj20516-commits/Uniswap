@@ -13,7 +13,11 @@ import { formBridgeNotificationTitle } from 'wallet/src/features/notifications/u
 import { useCreateSwapFormState } from 'wallet/src/features/transactions/hooks'
 import { BridgingCurrencyRow } from 'wallet/src/features/transactions/swap/BridgingCurrencyRow'
 
-export function BridgeNotification({ notification }: { notification: BridgeTxNotification }): JSX.Element {
+export function BridgeNotification({
+  notification,
+}: {
+  notification: BridgeTxNotification
+}): JSX.Element {
   const { t } = useTranslation()
   const formatter = useLocalizationContext()
   const { navigateToAccountActivityList, navigateToSwapFlow } = useWalletNavigation()

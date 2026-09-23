@@ -1,5 +1,4 @@
 import { useScrollToTop } from '@react-navigation/native'
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput } from 'react-native'
@@ -15,7 +14,12 @@ import { NetworkFilter } from 'uniswap/src/components/network/NetworkFilter'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useFilterCallbacks } from 'uniswap/src/features/search/SearchModal/hooks/useFilterCallbacks'
 import { CancelBehaviorType, SearchTextInput } from 'uniswap/src/features/search/SearchTextInput'
-import { MobileEventName, ModalName, SectionName } from 'uniswap/src/features/telemetry/events'
+import {
+  MobileEventName,
+  ModalName,
+  SectionName,
+  SharedEventName,
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
@@ -37,8 +41,14 @@ export function ExploreScreen(): JSX.Element {
   // TODO(WALL-5482): investigate list rendering performance/scrolling issue
   const canRenderList = useRenderNextFrame(!isSearchMode)
 
-  const { onChangeChainFilter, onChangeText, searchFilter, chainFilter, parsedChainFilter, parsedSearchFilter } =
-    useFilterCallbacks(null, ModalName.Search)
+  const {
+    onChangeChainFilter,
+    onChangeText,
+    searchFilter,
+    chainFilter,
+    parsedChainFilter,
+    parsedSearchFilter,
+  } = useFilterCallbacks(null, ModalName.Search)
 
   const onSearchChangeText = (newSearchFilter: string): void => {
     onChangeText(newSearchFilter)
@@ -120,7 +130,7 @@ const useRenderNextFrame = (condition: boolean): boolean => {
 
   // clean up on unmount to prevent memory leaks
   useEffect(() => {
-    return () => {
+    return (): void => {
       mountedRef.current = false
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current)
@@ -144,7 +154,7 @@ const useRenderNextFrame = (condition: boolean): boolean => {
       setCanRender(false)
     }
 
-    return () => {
+    return (): void => {
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current)
       }

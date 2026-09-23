@@ -11,9 +11,17 @@ import {
 } from 'uniswap/src/components/gating/dynamicConfigOverrides'
 import { useForceUpgradeStatus } from 'uniswap/src/features/forceUpgrade/hooks/useForceUpgradeStatus'
 import { useForceUpgradeTranslations } from 'uniswap/src/features/forceUpgrade/hooks/useForceUpgradeTranslations'
-import { DynamicConfigs, EmbeddedWalletConfigKey, ForceUpgradeConfigKey } from 'uniswap/src/features/gating/configs'
+import {
+  DynamicConfigs,
+  EmbeddedWalletConfigKey,
+  ForceUpgradeConfigKey,
+} from 'uniswap/src/features/gating/configs'
 import { Experiments, Layers } from 'uniswap/src/features/gating/experiments'
-import { FeatureFlags, WALLET_FEATURE_FLAG_NAMES, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlags,
+  WALLET_FEATURE_FLAG_NAMES,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import { useFeatureFlagWithExposureLoggingDisabled } from 'uniswap/src/features/gating/hooks'
 import { getOverrideAdapter } from 'uniswap/src/features/gating/sdk/statsig'
 import { useEmbeddedWalletBaseUrl } from 'uniswap/src/features/passkey/hooks/useEmbeddedWalletBaseUrl'

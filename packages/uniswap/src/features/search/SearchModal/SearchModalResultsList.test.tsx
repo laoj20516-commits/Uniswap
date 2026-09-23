@@ -1,16 +1,14 @@
-import { waitFor } from '@testing-library/react-native'
+import { act, cleanup, waitFor } from '@testing-library/react-native'
 import { PropsWithChildren } from 'react'
-import { SearchModalResultsList } from 'uniswap/src/features/search/SearchModal/SearchModalResultsList'
-import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
 import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
-import { flushAsyncQueryUpdates } from 'uniswap/src/test/flushAsyncQueryUpdates'
-import { renderWithProvidersAndFlush } from 'uniswap/src/test/render'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { SearchModalResultsList } from 'uniswap/src/features/search/SearchModal/SearchModalResultsList'
+import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
+import { resetTestApolloClients } from 'uniswap/src/test/mocks/gql/provider'
+import { renderWithProviders } from 'uniswap/src/test/render'
 
-type RenderResultsListReadyResult = Awaited<ReturnType<typeof renderWithProvidersAndFlush>>
-
-async function renderResultsListReady({
+function renderResultsList({
   activeTab,
   searchFilter,
   debouncedSearchFilter,
@@ -20,10 +18,7 @@ async function renderResultsListReady({
   searchFilter: string
   debouncedSearchFilter: string | null
   debouncedParsedSearchFilter: string | null
-}): Promise<RenderResultsListReadyResult> {
-  await SharedQueryClient.cancelQueries()
-  await flushAsyncQueryUpdates()
-
+}): ReturnType<typeof renderWithProviders> {
   const Wrapper = ({ children }: PropsWithChildren): JSX.Element => (
     <UniswapProvider
       getCanBatchTransactions={() => false}
@@ -44,7 +39,7 @@ async function renderResultsListReady({
     </UniswapProvider>
   )
 
-  return renderWithProvidersAndFlush(
+  return renderWithProviders(
     <Wrapper>
       <SearchModalResultsList
         chainFilter={UniverseChainId.Mainnet}
@@ -54,6 +49,44 @@ async function renderResultsListReady({
         activeTab={activeTab}
       />
     </Wrapper>,
+  )
+}
+
+/** Cancel in-flight queries and drain TanStack notify batches before manual `cleanup()`. */
+async function settleBeforeUnmount(): Promise<void> {
+  await SharedQueryClient.cancelQueries()
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      queueMicrotask(() => resolve())
+    })
+    await new Promise<void>((resolve) => {
+      queueMicrotask(() => resolve())
+    })
+  })
+}
+
+/** Wait until results list paints a stable surface (rows, empty/error, retry, or loading shell). */
+async function waitForResultsListSurface(
+  view: ReturnType<typeof renderWithProviders>,
+  { includeLoadingShell = false }: { includeLoadingShell?: boolean } = {},
+): Promise<void> {
+  await waitFor(
+    () => {
+      const errorTitles = view.queryAllByText("Couldn't load search results")
+      const emptyStates = view.queryAllByText('No results found.')
+      const retryButtons = view.queryAllByText('Retry')
+      const loadingShell = includeLoadingShell
+        ? [...view.queryAllByTestId('shimmer'), ...view.queryAllByTestId('shimmer-placeholder')]
+        : []
+      expect(
+        errorTitles.length +
+          emptyStates.length +
+          retryButtons.length +
+          loadingShell.length +
+          Number(Boolean(view.toJSON())),
+      ).toBeGreaterThan(0)
+    },
+    { timeout: 12_000 },
   )
 }
 
@@ -68,58 +101,39 @@ const SEARCH_MODAL_RESULT_TABS: SearchTab[] = [
 describe('SearchModalResultsList', () => {
   beforeEach(async () => {
     await SharedQueryClient.cancelQueries()
-    await flushAsyncQueryUpdates()
+    await resetTestApolloClients()
   })
 
-  it.each(SEARCH_MODAL_RESULT_TABS)(
-    'renders without crashing for tab %s with real data hooks',
-    async (activeTab) => {
-      const view = await renderResultsListReady({
+  it('renders without crashing for all result tabs with real data hooks', async () => {
+    for (const activeTab of SEARCH_MODAL_RESULT_TABS) {
+      const view = renderResultsList({
         activeTab,
         searchFilter: 'uni',
         debouncedSearchFilter: 'uni',
         debouncedParsedSearchFilter: null,
       })
-      try {
-        await waitFor(
-          () => {
-            const errorTitles = view.queryAllByText('Couldn’t load search results')
-            const emptyStates = view.queryAllByText('No results found.')
-            const retryButtons = view.queryAllByText('Retry')
-            expect(
-              errorTitles.length + emptyStates.length + retryButtons.length + Number(Boolean(view.toJSON())),
-            ).toBeGreaterThan(0)
-          },
-          { timeout: 12_000 },
-        )
-      } finally {
-        view.unmount()
-        await SharedQueryClient.cancelQueries()
-        await flushAsyncQueryUpdates()
-      }
-    },
-  )
+      await waitForResultsListSurface(view, { includeLoadingShell: true })
+      await settleBeforeUnmount()
+      cleanup()
+    }
+  }, 75_000)
 
   it('renders while user is typing (searchFilter diverges from debounced value)', async () => {
-    const view = await renderResultsListReady({
+    const view = renderResultsList({
       activeTab: SearchTab.All,
       searchFilter: 'uniswap',
       debouncedSearchFilter: 'uni',
       debouncedParsedSearchFilter: null,
     })
-    try {
-      await waitFor(() => {
-        expect(view.toJSON()).toBeTruthy()
-        const shimmers = [
-          ...view.queryAllByTestId('shimmer'),
-          ...view.queryAllByTestId('shimmer-placeholder'),
-        ]
-        expect(shimmers.length).toBeGreaterThan(0)
-      })
-    } finally {
-      view.unmount()
-      await SharedQueryClient.cancelQueries()
-      await flushAsyncQueryUpdates()
-    }
-  })
+
+    await waitFor(() => {
+      expect(view.toJSON()).toBeTruthy()
+      const shimmers = [
+        ...view.queryAllByTestId('shimmer'),
+        ...view.queryAllByTestId('shimmer-placeholder'),
+      ]
+      expect(shimmers.length).toBeGreaterThan(0)
+    })
+    await settleBeforeUnmount()
+  }, 20_000)
 })

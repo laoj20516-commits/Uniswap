@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +8,7 @@ import { CopyAlt } from 'ui/src/components/icons/CopyAlt'
 import { MicroConfirmation } from 'uniswap/src/components/MicroConfirmation'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { WarningModalInfoContainer } from 'uniswap/src/features/tokens/WarningInfoModalContainer'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
@@ -40,7 +39,12 @@ export function TokenAddressView({
         setShowTooltip(false)
       }, 1000)
     } else {
-      dispatch(pushNotification({ type: AppNotificationType.Copied, copyType: CopyNotificationType.ContractAddress }))
+      dispatch(
+        pushNotification({
+          type: AppNotificationType.Copied,
+          copyType: CopyNotificationType.ContractAddress,
+        }),
+      )
     }
 
     sendAnalyticsEvent(SharedEventName.ELEMENT_CLICKED, {

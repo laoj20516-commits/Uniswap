@@ -1,10 +1,10 @@
+import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import {
   TESTNET_MODE_BANNER_HEIGHT,
   useHideSpamTokensSetting,
   useTestnetModeBannerHeight,
 } from 'uniswap/src/features/settings/hooks'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { selectIsTestnetModeEnabled, selectWalletHideSpamTokensSetting } from 'uniswap/src/features/settings/selectors'
+import { selectWalletHideSpamTokensSetting } from 'uniswap/src/features/settings/selectors'
 
 import { renderHook } from 'uniswap/src/test/test-utils'
 
@@ -17,14 +17,17 @@ jest.mock('uniswap/src/features/gating/hooks', () => ({
   useFeatureFlag: jest.fn(),
 }))
 
+jest.mock('uniswap/src/features/chains/hooks/useEnabledChains', () => ({
+  useEnabledChains: jest.fn(),
+}))
+
 jest.mock('uniswap/src/features/settings/selectors', () => ({
-  selectIsTestnetModeEnabled: jest.fn(),
   selectWalletHideSmallBalancesSetting: jest.fn(),
   selectWalletHideSpamTokensSetting: jest.fn(),
 }))
 
 const mockedSelectWalletHideSpamTokensSetting = selectWalletHideSpamTokensSetting as jest.Mock
-const mockedSelectIsTestnetModeEnabled = selectIsTestnetModeEnabled as jest.Mock
+const mockedUseEnabledChains = useEnabledChains as jest.Mock
 
 describe('useHideSpamTokensSetting', () => {
   it('should return true when hideSpamTokens is true', () => {
@@ -46,18 +49,19 @@ describe('useHideSpamTokensSetting', () => {
   describe('useTestnetModeBannerHeight', () => {
     beforeEach(() => {
       UserAgentMock.isMobileApp = false
+      mockedUseEnabledChains.mockReturnValue({ isTestnetModeEnabled: false })
     })
 
     it('should return TESTNET_MODE_BANNER_HEIGHT when isTestnetModeEnabled is true and isMobileApp is true', () => {
       UserAgentMock.isMobileApp = true
-      mockedSelectIsTestnetModeEnabled.mockReturnValue(true)
+      mockedUseEnabledChains.mockReturnValue({ isTestnetModeEnabled: true })
       const { result } = renderHook(() => useTestnetModeBannerHeight())
 
       expect(result.current).toBe(TESTNET_MODE_BANNER_HEIGHT)
     })
 
     it('should return 0 when isTestnetModeEnabled is true and isMobileApp is false', () => {
-      mockedSelectIsTestnetModeEnabled.mockReturnValue(true)
+      mockedUseEnabledChains.mockReturnValue({ isTestnetModeEnabled: true })
       const { result } = renderHook(() => useTestnetModeBannerHeight())
 
       expect(result.current).toBe(0)

@@ -4,7 +4,12 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { useConnector } from 'uniswap/src/contexts/UniswapContext'
 import { useFeatureFlaggedChainIds } from 'uniswap/src/features/chains/hooks/useFeatureFlaggedChainIds'
 import { useOrderedChainIds } from 'uniswap/src/features/chains/hooks/useOrderedChainIds'
-import { ALL_CHAIN_IDS, EnabledChainsInfo, GqlChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
+import {
+  ALL_CHAIN_IDS,
+  EnabledChainsInfo,
+  GqlChainId,
+  UniverseChainId,
+} from 'uniswap/src/features/chains/types'
 import { getEnabledChains, isTestnetChain } from 'uniswap/src/features/chains/utils'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { selectIsTestnetModeEnabled } from 'uniswap/src/features/settings/selectors'
@@ -54,7 +59,9 @@ function useConnectedWalletSupportedChains(): UniverseChainId[] {
 
 export function useIsModeMismatch(chainId?: UniverseChainId): boolean {
   const { isTestnetModeEnabled } = useEnabledChains()
-  return isTestnetChain(chainId ?? UniverseChainId.Mainnet) ? !isTestnetModeEnabled : isTestnetModeEnabled
+  return isTestnetChain(chainId ?? UniverseChainId.Mainnet)
+    ? !isTestnetModeEnabled
+    : isTestnetModeEnabled
 }
 
 export function useEnabledChains(): EnabledChainsInfo {
@@ -95,7 +102,8 @@ export function useEnabledChainsWithConnector(connector?: Connector): {
   const isTestnetModeEnabled = useSelector(selectIsTestnetModeEnabled)
 
   return useMemo(
-    () => getEnabledChains({ isTestnetModeEnabled, connectedWalletChainIds, featureFlaggedChainIds }),
+    () =>
+      getEnabledChains({ isTestnetModeEnabled, connectedWalletChainIds, featureFlaggedChainIds }),
     [isTestnetModeEnabled, connectedWalletChainIds, featureFlaggedChainIds],
   )
 }

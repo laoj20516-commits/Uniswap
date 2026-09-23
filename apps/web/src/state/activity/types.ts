@@ -13,7 +13,7 @@ interface BaseUpdate<T> {
   update: Partial<T>
 }
 
-interface TransactionUpdate extends BaseUpdate<TransactionDetails> {
+export interface TransactionUpdate extends BaseUpdate<TransactionDetails> {
   type: 'transaction'
   update: Required<Pick<ConfirmedTransactionDetails, 'status' | 'info'>> & { hash?: string }
 }
@@ -43,5 +43,6 @@ export type BatchTransactionUpdate = ActivityUpdate & {
 export function isBatchTransactionUpdate(
   activity: ActivityUpdate,
 ): activity is BatchTransactionUpdate {
-  return activity.type === 'transaction' && Boolean(activity.original?.batchInfo)
+  const batchId = activity.type === 'transaction' ? activity.original?.batchInfo?.batchId : undefined
+  return activity.type === 'transaction' && typeof batchId === 'string' && batchId.length > 0
 }

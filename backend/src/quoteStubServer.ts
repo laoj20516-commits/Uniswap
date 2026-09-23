@@ -18,8 +18,8 @@ import './config/loadEnvWithTier.js'
 
 import cors from 'cors'
 import express, { type NextFunction, type Request, type Response } from 'express'
-import { createServer } from 'http'
 import helmet from 'helmet'
+import { createServer } from 'http'
 import morgan from 'morgan'
 
 import { bootstrapLocalDataSourceApi } from './graphql/services/localDataService.js'
@@ -46,10 +46,13 @@ async function main(): Promise<void> {
       localTokensCount: unifiedStats.localTokensCount,
     })
   } else {
-    getLogger().warn('[quote-stub] unified data source missing or empty — quotes may fail until data exists', {
-      resolvedPath: unifiedStats.resolvedPath,
-      fileExists: unifiedStats.fileExists,
-    })
+    getLogger().warn(
+      '[quote-stub] unified data source missing or empty — quotes may fail until data exists',
+      {
+        resolvedPath: unifiedStats.resolvedPath,
+        fileExists: unifiedStats.fileExists,
+      },
+    )
   }
 
   try {
@@ -103,10 +106,28 @@ async function main(): Promise<void> {
   const port = Number(process.env.BACKEND_PORT) || 4000
   const host = process.env.HOST ?? '0.0.0.0'
 
+  try {
+    const { setBackendE2eProcessIdentity } = await import('./e2e/backendProcessE2eTrace.js')
+    setBackendE2eProcessIdentity({ role: 'quote-stub', listenPort: port })
+    if (process.env.PLAYWRIGHT_E2E === '1' || process.env.IS_E2E_TEST === 'true') {
+      const { recordE2eBackendTrace } = await import('utilities/src/e2e/recordBackendIssue.js')
+      const { registerE2eBackendDiaryWriter } = await import(
+        'utilities/src/e2e/recordPagesFunctionsE2eTrace.js'
+      )
+      registerE2eBackendDiaryWriter(recordE2eBackendTrace)
+    }
+  } catch (e) {
+    getLogger().warn('[quote-stub] E2E process identity registration failed (non-critical)', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+  }
+
   const httpServer = createServer(app)
   attachHttpListenErrorHandler(httpServer, { port, host, serviceLabel: 'quote-stub' })
   httpServer.listen(port, host, () => {
-    getLogger().info(`[quote-stub] listening on http://${host}:${port} (GET /api/quote only; no Postgres)`)
+    getLogger().info(
+      `[quote-stub] listening on http://${host}:${port} (GET /api/quote only; no Postgres)`,
+    )
   })
 }
 

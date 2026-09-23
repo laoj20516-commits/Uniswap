@@ -1,4 +1,10 @@
 import { PERMIT2_ADDRESS, permit2Address } from '@laotl5342/permit2-sdk';
+import {
+  getUniversalRouterAddress,
+  type UniversalRouterVersion,
+} from '@laotl5342/universal-router';
+
+export type { UniversalRouterVersion };
 
 /**
  * 本后端 Permit2 路由显式支持的链（其余 chainId 不返回地址，避免误用默认部署）。
@@ -29,5 +35,23 @@ export function getPermit2Address(chainId: number): string {
   return permit2Address(chainId);
 }
 
-/** Allowance 查询中的 spender，与 SDK 主网 canonical Permit2 地址一致（Universal Router / 集成约定） */
-export const SPENDER_ADDRESS = PERMIT2_ADDRESS;
+/**
+ * Permit2 `allowance(owner, token, spender)` 与 `approve(token, spender, …)` 的 spender。
+ * 生产约定：spender = Universal Router（与 apps/web usePermit2Allowance、routing-api quote.full、UR 集成测试一致）。
+ * 地址来源：`@laotl5342/universal-router` deploy-addresses（与 x-universal-router-version header 一致）。
+ */
+export function getPermit2AllowanceSpenderAddress(
+  chainId: number,
+  universalRouterVersion: UniversalRouterVersion = '2.0',
+): string {
+  const routerAddress = getUniversalRouterAddress(chainId, universalRouterVersion);
+  if (!routerAddress) {
+    throw new Error(
+      `Universal Router address not configured for chainId ${chainId} version ${universalRouterVersion}`,
+    );
+  }
+  return routerAddress;
+}
+
+/** Re-export for callers that need canonical Permit2 without chain lookup. */
+export { PERMIT2_ADDRESS };

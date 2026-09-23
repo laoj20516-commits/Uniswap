@@ -3,7 +3,7 @@
 /* eslint-disable */
 import type { Provider, TransactionRequest } from "@ethersproject/providers";
 import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
-import type { Proxy, ProxyInterface } from "../Proxy.js";
+import type { Proxy, ProxyInterface } from "../Proxy";
 
 const _abi = [
   {

@@ -1,7 +1,10 @@
+import { FlashList } from '@shopify/flash-list'
 import { render } from '@testing-library/react-native'
 import { Text } from 'react-native'
-import { FlashList } from '@shopify/flash-list'
-import { AnimatedBottomSheetFlashList, AnimatedFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
+import {
+  AnimatedBottomSheetFlashList,
+  AnimatedFlashList,
+} from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 
 type Row = { id: string; label: string }
 

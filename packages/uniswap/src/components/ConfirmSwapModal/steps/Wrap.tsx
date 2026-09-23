@@ -1,6 +1,9 @@
 import { Currency } from '@uniswap/sdk-core'
 import { useTranslation } from 'react-i18next'
-import { StepRowProps, StepRowSkeleton } from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
+import {
+  StepRowProps,
+  StepRowSkeleton,
+} from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
 import { StepStatus } from 'uniswap/src/components/ConfirmSwapModal/types'
 import { getWrappedNativeAddress } from 'uniswap/src/constants/addresses'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
@@ -19,7 +22,10 @@ function isWrappedNativeInput(currency: Currency): boolean {
   }
 }
 
-export function WrapTransactionStepRow({ step, status }: StepRowProps<WrapTransactionStep>): JSX.Element {
+export function WrapTransactionStepRow({
+  step,
+  status,
+}: StepRowProps<WrapTransactionStep>): JSX.Element {
   const { t } = useTranslation()
 
   const { amount } = step

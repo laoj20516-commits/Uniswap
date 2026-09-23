@@ -1,8 +1,8 @@
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toMinimalStoredSearchResult } from 'uniswap/src/features/search/minimalStoredSearchResult'
-import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 import type { SearchResult } from 'uniswap/src/features/search/SearchResult'
+import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 
 describe('toMinimalStoredSearchResult', () => {
   it('should strip token display and safety fields', () => {

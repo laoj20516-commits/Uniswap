@@ -12,7 +12,11 @@ export function useSwapOnPrevious(): {
   onPrev: () => void
 } {
   const dispatch = useDispatch()
-  const { exactCurrencyField: ctxExactCurrencyField, focusOnCurrencyField, updateSwapForm } = useSwapFormContext()
+  const {
+    exactCurrencyField: ctxExactCurrencyField,
+    focusOnCurrencyField,
+    updateSwapForm,
+  } = useSwapFormContext()
   const { setScreen } = useTransactionModalContext()
 
   const onPrev = useCallback(() => {

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Flex, styled, Text } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const Container = styled(Flex, {
   width: '100%',
@@ -29,7 +30,7 @@ export function ActivitySection() {
     return null
   }
   return (
-    <Container data-testid="token-details-activity-section">
+    <Container data-testid={TestID.TokenDetailsActivitySection}>
       <Flex row gap="$spacing24" mb="$spacing24" id="activity-header">
         <Tab
           color={activityInView === ActivityTab.Txs ? '$neutral1' : '$neutral2'}

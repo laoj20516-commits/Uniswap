@@ -1,6 +1,6 @@
 import { BigNumber } from '@ethersproject/bignumber'
-import { TradeType } from '@uniswap/sdk-core'
 import { InsufficientInputAmountError, InsufficientReservesError } from '@laotl5342/v2-sdk'
+import { TradeType } from '@uniswap/sdk-core'
 
 import { V2Route } from '../../routers/router'
 import { CurrencyAmount } from '../../util/amounts'

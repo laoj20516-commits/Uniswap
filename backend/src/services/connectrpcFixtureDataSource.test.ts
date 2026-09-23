@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals'
+import { afterEach, describe, expect, it } from '@jest/globals'
 import {
   GetPairRequest,
   GetPositionRequest,
@@ -7,13 +7,46 @@ import {
   ListPositionsRequest,
 } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 import { SearchTokensRequest } from '@uniswap/client-search/dist/search/v1/api_pb.js'
-import { readChainScopedFixture, readPoolsUnaryFixture } from './connectrpcFixtureDataSource.js'
+import {
+  readChainScopedFixture,
+  readChainScopedFixtureWireGzip,
+  readChainScopedFixtureWireJson,
+  readPoolsUnaryFixture,
+  resetConnectRpcFixtureCachesForTests,
+} from './connectrpcFixtureDataSource.js'
 
 describe('connectrpcFixtureDataSource fixture compatibility', () => {
+  afterEach(() => {
+    resetConnectRpcFixtureCachesForTests()
+  })
+
   it('matches generated ExploreStats chain-scoped fixture', () => {
     process.env.CONNECT_RPC_USE_GENERATED_FIXTURES = 'true'
     const fixture = readChainScopedFixture('ExploreStats', '1')
     expect(fixture).toBeTruthy()
+  })
+
+  it('should reuse ExploreStats wire JSON cache across reads', () => {
+    process.env.CONNECT_RPC_USE_GENERATED_FIXTURES = 'true'
+    const first = readChainScopedFixtureWireJson('ExploreStats', '1')
+    const second = readChainScopedFixtureWireJson('ExploreStats', '1')
+    expect(first).toBeTruthy()
+    expect(second).toBe(first)
+    expect(first?.includes('"topTokens"')).toBe(false)
+  })
+
+  it('should reuse ExploreStats wire gzip cache and shrink payload', () => {
+    process.env.CONNECT_RPC_USE_GENERATED_FIXTURES = 'true'
+    const wire = readChainScopedFixtureWireJson('ExploreStats', '1')
+    const first = readChainScopedFixtureWireGzip('ExploreStats', '1')
+    const second = readChainScopedFixtureWireGzip('ExploreStats', '1')
+    expect(Buffer.isBuffer(first)).toBe(true)
+    expect(second).toBe(first)
+    expect(wire).toBeTruthy()
+    expect(first!.byteLength).toBeLessThan(Buffer.byteLength(wire!, 'utf8'))
+    // gzip magic
+    expect(first![0]).toBe(0x1f)
+    expect(first![1]).toBe(0x8b)
   })
 
   it('matches generated ProtocolStats chain-scoped fixture', () => {

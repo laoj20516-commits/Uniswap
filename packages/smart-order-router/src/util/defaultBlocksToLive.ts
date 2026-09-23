@@ -50,5 +50,6 @@ export const DEFAULT_BLOCKS_TO_LIVE: { [chain in ChainId]: number } = {
   [ChainId.XLAYER]: 3600,
   [ChainId.LINEA]: 1800,
   [ChainId.TEMPO]: 3600,
+  [ChainId.MEGAETH]: 3600,
   [ChainId.SOLANA]: 3600,
 }

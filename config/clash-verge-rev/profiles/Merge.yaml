@@ -1,0 +1,247 @@
+# Profile Enhancement Merge Template for Clash Verge
+# Rules order: first match wins. 外网/开发/流媒体等策略名用 CURSOR_AUTO（由订阅 groups prepend 并入，仅 HK3+JP7）；托盘「GLOBAL」手选含 HK2。Local → CN DIRECT → … → 末条 MATCH 走 狗狗加速.com（默认 ♻️自动选择，避免托盘手选死节点拖垮 Verge 自身更新/测速）。
+
+unified-delay: false
+
+profile:
+  store-selected: true
+
+ipv6: false
+# 空字符串会触发 meta-json-schema「无效的 IPv4 地址:端口」；与 Verge 默认本机 API 一致
+external-controller: 127.0.0.1:9097
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  respect-rules: false
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  fallback:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+
+# TUN 栈：gvisor 在部分环境下对长连接/SSE 更易被感知为「按间隔吐包」。开启 TUN 时可在 Verge 里对比 system 栈（需管理员/Wintun 正常）。
+tun:
+  stack: system
+
+# 勿在此处写 proxies / proxy-groups：Verge 合并多为整键覆盖，会删掉订阅里全部节点与 ♻️自动选择 等分组，
+# 脚本只能回退到 CURSOR_AUTO（仅 HK3/JP7），港澳台/巴哈姆特/YouTube Premium 解锁测会失败。
+# CURSOR_AUTO + GLOBAL 由各订阅的「groups」增强（如 gfzjiuZCWcEm.yaml prepend）并入，引用订阅内节点全名。
+
+rules:
+  # --- Local / private (always DIRECT) ---
+  - DOMAIN,localhost,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,localdomain,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+
+  # --- China mirrors (DIRECT; npmmirror.com covers registry.npmmirror.com) ---
+  - DOMAIN-SUFFIX,npmmirror.com,DIRECT
+  - DOMAIN,pypi.tuna.tsinghua.edu.cn,DIRECT
+  - DOMAIN,pypi.mirrors.ustc.edu.cn,DIRECT
+  - DOMAIN,mirrors.aliyun.com,DIRECT
+  - DOMAIN,mirrors.cloud.tencent.com,DIRECT
+  - DOMAIN,mirrors.huaweicloud.com,DIRECT
+  - DOMAIN,mirrors.tuna.tsinghua.edu.cn,DIRECT
+  - DOMAIN-SUFFIX,rsproxy.cn,DIRECT
+  - DOMAIN-SUFFIX,goproxy.cn,DIRECT
+  - DOMAIN,maven.aliyun.com,DIRECT
+  - DOMAIN,mirrors.tencent.com,DIRECT
+  - DOMAIN,repo.huaweicloud.com,DIRECT
+
+  # --- Cursor (process + domain; DIRECT — TUN bypasses WinINet; AnyTLS buffers Chat/Agent streams) ---
+  - PROCESS-NAME,cursor.exe,DIRECT
+  - PROCESS-NAME,Cursor.exe,DIRECT
+  - PROCESS-NAME,cursor,DIRECT
+  - DOMAIN-SUFFIX,cursor.sh,DIRECT
+  - DOMAIN-SUFFIX,cursorapi.com,DIRECT
+  - DOMAIN,downloads.cursor.com,DIRECT
+  - DOMAIN,cursor-cdn.com,DIRECT
+  - DOMAIN,api2.cursor.sh,DIRECT
+  - DOMAIN,api3.cursor.sh,DIRECT
+  - DOMAIN,api4.cursor.sh,DIRECT
+  - DOMAIN,agent.api5.cursor.sh,DIRECT
+  - DOMAIN,prod.authentication.cursor.sh,DIRECT
+  - DOMAIN,authenticator.cursor.sh,DIRECT
+  - DOMAIN,marketplace.cursorapi.com,DIRECT
+  - DOMAIN,repo42.cursor.sh,DIRECT
+
+  # --- Node / package registries (GLOBAL; official + CDN) ---
+  - DOMAIN,registry.npmjs.org,CURSOR_AUTO
+  - DOMAIN,registry.yarnpkg.com,CURSOR_AUTO
+  - DOMAIN,get.pnpm.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,nodejs.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,npmjs.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,yarnpkg.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,blob.core.windows.net,CURSOR_AUTO
+
+  # --- Rust / Python (suffix covers apex + subdomains; sh.rustup.rs is separate apex) ---
+  - DOMAIN,sh.rustup.rs,CURSOR_AUTO
+  - DOMAIN-SUFFIX,crates.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,rust-lang.org,CURSOR_AUTO
+  - DOMAIN,bootstrap.pypa.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,pypi.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,pythonhosted.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,anaconda.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,anaconda.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,conda-forge.org,CURSOR_AUTO
+
+  # --- Go (suffix golang.org covers proxy.golang.org, sum.golang.org, etc.) ---
+  - DOMAIN-SUFFIX,golang.org,CURSOR_AUTO
+
+  # --- Java / Gradle / Maven ---
+  - DOMAIN,repo.maven.apache.org,CURSOR_AUTO
+  - DOMAIN,repo1.maven.org,CURSOR_AUTO
+  - DOMAIN,plugins.gradle.org,CURSOR_AUTO
+  - DOMAIN,services.gradle.org,CURSOR_AUTO
+
+  # --- Docker / registries ---
+  - DOMAIN,registry-1.docker.io,CURSOR_AUTO
+  - DOMAIN,auth.docker.io,CURSOR_AUTO
+  - DOMAIN,production.cloudflare.docker.com,CURSOR_AUTO
+  - DOMAIN,ghcr.io,CURSOR_AUTO
+  - DOMAIN,mcr.microsoft.com,CURSOR_AUTO
+
+  # --- NuGet ---
+  - DOMAIN,api.nuget.org,CURSOR_AUTO
+  - DOMAIN,globalcdn.nuget.org,CURSOR_AUTO
+
+  # --- Frontend CDN ---
+  - DOMAIN,cdn.jsdelivr.net,CURSOR_AUTO
+  - DOMAIN,unpkg.com,CURSOR_AUTO
+
+  # --- CoinGecko（代币图标 assets.coingecko.com / API；避免解析到国内边缘 IP 被 GEOIP 误判直连导致超时）---
+  - DOMAIN,assets.coingecko.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,coingecko.com,CURSOR_AUTO
+
+  # --- WalletConnect / Reown（apps/web: setupProxy /wc-relay、walletConnect relay；与 swmq 脚本前置规则对齐）---
+  - DOMAIN,relay.walletconnect.org,CURSOR_AUTO
+  - DOMAIN-KEYWORD,walletconnect,CURSOR_AUTO
+  - DOMAIN-SUFFIX,walletconnect.org,CURSOR_AUTO
+  - DOMAIN-SUFFIX,walletconnect.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,reown.com,CURSOR_AUTO
+
+  # --- Ethereum / Web3 RPC（浏览器扩展如 MetaMask 访问 mainnet.infura.io 等；直连常被墙或解析异常 → 超时 / bind6）---
+  - DOMAIN-SUFFIX,infura.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,alchemy.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,alchemyapi.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,quicknode.com,CURSOR_AUTO
+  # QuickNode 实际 RPC 为 *.quiknode.pro（与控制台 quicknode.com 不同；Anvil/后端直连此域）
+  - DOMAIN-SUFFIX,quiknode.pro,CURSOR_AUTO
+
+  # --- ChatGPT / OpenAI (Web + iOS; chatgpt.com 不是 openai.com 子域；openai.com 亦在下方 FORCE 块) ---
+  - DOMAIN-SUFFIX,chatgpt.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,oaistatic.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,oaiusercontent.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,intercom.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,intercomcdn.com,CURSOR_AUTO
+  - PROCESS-NAME,ChatGPT.exe,CURSOR_AUTO
+
+  # --- GitHub (suffix github.com covers api/codeload; usercontent/assets/releases separate) ---
+  - DOMAIN-SUFFIX,github.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,githubusercontent.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,githubassets.com,CURSOR_AUTO
+  - DOMAIN,objects.githubusercontent.com,CURSOR_AUTO
+  - DOMAIN,github-releases.githubusercontent.com,CURSOR_AUTO
+  - DOMAIN,release-assets.githubusercontent.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,github.io,CURSOR_AUTO
+
+  # --- Google ---
+  - DOMAIN-SUFFIX,google.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,google.com.hk,CURSOR_AUTO
+  - DOMAIN-SUFFIX,gstatic.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,googleapis.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,googleusercontent.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,gvt1.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,ggpht.com,CURSOR_AUTO
+
+  # --- AWS / Amazon (suffix amazon.com covers aws.amazon.com) ---
+  - DOMAIN-SUFFIX,amazonaws.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,amazon.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,cloudfront.net,CURSOR_AUTO
+
+  # --- Streaming / media（解锁测试：巴哈姆特/哔哩港澳台/Premium 依赖台港美节点时用手选 GLOBAL 或机场自带 UNLOCK 组；下列走 CURSOR_AUTO）---
+  # Netflix / Disney+ / Prime Video / Spotify / TikTok
+  - DOMAIN-SUFFIX,netflix.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,netflix.net,CURSOR_AUTO
+  - DOMAIN-SUFFIX,nflxvideo.net,CURSOR_AUTO
+  - DOMAIN-SUFFIX,nflxext.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,nflxso.net,CURSOR_AUTO
+  - DOMAIN-SUFFIX,disneyplus.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,disney-plus.net,CURSOR_AUTO
+  - DOMAIN-SUFFIX,dssott.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,bamgrid.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,primevideo.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,amazonvideo.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,aiv-cdn.net,CURSOR_AUTO
+  - DOMAIN-SUFFIX,spotify.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,scdn.co,CURSOR_AUTO
+  - DOMAIN-SUFFIX,spotifycdn.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,tiktok.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,tiktokcdn.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,ttwstatic.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,youtube.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,googlevideo.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,ytimg.com,CURSOR_AUTO
+  # Bahamut 動畫瘋
+  - DOMAIN-SUFFIX,gamer.com.tw,CURSOR_AUTO
+  - DOMAIN-SUFFIX,bahamut.com.tw,CURSOR_AUTO
+  # 哔哩哔哩国际版 Web / 部分港澳台资源（与主站 bilibili.com 并存；主站大陆访问仍多走国内 CDN + GEOIP）
+  - DOMAIN-SUFFIX,bilibili.tv,CURSOR_AUTO
+
+  # --- Force GLOBAL before GEOIP CN (少数外网：避免解析到国内 CDN/边缘 IP 时被 GEOIP 误判直连) ---
+  - DOMAIN-SUFFIX,google.dev,CURSOR_AUTO
+  - DOMAIN-SUFFIX,googlesource.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,openai.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,anthropic.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,huggingface.co,CURSOR_AUTO
+  - DOMAIN-SUFFIX,sentry.io,CURSOR_AUTO
+  - DOMAIN-SUFFIX,visualstudio.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,dev.azure.com,CURSOR_AUTO
+  - DOMAIN-SUFFIX,azureedge.net,CURSOR_AUTO
+
+  # --- CN destination IPs go DIRECT before PROCESS fallback (avoids domestic traffic via proxy) ---
+  - GEOIP,CN,DIRECT
+
+  # --- Dev tooling: PROCESS when no earlier rule matched ---
+  - PROCESS-NAME,node.exe,CURSOR_AUTO
+  - PROCESS-NAME,npm.exe,CURSOR_AUTO
+  - PROCESS-NAME,npm.cmd,CURSOR_AUTO
+  - PROCESS-NAME,yarn.exe,CURSOR_AUTO
+  - PROCESS-NAME,yarn.cmd,CURSOR_AUTO
+  - PROCESS-NAME,pnpm.exe,CURSOR_AUTO
+  - PROCESS-NAME,pnpm.cmd,CURSOR_AUTO
+  - PROCESS-NAME,python.exe,CURSOR_AUTO
+  - PROCESS-NAME,pip.exe,CURSOR_AUTO
+  - PROCESS-NAME,pip3.exe,CURSOR_AUTO
+  - PROCESS-NAME,cargo.exe,CURSOR_AUTO
+  - PROCESS-NAME,rustup.exe,CURSOR_AUTO
+  - PROCESS-NAME,go.exe,CURSOR_AUTO
+  - PROCESS-NAME,java.exe,CURSOR_AUTO
+  - PROCESS-NAME,javac.exe,CURSOR_AUTO
+  - PROCESS-NAME,gradle.exe,CURSOR_AUTO
+  - PROCESS-NAME,mvn.exe,CURSOR_AUTO
+  - PROCESS-NAME,docker.exe,CURSOR_AUTO
+  - PROCESS-NAME,dockerd.exe,CURSOR_AUTO
+  # Foundry Anvil fork RPC（独立进程）。Script.js 会去掉本行并 prepend → DEV_PROXY（CN 下勿用 DIRECT）。
+  # 仅 Script 未加载时本行作兜底；日常以 Script 的 PROCESS-NAME,anvil.exe,DEV_PROXY 为准。
+  - PROCESS-NAME,anvil.exe,DIRECT
+
+  - MATCH,狗狗加速.com

@@ -6,6 +6,12 @@
 
 import fs from 'fs'
 import path from 'path'
+import {
+  BridgeInfoExtension,
+  isTokenListCore,
+  type TokenInfo,
+  type TokenListCore,
+} from '@laotl5342/token-lists'
 import { parseSafe } from '../types/scalars.js'
 import { getLogger } from '../utils/logger.js'
 import { getDefaultWebTokenListPath, resolveOptionalTokenListJsonPathFromEnv } from '../utils/tokenListCommitPath.js'
@@ -15,40 +21,26 @@ function resolvedTokenListPath(): string {
 }
 
 /** TokenList-compatible shape (name, timestamp, version, tokens) for frontend @uniswap/token-lists */
-export type TokenListPayload = {
-  name: string
-  timestamp: string
-  version: { major: number; minor: number; patch: number }
-  tokens: Array<Record<string, unknown>>
-}
+export type TokenListPayload = TokenListCore
 
 let fileCache: TokenListPayload | null = null
 
 function readTokenListFromFile(): TokenListPayload | null {
-  if (fileCache) {return fileCache}
+  if (fileCache) {
+    return fileCache
+  }
   try {
     const resolved = path.resolve(resolvedTokenListPath())
-    if (!fs.existsSync(resolved)) {return null}
+    if (!fs.existsSync(resolved)) {
+      return null
+    }
     const raw = fs.readFileSync(resolved, 'utf-8')
     const data = parseSafe(raw)
-    if (
-      data &&
-      typeof data === 'object' &&
-      !Array.isArray(data) &&
-      'tokens' in data &&
-      Array.isArray((data as Record<string, unknown>).tokens)
-    ) {
-      const obj = data as Record<string, unknown>
-      const payload: TokenListPayload = {
-        name: (obj.name as string) ?? 'Default List',
-        timestamp: (obj.timestamp as string) ?? new Date().toISOString(),
-        version:
-          (obj.version as TokenListPayload['version']) ?? { major: 1, minor: 0, patch: 0 },
-        tokens: obj.tokens as TokenListPayload['tokens'],
-      }
-      fileCache = payload
-      return payload
+    if (!isTokenListCore(data)) {
+      return null
     }
+    fileCache = data
+    return data
   } catch (err) {
     getLogger().debug('listsStore: Failed to read tokenlist.json', { path: resolvedTokenListPath(), err })
   }
@@ -60,22 +52,19 @@ function readTokenListFromFile(): TokenListPayload | null {
  * 'default' → server web tokenlist.json only.
  * Later: can be backed by Redis (e.g. getFromRedis('list:' + id)).
  */
-export function getList(id: string): TokenListPayload | null {
-  if (id === 'default') {
-    return readTokenListFromFile()
-  }
-  return null
+export function getList(): TokenListPayload | null {
+  return readTokenListFromFile()
 }
 
 /** Shape for merging with local token data (chainId, address, symbol, name, decimals, logoURI, extensions.bridgeInfo). */
 export type DefaultListTokenAsLocal = {
   chainId: number
   address: string
-  symbol?: string
-  name?: string
-  decimals?: number
+  symbol: string
+  name: string
+  decimals: number
   logoURI?: string
-  extensions?: { bridgeInfo?: Record<string, { tokenAddress: string }> }
+  extensions?: { bridgeInfo?: BridgeInfoExtension }
 }
 
 /**
@@ -84,20 +73,19 @@ export type DefaultListTokenAsLocal = {
  */
 export function getDefaultListTokensAsLocal(): DefaultListTokenAsLocal[] {
   const list = readTokenListFromFile()
-  if (!list?.tokens?.length) {return []}
+  if (!list?.tokens?.length) {
+    return []
+  }
 
-  return list.tokens.map((t) => {
-    const row = t as Record<string, unknown>
-    const chainId = typeof row.chainId === 'number' ? row.chainId : parseInt(String(row.chainId ?? 0), 10)
-    const address = (row.address ?? '').toString().toLowerCase()
+  return list.tokens.map((t: TokenInfo) => {
     return {
-      chainId,
-      address,
-      symbol: row.symbol as string | undefined,
-      name: row.name as string | undefined,
-      decimals: row.decimals as number | undefined,
-      logoURI: row.logoURI as string | undefined,
-      extensions: row.extensions as DefaultListTokenAsLocal['extensions'],
+      chainId: t.chainId,
+      address: t.address.toLowerCase(),
+      symbol: t.symbol,
+      name: t.name,
+      decimals: t.decimals,
+      logoURI: t.logoURI,
+      extensions: t.extensions?.bridgeInfo ? { bridgeInfo: t.extensions.bridgeInfo } : undefined,
     }
   })
 }

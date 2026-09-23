@@ -7,12 +7,7 @@ import inv from 'tiny-invariant'
 
 type InvariantFn = (condition: unknown, message?: string | (() => string)) => asserts condition
 
-const invariantCallable: (condition: unknown, message?: string) => void =
-  typeof (inv as unknown as { default?: unknown }).default === 'function'
-    ? ((inv as unknown as { default: (condition: unknown, message?: string) => void }).default)
-    : (inv as unknown as (condition: unknown, message?: string) => void)
-
 export const invariant: InvariantFn = (condition, message) => {
   const resolvedMessage = typeof message === 'function' ? message() : message
-  invariantCallable(condition, resolvedMessage)
+  inv(condition, resolvedMessage)
 }

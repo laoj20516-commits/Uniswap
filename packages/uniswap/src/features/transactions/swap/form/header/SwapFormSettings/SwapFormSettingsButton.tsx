@@ -20,7 +20,10 @@ type SwapFormSettingsButtonProps = {
   iconSize?: IconSizeTokens
 }
 
-const getSettingsIconBackgroundColor = (autoSlippageTolerance: number, slippageTolerance?: number): ColorTokens => {
+const getSettingsIconBackgroundColor = (
+  autoSlippageTolerance: number,
+  slippageTolerance?: number,
+): ColorTokens => {
   if (!slippageTolerance) {
     return '$transparent'
   }
@@ -44,14 +47,27 @@ const Content = ({
   const { formatPercent } = useLocalizationContext()
 
   const { backgroundColor, contentColor, IconComponent } = useMemo(() => {
-    const iconBackgroundColor = getSettingsIconBackgroundColor(autoSlippageTolerance, customSlippageTolerance)
+    const iconBackgroundColor = getSettingsIconBackgroundColor(
+      autoSlippageTolerance,
+      customSlippageTolerance,
+    )
 
-    const fillColor = getSlippageWarningColor(customSlippageTolerance ?? 0, autoSlippageTolerance, iconColor)
+    const fillColor = getSlippageWarningColor(
+      customSlippageTolerance ?? 0,
+      autoSlippageTolerance,
+      iconColor,
+    )
 
     const SettingsIconComponent =
-      customSlippageTolerance && customSlippageTolerance > SLIPPAGE_CRITICAL_TOLERANCE ? SettingsWarning : Settings
+      customSlippageTolerance && customSlippageTolerance > SLIPPAGE_CRITICAL_TOLERANCE
+        ? SettingsWarning
+        : Settings
 
-    return { backgroundColor: iconBackgroundColor, contentColor: fillColor, IconComponent: SettingsIconComponent }
+    return {
+      backgroundColor: iconBackgroundColor,
+      contentColor: fillColor,
+      IconComponent: SettingsIconComponent,
+    }
   }, [customSlippageTolerance, iconColor, autoSlippageTolerance])
 
   const iconSize = iconSizeProp ?? (isWeb ? 20 : 24)
@@ -81,7 +97,10 @@ const Content = ({
   )
 }
 
-export function SwapFormSettingsButton({ shouldShowTooltip, ...rest }: SwapFormSettingsButtonProps): JSX.Element {
+export function SwapFormSettingsButton({
+  shouldShowTooltip,
+  ...rest
+}: SwapFormSettingsButtonProps): JSX.Element {
   const { t } = useTranslation()
 
   if (shouldShowTooltip) {

@@ -23,7 +23,10 @@ export function UniswapXInfo({
   return (
     <WarningInfo
       infoButton={
-        <LearnMoreLink textVariant={isWeb ? 'body4' : undefined} url={uniswapUrls.helpArticleUrls.uniswapXInfo} />
+        <LearnMoreLink
+          textVariant={isWeb ? 'body4' : undefined}
+          url={uniswapUrls.helpArticleUrls.uniswapXInfo}
+        />
       }
       modalProps={{
         backgroundIconColor: opacify(16, colors.uniswapXPurple),
@@ -32,7 +35,11 @@ export function UniswapXInfo({
         icon: <UniswapX size="$icon.24" />,
         modalName: ModalName.UniswapXInfo,
         severity: WarningSeverity.None,
-        titleComponent: <UniswapXText variant={isWeb ? 'subheading2' : 'body1'}>{t('uniswapx.label')}</UniswapXText>,
+        titleComponent: (
+          <UniswapXText variant={isWeb ? 'subheading2' : 'body1'}>
+            {t('uniswapx.label')}
+          </UniswapXText>
+        ),
         zIndex: zIndexes.popover,
       }}
       tooltipProps={{

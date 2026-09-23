@@ -6,45 +6,26 @@
  */
 
 import { Contract } from '@ethersproject/contracts'
-import { getRpcProviderByChainId } from '../utils/rpc.js'
-import { getPoolIdToAddressMap } from '../graphql/services/localDataService.js'
+import { getRpcProviderByChainIdForQuote } from '../utils/rpc.js'
+import { resolveV2V3PoolContractAddress } from '../config/resolvePoolContractAddress.js'
 import { UNISWAP_V3_POOL_STATE_ABI, UNISWAP_V2_PAIR_RESERVES_ABI } from '../constants/abis.js'
 import { getLogger } from '../utils/logger.js'
 import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
 
-function normalizePoolId64(poolId: string): string | null {
-  const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
-  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
-  return null
-}
-
 /**
  * 从 PoolInfo.id 解析出 V3 池合约地址（42 字符）。
- * id 格式：chainId:0x...（冒号后为 40 字符即地址，或 64 字符即 poolId 需查表）
+ * id 格式：chainId:0x...（冒号后为 40 字符即地址，或 bytes32-padded 64 字符 id 需查表）
  */
 function getV3PoolAddress(chainId: number, poolId: string): string | null {
-  const part = poolId.includes(':') ? poolId.split(':')[1]?.trim() : poolId.trim()
-  if (!part || !part.startsWith('0x')) {return null}
-  const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
-  const id64 = normalizePoolId64(part)
-  if (id64) {
-    const map = getPoolIdToAddressMap(chainId)
-    return map[id64] ?? null
-  }
-  return null
+  return resolveV2V3PoolContractAddress(chainId, poolId)
 }
 
 /**
  * 从 V2 pair id 解析出合约地址（42 字符）。
+ * 与 V3 一致：bytes32-padded 64 字符 poolId 通过 poolIdToAddress 解析。
  */
-function getV2PairAddress(_chainId: number, pairId: string): string | null {
-  const part = pairId.includes(':') ? pairId.split(':')[1]?.trim() : pairId.trim()
-  if (!part || !part.startsWith('0x')) {return null}
-  const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
-  return null
+export function getV2PairAddress(chainId: number, pairId: string): string | null {
+  return resolveV2V3PoolContractAddress(chainId, pairId)
 }
 
 /**
@@ -64,7 +45,7 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
     })
     return
   }
-  const provider = getRpcProviderByChainId(chainId, false)
+  const provider = getRpcProviderByChainIdForQuote(chainId, false)
   if (!provider) {
     getLogger().warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No RPC provider for chainId; quote uses local pool state. Set RPC_URL or MAINNET_RPC_URL in .env.defaults', { chainId })
     return
@@ -80,11 +61,18 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
       sqrtPrice: pool.sqrtPrice.slice(0, 30),
     })
   } catch (err) {
-    getLogger().warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'RPC read failed, quote uses local pool state. Check RPC URL and network.', {
-      chainId,
-      poolId: pool.id?.slice(0, 42),
-      error: err instanceof Error ? err.message : String(err),
-    })
+    const error = err instanceof Error ? err.message : String(err)
+    // Put chainId/error in the message — Playwright diary printf omits unstructured meta.
+    getLogger().warn(
+      'quoteService.livePoolState',
+      'refreshV3PoolStateFromChain',
+      `RPC read failed for chainId=${chainId} pool=${pool.id?.slice(0, 42) ?? 'unknown'}; quote uses local pool state. error=${error}`,
+      {
+        chainId,
+        poolId: pool.id?.slice(0, 42),
+        error,
+      },
+    )
   }
 }
 
@@ -103,7 +91,7 @@ export async function refreshV2PoolStateFromChain(chainId: number, pair: V2PairF
     })
     return
   }
-  const provider = getRpcProviderByChainId(chainId, false)
+  const provider = getRpcProviderByChainIdForQuote(chainId, false)
   if (!provider) {
     getLogger().warn('quoteService.livePoolState', 'refreshV2PoolStateFromChain', 'No RPC provider for chainId', { chainId })
     return
@@ -131,12 +119,74 @@ export interface PoolsForRefresh {
   v2Pools: V2PairFromSubgraph[]
 }
 
+/** Rank and cap pools for on-chain refresh (testable without RPC). */
+export function selectPoolsForOnChainRefresh(
+  pools: PoolsForRefresh,
+  maxPools: number,
+): PoolsForRefresh {
+  const rankedV3 = [...pools.v3Pools].sort((a, b) => {
+    const la = BigInt(a.liquidity ?? '0')
+    const lb = BigInt(b.liquidity ?? '0')
+    return la === lb ? 0 : la > lb ? -1 : 1
+  })
+  const rankedV2 = [...pools.v2Pools].sort((a, b) => {
+    const ra = BigInt(a.reserve0 ?? '0') + BigInt(a.reserve1 ?? '0')
+    const rb = BigInt(b.reserve0 ?? '0') + BigInt(b.reserve1 ?? '0')
+    return ra === rb ? 0 : ra > rb ? -1 : 1
+  })
+
+  const selectedV3: PoolInfo[] = []
+  const selectedV2: V2PairFromSubgraph[] = []
+  for (const pool of rankedV3) {
+    if (selectedV3.length + selectedV2.length >= maxPools) {
+      break
+    }
+    selectedV3.push(pool)
+  }
+  for (const pair of rankedV2) {
+    if (selectedV3.length + selectedV2.length >= maxPools) {
+      break
+    }
+    selectedV2.push(pair)
+  }
+  return { v3Pools: selectedV3, v2Pools: selectedV2 }
+}
+
 /**
  * 将所有 V3/V2 池的报价用状态从链上刷新，保证报价使用真实价格。
  * 无论池子来自子图还是本地，都会用链上当前状态覆盖。
  */
 export async function refreshPoolsStateFromChain(chainId: number, pools: PoolsForRefresh): Promise<void> {
-  const v3 = pools.v3Pools.map((p) => refreshV3PoolStateFromChain(chainId, p))
-  const v2 = pools.v2Pools.map((p) => refreshV2PoolStateFromChain(chainId, p))
-  await Promise.all([...v3, ...v2])
+  const {
+    getQuotePoolRefreshConcurrency,
+    getQuotePoolRefreshMaxPools,
+  } = await import('./config/quoteDataSourceConfig.js')
+  const concurrency = getQuotePoolRefreshConcurrency()
+  const maxPools = getQuotePoolRefreshMaxPools()
+  const selected = selectPoolsForOnChainRefresh(pools, maxPools)
+
+  const tasks = [
+    ...selected.v3Pools.map((p) => () => refreshV3PoolStateFromChain(chainId, p)),
+    ...selected.v2Pools.map((p) => () => refreshV2PoolStateFromChain(chainId, p)),
+  ]
+  await runWithConcurrency(tasks, concurrency)
+}
+
+async function runWithConcurrency(tasks: Array<() => Promise<void>>, concurrency: number): Promise<void> {
+  if (tasks.length === 0) {
+    return
+  }
+  const workers = Math.min(concurrency, tasks.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      for (;;) {
+        const index = next++
+        if (index >= tasks.length) {
+          return
+        }
+        await tasks[index]()
+      }
+    }),
+  )
 }

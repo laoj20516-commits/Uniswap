@@ -1,21 +1,24 @@
-import { describe, expect, it, beforeEach, jest } from '@jest/globals'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { Chain } from '../../types/chain.js'
-import type { LocalPortfolioDataSource, PortfolioTokenBalance } from '../../types/dataSource.types.js'
+import type {
+  LocalPortfolioDataSource,
+  PortfolioTokenBalance,
+} from '../../types/dataSource.types.js'
 import {
   Currency as CurrencyEnum,
   GraphQLTypename,
   HistoryDuration as HistoryDurationEnum,
   TokenStandard,
 } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { GraphQLContext } from '../server.js'
+import { createTestGraphQLContext } from '../test-utils/graphqlResolverTestHelpers.js'
 import {
   PortfolioResolvers,
   TokenBalanceResolvers,
   type TokenBalanceParent,
   type TokenBalanceTokenResolverParent,
 } from './PortfolioResolver.js'
-import { getBackendNativeAddress } from '../utils/validation.js'
 
 /**
  * Portfolio 字段 resolver 的运行时 parent：codegen 的 `ResolversParentTypes['Portfolio']` 加上
@@ -38,33 +41,17 @@ type PortfolioParentInput = {
 } & Partial<Pick<ResolversParentTypes['Portfolio'], 'id' | 'ownerAddress'>>
 
 function minimalGraphQLContext(): GraphQLContext {
-  return {
-    requestId: 'portfolio-resolver-test',
-    unifiedDataSourceStructure: {} as GraphQLContext['unifiedDataSourceStructure'],
-    tokenIndex: new Map(),
-    cacheDataSource: {
-      chain: Chain.Ethereum,
-      dns: {
-        resolveHostname: async () => '',
-        checkSystemDnsHealth: async () => true,
-        checkDnsServerHealth: async () => true,
-      },
-      getTTLByKey: () => 0,
-      getCached: () => null,
-      setCached: () => {},
-      clearCacheKey: () => {},
-      hasCached: () => false,
-      CacheKeys: {} as GraphQLContext['cacheDataSource']['CacheKeys'],
-      CACHE_TTL: {} as GraphQLContext['cacheDataSource']['CACHE_TTL'],
-      TTL_PRESETS: {} as GraphQLContext['cacheDataSource']['TTL_PRESETS'],
-    },
-  } as GraphQLContext
+  return createTestGraphQLContext({ requestId: 'portfolio-resolver-test' })
 }
 
 function portfolioParent(input: PortfolioParentInput): PortfolioResolverParent {
   const pd = input.portfolioData
-  const id = (input.id ?? pd.id ?? `portfolio_${pd.ownerAddress ?? 'unknown'}`) as ResolversParentTypes['Portfolio']['id']
-  const ownerAddress = (input.ownerAddress ?? pd.ownerAddress ?? '') as ResolversParentTypes['Portfolio']['ownerAddress']
+  const id = (input.id ??
+    pd.id ??
+    `portfolio_${pd.ownerAddress ?? 'unknown'}`) as ResolversParentTypes['Portfolio']['id']
+  const ownerAddress = (input.ownerAddress ??
+    pd.ownerAddress ??
+    '') as ResolversParentTypes['Portfolio']['ownerAddress']
   return {
     __typename: 'Portfolio',
     id,
@@ -99,10 +86,14 @@ describe('PortfolioResolvers.Portfolio', () => {
   })
 
   it('id should synthesize portfolio_${timestamp} when portfolioData.id is missing', () => {
-    // 运行时本地数据可能缺 id；接口上 LocalPortfolioDataSource 要求 id，此处用断言模拟该边界
-    const parent = portfolioParent({
+    // 运行时本地数据可能缺 id；接口上 LocalPortfolioDataSource 要求 id，此处用断言模拟该边界。
+    // Do not use portfolioParent() here — it pre-fills parent.id from ownerAddress, which would
+    // bypass the resolver's timestamp fallback we are testing.
+    const parent = {
+      __typename: 'Portfolio',
+      ownerAddress: '0x1',
       portfolioData: { ownerAddress: '0x1' } as LocalPortfolioDataSource,
-    })
+    } as PortfolioResolverParent
     const id = PortfolioResolvers.Portfolio.id(parent, {}, ctx, undefined) as string
     expect(id).toMatch(/^portfolio_\d+$/)
   })
@@ -161,7 +152,7 @@ describe('PortfolioResolvers.Portfolio', () => {
     expect(amount?.__typename).toBe(GraphQLTypename.Amount)
   })
 
-  it('tokensTotalDenominatedValue should return null when no positive totals', async () => {
+  it('tokensTotalDenominatedValue should return Amount value 0 when no positive totals', async () => {
     const parent = portfolioParent({
       portfolioData: {
         id: 'p_empty',
@@ -175,7 +166,9 @@ describe('PortfolioResolvers.Portfolio', () => {
       ctx,
       undefined,
     )
-    expect(amount).toBeNull()
+    expect(amount).not.toBeNull()
+    expect(amount?.value).toBe(0)
+    expect(amount?.currency).toBe(CurrencyEnum.Usd)
   })
 
   it('tokenBalances should map rows and attach portfolioData and __typename', async () => {
@@ -206,22 +199,26 @@ describe('PortfolioResolvers.Portfolio', () => {
       undefined,
     )
     expect(rows).toHaveLength(1)
-    const row = rows[0] as { id: string; __typename: string; portfolioData: typeof portfolioData; ownerAddress?: string }
+    const row = rows[0] as {
+      id: string
+      __typename: string
+      portfolioData: typeof portfolioData
+      ownerAddress?: string
+    }
     expect(row.id).toBe('tb_usdc')
     expect(row.__typename).toBe(GraphQLTypename.TokenBalance)
     expect(row.portfolioData).toBe(portfolioData)
     expect(row.ownerAddress).toBe('0xowner')
   })
 
-  it('tokenBalances should normalize ERC20 row that is native by all-zero address to NATIVE + backend native address', async () => {
-    const nativeAddr = getBackendNativeAddress(Chain.Ethereum)
+  it('tokenBalances should normalize ERC20 row that is native by all-zero address to NATIVE schema address', async () => {
     const tokenBalances: PortfolioTokenBalance[] = [
       {
         id: 'tb_native_mislabeled',
         token: {
           id: '1:0x0000000000000000000000000000000000000000',
           chain: Chain.Ethereum,
-          address: null as unknown as undefined,
+          address: undefined,
           standard: TokenStandard.Erc20,
         },
         quantity: '1',
@@ -239,7 +236,79 @@ describe('PortfolioResolvers.Portfolio', () => {
     expect(rows).toHaveLength(1)
     const token = (rows[0] as { token: { standard: string; address: string } }).token
     expect(token.standard).toBe(TokenStandard.Native)
-    expect(token.address).toBe(nativeAddr)
+    expect(token.address).toBe(TokenStandard.Native)
+  })
+
+  it('tokenBalances should skip eth_getBalance when local empty portfolio is authoritative', async () => {
+    // Local JSON empty row: no synthesis flag → Data API empty, no RPC fan-out.
+    const parent = portfolioParent({
+      portfolioData: {
+        id: 'p_local_empty',
+        ownerAddress: '0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f',
+        chainId: 1,
+        tokenBalances: [],
+      },
+    })
+    const rows = await PortfolioResolvers.Portfolio.tokenBalances(
+      asPortfolioFieldParent('tokenBalances', parent),
+      {},
+      ctx,
+      undefined,
+    )
+    expect(rows).toEqual([])
+  })
+
+  it('tokenBalances should skip remote eth_getBalance in exclusive Anvil mode', async () => {
+    const prevFork = process.env.REACT_APP_LOCAL_ANVIL_FORK
+    const prevExclusive = process.env.RPC_LOCAL_NODE_EXCLUSIVE
+    const prevLocal = process.env.RPC_LOCAL_NODE_URL
+    const prevAnvil8453 = process.env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    process.env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    process.env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+    process.env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    process.env.REACT_APP_LOCAL_ANVIL_RPC_8453 = ''
+    try {
+      const parent = portfolioParent({
+        portfolioData: {
+          id: 'p_base_remote',
+          ownerAddress: '0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f',
+          chainId: 8453,
+          chain: Chain.Base,
+          tokenBalances: [],
+          allowOnChainNativeBalanceFallback: true,
+        },
+      })
+      const started = Date.now()
+      const rows = await PortfolioResolvers.Portfolio.tokenBalances(
+        asPortfolioFieldParent('tokenBalances', parent),
+        {},
+        ctx,
+        undefined,
+      )
+      expect(rows).toEqual([])
+      expect(Date.now() - started).toBeLessThan(1_000)
+    } finally {
+      if (prevFork === undefined) {
+        delete process.env.REACT_APP_LOCAL_ANVIL_FORK
+      } else {
+        process.env.REACT_APP_LOCAL_ANVIL_FORK = prevFork
+      }
+      if (prevExclusive === undefined) {
+        delete process.env.RPC_LOCAL_NODE_EXCLUSIVE
+      } else {
+        process.env.RPC_LOCAL_NODE_EXCLUSIVE = prevExclusive
+      }
+      if (prevLocal === undefined) {
+        delete process.env.RPC_LOCAL_NODE_URL
+      } else {
+        process.env.RPC_LOCAL_NODE_URL = prevLocal
+      }
+      if (prevAnvil8453 === undefined) {
+        delete process.env.REACT_APP_LOCAL_ANVIL_RPC_8453
+      } else {
+        process.env.REACT_APP_LOCAL_ANVIL_RPC_8453 = prevAnvil8453
+      }
+    }
   })
 
   it('tokenBalances should drop non-native rows without resolvable contract address', async () => {
@@ -249,7 +318,7 @@ describe('PortfolioResolvers.Portfolio', () => {
         token: {
           id: 'opaque-no-colon',
           chain: Chain.Ethereum,
-          address: null as unknown as undefined,
+          address: undefined,
           standard: TokenStandard.Erc20,
         },
         quantity: '1',
@@ -331,7 +400,9 @@ describe('TokenBalanceResolvers.TokenBalance', () => {
       blockTimestamp: 1_700_000_000,
     }
     expect(TokenBalanceResolvers.TokenBalance.blockNumber(parent, {}, ctx, undefined)).toBe(12_345)
-    expect(TokenBalanceResolvers.TokenBalance.blockTimestamp(parent, {}, ctx, undefined)).toBe(1_700_000_000)
+    expect(TokenBalanceResolvers.TokenBalance.blockTimestamp(parent, {}, ctx, undefined)).toBe(
+      1_700_000_000,
+    )
   })
 
   it('blockNumber should return undefined when parent has null blockNumber', () => {
@@ -341,7 +412,9 @@ describe('TokenBalanceResolvers.TokenBalance', () => {
       ownerAddress: '0x1',
       blockNumber: null,
     }
-    expect(TokenBalanceResolvers.TokenBalance.blockNumber(parent, {}, ctx, undefined)).toBeUndefined()
+    expect(
+      TokenBalanceResolvers.TokenBalance.blockNumber(parent, {}, ctx, undefined),
+    ).toBeUndefined()
   })
 
   it('token should return parent.token when token.id is present', async () => {
@@ -370,7 +443,9 @@ describe('TokenBalanceResolvers.TokenBalance', () => {
       token: undefined,
       portfolioData,
     }
-    expect(await TokenBalanceResolvers.TokenBalance.token(missingTokenParent, {}, ctx, undefined)).toBeUndefined()
+    expect(
+      await TokenBalanceResolvers.TokenBalance.token(missingTokenParent, {}, ctx, undefined),
+    ).toBeUndefined()
 
     const tokenNoIdParent: TokenBalanceResolverParent = {
       __typename: 'TokenBalance',
@@ -379,7 +454,9 @@ describe('TokenBalanceResolvers.TokenBalance', () => {
       token: { __typename: 'Token', chain: Chain.Ethereum } as ResolversParentTypes['Token'],
       portfolioData,
     }
-    expect(await TokenBalanceResolvers.TokenBalance.token(tokenNoIdParent, {}, ctx, undefined)).toBeUndefined()
+    expect(
+      await TokenBalanceResolvers.TokenBalance.token(tokenNoIdParent, {}, ctx, undefined),
+    ).toBeUndefined()
   })
 })
 
@@ -397,7 +474,11 @@ describe('PortfolioResolvers.Portfolio.tokensTotalDenominatedValueChange', () =>
     const tokenBalances: PortfolioTokenBalance[] = [
       {
         id: 'tb1',
-        token: { id: '1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', chain: Chain.Ethereum, address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+        token: {
+          id: '1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          chain: Chain.Ethereum,
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        },
         quantity: '1',
         denominatedValue: { id: 'dv', value: 100, currency: CurrencyEnum.Usd },
       },

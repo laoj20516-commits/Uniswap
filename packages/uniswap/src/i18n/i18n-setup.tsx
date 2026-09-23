@@ -76,12 +76,15 @@ i18n
       transSupportBasicHtmlNodes: false, // disabling since this breaks for mobile
     },
     missingInterpolationHandler: (text) => {
-      getLogger().error(new MissingI18nInterpolationError(`Missing i18n interpolation value: ${text}`), {
-        tags: {
-          file: 'i18n.ts',
-          function: 'init',
+      getLogger().error(
+        new MissingI18nInterpolationError(`Missing i18n interpolation value: ${text}`),
+        {
+          tags: {
+            file: 'i18n.ts',
+            function: 'init',
+          },
         },
-      })
+      )
       return '' // Using empty string for missing interpolation
     },
   })

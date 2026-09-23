@@ -19,7 +19,7 @@ const UniswapApiClient = createApiClient(uniswapUrls.apiBaseUrl, {
   headers: {
     'x-api-key': config.uniswapApiKey,
   },
-  isBackendApi: false
+  isBackendApi: false,
 })
 
 type FetchGasFn = ({
@@ -37,7 +37,9 @@ export function createFetchGasFee({
   activeGasStrategy: GasStrategy
   shadowGasStrategies: GasStrategy[]
 }): FetchGasFn {
-  const injectGasStrategies = (tx: TransactionRequest): TransactionRequest & { gasStrategies: GasStrategy[] } => {
+  const injectGasStrategies = (
+    tx: TransactionRequest,
+  ): TransactionRequest & { gasStrategies: GasStrategy[] } => {
     return { ...tx, gasStrategies: [activeGasStrategy, ...shadowGasStrategies] }
   }
 
@@ -90,7 +92,10 @@ export function createFetchGasFee({
     const body = JSON.stringify(injectGasStrategies(tx))
 
     try {
-      const gasFeeResponse = await UniswapApiClient.post<GasFeeResponse>(uniswapUrls.gasServicePath, { body })
+      const gasFeeResponse = await UniswapApiClient.post<GasFeeResponse>(
+        uniswapUrls.gasServicePath,
+        { body },
+      )
       return processGasFeeResponse(gasFeeResponse.data)
     } catch (error) {
       if (isInterface) {
@@ -105,7 +110,9 @@ export function createFetchGasFee({
   return fetchGasFee
 }
 
-function extractGasFeeParams(estimate: GasEstimate): TransactionLegacyFeeParams | TransactionEip1559FeeParams {
+function extractGasFeeParams(
+  estimate: GasEstimate,
+): TransactionLegacyFeeParams | TransactionEip1559FeeParams {
   if ('maxFeePerGas' in estimate) {
     return {
       maxFeePerGas: estimate.maxFeePerGas,

@@ -14,12 +14,22 @@ interface Props {
 /**
  * Warning when selecting unsupported tokens for offramp.
  */
-export default function UnsupportedTokenModal({ isVisible, onBack, onClose, onAccept }: Props): JSX.Element | null {
+export default function UnsupportedTokenModal({
+  isVisible,
+  onBack,
+  onClose,
+  onAccept,
+}: Props): JSX.Element | null {
   const { t } = useTranslation()
   const colors = useSporeColors()
 
   return (
-    <Modal isModalOpen={isVisible} maxWidth={420} name={ModalName.FiatOffRampUnsupportedTokenModal} onClose={onClose}>
+    <Modal
+      isModalOpen={isVisible}
+      maxWidth={420}
+      name={ModalName.FiatOffRampUnsupportedTokenModal}
+      onClose={onClose}
+    >
       <Flex
         centered
         gap="$spacing16"

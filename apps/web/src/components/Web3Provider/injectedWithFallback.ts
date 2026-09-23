@@ -1,11 +1,11 @@
 import INJECTED_LIGHT_ICON from 'assets/wallets/browser-wallet-light.svg'
 import METAMASK_ICON from 'assets/wallets/metamask-icon.svg'
 import { createConnector } from 'wagmi'
-import { injected } from 'wagmi/connectors'
+import { injectedWithDeferredReconnect } from 'components/Web3Provider/injectedWithDeferredReconnect'
 
 export function injectedWithFallback() {
   return createConnector((config) => {
-    const injectedConnector = injected()(config)
+    const injectedConnector = injectedWithDeferredReconnect()(config)
 
     return {
       ...injectedConnector,

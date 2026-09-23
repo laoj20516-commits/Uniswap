@@ -1,6 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { ChainId, CurrencyAmount, Price, Token, V2_FACTORY_ADDRESSES, WETH9 } from '@laotl5342/sdk-core'
 import { InsufficientInputAmountError } from '../errors'
+import { INIT_CODE_HASH } from '../constants'
 import { computePairAddress, Pair } from './pair'
 
 describe('computePairAddress', () => {
@@ -10,10 +11,11 @@ describe('computePairAddress', () => {
     const result = computePairAddress({
       factoryAddress: '0x1111111111111111111111111111111111111111',
       tokenA,
-      tokenB
+      tokenB,
+      initCodeHash: INIT_CODE_HASH,
     })
 
-    expect(result).toEqual('0xb50b5182D6a47EC53a469395AF44e371d7C76ed4')
+    expect(result).toEqual('0x4687c32Cb674D08780a6ae59e408121926277c7D')
   })
   it('should give same result regardless of token order', () => {
     const USDC = new Token(1, '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 18, 'USDC', 'USD Coin')
@@ -23,7 +25,8 @@ describe('computePairAddress', () => {
     const resultA = computePairAddress({
       factoryAddress: '0x1111111111111111111111111111111111111111',
       tokenA,
-      tokenB
+      tokenB,
+      initCodeHash: INIT_CODE_HASH,
     })
 
     tokenA = DAI
@@ -31,7 +34,8 @@ describe('computePairAddress', () => {
     const resultB = computePairAddress({
       factoryAddress: '0x1111111111111111111111111111111111111111',
       tokenA,
-      tokenB
+      tokenB,
+      initCodeHash: INIT_CODE_HASH,
     })
 
     expect(resultA).toEqual(resultB)

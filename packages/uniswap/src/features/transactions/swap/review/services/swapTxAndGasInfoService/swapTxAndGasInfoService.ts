@@ -10,6 +10,22 @@ export type SwapTxAndGasInfoParameters<T extends Trade | undefined> = {
   derivedSwapInfo: DerivedSwapInfo
   trade: T
   approvalTxInfo: ApprovalTxInfo
+  /**
+   * When true, EVM instructions use `/v1/swap_5792` (atomic batch). Must be part of the React Query
+   * key so a legacy `/v1/swap` cache entry is not reused after wallet capabilities flip on.
+   */
+  canBatchTransactions?: boolean
+  /**
+   * True while `getCanBatchTransactions` is still `undefined` (capabilities Unknown).
+   * Swap instruction fetches must wait — otherwise a legacy `/v1/swap` races ahead of `/v1/swap_5792`.
+   */
+  isBatchingCapabilityPending?: boolean
+  /**
+   * EIP-7702 delegate implementation for the active swap chain. When set, instructions use
+   * `/v1/swap_7702`. Must be part of the React Query key so a legacy `/v1/swap` entry is not reused
+   * after Redux delegation lands.
+   */
+  swapDelegationAddress?: string
 }
 
 export interface SwapTxAndGasInfoService<T extends Trade | undefined> {

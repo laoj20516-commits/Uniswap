@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { Signer } from 'ethers'
-import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from 'react'
+import {
+  createContext,
+  PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 import { call, getContext } from 'typed-redux-saga'
 import { SignerMnemonicAccountMeta } from 'uniswap/src/features/accounts/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -37,7 +44,11 @@ export function WalletContextProvider({ children }: PropsWithChildren<unknown>):
   // Probably not strictly necessary but more robust than relying on 'organic' re-renders
   const [contextVersion, updateContextVersion] = useState(0)
   const incrementContextVersion = useCallback(() => {
-    getLogger().debug('walletContext', 'WalletContextProvider', `Context update count: ${contextVersion + 1}`)
+    getLogger().debug(
+      'walletContext',
+      'WalletContextProvider',
+      `Context update count: ${contextVersion + 1}`,
+    )
     updateContextVersion(contextVersion + 1)
   }, [contextVersion, updateContextVersion])
   useEffect(() => {

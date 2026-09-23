@@ -2,6 +2,7 @@ import { ApolloError } from '@apollo/client'
 import { BigNumber } from '@ethersproject/bignumber'
 import { Token } from '@uniswap/sdk-core'
 import { useRef } from 'react'
+import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import {
   Chain,
   ContractInput,
@@ -12,18 +13,29 @@ import {
   TokenQuery,
   TokenStandard,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { FALLBACK_CHAIN_ID_FOR_GQL, fromGraphQLChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { AttackType, CurrencyInfo, PortfolioBalance, SafetyInfo, TokenList } from 'uniswap/src/features/dataApi/types'
+import {
+  FALLBACK_CHAIN_ID_FOR_GQL,
+  fromGraphQLChain,
+  toGraphQLChain,
+} from 'uniswap/src/features/chains/utils'
+import {
+  AttackType,
+  CurrencyInfo,
+  PortfolioBalance,
+  SafetyInfo,
+  TokenList,
+} from 'uniswap/src/features/dataApi/types'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { CurrencyId } from 'uniswap/src/types/currency'
+import { getValidAddress, isSolanaAddress } from 'uniswap/src/utils/addresses'
 import {
   currencyId,
   currencyIdToChain,
   currencyIdToGraphQLAddress,
   isNativeCurrencyAddress,
 } from 'uniswap/src/utils/currencyId'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 import { sortKeysRecursively } from 'utilities/src/primitives/objects'
 
 // Type aliases for global types
@@ -113,7 +125,16 @@ const CURRENCY_CACHE = new Map<string, Token | NativeCurrency>()
  * @returns A new instance of Token or NativeCurrency if the parameters are valid, otherwise returns undefined.
  */
 export function buildCurrency(args: BuildCurrencyParams): Token | NativeCurrency | undefined {
-  const { chainId, address, decimals, symbol, name, bypassChecksum = true, buyFeeBps, sellFeeBps } = args
+  const {
+    chainId,
+    address,
+    decimals,
+    symbol,
+    name,
+    bypassChecksum = true,
+    buyFeeBps,
+    sellFeeBps,
+  } = args
 
   if (!chainId || decimals === undefined || decimals === null) {
     return undefined
@@ -128,12 +149,50 @@ export function buildCurrency(args: BuildCurrencyParams): Token | NativeCurrency
     return cachedCurrency
   }
 
-  const buyFee = buyFeeBps && BigNumber.from(buyFeeBps).gt(0) ? BigNumber.from(buyFeeBps) : undefined
-  const sellFee = sellFeeBps && BigNumber.from(sellFeeBps).gt(0) ? BigNumber.from(sellFeeBps) : undefined
+  const buyFee =
+    buyFeeBps && BigNumber.from(buyFeeBps).gt(0) ? BigNumber.from(buyFeeBps) : undefined
+  const sellFee =
+    sellFeeBps && BigNumber.from(sellFeeBps).gt(0) ? BigNumber.from(sellFeeBps) : undefined
 
-  const result = isNonNativeAddress(chainId, address)
-    ? new Token(chainId, address, decimals, symbol ?? undefined, name ?? undefined, bypassChecksum, buyFee, sellFee)
-    : NativeCurrency.onChain(chainId)
+  if (isNonNativeAddress(chainId, address)) {
+    if (chainId === UniverseChainId.Solana) {
+      if (!isSolanaAddress(address)) {
+        return undefined
+      }
+      const result = new Token(
+        chainId,
+        address,
+        decimals,
+        symbol ?? undefined,
+        name ?? undefined,
+        true,
+        buyFee,
+        sellFee,
+      )
+      CURRENCY_CACHE.set(cacheKey, result)
+      return result
+    }
+
+    const validAddress = getValidAddress(address, false, false)
+    if (!validAddress) {
+      return undefined
+    }
+
+    const result = new Token(
+      chainId,
+      address,
+      decimals,
+      symbol ?? undefined,
+      name ?? undefined,
+      bypassChecksum,
+      buyFee,
+      sellFee,
+    )
+    CURRENCY_CACHE.set(cacheKey, result)
+    return result
+  }
+
+  const result = NativeCurrency.onChain(chainId)
 
   CURRENCY_CACHE.set(cacheKey, result)
   return result
@@ -142,7 +201,11 @@ export function buildCurrency(args: BuildCurrencyParams): Token | NativeCurrency
 const CURRENCY_INFO_CACHE = new Map<string, CurrencyInfo>()
 
 export function buildCurrencyInfo(args: CurrencyInfo): CurrencyInfo {
-  const cacheKey = JSON.stringify(sortKeysRecursively(args))
+  const normalizedLogoUrl = normalizeTokenLogoUrl(args.logoUrl) ?? undefined
+  const normalizedArgs =
+    normalizedLogoUrl === args.logoUrl ? args : { ...args, logoUrl: normalizedLogoUrl }
+
+  const cacheKey = JSON.stringify(sortKeysRecursively(normalizedArgs))
 
   const cachedCurrencyInfo = CURRENCY_INFO_CACHE.get(cacheKey)
 
@@ -151,8 +214,8 @@ export function buildCurrencyInfo(args: CurrencyInfo): CurrencyInfo {
     return cachedCurrencyInfo
   }
 
-  CURRENCY_INFO_CACHE.set(cacheKey, args)
-  return args
+  CURRENCY_INFO_CACHE.set(cacheKey, normalizedArgs)
+  return normalizedArgs
 }
 
 function getTokenListFromSafetyLevel(safetyInfo?: SafetyLevel): TokenList {
@@ -167,7 +230,9 @@ function getTokenListFromSafetyLevel(safetyInfo?: SafetyLevel): TokenList {
 }
 
 // Priority based on Token Protection PRD spec
-function getHighestPriorityAttackType(attackTypes?: (ProtectionAttackType | undefined)[]): AttackType | undefined {
+function getHighestPriorityAttackType(
+  attackTypes?: (ProtectionAttackType | undefined)[],
+): AttackType | undefined {
   if (!attackTypes || attackTypes.length === 0) {
     return undefined
   }
@@ -195,8 +260,12 @@ export function getCurrencySafetyInfo(
     protectionResult: protectionInfo?.result ?? ProtectionResult.Unknown,
     blockaidFees: protectionInfo?.blockaidFees
       ? {
-          buyFeePercent: protectionInfo.blockaidFees.buy ? protectionInfo.blockaidFees.buy * 100 : undefined,
-          sellFeePercent: protectionInfo.blockaidFees.sell ? protectionInfo.blockaidFees.sell * 100 : undefined,
+          buyFeePercent: protectionInfo.blockaidFees.buy
+            ? protectionInfo.blockaidFees.buy * 100
+            : undefined,
+          sellFeePercent: protectionInfo.blockaidFees.sell
+            ? protectionInfo.blockaidFees.sell * 100
+            : undefined,
         }
       : undefined,
   }
@@ -218,11 +287,16 @@ export type GqlTokenLike = {
   standard?: TokenStandard
   project?: { logoUrl?: string | null; isSpam?: boolean; safetyLevel?: SafetyLevel } | null
   feeData?: { buyFeeBps?: string | null; sellFeeBps?: string | null } | null
-  protectionInfo?: { attackTypes?: unknown[]; result?: ProtectionResult; blockaidFees?: unknown } | null
+  protectionInfo?: {
+    attackTypes?: unknown[]
+    result?: ProtectionResult
+    blockaidFees?: unknown
+  } | null
 }
 
 export function gqlTokenToCurrencyInfo(token: GqlTokenLike): CurrencyInfo | null {
-  const { name, chain, address, decimals, symbol, project, feeData, protectionInfo, standard } = token
+  const { name, chain, address, decimals, symbol, project, feeData, protectionInfo, standard } =
+    token
   const chainId = fromGraphQLChain(chain)
   if (!chainId) {
     return null
@@ -250,7 +324,9 @@ export function gqlTokenToCurrencyInfo(token: GqlTokenLike): CurrencyInfo | null
   }
 
   // Support both project.logo.url and project.logoUrl (TokenQuery project type may omit logo at compile time)
-  const projectWithLogo = project as { logo?: { url?: string } | null; logoUrl?: string | null } | undefined
+  const projectWithLogo = project as
+    | { logo?: { url?: string } | null; logoUrl?: string | null }
+    | undefined
   const rawLogoUrl = projectWithLogo?.logo?.url ?? projectWithLogo?.logoUrl ?? null
 
   return buildCurrencyInfo({

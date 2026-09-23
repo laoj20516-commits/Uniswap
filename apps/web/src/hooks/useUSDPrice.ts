@@ -80,8 +80,9 @@ function useStablecoinPrice(currency?: Currency): {
   const chainId = useMemo(() => toSupportedChainId(currency?.chainId), [currency?.chainId])
   const amountOut = chainId ? getChainInfo(chainId).spotPriceStablecoinAmount : undefined
   const stablecoin = amountOut?.currency
+  const skip = !currency || !amountOut
   const { trade, state } = useRoutingAPITrade(
-    false /* skip */,
+    skip,
     TradeType.EXACT_OUTPUT,
     amountOut,
     currency,

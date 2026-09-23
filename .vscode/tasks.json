@@ -2,17 +2,108 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "build (monorepo root)",
+      "label": "backend: sync-csp",
       "type": "shell",
-      "command": "yarn run build",
+      "command": "node scripts/sync-csp.mjs",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}/backend",
+        "env": {
+          "NODE_ENV": "development"
+        }
       },
-      "group": {
-        "kind": "build",
-        "isDefault": true
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "backend: free listen port",
+      "type": "shell",
+      "command": "node \"${workspaceFolder}/node_modules/tsx/dist/cli.mjs\" scripts/free-backend-port.ts",
+      "options": {
+        "cwd": "${workspaceFolder}/backend",
+        "env": {
+          "NODE_ENV": "development"
+        }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "showReuseMessage": false,
+        "clear": false
+      }
+    },
+    {
+      "label": "backend: prepare debug (sync-csp + free port)",
+      "dependsOrder": "sequence",
+      "dependsOn": ["backend: sync-csp", "backend: free listen port"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "web: ensure running (reuse or start)",
+      "type": "shell",
+      "command": "node \"${workspaceFolder}/.vscode/scripts/ensure-web-dev.mjs\"",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "NODE_ENV": "development",
+          "BROWSER": "none",
+          "WEB_DEV_PORT": "3000"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "web-ensure",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "WEB_DEBUG_READY\\s+http"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "fullstack: prepare (web + backend ports)",
+      "type": "shell",
+      "command": "node \"${workspaceFolder}/.vscode/scripts/fullstack-prepare-debug.mjs\"",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "NODE_ENV": "development",
+          "BROWSER": "none",
+          "WEB_DEV_PORT": "3000"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "fullstack-prepare",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "FULLSTACK_DEBUG_READY\\s+http"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
     }
   ]
 }

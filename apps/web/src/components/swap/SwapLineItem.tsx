@@ -27,6 +27,7 @@ import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex } from 'ui/src'
 import { chainSupportsGasEstimates } from 'uniswap/src/features/chains/utils'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 import { getPriceImpactColor } from 'utils/prices'
 
@@ -114,7 +115,7 @@ function MinimumOutputTooltipContent({ amount }: { amount: CurrencyAmount<Curren
 }
 
 function Loading({ width = 50 }: { width?: number }) {
-  return <LoadingRow data-testid="loading-row" height={15} width={width} />
+  return <LoadingRow data-testid={TestID.LoadingRow} height={15} width={width} />
 }
 
 function ColoredPercentRow({ percent }: { percent: Percent }) {
@@ -280,7 +281,7 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
           if (isUniswapX) {
             return <UniswapXDescription />
           }
-          return <SwapRoute data-testid="swap-route-info" trade={trade} />
+          return <SwapRoute data-testid={TestID.SwapRouteInfo} trade={trade} />
         },
         tooltipSize: isUniswapX ? TooltipSize.Small : TooltipSize.Large,
         Value: () => <RouterLabel trade={trade} />,

@@ -44,9 +44,7 @@ describe("PriorityOrderBuilder", () => {
     expect(order.info.input.mpsPerPriorityFeeWei).toEqual(BigNumber.from(0));
     expect(order.info.outputs.length).toEqual(1);
     expect(order.info.outputs[0].amount).toEqual(AMOUNT);
-    expect(order.info.outputs[0].mpsPerPriorityFeeWei).toEqual(
-      BigNumber.from(1)
-    );
+    expect(order.info.outputs[0].mpsPerPriorityFeeWei).toEqual(BigNumber.from(1));
   });
 
   it("Regenerates builder from order", () => {
@@ -56,19 +54,13 @@ describe("PriorityOrderBuilder", () => {
 
   it("Regenerates builder from order json", () => {
     const json = order.toJSON();
-    const regenerated = PriorityOrderBuilder.fromOrder(
-      CosignedPriorityOrder.fromJSON(json, 1)
-    ).build();
+    const regenerated = PriorityOrderBuilder.fromOrder(CosignedPriorityOrder.fromJSON(json, 1)).build();
     expect(regenerated.toJSON()).toMatchObject(order.toJSON());
   });
 
   it("Regenerates builder allows modification", () => {
-    const regenerated = PriorityOrderBuilder.fromOrder(order)
-      .auctionStartBlock(BLOCK.add(1))
-      .build();
-    expect(regenerated.info.auctionStartBlock).toEqual(
-      order.info.auctionStartBlock.add(1)
-    );
+    const regenerated = PriorityOrderBuilder.fromOrder(order).auctionStartBlock(BLOCK.add(1)).build();
+    expect(regenerated.info.auctionStartBlock).toEqual(order.info.auctionStartBlock.add(1));
   });
 
   it("Builds a valid order with multiple outputs", () => {
@@ -124,7 +116,7 @@ describe("PriorityOrderBuilder", () => {
           mpsPerPriorityFeeWei: BigNumber.from(1),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("input not set");
   });
 
@@ -146,7 +138,7 @@ describe("PriorityOrderBuilder", () => {
           amount: BigNumber.from("100"),
           mpsPerPriorityFeeWei: BigNumber.from(1),
         })
-        .build()
+        .build(),
     ).toThrow("outputs not set");
   });
 
@@ -173,7 +165,7 @@ describe("PriorityOrderBuilder", () => {
           mpsPerPriorityFeeWei: BigNumber.from(1),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("auctionStartBlock not set");
   });
 
@@ -201,7 +193,7 @@ describe("PriorityOrderBuilder", () => {
           mpsPerPriorityFeeWei: BigNumber.from(0),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("Priority auction not configured");
   });
 
@@ -229,7 +221,7 @@ describe("PriorityOrderBuilder", () => {
           mpsPerPriorityFeeWei: BigNumber.from(1),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("Can only configure priority auction on either input or output");
   });
 });

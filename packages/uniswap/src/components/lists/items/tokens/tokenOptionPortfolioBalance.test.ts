@@ -1,5 +1,8 @@
-import { OnchainItemListOptionType, type TokenOption } from 'uniswap/src/components/lists/items/types'
 import { tokenOptionToPortfolioBalance } from 'uniswap/src/components/lists/items/tokens/tokenOptionPortfolioBalance'
+import {
+  OnchainItemListOptionType,
+  type TokenOption,
+} from 'uniswap/src/components/lists/items/types'
 import { ethCurrencyInfo } from 'uniswap/src/test/fixtures'
 
 describe('tokenOptionToPortfolioBalance', () => {

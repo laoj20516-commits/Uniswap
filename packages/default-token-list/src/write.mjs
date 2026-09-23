@@ -2,6 +2,9 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import buildList from "./buildList.mjs";
+import { loadEnvForChainify } from "./buildTokenList.ts";
+
+loadEnvForChainify();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outPath = path.join(__dirname, "..", "build", "uniswap-default.tokenlist.json");

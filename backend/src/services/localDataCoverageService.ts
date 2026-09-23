@@ -12,6 +12,7 @@ import {
   getLocalPoolsForTokenPair,
   getUnifiedDataSource,
 } from '../graphql/services/localDataService.js'
+import { getQuoteGraphPairCoverage, type QuoteGraphPairCoverage } from './quoteService.multihop.js'
 import type { LocalPoolDataSource, LocalTokenDataSource } from '../types/dataSource.types.js'
 
 export type LocalPoolsSourceKind = 'unified' | 'localPools_only' | 'empty'
@@ -105,11 +106,31 @@ export function getPairCoverage(chainId: number, token0Address: string, token1Ad
   }
 }
 
+export interface QuoteGraphPairCoverageReport extends QuoteGraphPairCoverage {
+  directPoolCount: number
+}
+
+/** Multihop graph + direct pool snapshot for a swap pair (quote / LocalGraphRouteProvider). */
+export function getQuoteGraphPairCoverageReport(
+  chainId: number,
+  tokenIn: string,
+  tokenOut: string
+): QuoteGraphPairCoverageReport {
+  const graph = getQuoteGraphPairCoverage(chainId, tokenIn, tokenOut)
+  const directPools = getLocalPoolsForTokenPair(chainId, tokenIn, tokenOut)
+  return {
+    ...graph,
+    directPoolCount: directPools.length,
+  }
+}
+
 /** Commands referenced in docs / CLI (run from backend package root). */
 export const LOCAL_DATA_REFRESH_COMMANDS = {
   poolsFromSubgraph: 'yarn generate:local-pools-data',
   syncUnified: 'yarn sync:subgraph-to-unified',
   addMissingTokens: 'yarn add:missing-tokens',
+  /** Pools + missing tokens + transactions + consolidate (official sync loop) */
+  syncLocalDataPipeline: 'yarn sync:local-data-pipeline',
   /** Full ordered refresh: tokenlist → pools → tokens → consolidate → RPC/prices → fee/ticks/volume (optional) */
   maximizeLocalData: 'yarn maximize:local-data',
 } as const
@@ -128,8 +149,8 @@ export function explainCommonLocalOnlyLogs(): string {
     '• estimateGas … INSUFFICIENT_FUNDS / underflow — 服务端用占位 from 地址模拟 gas，链上无余额时失败属正常。',
     '',
     '若确实缺池子数据，在 backend 目录执行：',
-    `  ${LOCAL_DATA_REFRESH_COMMANDS.poolsFromSubgraph}`,
-    '（会将子图池合并进 unifiedDataSource，见 generateLocalPoolsData.config.json）',
+    `  ${LOCAL_DATA_REFRESH_COMMANDS.syncLocalDataPipeline}`,
+    '（子图拉池 → 补池内代币 → 交易 → consolidate unifiedDataSource）',
     '',
     '尽量补全本地 JSON（子图 + 合并 + 代币/价格等）：',
     `  ${LOCAL_DATA_REFRESH_COMMANDS.maximizeLocalData}`,

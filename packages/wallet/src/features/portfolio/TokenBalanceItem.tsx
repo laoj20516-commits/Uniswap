@@ -76,13 +76,19 @@ export const TokenBalanceItem = memo(function _TokenBalanceItem({
             {currency.name ?? shortenedSymbol}
           </Text>
           <Flex row alignItems="center" gap="$spacing8" minHeight={20}>
-            <TokenBalanceQuantity portfolioBalanceId={portfolioBalanceId} shortenedSymbol={shortenedSymbol} />
+            <TokenBalanceQuantity
+              portfolioBalanceId={portfolioBalanceId}
+              shortenedSymbol={shortenedSymbol}
+            />
           </Flex>
         </Flex>
       </Flex>
 
       {currencyInfo.isSpam === true && isHidden ? undefined : (
-        <TokenBalanceRightSideColumn portfolioBalanceId={portfolioBalanceId} isLoading={isLoading} />
+        <TokenBalanceRightSideColumn
+          portfolioBalanceId={portfolioBalanceId}
+          isLoading={isLoading}
+        />
       )}
     </TouchableArea>
   )

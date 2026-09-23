@@ -17,7 +17,11 @@ type PasskeyManagementModalProps = {
 
 export type PasskeyManagementModalState = Omit<PasskeyManagementModalProps, 'onClose' | 'isOpen'>
 
-export function PasskeyManagementModal({ isOpen, onClose, address }: PasskeyManagementModalProps): JSX.Element {
+export function PasskeyManagementModal({
+  isOpen,
+  onClose,
+  address,
+}: PasskeyManagementModalProps): JSX.Element {
   const colors = useSporeColors()
   const { t } = useTranslation()
   const passkeyManagementUrl = new URL(uniswapUrls.passkeysManagementUrl)
@@ -54,7 +58,9 @@ export function PasskeyManagementModal({ isOpen, onClose, address }: PasskeyMana
           <Text color="$neutral2" textAlign="center" variant="body3">
             <Trans
               components={{
-                highlightLink: <Text color="$accent1" variant="buttonLabel3" onPress={launchPasskeyManagement} />,
+                highlightLink: (
+                  <Text color="$accent1" variant="buttonLabel3" onPress={launchPasskeyManagement} />
+                ),
               }}
               i18nKey="passkeys.manage.modal.subtitle"
               values={{

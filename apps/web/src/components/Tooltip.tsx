@@ -33,12 +33,10 @@ const getPaddingForSize = (size: TooltipSize) => {
   }
 }
 
-const TooltipContainer = styled.div<{ size: TooltipSize; padding?: number }>`
+const TooltipContainer = styled.div<{ size: TooltipSize }>`
   max-width: ${({ size }) => size};
   width: ${({ size }) => (size === TooltipSize.Max ? 'auto' : `calc(100vw - 16px)`)};
   cursor: default;
-  padding: ${({ size, padding }) =>
-    padding !== undefined ? `${padding}px` : getPaddingForSize(size)};
   pointer-events: auto;
 
   color: ${({ theme }) => theme.neutral1};
@@ -97,8 +95,13 @@ export const MouseoverTooltip = memo(function MouseoverTooltip(props: MouseoverT
       content={
         text && (
           <TooltipContainer
-            padding={padding}
             size={props.size ?? TooltipSize.Small}
+            style={{
+              padding:
+                padding !== undefined
+                  ? `${padding}px`
+                  : getPaddingForSize(props.size ?? TooltipSize.Small),
+            }}
             onMouseEnter={disabled ? noop : open}
             onMouseLeave={disabled ? noop : close}
           >
@@ -152,11 +155,13 @@ export function MouseFollowTooltip(props: MouseFollowTooltipProps) {
     <>
       <CursorFollowerContainer
         style={{
+          position: 'fixed',
+          pointerEvents: 'none',
           left: position.x ? `${position.x}px` : undefined,
           top: position.y ? `${position.y + 16}px` : undefined,
         }}
       >
-        <MouseoverTooltip {...rest} text={disabled ? null : text} forceShow={forceShow} />
+        <MouseoverTooltip {...rest} text={disabled ? null : text} forceShow={forceShow || show} />
       </CursorFollowerContainer>
       <Flex onMouseEnter={disabled ? noop : open} onMouseLeave={disabled ? noop : close}>
         {children}

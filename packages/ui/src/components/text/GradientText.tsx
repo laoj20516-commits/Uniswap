@@ -1,11 +1,13 @@
 import { PropsWithChildren, useMemo } from 'react'
 import { GetProps, useTheme } from 'tamagui'
-import { normalizeColor } from 'ui/src/tamagui/normalizeColor'
 import type { LinearGradientProps } from 'tamagui/linear-gradient'
 import { Text } from 'ui/src/components/text/Text'
 import { buildLinearGradientCssBackground } from 'ui/src/components/text/utils/buildLinearGradientCssBackground'
+import { normalizeColor } from 'ui/src/tamagui/normalizeColor'
 
-export type GradientTextProps = PropsWithChildren<GetProps<typeof Text> & { gradient: LinearGradientProps }>
+export type GradientTextProps = PropsWithChildren<
+  GetProps<typeof Text> & { gradient: LinearGradientProps }
+>
 
 export function GradientText({ gradient, children, ...props }: GradientTextProps): JSX.Element {
   const theme = useTheme()

@@ -1,10 +1,13 @@
 import dayjs from 'dayjs'
 import { expectSaga } from 'redux-saga-test-plan'
-import { CREATE_ACCOUNTS_SAGA_TIMEOUT_MS, finishExpectSaga } from 'wallet/src/test/expectSagaTest'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { Account, SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
-import { CreateAccountsParams, createAccounts } from 'wallet/src/features/wallet/create/createAccountsSaga'
+import {
+  CreateAccountsParams,
+  createAccounts,
+} from 'wallet/src/features/wallet/create/createAccountsSaga'
 import { walletRootReducer } from 'wallet/src/state/walletReducer'
+import { CREATE_ACCOUNTS_SAGA_TIMEOUT_MS, finishExpectSaga } from 'wallet/src/test/expectSagaTest'
 import { ACCOUNT, ACCOUNT2, ACCOUNT3 } from 'wallet/src/test/fixtures'
 
 const createNativeAccounts = async (

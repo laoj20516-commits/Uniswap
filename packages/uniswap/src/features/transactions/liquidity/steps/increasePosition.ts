@@ -1,9 +1,18 @@
-import { createLpPosition, increaseLpPosition } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
-import { CreateLPPositionRequest, IncreaseLPPositionRequest } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  createLpPosition,
+  increaseLpPosition,
+} from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import {
+  CreateLPPositionRequest,
+  IncreaseLPPositionRequest,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
-import { OnChainTransactionFields, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import {
+  OnChainTransactionFields,
+  TransactionStepType,
+} from 'uniswap/src/features/transactions/steps/types'
 import {
   ValidatedTransactionRequest,
   validateTransactionRequest,
@@ -21,7 +30,9 @@ export interface IncreasePositionTransactionStepAsync {
   getTxRequest(signature: string): Promise<ValidatedTransactionRequest | undefined>
 }
 
-export function createIncreasePositionStep(txRequest: ValidatedTransactionRequest): IncreasePositionTransactionStep {
+export function createIncreasePositionStep(
+  txRequest: ValidatedTransactionRequest,
+): IncreasePositionTransactionStep {
   return {
     type: TransactionStepType.IncreasePositionTransaction,
     txRequest,

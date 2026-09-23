@@ -16,7 +16,12 @@ import {
   isCurrencyIdValid,
   isNativeCurrencyAddress,
 } from 'uniswap/src/utils/currencyId'
-import { INVALID_ADDRESS_TOO_SHORT, INVALID_CHAIN_ID, VALID_ADDRESS, VALID_CHAIN_ID } from 'utilities/src/test/fixtures'
+import {
+  INVALID_ADDRESS_TOO_SHORT,
+  INVALID_CHAIN_ID,
+  VALID_ADDRESS,
+  VALID_CHAIN_ID,
+} from 'utilities/src/test/fixtures'
 
 const ETH = NativeCurrency.onChain(UniverseChainId.Mainnet)
 const DAI_ADDRESS = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
@@ -68,9 +73,12 @@ describe('currencyId', () => {
   it.each([
     [ETH, NATIVE_ANALYTICS_ADDRESS_VALUE],
     [DAI, DAI.address],
-  ])('getCurrencyAddressForAnalytics returns correct address for asset=%s = %s', (asset, expectedAddress) => {
-    expect(getCurrencyAddressForAnalytics(asset)).toEqual(expectedAddress)
-  })
+  ])(
+    'getCurrencyAddressForAnalytics returns correct address for asset=%s = %s',
+    (asset, expectedAddress) => {
+      expect(getCurrencyAddressForAnalytics(asset)).toEqual(expectedAddress)
+    },
+  )
 
   it.each([
     [UniverseChainId.Mainnet, `1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee`],
@@ -96,24 +104,36 @@ describe('currencyId', () => {
   it.each([
     [`1-${DAI_ADDRESS}`, DAI_ADDRESS],
     [`1-${getNativeAddress(UniverseChainId.Mainnet)}`, getNativeAddress(UniverseChainId.Mainnet)],
-  ])('currencyIdToAddress returns correct address for _currencyId=%s = %s', (_currencyId, expectedAddress) => {
-    expect(currencyIdToAddress(_currencyId)).toEqual(expectedAddress)
-  })
+  ])(
+    'currencyIdToAddress returns correct address for _currencyId=%s = %s',
+    (_currencyId, expectedAddress) => {
+      expect(currencyIdToAddress(_currencyId)).toEqual(expectedAddress)
+    },
+  )
 
   it.each([
     [`1-${DAI_ADDRESS}`, DAI_ADDRESS.toLowerCase()],
     [`1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee`, null],
-    ['137-0x0000000000000000000000000000000000001010', '0x0000000000000000000000000000000000001010'],
+    [
+      '137-0x0000000000000000000000000000000000001010',
+      '0x0000000000000000000000000000000000001010',
+    ],
     ['56-0xB8c77482e45F1F44dE1745F52C74426C631bDD52', null],
-  ])('currencyIdToGraphQLAddress returns correct address for currencyId=%s = %s', (_currencyId, expectedAddress) => {
-    expect(currencyIdToGraphQLAddress(_currencyId)).toEqual(expectedAddress)
-  })
+  ])(
+    'currencyIdToGraphQLAddress returns correct address for currencyId=%s = %s',
+    (_currencyId, expectedAddress) => {
+      expect(currencyIdToGraphQLAddress(_currencyId)).toEqual(expectedAddress)
+    },
+  )
 
   it.each([
     [`1-${DAI_ADDRESS}`, UniverseChainId.Mainnet],
     [`1-${getNativeAddress(UniverseChainId.Mainnet)}`, UniverseChainId.Mainnet],
     ['', null],
-  ])('currencyIdToChain returns correct chain for currencyId=%s = %s', (_currencyId, expectedChain) => {
-    expect(currencyIdToChain(_currencyId)).toEqual(expectedChain)
-  })
+  ])(
+    'currencyIdToChain returns correct chain for currencyId=%s = %s',
+    (_currencyId, expectedChain) => {
+      expect(currencyIdToChain(_currencyId)).toEqual(expectedChain)
+    },
+  )
 })

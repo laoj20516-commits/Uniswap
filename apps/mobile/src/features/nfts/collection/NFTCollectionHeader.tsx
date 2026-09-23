@@ -62,7 +62,9 @@ export function NFTCollectionHeader({
   const profileImageUrl = data?.image?.url
 
   // Extract profile image color as a fallback background color if no banner image.
-  const { colors: bannerColorsFallback } = useExtractedColors(profileImageUrl, { fallback: 'surface2' })
+  const { colors: bannerColorsFallback } = useExtractedColors(profileImageUrl, {
+    fallback: 'surface2',
+  })
 
   return (
     <>
@@ -78,7 +80,12 @@ export function NFTCollectionHeader({
           />
         ) : (
           // No uri found on collection
-          <Flex style={[bannerImageStyle, { backgroundColor: bannerColorsFallback?.base ?? colors.surface2!.val }]} />
+          <Flex
+            style={[
+              bannerImageStyle,
+              { backgroundColor: bannerColorsFallback?.base ?? colors.surface2.val },
+            ]}
+          />
         )}
 
         {/* Banner buttons */}
@@ -131,7 +138,12 @@ export function NFTCollectionHeader({
         </Flex>
 
         {/* Collection stats */}
-        <Flex gap="$spacing12" pt="$spacing12" px="$spacing24" style={{ marginTop: PROFILE_IMAGE_WRAPPER_SIZE }}>
+        <Flex
+          gap="$spacing12"
+          pt="$spacing12"
+          px="$spacing24"
+          style={{ marginTop: PROFILE_IMAGE_WRAPPER_SIZE }}
+        >
           <Flex row alignItems="center" gap="$spacing8" mt="$spacing16">
             <Text loading={loading} loadingPlaceholderText="Collection Name" variant="subheading1">
               {data?.name ?? '-'}

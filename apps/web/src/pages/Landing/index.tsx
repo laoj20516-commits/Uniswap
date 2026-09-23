@@ -65,7 +65,9 @@ export default function Landing() {
     }
     const timeoutId = setTimeout(() => {
       if (redirectOnConnect.current) {
-        navigate('/swap')
+        // Preserve `cur` / `lng` / harness flags — bare `/swap` dropped shareable preferences.
+        // Auto-redirect after connect is not a user back-stack intent → replace.
+        navigate({ pathname: '/swap', search: location.search }, { replace: true })
       } else if (account.address && queryParams.intro) {
         disconnect()
       }
@@ -76,6 +78,7 @@ export default function Landing() {
     prevAccount,
     accountDrawer,
     navigate,
+    location.search,
     queryParams.intro,
     connector,
     disconnect,

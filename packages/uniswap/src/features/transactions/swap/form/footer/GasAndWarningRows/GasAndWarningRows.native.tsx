@@ -85,7 +85,11 @@ export function GasAndWarningRows(): JSX.Element {
           />
         )}
 
-        <InsufficientNativeTokenWarning flow="swap" gasFee={debouncedGasInfo.gasFee} warnings={warnings} />
+        <InsufficientNativeTokenWarning
+          flow="swap"
+          gasFee={debouncedGasInfo.gasFee}
+          warnings={warnings}
+        />
 
         {/*
         When there is no gas or no warning, we render an empty row to keep the layout consistent when calculating the container height.
@@ -93,7 +97,9 @@ export function GasAndWarningRows(): JSX.Element {
         */}
 
         {!debouncedGasInfo.fiatPriceFormatted ? <EmptyRow /> : undefined}
-        {!(showFormWarning || insufficientGasFundsWarning || insufficientNativeTokenWarning) && <EmptyRow />}
+        {!(showFormWarning || insufficientGasFundsWarning || insufficientNativeTokenWarning) && (
+          <EmptyRow />
+        )}
       </Flex>
     </>
   )
@@ -114,7 +120,14 @@ const FormWarning = memo(function FormWarning({
 }): JSX.Element {
   return (
     <TouchableArea onPress={onSwapWarningClick}>
-      <Flex centered row animation="fast" animateEnterExit="fadeInOut" gap="$spacing8" px="$spacing24">
+      <Flex
+        centered
+        row
+        animation="fast"
+        animateEnterExit="fadeInOut"
+        gap="$spacing8"
+        px="$spacing24"
+      >
         {Icon && <Icon color={textColor} size="$icon.16" strokeWidth={1.5} />}
         <Flex row>
           <Text color={textColor} textAlign="center" variant="body3">

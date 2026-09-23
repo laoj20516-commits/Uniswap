@@ -17,7 +17,11 @@ import {
 } from 'uniswap/src/features/gating/configs'
 import { getDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { datadogEnabledBuild, isJestRun, localDevDatadogEnabled } from 'utilities/src/environment/constants'
+import {
+  datadogEnabledBuild,
+  isJestRun,
+  localDevDatadogEnabled,
+} from 'utilities/src/environment/constants'
 import { setAttributesToDatadog } from 'utilities/src/logger/datadog/Datadog'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
 import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
@@ -72,14 +76,18 @@ async function initializeDatadog(sessionSamplingRate: number): Promise<void> {
     longTaskThresholdMs: 100,
     nativeCrashReportEnabled: true,
     verbosity: SdkVerbosity.INFO,
-    errorEventMapper: (event: ReturnType<ErrorEventMapper>): ReturnType<ErrorEventMapper> | null => {
+    errorEventMapper: (
+      event: ReturnType<ErrorEventMapper>,
+    ): ReturnType<ErrorEventMapper> | null => {
       const ignoredErrors = getDynamicConfigValue<
         DynamicConfigs.DatadogIgnoredErrors,
         DatadogIgnoredErrorsConfigKey,
         DatadogIgnoredErrorsValType
       >(DynamicConfigs.DatadogIgnoredErrors, DatadogIgnoredErrorsConfigKey.Errors, [])
 
-      const ignoredError = ignoredErrors.find(({ messageContains }) => event?.message.includes(messageContains))
+      const ignoredError = ignoredErrors.find(({ messageContains }) =>
+        event?.message.includes(messageContains),
+      )
       if (ignoredError) {
         return Math.random() < ignoredError.sampleRate ? event : null
       }
@@ -124,7 +132,11 @@ export function DatadogProviderWrapper({
 }: PropsWithChildren<{ sessionSampleRate: number | undefined }>): JSX.Element {
   useEffect(() => {
     if (isLocalDatadogObservabilityMode()) {
-      void runLocalDatadogMobileInit(sessionSampleRate)
+      runLocalDatadogMobileInit(sessionSampleRate).catch((error: unknown) => {
+        getLogger().error(error, {
+          tags: { file: 'DatadogProviderWrapper.tsx', function: 'runLocalDatadogMobileInit' },
+        })
+      })
       return
     }
     if ((datadogEnabledBuild || config.isE2ETest) && sessionSampleRate !== undefined) {

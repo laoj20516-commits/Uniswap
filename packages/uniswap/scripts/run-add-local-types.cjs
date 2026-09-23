@@ -5,9 +5,9 @@
  *
  * 使用 ts-node + require：Node 22 上 .mts 经 tsx 拉起的 .ts 子模块易出现 ESM/CJS 命名导出不兼容。
  */
-const path = require('path');
+const path = require('path')
 
-const packageRoot = path.join(__dirname, '..');
+const packageRoot = path.join(__dirname, '..')
 
 require('ts-node').register({
   transpileOnly: true,
@@ -16,14 +16,14 @@ require('ts-node').register({
     moduleResolution: 'Node10',
     esModuleInterop: true,
   },
-});
+})
 
-const logicPath = path.join(packageRoot, 'src/data/tradingApi/modifyTradingApiTypes.logic.ts');
+const logicPath = path.join(packageRoot, 'src/data/tradingApi/modifyTradingApiTypes.logic.ts')
 
 try {
-  const { runModifyTradingApiTypes } = require(logicPath);
-  runModifyTradingApiTypes(packageRoot);
+  const { runModifyTradingApiTypes } = require(logicPath)
+  runModifyTradingApiTypes(packageRoot)
 } catch (err) {
-  console.error(err);
-  process.exit(1);
+  console.error(err)
+  process.exit(1)
 }

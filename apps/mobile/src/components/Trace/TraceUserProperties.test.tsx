@@ -20,7 +20,6 @@ import * as walletHooks from 'wallet/src/features/wallet/hooks'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 
 // `any` is the actual type used by `jest.spyOn`
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mockFn(module: any, func: string, returnValue: any): jest.SpyInstance<any, unknown[]> {
   return jest.spyOn(module, func).mockImplementation(() => returnValue)
 }
@@ -125,13 +124,33 @@ describe('TraceUserProperties', () => {
     // Check setUserProperty calls with correct values
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.AppVersion, '1.0.0.345', undefined)
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.DarkMode, true, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.ActiveWalletAddress, 'address', undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.ActiveWalletType, AccountType.SignerMnemonic, undefined)
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.ActiveWalletAddress,
+      'address',
+      undefined,
+    )
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.ActiveWalletType,
+      AccountType.SignerMnemonic,
+      undefined,
+    )
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.IsCloudBackedUp, true, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.BackupTypes, [BackupType.Cloud], undefined)
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.BackupTypes,
+      [BackupType.Cloud],
+      undefined,
+    )
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.IsPushEnabled, true, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.IsHideSmallBalancesEnabled, false, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.IsHideSpamTokensEnabled, true, undefined)
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.IsHideSmallBalancesEnabled,
+      false,
+      undefined,
+    )
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.IsHideSpamTokensEnabled,
+      true,
+      undefined,
+    )
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.WalletViewOnlyCount, 2, undefined)
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.WalletSignerCount, 3, undefined)
     expect(mocked).toHaveBeenCalledWith(
@@ -144,8 +163,16 @@ describe('TraceUserProperties', () => {
       SwapProtectionSetting.On,
       undefined,
     )
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.AppOpenAuthMethod, AuthMethod.FaceId, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.TransactionAuthMethod, AuthMethod.FaceId, undefined)
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.AppOpenAuthMethod,
+      AuthMethod.FaceId,
+      undefined,
+    )
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.TransactionAuthMethod,
+      AuthMethod.FaceId,
+      undefined,
+    )
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.Language, 'English', undefined)
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.Currency, 'USD', undefined)
 
@@ -186,8 +213,16 @@ describe('TraceUserProperties', () => {
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.DarkMode, true, undefined)
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.WalletViewOnlyCount, 0, undefined)
     expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.WalletSignerCount, 0, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.AppOpenAuthMethod, AuthMethod.None, undefined)
-    expect(mocked).toHaveBeenCalledWith(MobileUserPropertyName.TransactionAuthMethod, AuthMethod.None, undefined)
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.AppOpenAuthMethod,
+      AuthMethod.None,
+      undefined,
+    )
+    expect(mocked).toHaveBeenCalledWith(
+      MobileUserPropertyName.TransactionAuthMethod,
+      AuthMethod.None,
+      undefined,
+    )
 
     expect(mocked).toHaveBeenCalledTimes(14)
   })

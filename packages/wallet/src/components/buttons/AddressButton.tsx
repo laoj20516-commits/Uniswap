@@ -3,7 +3,6 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { useENSName } from 'uniswap/src/features/ens/api'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
-import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { LinkButton } from 'wallet/src/components/buttons/LinkButton'
 

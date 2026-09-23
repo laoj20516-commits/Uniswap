@@ -1,11 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
+﻿import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
 import { ChainId } from '@uniswap/sdk-core'
 import { GraphQLClient } from 'graphql-request'
 import sinon from 'sinon'
 
 import { V2SubgraphProvider } from '../../../../src'
-
-require('../../../../scripts/load-monorepo-env.cjs')()
 
 describe('SubgraphProvider V2', () => {
   const virtualTokenAddress = '0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b'

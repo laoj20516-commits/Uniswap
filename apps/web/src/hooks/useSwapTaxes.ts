@@ -40,7 +40,10 @@ function useFeeOnTransferDetectorContract(chainId?: UniverseChainId): FeeOnTrans
 
 const AMOUNT_TO_BORROW = 10000 // smallest amount that has full precision over bps
 
-const FEE_CACHE: { [address in string]?: { sellTax?: Percent; buyTax?: Percent } } = {}
+/** Per chain+token; mirrors upstream FEE_CACHE so we do not re-eth_call on every effect. */
+const FEE_CACHE: { [cacheKey in string]?: { sellTax: Percent; buyTax: Percent } } = {}
+
+const ZERO_TAX_ROW = { sellTax: ZERO_PERCENT, buyTax: ZERO_PERCENT } as const
 
 export type UseSwapTaxesFeeMetadata = {
   /** When set, `sellFeeBps` from this currency is used for the input side when its address matches `inputTokenAddress`. */
@@ -56,25 +59,73 @@ function addressMatchesCurrency(addr: string | undefined, currency: Currency | u
   return currency.wrapped.address.toLowerCase() === addr.toLowerCase()
 }
 
+function feeCacheKey(chainId: UniverseChainId, tokenAddress: string): string {
+  return `${chainId}:${tokenAddress.toLowerCase()}`
+}
+
+/** Cold Anvil / rpc-stub race: detector bytecode may appear one tick after first eth_call. */
+function isTransientFotRpcFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false
+  }
+  const msg = error.message
+  return (
+    /missing revert data/i.test(msg) ||
+    /CALL_EXCEPTION/i.test(msg) ||
+    /Transaction reverted without a reason string/i.test(msg) ||
+    /PairLookupFailed/i.test(msg)
+  )
+}
+
 async function validateOneToken(
   fotDetector: FeeOnTransferDetector,
   tokenAddress: string,
   chainId: UniverseChainId,
-): Promise<{ sellTax: Percent; buyTax: Percent } | null> {
-  try {
-    const row = await fotDetector.callStatic.validate(tokenAddress, getWethAddress(chainId), AMOUNT_TO_BORROW)
-    return {
-      sellTax: new Percent(row.sellFeeBps.toNumber(), BIPS_BASE),
-      buyTax: new Percent(row.buyFeeBps.toNumber(), BIPS_BASE),
+): Promise<{ sellTax: Percent; buyTax: Percent }> {
+  const key = feeCacheKey(chainId, tokenAddress)
+  const cached = FEE_CACHE[key]
+  if (cached) {
+    return cached
+  }
+
+  const baseToken = getWethAddress(chainId)
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const row = await fotDetector.callStatic.validate(tokenAddress, baseToken, AMOUNT_TO_BORROW)
+      const result = {
+        sellTax: new Percent(row.sellFeeBps.toNumber(), BIPS_BASE),
+        buyTax: new Percent(row.buyFeeBps.toNumber(), BIPS_BASE),
+      }
+      FEE_CACHE[key] = result
+      return result
+    } catch (e) {
+      lastError = e
+      if (attempt === 0 && isTransientFotRpcFailure(e)) {
+        await new Promise((r) => setTimeout(r, 150))
+        continue
+      }
+      break
     }
-  } catch (e) {
+  }
+
+  // Upstream: failed batch leaves cache empty and returns 0. Local: cache 0 so diary cold-path
+  // (20260811-100839) does not spam warn on every StrictMode remount / effect re-run.
+  FEE_CACHE[key] = ZERO_TAX_ROW
+  if (isTransientFotRpcFailure(lastError)) {
+    getLogger().debug('useSwapTaxes', 'validateOneToken', 'Fee-on-transfer validate soft-failed (using 0 tax)', {
+      tokenAddress,
+      chainId,
+      error: lastError instanceof Error ? lastError.message : String(lastError),
+    })
+  } else {
     getLogger().warn('useSwapTaxes', 'validateOneToken', 'Fee-on-transfer validate failed for token', {
       tokenAddress,
       chainId,
-      error: e,
+      error: lastError,
     })
-    return null
   }
+  return ZERO_TAX_ROW
 }
 
 async function getSwapTaxes(
@@ -124,36 +175,30 @@ async function getSwapTaxes(
   const needOutputChain = outputAddrOk && !outputBuyFromMeta
 
   const addressesToValidate = new Set<string>()
-  if (needInputChain && inputTokenAddress) {
+  if (needInputChain && inputTokenAddress && FEE_CACHE[feeCacheKey(chainId, inputTokenAddress)] === undefined) {
     addressesToValidate.add(inputTokenAddress)
   }
-  if (needOutputChain && outputTokenAddress) {
+  if (needOutputChain && outputTokenAddress && FEE_CACHE[feeCacheKey(chainId, outputTokenAddress)] === undefined) {
     addressesToValidate.add(outputTokenAddress)
   }
 
-  if (addressesToValidate.size === 0 || !fotDetector) {
-    return { inputTax, outputTax }
+  if (addressesToValidate.size > 0 && fotDetector) {
+    // Per-token calls (not upstream batchValidate): one revert must not void the whole set.
+    await Promise.all(
+      [...addressesToValidate].map(async (addr) => {
+        await validateOneToken(fotDetector, addr, chainId)
+      }),
+    )
   }
 
-  const resultsByLower = new Map<string, { sellTax: Percent; buyTax: Percent }>()
-  await Promise.all(
-    [...addressesToValidate].map(async (addr) => {
-      const row = await validateOneToken(fotDetector, addr, chainId)
-      if (row) {
-        resultsByLower.set(addr.toLowerCase(), row)
-        FEE_CACHE[addr.toLowerCase()] = row
-      }
-    }),
-  )
-
   if (needInputChain && inputTokenAddress) {
-    const row = resultsByLower.get(inputTokenAddress.toLowerCase())
+    const row = FEE_CACHE[feeCacheKey(chainId, inputTokenAddress)]
     if (row) {
       inputTax = row.sellTax
     }
   }
   if (needOutputChain && outputTokenAddress) {
-    const row = resultsByLower.get(outputTokenAddress.toLowerCase())
+    const row = FEE_CACHE[feeCacheKey(chainId, outputTokenAddress)]
     if (row) {
       outputTax = row.buyTax
     }
@@ -164,6 +209,7 @@ async function getSwapTaxes(
 
 // Prefer `buyFeeBps` / `sellFeeBps` on `Currency` via `feeMetadata` when the token list / subgraph already
 // supplied fees; use on-chain `validate` only for gaps. Per-token calls avoid one revert voiding a whole batch.
+// Local Anvil: seed FE detector `0x19C97…` + warmup validate (diary 20260811-100839); cache failures as 0 tax.
 export function useSwapTaxes(
   inputTokenAddress?: string,
   outputTokenAddress?: string,

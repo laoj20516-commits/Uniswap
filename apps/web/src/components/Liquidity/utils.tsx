@@ -10,7 +10,7 @@ import {
 } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Percent, Price, Token } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
-import { FeeAmount, Pool as V3Pool, Position as V3Position } from '@uniswap/v3-sdk'
+import { FeeAmount, TICK_SPACINGS, Pool as V3Pool, Position as V3Position } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool, Position as V4Position } from '@uniswap/v4-sdk'
 import { defaultFeeTiers } from 'components/Liquidity/constants'
 import { FeeTierData, PositionInfo } from 'components/Liquidity/types'
@@ -172,14 +172,7 @@ export function getPoolFromRest({
 
   if (pool instanceof RestPool) {
     if (protocolVersion === ProtocolVersion.V3) {
-      return new V3Pool(
-        token0 as Token,
-        token1 as Token,
-        pool.fee,
-        pool.sqrtPriceX96,
-        pool.liquidity,
-        pool.tick,
-      )
+      return new V3Pool(token0 as Token, token1 as Token, pool.fee, pool.sqrtPriceX96, pool.liquidity, pool.tick)
     }
 
     return new V4Pool(
@@ -429,9 +422,31 @@ export function calculateInvertedValues({
   }
 }
 
-// tick spacing must be a whole number >= 1
-export function calculateTickSpacingFromFeeAmount(feeAmount: number): number {
+/** Fee heuristic for non-SDK fee amounts; always ≥ 1. Prefer `resolveTickSpacingFromFeeAmount`. */
+function calculateTickSpacingFromFeeAmount(feeAmount: number): number {
+  if (!Number.isFinite(feeAmount) || feeAmount <= 0) {
+    return 1
+  }
   return Math.max(Math.round((2 * feeAmount) / 100), 1)
+}
+
+/**
+ * Resolve tickSpacing for create-position FeeData.
+ * Prefer API/on-chain spacing when valid; else v3-sdk TICK_SPACINGS; else fee heuristic
+ * (same contract as Uniswap interface fee-tier migration / FeeTierSearchModal).
+ */
+export function resolveTickSpacingFromFeeAmount(
+  feeAmount: number,
+  poolTickSpacing?: number | null,
+): number {
+  if (poolTickSpacing != null && Number.isFinite(poolTickSpacing) && poolTickSpacing > 0) {
+    return Math.trunc(poolTickSpacing)
+  }
+  const fromSdk = TICK_SPACINGS[feeAmount as FeeAmount]
+  if (typeof fromSdk === 'number' && fromSdk > 0) {
+    return fromSdk
+  }
+  return calculateTickSpacingFromFeeAmount(feeAmount)
 }
 
 export enum HookFlag {

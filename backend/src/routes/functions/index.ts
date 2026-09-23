@@ -25,6 +25,7 @@ import explorePoolsRouter from './explore/pools.js'
 import tokensRouter from './tokens.js'
 import positionsRouter from './positions/index.js'
 import apiImageRouter from './api/image/index.js'
+import configDiagnosticsRouter from './api/config/diagnostics.js'
 import { API_IMAGE_PATH } from './utils/keys.js'
 
 // Ensure functions routes always read env from repo-root .env.defaults.
@@ -34,6 +35,7 @@ const router = express.Router()
 
 // GET /api/meta?url=... 返回 Data JSON，供前端 functions 用；优先于页面路由
 router.use(metaApiRouter)
+router.use(configDiagnosticsRouter)
 // 具体路由优先（与 Cloudflare 文件路由顺序一致）
 router.use(exploreTokensRouter)
 router.use(explorePoolsRouter)

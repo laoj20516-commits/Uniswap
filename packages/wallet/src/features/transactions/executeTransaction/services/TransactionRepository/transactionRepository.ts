@@ -27,7 +27,10 @@ export interface TransactionRepository {
    * @param transaction The transaction to finalize
    * @param status The final status of the transaction
    */
-  finalizeTransaction(input: { transaction: OnChainTransactionDetails; status: TransactionStatus }): Promise<void>
+  finalizeTransaction(input: {
+    transaction: OnChainTransactionDetails
+    status: TransactionStatus
+  }): Promise<void>
 
   /**
    * Get the count of pending private transactions for an address on a specific chain
@@ -35,7 +38,10 @@ export interface TransactionRepository {
    * @param chainId The blockchain chain ID
    * @returns The count of pending private transactions
    */
-  getPendingPrivateTransactionCount(input: { address: string; chainId: UniverseChainId }): Promise<number>
+  getPendingPrivateTransactionCount(input: {
+    address: string
+    chainId: UniverseChainId
+  }): Promise<number>
 
   /**
    * Get all transactions for a specific address

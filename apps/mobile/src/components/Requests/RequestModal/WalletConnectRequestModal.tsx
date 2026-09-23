@@ -41,7 +41,6 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useIsBlocked } from 'uniswap/src/features/trm/hooks'
 import { UwULinkMethod, WCEventType, WCRequestOutcome } from 'uniswap/src/types/walletConnect'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
 import { formatExternalTxnWithGasEstimates } from 'wallet/src/features/gas/formatExternalTxnWithGasEstimates'
 import { useIsBlockedActiveAddress } from 'wallet/src/features/trm/hooks'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -94,14 +93,20 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
   }, [chainId, isSequentialSendCalls, request])
 
   const signerAccounts = useSignerAccounts()
-  const signerAccount = signerAccounts.find((account) => areAddressesEqual(account.address, request.account as Address))
+  const signerAccount = signerAccounts.find((account) =>
+    areAddressesEqual(account.address, request.account as Address),
+  )
 
-  const sequentialGasFees = useSequentialTransactionGasFees(sequentialTxsForGas, !isSequentialSendCalls)
+  const sequentialGasFees = useSequentialTransactionGasFees(
+    sequentialTxsForGas,
+    !isSequentialSendCalls,
+  )
 
   const bundledGasFee = useTransactionGasFee(tx, isSequentialSendCalls)
 
   const gasFee = useMemo(
-    () => (isSequentialSendCalls ? combineSequentialGasFeeResults(sequentialGasFees) : bundledGasFee),
+    () =>
+      isSequentialSendCalls ? combineSequentialGasFeeResults(sequentialGasFees) : bundledGasFee,
     [bundledGasFee, isSequentialSendCalls, sequentialGasFees],
   )
 
@@ -112,8 +117,10 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
     value: tx?.value?.toString(),
   })
 
-  const { isBlocked: isSenderBlocked, isBlockedLoading: isSenderBlockedLoading } = useIsBlockedActiveAddress()
-  const { isBlocked: isRecipientBlocked, isBlockedLoading: isRecipientBlockedLoading } = useIsBlocked(tx?.to)
+  const { isBlocked: isSenderBlocked, isBlockedLoading: isSenderBlockedLoading } =
+    useIsBlockedActiveAddress()
+  const { isBlocked: isRecipientBlocked, isBlockedLoading: isRecipientBlockedLoading } =
+    useIsBlocked(tx?.to)
 
   const isBlocked = isSenderBlocked ?? isRecipientBlocked
   const isBlockedLoading = isSenderBlockedLoading || isRecipientBlockedLoading
@@ -168,7 +175,9 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
     rejectOnCloseRef.current = false
 
     sendAnalyticsEvent(MobileEventName.WalletConnectSheetCompleted, {
-      request_type: isTransactionRequest(request) ? WCEventType.TransactionRequest : WCEventType.SignRequest,
+      request_type: isTransactionRequest(request)
+        ? WCEventType.TransactionRequest
+        : WCEventType.SignRequest,
       eth_method: request.type,
       dapp_url: request.dapp.url,
       dapp_name: request.dapp.name,
@@ -221,7 +230,10 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
         signWcRequestActions.trigger({
           sessionId: request.sessionId,
           requestInternalId: request.internalId,
-          method: request.type === EthMethod.WalletSendCalls ? EthMethod.WalletSendCalls : EthMethod.EthSendTransaction,
+          method:
+            request.type === EthMethod.WalletSendCalls
+              ? EthMethod.WalletSendCalls
+              : EthMethod.EthSendTransaction,
           transaction: txnWithFormattedGasEstimates,
           account: signerAccount,
           dapp: request.dapp,
@@ -249,7 +261,9 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
     rejectOnCloseRef.current = false
 
     sendAnalyticsEvent(MobileEventName.WalletConnectSheetCompleted, {
-      request_type: isTransactionRequest(request) ? WCEventType.TransactionRequest : WCEventType.SignRequest,
+      request_type: isTransactionRequest(request)
+        ? WCEventType.TransactionRequest
+        : WCEventType.SignRequest,
       eth_method: request.type,
       dapp_url: request.dapp.url,
       dapp_name: request.dapp.name,
@@ -309,7 +323,12 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
   // KidSuper Uniswap Cafe check-in screen
   if (request.type === EthMethod.PersonalSign && request.dapp.name === 'Uniswap Cafe') {
     return (
-      <KidSuperCheckinModal request={request} onClose={handleClose} onConfirm={onConfirmPress} onReject={onReject} />
+      <KidSuperCheckinModal
+        request={request}
+        onClose={handleClose}
+        onConfirm={onConfirmPress}
+        onReject={onReject}
+      />
     )
   }
 

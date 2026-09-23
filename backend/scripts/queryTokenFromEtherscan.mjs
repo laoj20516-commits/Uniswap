@@ -1,42 +1,49 @@
 /**
- * Script to query token info from Etherscan API
- * Usage: node server/scripts/queryTokenFromEtherscan.mjs <address> [chainId]
+ * Script to query token info from Etherscan API V2
+ * Usage: node backend/scripts/queryTokenFromEtherscan.mjs <address> [chainId]
+ * @see https://docs.etherscan.io/v2-migration
  */
 
 const address = process.argv[2]
 const chainIdArg = process.argv[3]
 
 if (!address) {
-  console.error('Usage: node server/scripts/queryTokenFromEtherscan.mjs <address> [chainId]')
-  console.error('Example: node server/scripts/queryTokenFromEtherscan.mjs 0xd286511359a0b7F3D77D96A4FCe06a9226A24353 1')
+  console.error('Usage: node backend/scripts/queryTokenFromEtherscan.mjs <address> [chainId]')
+  console.error(
+    'Example: node backend/scripts/queryTokenFromEtherscan.mjs 0xd286511359a0b7F3D77D96A4FCe06a9226A24353 1',
+  )
   process.exit(1)
 }
 
 const chainId = chainIdArg ? parseInt(chainIdArg, 10) : 1
+const ETHERSCAN_V2_API_BASE = 'https://api.etherscan.io/v2/api'
+const apiKey =
+  process.env.ETHERSCAN_API_KEY || process.env.REACT_APP_ETHERSCAN_API_KEY || 'YourApiKeyToken'
 
-// Etherscan API endpoints for different chains
-const ETHERSCAN_API_URLS = {
-  1: 'https://api.etherscan.io/api',
-  10: 'https://api-optimistic.etherscan.io/api',
-  8453: 'https://api.basescan.org/api',
-  42161: 'https://api.arbiscan.io/api',
-  42220: 'https://api.celoscan.io/api',
-  43114: 'https://api.snowtrace.io/api',
-  81457: 'https://api.blastscan.io/api',
+/** @param {{ module: string, action: string } & Record<string, string>} query */
+function buildApiUrl(query) {
+  const url = new URL(ETHERSCAN_V2_API_BASE)
+  url.searchParams.set('chainid', String(chainId))
+  for (const [key, value] of Object.entries(query)) {
+    url.searchParams.set(key, value)
+  }
+  url.searchParams.set('apikey', apiKey)
+  return url.toString()
 }
 
-const apiKey = process.env.ETHERSCAN_API_KEY || 'YourApiKeyToken'
-const apiUrl = ETHERSCAN_API_URLS[chainId] || ETHERSCAN_API_URLS[1]
-
-console.log(`\n查询代币信息 (Etherscan API):`)
+console.log(`\n查询代币信息 (Etherscan API V2):`)
 console.log(`地址: ${address}`)
 console.log(`链 ID: ${chainId}`)
-console.log(`API URL: ${apiUrl}`)
+console.log(`API URL: ${ETHERSCAN_V2_API_BASE}`)
 console.log(`\n正在查询...\n`)
 
 try {
   // Query 1: Get contract source code to check if it's a contract
-  const sourceCodeUrl = `${apiUrl}?module=contract&action=getsourcecode&address=${address}&apikey=${apiKey}`
+  const sourceCodeUrl = buildApiUrl({
+    module: 'contract',
+    action: 'getsourcecode',
+    address,
+  })
   console.log(`查询 1: 检查合约源代码...`)
   const sourceCodeResponse = await fetch(sourceCodeUrl)
   const sourceCodeData = await sourceCodeResponse.json()
@@ -54,9 +61,15 @@ try {
       // Try to extract token info from source code
       const sourceCode = contractInfo.SourceCode
       if (typeof sourceCode === 'string') {
-        const symbolMatch = sourceCode.match(/symbol\s*[=:]\s*["']([^"']+)["']/i) || sourceCode.match(/string\s+public\s+symbol\s*=\s*["']([^"']+)["']/i)
-        const nameMatch = sourceCode.match(/name\s*[=:]\s*["']([^"']+)["']/i) || sourceCode.match(/string\s+public\s+name\s*=\s*["']([^"']+)["']/i)
-        const decimalsMatch = sourceCode.match(/decimals\s*[=:]\s*(\d+)/i) || sourceCode.match(/uint8\s+public\s+decimals\s*=\s*(\d+)/i)
+        const symbolMatch =
+          sourceCode.match(/symbol\s*[=:]\s*["']([^"']+)["']/i) ||
+          sourceCode.match(/string\s+public\s+symbol\s*=\s*["']([^"']+)["']/i)
+        const nameMatch =
+          sourceCode.match(/name\s*[=:]\s*["']([^"']+)["']/i) ||
+          sourceCode.match(/string\s+public\s+name\s*=\s*["']([^"']+)["']/i)
+        const decimalsMatch =
+          sourceCode.match(/decimals\s*[=:]\s*(\d+)/i) ||
+          sourceCode.match(/uint8\s+public\s+decimals\s*=\s*(\d+)/i)
 
         if (symbolMatch || nameMatch || decimalsMatch) {
           console.log(`\n✅ 从源代码提取的代币信息:`)
@@ -76,7 +89,11 @@ try {
 
   // Query 2: Try to get token info using tokeninfo endpoint (if available)
   console.log(`\n查询 2: 使用 TokenInfo API...`)
-  const tokenInfoUrl = `${apiUrl}?module=token&action=tokeninfo&contractaddress=${address}&apikey=${apiKey}`
+  const tokenInfoUrl = buildApiUrl({
+    module: 'token',
+    action: 'tokeninfo',
+    contractaddress: address,
+  })
   const tokenInfoResponse = await fetch(tokenInfoUrl)
   const tokenInfoData = await tokenInfoResponse.json()
 
@@ -92,7 +109,16 @@ try {
 
     // Query 3: Check if it's a token by looking at token transactions sent TO this address
     console.log(`\n查询 3: 检查代币交易记录 (作为接收方)...`)
-    const txListUrl = `${apiUrl}?module=account&action=tokentx&address=${address}&startblock=0&endblock=99999999&page=1&offset=5&sort=desc&apikey=${apiKey}`
+    const txListUrl = buildApiUrl({
+      module: 'account',
+      action: 'tokentx',
+      address,
+      startblock: '0',
+      endblock: '99999999',
+      page: '1',
+      offset: '5',
+      sort: 'desc',
+    })
     const txResponse = await fetch(txListUrl)
     const txData = await txResponse.json()
 
@@ -107,7 +133,16 @@ try {
     } else {
       // Query 4: Check if it's a token by looking at token transactions sent FROM this address
       console.log(`\n查询 4: 检查代币交易记录 (作为发送方)...`)
-      const txFromUrl = `${apiUrl}?module=account&action=tokentx&address=${address}&startblock=0&endblock=99999999&page=1&offset=5&sort=desc&apikey=${apiKey}`
+      const txFromUrl = buildApiUrl({
+        module: 'account',
+        action: 'tokentx',
+        address,
+        startblock: '0',
+        endblock: '99999999',
+        page: '1',
+        offset: '5',
+        sort: 'desc',
+      })
       const txFromResponse = await fetch(txFromUrl)
       const txFromData = await txFromResponse.json()
 
@@ -132,7 +167,12 @@ try {
 
   // Query 5: Get account balance (native token)
   console.log(`\n查询 5: 获取原生代币余额...`)
-  const balanceUrl = `${apiUrl}?module=account&action=balance&address=${address}&tag=latest&apikey=${apiKey}`
+  const balanceUrl = buildApiUrl({
+    module: 'account',
+    action: 'balance',
+    address,
+    tag: 'latest',
+  })
   const balanceResponse = await fetch(balanceUrl)
   const balanceData = await balanceResponse.json()
 
@@ -144,7 +184,12 @@ try {
 
   // Query 6: Get code (check if it's a contract)
   console.log(`\n查询 6: 检查是否为合约地址...`)
-  const codeUrl = `${apiUrl}?module=proxy&action=eth_getCode&address=${address}&tag=latest&apikey=${apiKey}`
+  const codeUrl = buildApiUrl({
+    module: 'proxy',
+    action: 'eth_getCode',
+    address,
+    tag: 'latest',
+  })
   const codeResponse = await fetch(codeUrl)
   const codeData = await codeResponse.json()
 
@@ -160,7 +205,12 @@ try {
 
   // Query 7: Get transaction count (nonce)
   console.log(`\n查询 7: 获取交易计数...`)
-  const txCountUrl = `${apiUrl}?module=proxy&action=eth_getTransactionCount&address=${address}&tag=latest&apikey=${apiKey}`
+  const txCountUrl = buildApiUrl({
+    module: 'proxy',
+    action: 'eth_getTransactionCount',
+    address,
+    tag: 'latest',
+  })
   const txCountResponse = await fetch(txCountUrl)
   const txCountData = await txCountResponse.json()
 
@@ -182,7 +232,16 @@ try {
 
   // Query 8: Get normal transactions
   console.log(`\n查询 8: 获取普通交易记录...`)
-  const normalTxUrl = `${apiUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&page=1&offset=5&sort=desc&apikey=${apiKey}`
+  const normalTxUrl = buildApiUrl({
+    module: 'account',
+    action: 'txlist',
+    address,
+    startblock: '0',
+    endblock: '99999999',
+    page: '1',
+    offset: '5',
+    sort: 'desc',
+  })
   const normalTxResponse = await fetch(normalTxUrl)
   const normalTxData = await normalTxResponse.json()
 
@@ -204,7 +263,16 @@ try {
 
   // Query 9: Get internal transactions
   console.log(`\n查询 9: 获取内部交易记录...`)
-  const internalTxUrl = `${apiUrl}?module=account&action=txlistinternal&address=${address}&startblock=0&endblock=99999999&page=1&offset=5&sort=desc&apikey=${apiKey}`
+  const internalTxUrl = buildApiUrl({
+    module: 'account',
+    action: 'txlistinternal',
+    address,
+    startblock: '0',
+    endblock: '99999999',
+    page: '1',
+    offset: '5',
+    sort: 'desc',
+  })
   const internalTxResponse = await fetch(internalTxUrl)
   const internalTxData = await internalTxResponse.json()
 
@@ -214,7 +282,9 @@ try {
     console.log(`最新内部交易:`)
     console.log(`  交易哈希: ${firstInternalTx.hash}`)
     console.log(`  区块号: ${firstInternalTx.blockNumber}`)
-    console.log(`  时间戳: ${new Date(parseInt(firstInternalTx.timeStamp) * 1000).toLocaleString()}`)
+    console.log(
+      `  时间戳: ${new Date(parseInt(firstInternalTx.timeStamp) * 1000).toLocaleString()}`,
+    )
     console.log(`  发送方: ${firstInternalTx.from}`)
     console.log(`  接收方: ${firstInternalTx.to}`)
     console.log(`  价值: ${(parseInt(firstInternalTx.value) / 1e18).toFixed(6)} ETH`)
@@ -232,7 +302,6 @@ try {
   console.log(`2. 如果这是一个代币合约，检查合约代码中是否实现了 symbol() 和 name() 方法`)
   console.log(`3. 如果合约没有实现这些方法，可能需要手动添加到 localTokens.json`)
   console.log(`4. 检查该地址在 localPools.json 中的使用情况，确认其实际用途`)
-
 } catch (error) {
   console.error(`\n❌ 查询出错:`, error.message)
   if (error.stack) {
@@ -241,4 +310,3 @@ try {
 }
 
 process.exit(0)
-

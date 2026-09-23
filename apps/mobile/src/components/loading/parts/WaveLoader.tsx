@@ -38,9 +38,9 @@ export function WaveLoader(): JSX.Element {
     <Flex grow row alignItems="center" height={chartHeight} justifyContent="center">
       <Animated.View style={[StyleSheet.absoluteFill, animatedStyle]}>
         <Flex centered grow row height="100%">
-          <Wave color={colors.neutral3!.get()} />
-          <Wave color={colors.neutral3!.get()} />
-          <Wave color={colors.neutral3!.get()} />
+          <Wave color={colors.neutral3.get()} />
+          <Wave color={colors.neutral3.get()} />
+          <Wave color={colors.neutral3.get()} />
         </Flex>
       </Animated.View>
     </Flex>

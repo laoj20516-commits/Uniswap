@@ -17,7 +17,9 @@ interface PortfolioBalanceProps {
   owner: Address
 }
 
-export const PortfolioBalance = memo(function _PortfolioBalance({ owner }: PortfolioBalanceProps): JSX.Element {
+export const PortfolioBalance = memo(function _PortfolioBalance({
+  owner,
+}: PortfolioBalanceProps): JSX.Element {
   const { data, loading, networkStatus } = usePortfolioTotalValue({
     address: owner,
     // TransactionHistoryUpdater will refetch this query on new transaction.
@@ -43,7 +45,8 @@ export const PortfolioBalance = memo(function _PortfolioBalance({ owner }: Portf
   const absoluteChange = absoluteChangeUSD && convertFiatAmount(absoluteChangeUSD).amount
   // TODO gary re-enabling this for USD/Euros only, replace with more scalable approach
   const shouldFadePortfolioDecimals =
-    (currency === FiatCurrency.UnitedStatesDollar || currency === FiatCurrency.Euro) && currencyComponents.symbolAtFront
+    (currency === FiatCurrency.UnitedStatesDollar || currency === FiatCurrency.Euro) &&
+    currencyComponents.symbolAtFront
 
   return (
     <Flex gap="$spacing4">

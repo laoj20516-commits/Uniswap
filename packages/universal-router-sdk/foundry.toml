@@ -1,0 +1,23 @@
+[profile.default]
+solc = "0.8.26"
+# Reuse monorepo Universal Router Foundry libs + contracts (no nested forge install).
+libs = ["../universal-router/lib", "../universal-router/contracts"]
+allow_paths = ["../universal-router"]
+fs_permissions = [
+  { access = "read", path = "./test/forge/interop.json" },
+  { access = "read", path = "./test/forge/bin/permit2.bin" },
+]
+src = "./test/forge"
+via_ir = true
+evm_version = "cancun"
+
+[lint]
+lint_on_build = false
+
+[rpc_endpoints]
+mainnet = "${FORK_URL}"
+
+# Required by forge traces (avoids `traces::etherscan: etherscan config not found`).
+# Key from monorepo env / .env via resolve-fork-env; empty key is fine for fork tests.
+[etherscan]
+mainnet = { key = "${ETHERSCAN_API_KEY}" }

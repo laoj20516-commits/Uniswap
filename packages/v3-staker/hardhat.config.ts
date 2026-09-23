@@ -7,6 +7,9 @@ import { HardhatUserConfig } from 'hardhat/config'
 import { SolcUserConfig } from 'hardhat/types'
 import 'solidity-coverage'
 
+// Shared mainnet-aligned Hardhat network (Osaka + EIP-170).
+import { v3HardhatNetwork } from '@uniswap/v3-hardhat-network'
+
 const DEFAULT_COMPILER_SETTINGS: SolcUserConfig = {
   version: '0.7.6',
   settings: {
@@ -38,7 +41,7 @@ if (process.env.RUN_COVERAGE == '1') {
 const config: HardhatUserConfig = {
   networks: {
     hardhat: {
-      allowUnlimitedContractSize: false,
+      ...v3HardhatNetwork,
     },
     mainnet: {
       url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,

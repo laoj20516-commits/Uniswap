@@ -1,6 +1,7 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { getLogger } from 'utilities/src/logger/logger'
+import { reactQueryGcTimeMs } from 'utilities/src/time/time'
 
 /**
  * This is a wrapper around react-query's `useQuery` that immediately clears the cache if the data is older than `gcTime`,
@@ -11,7 +12,10 @@ import { getLogger } from 'utilities/src/logger/logger'
  * for very short periods of time, while at the same time we want to make sure we never use stale data if it's older than the `gcTime`.
  */
 export function useQueryWithImmediateGarbageCollection<T>(
-  { immediateGcTime, ...queryArgs }: Omit<Parameters<typeof useQuery<T>>[0], 'gcTime'> & { immediateGcTime?: number },
+  {
+    immediateGcTime,
+    ...queryArgs
+  }: Omit<Parameters<typeof useQuery<T>>[0], 'gcTime'> & { immediateGcTime?: number },
   customQueryClient?: Parameters<typeof useQuery<T>>[1],
 ): ReturnType<typeof useQuery<T>> {
   const defaultQueryClient = useQueryClient()
@@ -19,12 +23,14 @@ export function useQueryWithImmediateGarbageCollection<T>(
 
   const { queryKey, queryFn } = queryArgs
   const skip = queryFn === skipToken
+  const effectiveImmediateGcTime =
+    immediateGcTime != null ? reactQueryGcTimeMs(immediateGcTime) : undefined
 
-  const result = useQuery<T>({ ...queryArgs, gcTime: immediateGcTime }, queryClient)
+  const result = useQuery<T>({ ...queryArgs, gcTime: effectiveImmediateGcTime }, queryClient)
   const { dataUpdatedAt } = result
 
   useEffect(() => {
-    if (skip || !immediateGcTime) {
+    if (skip || !effectiveImmediateGcTime) {
       return undefined
     }
 
@@ -34,7 +40,12 @@ export function useQueryWithImmediateGarbageCollection<T>(
       const state = queryClient.getQueryCache().find({ queryKey })?.state
 
       if (!state) {
-        getLogger().debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Cache not found', { queryKey })
+        getLogger().debug(
+          'TradingApiClient.ts',
+          'useQueryWithImmediateGarbageCollection',
+          'Cache not found',
+          { queryKey },
+        )
         return
       }
 
@@ -48,23 +59,28 @@ export function useQueryWithImmediateGarbageCollection<T>(
 
       const latestTimeSinceLastUpdate = Date.now() - latestDataUpdatedAt
 
-      if (latestTimeSinceLastUpdate >= immediateGcTime) {
-        getLogger().debug('TradingApiClient.ts', 'useQueryWithImmediateGarbageCollection', 'Clearing stale data', {
-          queryKey,
-          immediateGcTime,
-          latestDataUpdatedAt,
-          latestTimeSinceLastUpdate,
-          state,
-        })
+      if (latestTimeSinceLastUpdate >= effectiveImmediateGcTime) {
+        getLogger().debug(
+          'TradingApiClient.ts',
+          'useQueryWithImmediateGarbageCollection',
+          'Clearing stale data',
+          {
+            queryKey,
+            immediateGcTime: effectiveImmediateGcTime,
+            latestDataUpdatedAt,
+            latestTimeSinceLastUpdate,
+            state,
+          },
+        )
 
         queryClient.removeQueries({ queryKey, exact: true })
       }
-    }, immediateGcTime - timeSinceLastUpdate)
+    }, effectiveImmediateGcTime - timeSinceLastUpdate)
 
     return (): void => {
       clearTimeout(timeout)
     }
-  }, [dataUpdatedAt, immediateGcTime, queryClient, queryKey, skip])
+  }, [dataUpdatedAt, effectiveImmediateGcTime, queryClient, queryKey, skip])
 
   return result
 }

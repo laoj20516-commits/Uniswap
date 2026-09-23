@@ -36,6 +36,8 @@ on:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
+    env:
+      AUTO_ANVIL: '0'
     steps:
       - uses: actions/checkout@v4
 

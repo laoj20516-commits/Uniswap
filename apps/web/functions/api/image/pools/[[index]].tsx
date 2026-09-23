@@ -4,9 +4,11 @@ import { ImageResponse } from '@vercel/og'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import getPool from '../../../utils/getPool'
 import { WATERMARK_URL } from '../../../constants'
+import { emitCfOgImageE2e } from '../../../utils/emitPagesFunctionsE2e'
 import getFont from '../../../utils/getFont'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRequest } from '../../../utils/getRequest'
+import { ogImageUrlForImageResponse } from '../../../utils/ogImageUrlForImageResponse'
 
 function UnknownTokenImage({ symbol }: { symbol?: string }) {
   const ticker = symbol?.slice(0, 3)
@@ -44,10 +46,8 @@ function PoolImage({
   tokenSymbol1?: string
   children?: React.ReactNode
 }) {
-  // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
-  // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
-  const token0Image = token0ImageUrl?.includes('.webp') ? undefined : token0ImageUrl
-  const token1Image = token1ImageUrl?.includes('.webp') ? undefined : token1ImageUrl
+  const token0Image = ogImageUrlForImageResponse(token0ImageUrl)
+  const token1Image = ogImageUrlForImageResponse(token1ImageUrl)
 
   return (
     <div
@@ -94,7 +94,8 @@ function PoolImage({
   )
 }
 
-export const onRequest: PagesFunction = async ({ params, request }) => {
+export const onRequest: PagesFunction = async ({ params, request, env }) => {
+  const startedAt = Date.now()
   try {
     const origin = new URL(request.url).origin
     const { index } = params
@@ -109,13 +110,22 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
     )
 
     if (!data) {
+      await emitCfOgImageE2e({
+        request,
+        env: env as Record<string, unknown>,
+        kind: 'pool',
+        chain: networkName,
+        address: poolAddress,
+        statusCode: 404,
+        latencyMs: Date.now() - startedAt,
+      })
       return new Response('Pool not found.', { status: 404 })
     }
 
     const [fontData] = await Promise.all([getFont(origin)])
     const networkLogo = getNetworkLogoUrl(networkName.toUpperCase(), origin)
 
-    return new ImageResponse(
+    const imageResponse = new ImageResponse(
       (
         <div
           style={{
@@ -234,7 +244,25 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
         ],
       },
     ) as Response
+    await emitCfOgImageE2e({
+      request,
+      env: env as Record<string, unknown>,
+      kind: 'pool',
+      chain: networkName,
+      address: poolAddress,
+      statusCode: 200,
+      latencyMs: Date.now() - startedAt,
+    })
+    return imageResponse
   } catch (error: any) {
+    await emitCfOgImageE2e({
+      request,
+      env: env as Record<string, unknown>,
+      kind: 'pool',
+      statusCode: 500,
+      latencyMs: Date.now() - startedAt,
+      errorMessage: error?.message || String(error),
+    })
     return new Response(error.message || error.toString(), { status: 500 })
   }
 }

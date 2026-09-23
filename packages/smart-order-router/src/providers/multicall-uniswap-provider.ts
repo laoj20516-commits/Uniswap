@@ -1,3 +1,4 @@
+import { Result as AbiDecodedResult, FunctionFragment, Interface } from '@ethersproject/abi'
 import { BigNumber } from '@ethersproject/bignumber'
 import { BaseProvider } from '@ethersproject/providers'
 import { ChainId } from '@uniswap/sdk-core'
@@ -19,6 +20,34 @@ import {
 
 export type UniswapMulticallConfig = {
   gasLimitPerCallOverride?: number
+}
+
+/**
+ * ethers `Interface.decodeFunctionResult` returns an untyped `AbiDecodedResult`.
+ * Call sites declare `TReturn` to match the ABI outputs (e.g. `[string]`).
+ * Same typing boundary as upstream Uniswap SOR; no `unknown` intermediate.
+ */
+function abiDecodedAs<TReturn>(decoded: AbiDecodedResult): TReturn {
+  return decoded as TReturn
+}
+
+type DecodeAttempt<TReturn> =
+  | { ok: true; result: TReturn }
+  | { ok: false }
+
+function tryDecodeFunctionResult<TReturn>(
+  contractInterface: Interface,
+  fragment: FunctionFragment,
+  returnData: string
+): DecodeAttempt<TReturn> {
+  try {
+    return {
+      ok: true,
+      result: abiDecodedAs<TReturn>(contractInterface.decodeFunctionResult(fragment, returnData)),
+    }
+  } catch {
+    return { ok: false }
+  }
 }
 
 /**
@@ -44,7 +73,10 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
     this.multicallContract = UniswapInterfaceMulticall__factory.connect(multicallAddress, this.provider)
   }
 
-  public async callSameFunctionOnMultipleContracts<TFunctionParams extends any[] | undefined, TReturn = any>(
+  public async callSameFunctionOnMultipleContracts<
+    TFunctionParams extends unknown[] | undefined,
+    TReturn = unknown
+  >(
     params: CallSameFunctionOnMultipleContractsParams<TFunctionParams>
   ): Promise<{
     blockNumber: BigNumber
@@ -86,9 +118,23 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
         continue
       }
 
+      // Decode failures (e.g. bytes32 ERC20 symbol with string ABI) must not abort the
+      // entire batch — callers re-decode per-address with the correct ABI.
+      const decoded = tryDecodeFunctionResult<TReturn>(contractInterface, fragment, returnData)
+      if (!decoded.ok) {
+        log.debug(
+          { returnData, address: addresses[i] },
+          `Failed to decode ${functionName} result; treating as unsuccessful`
+        )
+        results.push({
+          success: false,
+          returnData,
+        })
+        continue
+      }
       results.push({
         success: true,
-        result: contractInterface.decodeFunctionResult(fragment, returnData) as unknown as TReturn,
+        result: decoded.result,
       })
     }
 
@@ -100,7 +146,10 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
     return { blockNumber, results }
   }
 
-  public async callSameFunctionOnContractWithMultipleParams<TFunctionParams extends any[] | undefined, TReturn>(
+  public async callSameFunctionOnContractWithMultipleParams<
+    TFunctionParams extends unknown[] | undefined,
+    TReturn
+  >(
     params: CallSameFunctionOnContractWithMultipleParams<TFunctionParams, UniswapMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber
@@ -152,13 +201,25 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
         continue
       }
 
+      const decoded = tryDecodeFunctionResult<TReturn>(contractInterface, fragment, returnData)
+      if (!decoded.ok) {
+        log.debug(
+          { returnData, address, params: functionParams[i] },
+          `Failed to decode ${functionName} result; treating as unsuccessful`
+        )
+        results.push({
+          success: false,
+          returnData,
+          gasUsed,
+        })
+        continue
+      }
       if (gasUsed) {
         gasUsedForSuccess.push(gasUsed.toNumber())
       }
-
       results.push({
         success: true,
-        result: contractInterface.decodeFunctionResult(fragment, returnData) as unknown as TReturn,
+        result: decoded.result,
       })
     }
 
@@ -173,7 +234,7 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
     }
   }
 
-  public async callMultipleFunctionsOnSameContract<TFunctionParams extends any[] | undefined, TReturn>(
+  public async callMultipleFunctionsOnSameContract<TFunctionParams extends unknown[] | undefined, TReturn>(
     params: CallMultipleFunctionsOnSameContractParams<TFunctionParams, UniswapMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber
@@ -225,13 +286,25 @@ export class UniswapMulticallProvider extends IMulticallProvider<UniswapMultical
         continue
       }
 
+      const decoded = tryDecodeFunctionResult<TReturn>(contractInterface, fragment, returnData)
+      if (!decoded.ok) {
+        log.debug(
+          { returnData, address, functionName: functionNames[i] },
+          `Failed to decode ${functionNames[i]} result; treating as unsuccessful`
+        )
+        results.push({
+          success: false,
+          returnData,
+          gasUsed,
+        })
+        continue
+      }
       if (gasUsed) {
         gasUsedForSuccess.push(gasUsed.toNumber())
       }
-
       results.push({
         success: true,
-        result: contractInterface.decodeFunctionResult(fragment, returnData) as unknown as TReturn,
+        result: decoded.result,
       })
     }
 

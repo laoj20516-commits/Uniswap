@@ -71,7 +71,9 @@ describe(portfolioReducer, () => {
           }),
         )
 
-        expect(state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt).toBeGreaterThan(firstTimestamp)
+        expect(state.tokenBalanceOverrides[TEST_ADDRESS1]![currencyId]!.updatedAt).toBeGreaterThan(
+          firstTimestamp,
+        )
       } finally {
         jest.useRealTimers()
       }

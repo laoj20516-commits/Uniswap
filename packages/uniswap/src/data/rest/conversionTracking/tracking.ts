@@ -8,7 +8,11 @@ import {
   REDDIT_CONVERSION_URL,
   TWITTER_CONVERSION_URL,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
-import { BuildProxyRequestArgs, PlatformIdType, RequestType } from 'uniswap/src/data/rest/conversionTracking/types'
+import {
+  BuildProxyRequestArgs,
+  PlatformIdType,
+  RequestType,
+} from 'uniswap/src/data/rest/conversionTracking/types'
 import { addJitter, hashAddress } from 'uniswap/src/data/rest/conversionTracking/utils'
 
 const buildTwitterProxyRequest = ({

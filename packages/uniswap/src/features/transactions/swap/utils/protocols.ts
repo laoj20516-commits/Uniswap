@@ -30,12 +30,21 @@ export function useProtocolsForChain(
     () =>
       createGetProtocolsForChain({
         getUniswapXEnabled: () =>
-          getIsUniswapXSupported ? uniswapXEnabled && getIsUniswapXSupported(chainId) : uniswapXEnabled,
+          getIsUniswapXSupported
+            ? uniswapXEnabled && getIsUniswapXSupported(chainId)
+            : uniswapXEnabled,
         getPriorityOrdersAllowed: () => priorityOrdersAllowed,
         getV4SwapAllowed: () => v4SwapAllowed,
         getArbUniswapXAllowed: () => arbUniswapXAllowed,
       }),
-    [uniswapXEnabled, priorityOrdersAllowed, arbUniswapXAllowed, v4SwapAllowed, getIsUniswapXSupported, chainId],
+    [
+      uniswapXEnabled,
+      priorityOrdersAllowed,
+      arbUniswapXAllowed,
+      v4SwapAllowed,
+      getIsUniswapXSupported,
+      chainId,
+    ],
   )
 
   return useMemo(() => {
@@ -59,7 +68,9 @@ function createGetProtocolsForChain(ctx: {
     const v4SwapAllowed = ctx.getV4SwapAllowed(chainId)
 
     const uniswapXAllowedForChain =
-      (chainId && LAUNCHED_UNISWAPX_CHAINS.includes(chainId)) || priorityOrdersAllowed || arbUniswapXAllowed
+      (chainId && LAUNCHED_UNISWAPX_CHAINS.includes(chainId)) ||
+      priorityOrdersAllowed ||
+      arbUniswapXAllowed
 
     let protocols: ProtocolItems[] = [...userSelectedProtocols]
     // Remove UniswapX from the options we send to TradingAPI if UniswapX hasn't been launched or isn't in experiment on that chain

@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { BaseProvider, Provider } from '@ethersproject/providers'
+import { providers } from 'ethers'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { AccountMeta, AccountType } from 'uniswap/src/features/accounts/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -8,16 +8,14 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { ethersTransactionResponse } from 'uniswap/src/test/fixtures/lib/ethers'
 import type { Logger } from 'utilities/src/logger/logger'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import { ExecuteTransactionParams } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { TransactionRepository } from 'wallet/src/features/transactions/executeTransaction/services/TransactionRepository/transactionRepository'
 import { TransactionService } from 'wallet/src/features/transactions/executeTransaction/services/TransactionService/transactionService'
 import { createTransactionService } from 'wallet/src/features/transactions/executeTransaction/services/TransactionService/transactionServiceImpl'
-import {
-  TransactionResponse,
-  TransactionSigner,
-} from 'wallet/src/features/transactions/executeTransaction/services/TransactionSignerService/transactionSignerService'
+import { TransactionSigner } from 'wallet/src/features/transactions/executeTransaction/services/TransactionSignerService/transactionSignerService'
 import { AnalyticsService } from 'wallet/src/features/transactions/executeTransaction/services/analyticsService'
 import { TransactionConfigService } from 'wallet/src/features/transactions/executeTransaction/services/transactionConfigService'
 
@@ -43,11 +41,10 @@ describe('TransactionService', () => {
     signAndSendTransaction: jest.fn(),
   }
 
-  // Create a proper mock for AnalyticsService without relying on jest.Mocked
-  const mockAnalyticsService = {
+  const mockAnalyticsService: AnalyticsService = {
     trackSwapSubmitted: jest.fn(),
     trackTransactionEvent: jest.fn(),
-  } as unknown as AnalyticsService
+  }
 
   const mockConfigService: jest.Mocked<TransactionConfigService> = {
     shouldUsePrivateRpc: jest.fn(),
@@ -60,17 +57,17 @@ describe('TransactionService', () => {
   const mockGetTransactionCount = jest.fn().mockImplementation(() => Promise.resolve(42))
   const mockGetInternalBlockNumber = jest.fn().mockImplementation(() => Promise.resolve(123456))
 
-  const mockBaseProvider = {
-    _getInternalBlockNumber: mockGetInternalBlockNumber,
-    getTransactionCount: mockGetTransactionCount,
-  } as unknown as BaseProvider & Provider
+  const mockBaseProvider = new providers.StaticJsonRpcProvider('http://127.0.0.1:8545')
+  mockBaseProvider.getTransactionCount = mockGetTransactionCount
+  Object.assign(mockBaseProvider, { _getInternalBlockNumber: mockGetInternalBlockNumber })
 
   const mockLogger = {
     debug: jest.fn(),
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-  } as unknown as Logger
+    setDatadogEnabled: jest.fn(),
+  } as Logger
 
   // Reset mocks before each test
   beforeEach(() => {
@@ -129,8 +126,7 @@ describe('TransactionService', () => {
         transactionOriginType: TransactionOriginType.Internal,
       }
 
-      // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -138,7 +134,7 @@ describe('TransactionService', () => {
           status: 1, // success
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Setup mock responses
       mockTransactionSigner.signAndSendTransaction.mockResolvedValue({
@@ -205,7 +201,9 @@ describe('TransactionService', () => {
       }
 
       // Act & Assert
-      await expect(service.executeTransaction(executeParams)).rejects.toThrow('Account must support signing')
+      await expect(service.executeTransaction(executeParams)).rejects.toThrow(
+        'Account must support signing',
+      )
 
       // Verify that no transaction was added to repository
       expect(mockTransactionRepository.addTransaction).not.toHaveBeenCalled()
@@ -250,7 +248,7 @@ describe('TransactionService', () => {
       mockGetTransactionCount.mockReturnValue(42)
 
       // Mock transaction response
-      const txResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -258,7 +256,7 @@ describe('TransactionService', () => {
           status: 1,
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Mock the signAndSendTransaction to capture the request object with nonce
       const requestWithNonce = { ...txRequest, nonce: 42 }
@@ -331,7 +329,9 @@ describe('TransactionService', () => {
       mockTransactionSigner.signAndSendTransaction.mockRejectedValue(rpcError)
 
       // Act and Assert
-      await expect(service.executeTransaction(executeParams)).rejects.toThrow('Failed to send transaction:')
+      await expect(service.executeTransaction(executeParams)).rejects.toThrow(
+        'Failed to send transaction:',
+      )
 
       // Verify that transaction was added as pending first
       expect(mockTransactionRepository.addTransaction).toHaveBeenCalledWith({
@@ -390,7 +390,9 @@ describe('TransactionService', () => {
       mockTransactionSigner.signAndSendTransaction.mockRejectedValue(userRejectedError)
 
       // Act and Assert
-      await expect(service.executeTransaction(executeParams)).rejects.toThrow('Failed to send transaction:')
+      await expect(service.executeTransaction(executeParams)).rejects.toThrow(
+        'Failed to send transaction:',
+      )
 
       // Verify that transaction was added as pending first
       expect(mockTransactionRepository.addTransaction).toHaveBeenCalledWith({
@@ -453,7 +455,7 @@ describe('TransactionService', () => {
       }
 
       // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -461,7 +463,7 @@ describe('TransactionService', () => {
           status: 1,
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Setup mock responses
       mockTransactionSigner.signAndSendTransaction.mockResolvedValue({
@@ -523,7 +525,7 @@ describe('TransactionService', () => {
       }
 
       // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -531,7 +533,7 @@ describe('TransactionService', () => {
           status: 1,
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Setup mock responses
       mockTransactionSigner.signAndSendTransaction.mockResolvedValue({
@@ -603,7 +605,7 @@ describe('TransactionService', () => {
       mockGetTransactionCount.mockReturnValue(10) // Regular provider nonce
 
       // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -611,7 +613,7 @@ describe('TransactionService', () => {
           status: 1,
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Setup mock responses
       mockTransactionSigner.signAndSendTransaction.mockResolvedValue({
@@ -668,8 +670,7 @@ describe('TransactionService', () => {
         transactionOriginType: TransactionOriginType.Internal,
       }
 
-      // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -677,7 +678,7 @@ describe('TransactionService', () => {
           status: 1, // success
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Create a spy on the transaction state transitions
       const addTxCaptor = jest.fn()
@@ -750,8 +751,7 @@ describe('TransactionService', () => {
         transactionOriginType: TransactionOriginType.Internal,
       }
 
-      // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -759,7 +759,7 @@ describe('TransactionService', () => {
           status: 1, // success
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Block number being fetched should be the mocked value (123456)
       mockGetInternalBlockNumber.mockReturnValue(123456)
@@ -830,8 +830,7 @@ describe('TransactionService', () => {
         analytics: mockBridgeAnalyticsData,
       }
 
-      // Mock transaction response
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -839,7 +838,7 @@ describe('TransactionService', () => {
           status: 1, // success
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Setup mock responses
       mockTransactionSigner.signAndSendTransaction.mockResolvedValue({
@@ -908,7 +907,7 @@ describe('TransactionService', () => {
       }
 
       // Mock transaction response with hash that's different from initial hash
-      const txResponse: TransactionResponse = {
+      const txResponse = ethersTransactionResponse({
         hash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         confirmations: 0,
         from: mockAccount.address,
@@ -916,7 +915,7 @@ describe('TransactionService', () => {
           status: 1, // success
           gasUsed: { toString: (): string => '21000' },
         }),
-      } as unknown as TransactionResponse
+      })
 
       // Create a spy on the transaction state to capture the transaction details
       const addTxCaptor = jest.fn()

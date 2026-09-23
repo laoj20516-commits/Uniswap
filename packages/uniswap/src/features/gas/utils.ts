@@ -10,7 +10,7 @@ import {
   GasStrategyWithConditions,
 } from 'uniswap/src/features/gating/configs'
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
-import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
+import { getCurrencyAmount, ValueType } from 'uniswap/src/features/tokens/getCurrencyAmount'
 
 // Type alias for global types
 type Maybe<T> = T | null | undefined
@@ -37,7 +37,10 @@ export function applyNativeTokenPercentageBuffer(
   const totalAmount = currencyAmount.quotient
   // remainingAmount is remainingPercentage * totalAmount
   // or for 10% reduction, it's 900000000000000000 wei
-  const remainingAmount = JSBI.divide(JSBI.multiply(totalAmount, remainingPercentage), JSBI.BigInt(10000))
+  const remainingAmount = JSBI.divide(
+    JSBI.multiply(totalAmount, remainingPercentage),
+    JSBI.BigInt(10000),
+  )
 
   return getCurrencyAmount({
     value: remainingAmount.toString(),
@@ -70,7 +73,11 @@ export function hasSufficientFundsIncludingGas(params: {
   nativeCurrencyBalance?: CurrencyAmount<NativeCurrency>
 }): boolean {
   const { transactionAmount, gasFee, nativeCurrencyBalance } = params
-  const totalSpend = getNativeCurrencyTotalSpend(transactionAmount, gasFee, nativeCurrencyBalance?.currency)
+  const totalSpend = getNativeCurrencyTotalSpend(
+    transactionAmount,
+    gasFee,
+    nativeCurrencyBalance?.currency,
+  )
   return !totalSpend || !nativeCurrencyBalance?.lessThan(totalSpend)
 }
 
@@ -79,7 +86,8 @@ export function findLocalGasStrategy(
   gasEstimate: GasEstimate,
   type: GasStrategyType,
 ): GasStrategyWithConditions | undefined {
-  const gasStrategies = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies).value as GasStrategies
+  const gasStrategies = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies)
+    .value as GasStrategies
   return gasStrategies.strategies.find(
     (s) => s.conditions.types === type && areEqualGasStrategies(s.strategy, gasEstimate.strategy),
   )
@@ -94,9 +102,7 @@ export function combineSequentialGasFeeResults(results: GasFeeResult[]): GasFeeR
   const isLoading = results.some((r) => r.isLoading)
   const firstError = results.map((r) => r.error).find(Boolean) ?? null
   const allReady =
-    !isLoading &&
-    !firstError &&
-    results.every((r) => r.params != null && r.value != null)
+    !isLoading && !firstError && results.every((r) => r.params != null && r.value != null)
 
   let totalValue: BigNumber | undefined
   if (allReady) {

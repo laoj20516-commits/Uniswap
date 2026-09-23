@@ -1,4 +1,4 @@
-import { ProtectionResult } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+﻿import { ProtectionResult } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo, SafetyInfo, TokenList } from 'uniswap/src/features/dataApi/types'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
@@ -9,7 +9,7 @@ import { currencyId } from 'uniswap/src/utils/currencyId'
 export const MAINNET_CURRENCY = NativeCurrency.onChain(UniverseChainId.Mainnet)
 export const BASE_CURRENCY = NativeCurrency.onChain(UniverseChainId.Base)
 export const ARBITRUM_CURRENCY = NativeCurrency.onChain(UniverseChainId.ArbitrumOne)
-export const MONAD_TESTNET_CURRENCY = NativeCurrency.onChain(UniverseChainId.MonadTestnet)
+export const MONAD_CURRENCY = NativeCurrency.onChain(UniverseChainId.Monad)
 export const OPTIMISM_CURRENCY = NativeCurrency.onChain(UniverseChainId.Optimism)
 export const POLYGON_CURRENCY = NativeCurrency.onChain(UniverseChainId.Polygon)
 export const CELO_CURRENCY = NativeCurrency.onChain(UniverseChainId.Celo)

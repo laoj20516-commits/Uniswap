@@ -10,6 +10,7 @@ import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { CurrencyInfo, PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import {
   buildCurrency,
+  buildCurrencyInfo,
   currencyIdToContractInput,
   gqlTokenToCurrencyInfo,
   sortByName,
@@ -24,6 +25,7 @@ import {
   removeSafetyInfo,
   usdcTokenProject,
 } from 'uniswap/src/test/fixtures'
+import { image } from 'uniswap/src/test/fixtures/gql/misc'
 import { renderHook } from 'uniswap/src/test/test-utils'
 
 describe(currencyIdToContractInput, () => {
@@ -53,7 +55,7 @@ describe(tokenProjectToCurrencyInfos, () => {
         symbol: token.symbol,
         name: token.name ?? project.name,
       }),
-    }) as CurrencyInfo
+    } as CurrencyInfo)
 
   it('converts tokenProject to CurrencyInfo', () => {
     const result = tokenProjectToCurrencyInfos([project]).map(removeSafetyInfo)
@@ -62,10 +64,14 @@ describe(tokenProjectToCurrencyInfos, () => {
   })
 
   it('filters by chainId if chainFilter is provided', () => {
-    const result = tokenProjectToCurrencyInfos([project], UniverseChainId.Polygon).map(removeSafetyInfo)
+    const result = tokenProjectToCurrencyInfos([project], UniverseChainId.Polygon).map(
+      removeSafetyInfo,
+    )
 
     expect(result).toEqual(
-      project.tokens.filter((token) => token.chain === 'POLYGON').map((token) => getExpectedResult(project, token)),
+      project.tokens
+        .filter((token) => token.chain === 'POLYGON')
+        .map((token) => getExpectedResult(project, token)),
     )
   })
 
@@ -81,9 +87,31 @@ describe(tokenProjectToCurrencyInfos, () => {
       ],
     } as TokenProject
 
-    const result = tokenProjectToCurrencyInfos([projectWithInvalidTokens], UniverseChainId.Mainnet).map(
-      removeSafetyInfo,
-    )
+    const result = tokenProjectToCurrencyInfos(
+      [projectWithInvalidTokens],
+      UniverseChainId.Mainnet,
+    ).map(removeSafetyInfo)
+
+    expect(result).toEqual([getExpectedResult(project, project.tokens[0] as GQLToken)])
+  })
+
+  it('filters out cross-chain address mismatches', () => {
+    const projectWithInvalidTokens = {
+      ...project,
+      tokens: [
+        project.tokens[0],
+        {
+          ...project.tokens[0],
+          chain: Chain.Ethereum,
+          address: '5xzw2lktyrfvfiskj78ampackrjpcycif1whuspduvqq',
+        },
+      ],
+    } as TokenProject
+
+    const result = tokenProjectToCurrencyInfos(
+      [projectWithInvalidTokens],
+      UniverseChainId.Mainnet,
+    ).map(removeSafetyInfo)
 
     expect(result).toEqual([getExpectedResult(project, project.tokens[0] as GQLToken)])
   })
@@ -148,6 +176,17 @@ describe(buildCurrency, () => {
       }),
     ).toBeUndefined()
   })
+
+  it('should return undefined when EVM chain receives a non-EVM address', () => {
+    expect(
+      buildCurrency({
+        chainId: UniverseChainId.Mainnet,
+        address: '5xzw2lktyrfvfiskj78ampackrjpcycif1whuspduvqq',
+        decimals: 6,
+        symbol: 'BAD',
+      }),
+    ).toBeUndefined()
+  })
 })
 
 describe(gqlTokenToCurrencyInfo, () => {
@@ -173,6 +212,41 @@ describe(gqlTokenToCurrencyInfo, () => {
     const result = gqlTokenToCurrencyInfo(ethToken({ chain: 'INVALID' as Chain }))
 
     expect(result).toBeNull()
+  })
+
+  it('strips bare symbol project.logo.url from CurrencyInfo.logoUrl', () => {
+    const baseProject = ethToken().project
+    if (!baseProject) {
+      throw new Error('expected ethToken fixture to include project')
+    }
+    const token = ethToken({
+      project: {
+        ...baseProject,
+        logoUrl: 'ETH',
+        logo: image({ url: 'ETH' }),
+      },
+    })
+    const result = gqlTokenToCurrencyInfo(token)
+
+    expect(result?.logoUrl).toBeUndefined()
+  })
+})
+
+describe(buildCurrencyInfo, () => {
+  it('normalizes bare symbol logoUrl to undefined', () => {
+    const token = buildCurrency({
+      chainId: UniverseChainId.Mainnet,
+      address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      decimals: 6,
+      symbol: 'USDC',
+    })
+    const info = buildCurrencyInfo({
+      currency: token!,
+      currencyId: '1-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      logoUrl: 'ETH',
+    })
+
+    expect(info.logoUrl).toBeUndefined()
   })
 })
 

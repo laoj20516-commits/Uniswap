@@ -3,7 +3,10 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { checkLpApproval } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import { CheckApprovalLPRequest, CheckApprovalLPResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  CheckApprovalLPRequest,
+  CheckApprovalLPResponse,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 export function useCheckLpApprovalQuery({

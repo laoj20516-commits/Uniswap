@@ -1,5 +1,12 @@
 import { describe, expect, it } from '@jest/globals'
-import { getLanHttpBackendBases, isLikelyPrivateLanHttpOrigin, parseExtraCorsOrigins } from './devNetworkAccess.js'
+import {
+  getLanHttpBackendBases,
+  getTrustedChromeExtensionCorsOrigins,
+  isChromeExtensionOrigin,
+  isLikelyPrivateLanHttpOrigin,
+  parseExtraCorsOrigins,
+  TRUSTED_CHROME_EXTENSION_CORS_IDS,
+} from './devNetworkAccess.js'
 
 describe('devNetworkAccess', () => {
   describe('isLikelyPrivateLanHttpOrigin', () => {
@@ -29,6 +36,29 @@ describe('devNetworkAccess', () => {
     it('should split and trim', () => {
       expect(parseExtraCorsOrigins(' http://a , http://b ')).toEqual(['http://a', 'http://b'])
       expect(parseExtraCorsOrigins('')).toEqual([])
+    })
+  })
+
+  describe('getTrustedChromeExtensionCorsOrigins', () => {
+    it('should return chrome-extension origins for local and dev extension IDs', () => {
+      expect(getTrustedChromeExtensionCorsOrigins()).toEqual([
+        `chrome-extension://${TRUSTED_CHROME_EXTENSION_CORS_IDS.local}`,
+        `chrome-extension://${TRUSTED_CHROME_EXTENSION_CORS_IDS.dev}`,
+      ])
+    })
+  })
+
+  describe('isChromeExtensionOrigin', () => {
+    it('should return true for any chrome-extension origin', () => {
+      expect(isChromeExtensionOrigin('chrome-extension://abcdef')).toBe(true)
+      expect(
+        isChromeExtensionOrigin(`chrome-extension://${TRUSTED_CHROME_EXTENSION_CORS_IDS.local}`),
+      ).toBe(true)
+    })
+
+    it('should return false for non-extension origins', () => {
+      expect(isChromeExtensionOrigin('http://localhost:3000')).toBe(false)
+      expect(isChromeExtensionOrigin('https://app.uniswap.org')).toBe(false)
     })
   })
 

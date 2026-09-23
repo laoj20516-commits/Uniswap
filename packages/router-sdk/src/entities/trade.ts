@@ -1,139 +1,111 @@
-import {
-  Currency,
-  CurrencyAmount,
-  Fraction,
-  Percent,
-  Price,
-  TradeType,
-  IToken,
-  isNativeCurrency,
-  wrappedCurrency,
-  Token,
-} from '@laotl5342/sdk-core'
+import { Currency, CurrencyAmount, Fraction, Percent, Price, TradeType, Ether } from '@laotl5342/sdk-core'
 import { Pair, Route as V2RouteSDK, Trade as V2TradeSDK } from '@laotl5342/v2-sdk'
-import { Pool, Route as V3RouteSDK, Trade as V3TradeSDK } from '@laotl5342/v3-sdk'
-import { Pool as V4Pool, Route as V4RouteSDK } from '@uniswap/v4-sdk'
-import { RouteV4 } from './routeV4.js'
-import { invariant } from '../utils/invariant.js'
+import { Pool as V3Pool, Route as V3RouteSDK, Trade as V3TradeSDK } from '@laotl5342/v3-sdk'
+import { Pool as V4Pool, Route as V4RouteSDK, Trade as V4TradeSDK } from '@uniswap/v4-sdk'
+import JSBI from 'jsbi'
+import invariant from 'tiny-invariant'
 import { ONE, ONE_HUNDRED_PERCENT, ZERO, ZERO_PERCENT } from '../constants.js'
 import { MixedRouteSDK } from './mixedRoute/route.js'
 import { MixedRouteTrade as MixedRouteTradeSDK } from './mixedRoute/trade.js'
-import { IRoute, MixedRoute, RouteV2, RouteV3 } from './route.js'
-
-function isTokenLike(value: unknown): value is Token {
-  return typeof value === 'object' && value !== null && 'address' in value
-}
-
-function isV4PoolLike(value: unknown): value is { poolId: string } {
-  return typeof value === 'object' && value !== null && 'poolId' in value && typeof (value as { poolId: unknown }).poolId === 'string'
-}
-
-function isV3PoolLike(value: unknown): value is { token0: Token; token1: Token; fee: number } {
-  if (typeof value !== 'object' || value === null) return false
-  if (!('token0' in value) || !('token1' in value) || !('fee' in value)) return false
-  const candidate = value as { token0: unknown; token1: unknown; fee: unknown }
-  return isTokenLike(candidate.token0) && isTokenLike(candidate.token1) && typeof candidate.fee === 'number'
-}
-
-function isV2PairLike(value: unknown): value is { token0: Token; token1: Token } {
-  if (typeof value !== 'object' || value === null) return false
-  if (!('token0' in value) || !('token1' in value)) return false
-  if ('fee' in value) return false
-  const candidate = value as { token0: unknown; token1: unknown }
-  return isTokenLike(candidate.token0) && isTokenLike(candidate.token1)
-}
+import { IRoute, MixedRoute, RouteV2, RouteV3, RouteV4 } from './route.js'
 
 export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType> {
-  public readonly routes: IRoute<TInput, TOutput>[]
+  public readonly routes: IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>[]
   public readonly tradeType: TTradeType
   private _outputAmount: CurrencyAmount<TOutput> | undefined
   private _inputAmount: CurrencyAmount<TInput> | undefined
+  private _nativeInputRoutes: IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>[] | undefined
+  private _wethInputRoutes: IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>[] | undefined
 
   /**
    * The swaps of the trade, i.e. which routes and how much is swapped in each that
    * make up the trade. May consist of swaps in v2 or v3.
    */
   public readonly swaps: {
-    route: IRoute<TInput, TOutput>
+    route: IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>
     inputAmount: CurrencyAmount<TInput>
     outputAmount: CurrencyAmount<TOutput>
+    minHopPriceX36?: bigint[]
   }[]
 
-  //  construct a trade across v2, v3, v4, and mixed routes from pre-computed amounts
+  //  construct a trade across v2 and v3 routes from pre-computed amounts
   public constructor({
-    v2Routes,
-    v3Routes,
-    v4Routes,
+    v2Routes = [],
+    v3Routes = [],
+    v4Routes = [],
+    mixedRoutes = [],
     tradeType,
-    mixedRoutes,
   }: {
-    v2Routes: {
+    v2Routes?: {
       routev2: V2RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[]
-    v3Routes: {
+    v3Routes?: {
       routev3: V3RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[]
     v4Routes?: {
       routev4: V4RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[]
-    tradeType: TTradeType
     mixedRoutes?: {
       mixedRoute: MixedRouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[]
+    tradeType: TTradeType
   }) {
     this.swaps = []
     this.routes = []
     // wrap v2 routes
-    for (const { routev2, inputAmount, outputAmount } of v2Routes) {
+    for (const { routev2, inputAmount, outputAmount, minHopPriceX36 } of v2Routes) {
       const route = new RouteV2(routev2)
       this.routes.push(route)
       this.swaps.push({
         route,
         inputAmount,
         outputAmount,
+        minHopPriceX36,
       })
     }
     // wrap v3 routes
-    for (const { routev3, inputAmount, outputAmount } of v3Routes) {
+    for (const { routev3, inputAmount, outputAmount, minHopPriceX36 } of v3Routes) {
       const route = new RouteV3(routev3)
       this.routes.push(route)
       this.swaps.push({
         route,
         inputAmount,
         outputAmount,
+        minHopPriceX36,
       })
     }
     // wrap v4 routes
-    if (v4Routes) {
-      for (const { routev4, inputAmount, outputAmount } of v4Routes) {
-        const route = new RouteV4(routev4) as unknown as IRoute<TInput, TOutput>
-        this.routes.push(route)
-        this.swaps.push({
-          route,
-          inputAmount,
-          outputAmount,
-        })
-      }
+    for (const { routev4, inputAmount, outputAmount, minHopPriceX36 } of v4Routes) {
+      const route = new RouteV4(routev4)
+      this.routes.push(route)
+      this.swaps.push({
+        route,
+        inputAmount,
+        outputAmount,
+        minHopPriceX36,
+      })
     }
-    // wrap mixedRoutes
-    if (mixedRoutes) {
-      for (const { mixedRoute, inputAmount, outputAmount } of mixedRoutes) {
-        const route = new MixedRoute(mixedRoute)
-        this.routes.push(route)
-        this.swaps.push({
-          route,
-          inputAmount,
-          outputAmount,
-        })
-      }
+    for (const { mixedRoute, inputAmount, outputAmount, minHopPriceX36 } of mixedRoutes) {
+      const route = new MixedRoute(mixedRoute)
+      this.routes.push(route)
+      this.swaps.push({
+        route,
+        inputAmount,
+        outputAmount,
+        minHopPriceX36,
+      })
     }
 
     if (this.swaps.length === 0) {
@@ -145,46 +117,33 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
     // each route must have the same input and output currency
     const inputCurrency = this.swaps[0].inputAmount.currency
     const outputCurrency = this.swaps[0].outputAmount.currency
-
-    // Normalize currencies to wrapped tokens for comparison
-    const inputToken = wrappedCurrency(inputCurrency, inputCurrency.chainId) as Token | undefined
-    const outputToken = wrappedCurrency(outputCurrency, outputCurrency.chainId) as Token | undefined
-
-    invariant(inputToken && outputToken, 'CURRENCY_NOT_WRAPPABLE')
-
     invariant(
-      this.swaps.every(({ route }) => {
-        const routeInputToken = wrappedCurrency(route.input, route.input.chainId) as Token | undefined
-        return routeInputToken?.equals(inputToken)
-      }),
+      this.swaps.every(({ route }) => inputCurrency.wrapped.equals(route.input.wrapped)),
       'INPUT_CURRENCY_MATCH'
     )
     invariant(
-      this.swaps.every(({ route }) => {
-        const routeOutputToken = wrappedCurrency(route.output, route.output.chainId) as Token | undefined
-        return routeOutputToken?.equals(outputToken)
-      }),
+      this.swaps.every(({ route }) => outputCurrency.wrapped.equals(route.output.wrapped)),
       'OUTPUT_CURRENCY_MATCH'
     )
 
     // pools must be unique inter protocols
     const numPools = this.swaps.map(({ route }) => route.pools.length).reduce((total, cur) => total + cur, 0)
-    const poolAddressSet = new Set<string>()
+    const poolIdentifierSet = new Set<string>()
     for (const { route } of this.swaps) {
       for (const pool of route.pools) {
-        if (pool instanceof Pool || isV3PoolLike(pool)) {
-          poolAddressSet.add(Pool.getAddress(pool.token0, pool.token1, pool.fee))
-        } else if (pool instanceof Pair || isV2PairLike(pool)) {
+        if (pool instanceof V4Pool) {
+          poolIdentifierSet.add(pool.poolId)
+        } else if (pool instanceof V3Pool) {
+          poolIdentifierSet.add(V3Pool.getAddress(pool.token0, pool.token1, pool.fee))
+        } else if (pool instanceof Pair) {
           const pair = pool
-          poolAddressSet.add(Pair.getAddress(pair.token0, pair.token1))
-        } else if (pool instanceof V4Pool || isV4PoolLike(pool)) {
-          poolAddressSet.add(pool.poolId)
+          poolIdentifierSet.add(Pair.getAddress(pair.token0, pair.token1))
         } else {
           throw new Error('Unexpected pool type in route when constructing trade object')
         }
       }
     }
-    invariant(numPools == poolAddressSet.size, 'POOLS_DUPLICATED')
+    invariant(numPools === poolIdentifierSet.size, 'POOLS_DUPLICATED')
   }
 
   public get inputAmount(): CurrencyAmount<TInput> {
@@ -192,10 +151,10 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
       return this._inputAmount
     }
 
-    const inputCurrency = this.swaps[0].inputAmount.currency
+    const inputAmountCurrency = this.swaps[0].inputAmount.currency
     const totalInputFromRoutes = this.swaps
-      .map(({ inputAmount }) => inputAmount)
-      .reduce((total, cur) => total.add(cur), CurrencyAmount.fromRawAmount(inputCurrency, 0))
+      .map(({ inputAmount: routeInputAmount }) => routeInputAmount)
+      .reduce((total, cur) => total.add(cur), CurrencyAmount.fromRawAmount(inputAmountCurrency, 0))
 
     this._inputAmount = totalInputFromRoutes
     return this._inputAmount
@@ -208,11 +167,83 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
 
     const outputCurrency = this.swaps[0].outputAmount.currency
     const totalOutputFromRoutes = this.swaps
-      .map(({ outputAmount }) => outputAmount)
+      .map(({ outputAmount: routeOutputAmount }) => routeOutputAmount)
       .reduce((total, cur) => total.add(cur), CurrencyAmount.fromRawAmount(outputCurrency, 0))
 
     this._outputAmount = totalOutputFromRoutes
     return this._outputAmount
+  }
+
+  /**
+   * Returns the sum of all swaps within the trade
+   * @returns
+   * inputAmount: total input amount
+   * inputAmountNative: total amount of native currency required for ETH input paths
+   *  - 0 if inputAmount is native but no native input paths
+   *  - undefined if inputAmount is not native
+   * outputAmount: total output amount
+   * outputAmountNative: total amount of native currency returned from ETH output paths
+   *  - 0 if outputAmount is native but no native output paths
+   *  - undefined if outputAmount is not native
+   */
+  public get amounts(): {
+    inputAmount: CurrencyAmount<TInput>
+    inputAmountNative: CurrencyAmount<TInput> | undefined
+    outputAmount: CurrencyAmount<TOutput>
+    outputAmountNative: CurrencyAmount<TOutput> | undefined
+  } {
+    // Find native currencies for reduce below
+    const inputNativeCurrency = this.swaps.find(({ inputAmount }) => inputAmount.currency.isNative)?.inputAmount
+      .currency
+    const outputNativeCurrency = this.swaps.find(({ outputAmount }) => outputAmount.currency.isNative)?.outputAmount
+      .currency
+
+    return {
+      inputAmount: this.inputAmount,
+      inputAmountNative: inputNativeCurrency
+        ? this.swaps.reduce((total, swap) => {
+            return swap.route.pathInput.isNative ? total.add(swap.inputAmount) : total
+          }, CurrencyAmount.fromRawAmount(inputNativeCurrency, 0))
+        : undefined,
+      outputAmount: this.outputAmount,
+      outputAmountNative: outputNativeCurrency
+        ? this.swaps.reduce((total, swap) => {
+            return swap.route.pathOutput.isNative ? total.add(swap.outputAmount) : total
+          }, CurrencyAmount.fromRawAmount(outputNativeCurrency, 0))
+        : undefined,
+    }
+  }
+
+  public get numberOfInputWraps(): number {
+    // if the trade's input is eth it may require a wrap
+    if (this.inputAmount.currency.isNative) {
+      return this.wethInputRoutes.length
+    } else return 0
+  }
+
+  public get numberOfInputUnwraps(): number {
+    // if the trade's input is weth, it may require an unwrap
+    if (this.isWrappedNative(this.inputAmount.currency)) {
+      return this.nativeInputRoutes.length
+    } else return 0
+  }
+
+  public get nativeInputRoutes(): IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>[] {
+    if (this._nativeInputRoutes) {
+      return this._nativeInputRoutes
+    }
+
+    this._nativeInputRoutes = this.routes.filter((route) => route.pathInput.isNative)
+    return this._nativeInputRoutes
+  }
+
+  public get wethInputRoutes(): IRoute<TInput, TOutput, Pair | V3Pool | V4Pool>[] {
+    if (this._wethInputRoutes) {
+      return this._wethInputRoutes
+    }
+
+    this._wethInputRoutes = this.routes.filter((route) => this.isWrappedNative(route.pathInput))
+    return this._wethInputRoutes
   }
 
   private _executionPrice: Price<TInput, TOutput> | undefined
@@ -237,11 +268,9 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
    */
   public get inputTax(): Percent {
     const inputCurrency = this.inputAmount.currency
-    if (isNativeCurrency(inputCurrency)) return ZERO_PERCENT
+    if (inputCurrency.isNative || !inputCurrency.wrapped.sellFeeBps) return ZERO_PERCENT
 
-    const token = wrappedCurrency(inputCurrency, inputCurrency.chainId) as IToken | undefined
-    if (!token?.sellFeeBps) return ZERO_PERCENT
-    return new Percent(token.sellFeeBps.toNumber(), 10000)
+    return new Percent(inputCurrency.wrapped.sellFeeBps.toNumber(), 10000)
   }
 
   /**
@@ -249,11 +278,14 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
    */
   public get outputTax(): Percent {
     const outputCurrency = this.outputAmount.currency
-    if (isNativeCurrency(outputCurrency)) return ZERO_PERCENT
+    if (outputCurrency.isNative || !outputCurrency.wrapped.buyFeeBps) return ZERO_PERCENT
 
-    const token = wrappedCurrency(outputCurrency, outputCurrency.chainId) as IToken | undefined
-    if (!token?.buyFeeBps) return ZERO_PERCENT
-    return new Percent(token.buyFeeBps.toNumber(), 10000)
+    return new Percent(outputCurrency.wrapped.buyFeeBps.toNumber(), 10000)
+  }
+
+  private isWrappedNative(currency: Currency): boolean {
+    const chainId = currency.chainId
+    return currency.equals(Ether.onChain(chainId).wrapped)
   }
 
   /**
@@ -304,10 +336,12 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
       return amountOut
     } else {
       const slippageAdjustedAmountOut = new Fraction(ONE)
-        .add(slippageTolerance)
-        .invert()
+        .subtract(slippageTolerance)
         .multiply(amountOut.quotient).quotient
-      return CurrencyAmount.fromRawAmount(amountOut.currency, slippageAdjustedAmountOut)
+      const clampedAmount = JSBI.greaterThan(slippageAdjustedAmountOut, JSBI.BigInt(0))
+        ? slippageAdjustedAmountOut
+        : JSBI.BigInt(0)
+      return CurrencyAmount.fromRawAmount(amountOut.currency, clampedAmount)
     }
   }
 
@@ -344,39 +378,54 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
     v2Routes: {
       routev2: V2RouteSDK<TInput, TOutput>
       amount: TTradeType extends TradeType.EXACT_INPUT ? CurrencyAmount<TInput> : CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[],
     v3Routes: {
       routev3: V3RouteSDK<TInput, TOutput>
       amount: TTradeType extends TradeType.EXACT_INPUT ? CurrencyAmount<TInput> : CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[],
     tradeType: TTradeType,
     mixedRoutes?: {
       mixedRoute: MixedRouteSDK<TInput, TOutput>
       amount: TTradeType extends TradeType.EXACT_INPUT ? CurrencyAmount<TInput> : CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
+    }[],
+    v4Routes?: {
+      routev4: V4RouteSDK<TInput, TOutput>
+      amount: TTradeType extends TradeType.EXACT_INPUT ? CurrencyAmount<TInput> : CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[]
   ): Promise<Trade<TInput, TOutput, TTradeType>> {
     const populatedV2Routes: {
       routev2: V2RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[] = []
 
     const populatedV3Routes: {
       routev3: V3RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
+    }[] = []
+
+    const populatedV4Routes: {
+      routev4: V4RouteSDK<TInput, TOutput>
+      inputAmount: CurrencyAmount<TInput>
+      outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[] = []
 
     const populatedMixedRoutes: {
       mixedRoute: MixedRouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
+      minHopPriceX36?: bigint[]
     }[] = []
 
-    // EXACT_OUTPUT 目前只支持纯 v2/v3 route，混合路由在这一模式下视为非法（见测试期望）
-    invariant(!(tradeType === TradeType.EXACT_OUTPUT && mixedRoutes && mixedRoutes.length > 0), 'TRADE_TYPE')
-
-    for (const { routev2, amount } of v2Routes) {
+    for (const { routev2, amount, minHopPriceX36 } of v2Routes) {
       const v2Trade = new V2TradeSDK(routev2, amount, tradeType)
       const { inputAmount, outputAmount } = v2Trade
 
@@ -384,10 +433,11 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
         routev2,
         inputAmount,
         outputAmount,
+        minHopPriceX36,
       })
     }
 
-    for (const { routev3, amount } of v3Routes) {
+    for (const { routev3, amount, minHopPriceX36 } of v3Routes) {
       const v3Trade = await V3TradeSDK.fromRoute(routev3, amount, tradeType)
       const { inputAmount, outputAmount } = v3Trade
 
@@ -395,11 +445,26 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
         routev3,
         inputAmount,
         outputAmount,
+        minHopPriceX36,
       })
     }
 
+    if (v4Routes) {
+      for (const { routev4, amount, minHopPriceX36 } of v4Routes) {
+        const v4Trade = await V4TradeSDK.fromRoute(routev4, amount, tradeType)
+        const { inputAmount, outputAmount } = v4Trade
+
+        populatedV4Routes.push({
+          routev4,
+          inputAmount,
+          outputAmount,
+          minHopPriceX36,
+        })
+      }
+    }
+
     if (mixedRoutes) {
-      for (const { mixedRoute, amount } of mixedRoutes) {
+      for (const { mixedRoute, amount, minHopPriceX36 } of mixedRoutes) {
         const mixedRouteTrade = await MixedRouteTradeSDK.fromRoute(mixedRoute, amount, tradeType)
         const { inputAmount, outputAmount } = mixedRouteTrade
 
@@ -407,6 +472,7 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
           mixedRoute,
           inputAmount,
           outputAmount,
+          minHopPriceX36,
         })
       }
     }
@@ -414,13 +480,18 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
     return new Trade({
       v2Routes: populatedV2Routes,
       v3Routes: populatedV3Routes,
+      v4Routes: populatedV4Routes,
       mixedRoutes: populatedMixedRoutes,
       tradeType,
     })
   }
 
   public static async fromRoute<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType>(
-    route: V2RouteSDK<TInput, TOutput> | V3RouteSDK<TInput, TOutput> | MixedRouteSDK<TInput, TOutput>,
+    route:
+      | V2RouteSDK<TInput, TOutput>
+      | V3RouteSDK<TInput, TOutput>
+      | V4RouteSDK<TInput, TOutput>
+      | MixedRouteSDK<TInput, TOutput>,
     amount: TTradeType extends TradeType.EXACT_INPUT ? CurrencyAmount<TInput> : CurrencyAmount<TOutput>,
     tradeType: TTradeType
   ): Promise<Trade<TInput, TOutput, TTradeType>> {
@@ -432,6 +503,12 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
 
     let v3Routes: {
       routev3: V3RouteSDK<TInput, TOutput>
+      inputAmount: CurrencyAmount<TInput>
+      outputAmount: CurrencyAmount<TOutput>
+    }[] = []
+
+    let v4Routes: {
+      routev4: V4RouteSDK<TInput, TOutput>
       inputAmount: CurrencyAmount<TInput>
       outputAmount: CurrencyAmount<TOutput>
     }[] = []
@@ -450,6 +527,10 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
       const v3Trade = await V3TradeSDK.fromRoute(route, amount, tradeType)
       const { inputAmount, outputAmount } = v3Trade
       v3Routes = [{ routev3: route, inputAmount, outputAmount }]
+    } else if (route instanceof V4RouteSDK) {
+      const v4Trade = await V4TradeSDK.fromRoute(route, amount, tradeType)
+      const { inputAmount, outputAmount } = v4Trade
+      v4Routes = [{ routev4: route, inputAmount, outputAmount }]
     } else if (route instanceof MixedRouteSDK) {
       const mixedRouteTrade = await MixedRouteTradeSDK.fromRoute(route, amount, tradeType)
       const { inputAmount, outputAmount } = mixedRouteTrade
@@ -461,6 +542,7 @@ export class Trade<TInput extends Currency, TOutput extends Currency, TTradeType
     return new Trade({
       v2Routes,
       v3Routes,
+      v4Routes,
       mixedRoutes,
       tradeType,
     })

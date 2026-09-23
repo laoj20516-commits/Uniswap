@@ -11,7 +11,10 @@ type NFTCollectionOptionItemProps = {
   onPress: OptionItemProps['onPress']
 }
 
-export function NFTCollectionOptionItem({ collectionOption, onPress }: NFTCollectionOptionItemProps): JSX.Element {
+export function NFTCollectionOptionItem({
+  collectionOption,
+  onPress,
+}: NFTCollectionOptionItemProps): JSX.Element {
   const { name, isVerified, imageUrl } = collectionOption
 
   return (

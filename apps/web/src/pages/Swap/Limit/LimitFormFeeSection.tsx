@@ -8,6 +8,7 @@ import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
 import styledLib from 'lib/styled-components'
 import { ThemedText } from 'theme/components'
 import { Flex, styled } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useFormatter } from 'utils/formatNumbers'
 
 const FeeSection = styled(Flex, {
@@ -45,7 +46,7 @@ export function LimitFormFeeSection() {
   const outputAmountForFeeDenomination = CurrencyAmount.fromRawAmount(outputCurrency, '0')
 
   return (
-    <FeeSection data-testid="limit-form-fee-section">
+    <FeeSection data-testid={TestID.LimitFormFeeSection}>
       <MouseoverTooltip
         placement={isMobile ? 'auto' : 'right'}
         size={TooltipSize.Small}

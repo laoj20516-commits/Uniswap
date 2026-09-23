@@ -198,6 +198,8 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
                 placeholder="0"
                 $width={inputAmount && hiddenObserver.width ? hiddenObserver.width + 1 : undefined}
                 maxDecimals={6}
+                id={TestID.BuyFormAmountInput}
+                name={TestID.BuyFormAmountInput}
                 testId={TestID.BuyFormAmountInput}
               />
               <NumericalInputMimic ref={hiddenObserver.ref}>{inputAmount}</NumericalInputMimic>

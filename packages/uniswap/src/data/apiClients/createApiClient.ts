@@ -1,16 +1,28 @@
-import { normalizeRelativeRequestPath, type AxiosResponse, type InternalAxiosRequestConfig } from '@laotl5342/axios'
+import {
+  normalizeRelativeRequestPath,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from '@laotl5342/axios'
 import {
   applyDevelopmentTradingProxyBaseUrl,
   logDebugTradingApiRequestIfNeeded,
   logDevelopmentCreateApiClientUrlConfig,
   resolveDevelopmentFinalBaseUrlForClient,
 } from 'uniswap/src/data/apiClients/createApiClient.helpers'
+import { createFetchErrorFromAxios } from 'uniswap/src/data/apiClients/FetchError'
 import { axiosRuntime } from 'uniswap/src/data/apiClients/resolveAxios'
-import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
 import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
 import { getCsrfToken, setCsrfToken } from 'uniswap/src/utils/csrf'
+import {
+  CSRF_HEADER_NAME,
+  urlLooksLikeCsrfTokenEndpoint,
+} from 'utilities/src/csrf/names'
 import { getLogger } from 'utilities/src/logger/logger'
+import {
+  E2E_CORRELATION_ID_HEADER,
+  E2E_REQUEST_ID_HEADER,
+} from 'utilities/src/e2e/correlation'
 
 /**
  * 通用 API 请求头（不含 Origin）。
@@ -33,19 +45,61 @@ function mergeApiClientHeaders(
 
 export { getGatewayDevProxyApiBasePath } from 'uniswap/src/data/apiClients/createApiClient.helpers'
 
+/** Trading API axios deadline — matches {@link createAxiosApiClient} (10s prod, 20s Playwright E2E). */
+function resolveTradingApiClientTimeoutMs(): number {
+  const explicit = Number(process.env.REACT_APP_TRADING_API_CLIENT_TIMEOUT_MS)
+  if (Number.isFinite(explicit) && explicit > 0) {
+    return explicit
+  }
+  if (process.env.REACT_APP_PLAYWRIGHT_E2E === '1' || process.env.PLAYWRIGHT_E2E === '1') {
+    return 20_000
+  }
+  return 10_000
+}
+
+export const TRADING_API_CLIENT_TIMEOUT_MS = resolveTradingApiClientTimeoutMs()
+
+function isPlaywrightE2eClientRuntime(): boolean {
+  return (
+    process.env.REACT_APP_PLAYWRIGHT_E2E === '1' ||
+    process.env.PLAYWRIGHT_E2E === '1' ||
+    process.env.IS_E2E_TEST === 'true'
+  )
+}
+
+/** Inject FE↔BE correlation headers for Playwright diary (no-op outside E2E). */
+function applyPlaywrightE2eCorrelationHeaders(headers: Record<string, unknown> | undefined): void {
+  if (!isPlaywrightE2eClientRuntime() || !headers) {
+    return
+  }
+  const existingRequestId =
+    (typeof headers[E2E_REQUEST_ID_HEADER] === 'string' && headers[E2E_REQUEST_ID_HEADER]) ||
+    (typeof headers['X-Request-Id'] === 'string' && headers['X-Request-Id'])
+  const requestId =
+    existingRequestId ||
+    `fe_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
+  headers[E2E_REQUEST_ID_HEADER] = requestId
+  const existingCorrelation =
+    (typeof headers[E2E_CORRELATION_ID_HEADER] === 'string' && headers[E2E_CORRELATION_ID_HEADER]) ||
+    (typeof headers['X-Correlation-Id'] === 'string' && headers['X-Correlation-Id'])
+  if (!existingCorrelation) {
+    headers[E2E_CORRELATION_ID_HEADER] = requestId
+  }
+}
+
 export function createAxiosApiClient(): ReturnType<typeof axiosRuntime.create> {
   const instance = axiosRuntime.create({
     baseURL: '/api/uniswap',
     headers: BASE_UNISWAP_HEADERS,
     withCredentials: true,
-    timeout: 10_000,
+    timeout: TRADING_API_CLIENT_TIMEOUT_MS,
   })
 
   instance.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
       const csrf = await getCsrfToken()
       if (csrf) {
-        config.headers['X-CSRF-Token'] = csrf
+        config.headers[CSRF_HEADER_NAME] = csrf
       }
 
       const token = localStorage.getItem('auth_token')
@@ -59,11 +113,18 @@ export function createAxiosApiClient(): ReturnType<typeof axiosRuntime.create> {
         config.baseURL = '/api/trading'
       }
 
+      applyPlaywrightE2eCorrelationHeaders(config.headers as Record<string, unknown> | undefined)
+
       if (config.url?.startsWith('/api/')) {
-        getLogger().warn('createApiClient', 'createAxiosApiClient', '请求路径已包含 /api，可能导致重复前缀', {
-          url: config.url,
-          suggestion: config.url.replace('/api/', '/'),
-        })
+        getLogger().warn(
+          'createApiClient',
+          'createAxiosApiClient',
+          '请求路径已包含 /api，可能导致重复前缀',
+          {
+            url: config.url,
+            suggestion: config.url.replace('/api/', '/'),
+          },
+        )
       }
 
       return config
@@ -126,41 +187,49 @@ export function urlLooksLikeTradingApiRequest(url: string | undefined): boolean 
     p.includes('/v1/bridging/') ||
     p.includes('/v1/lp/') ||
     p.includes('/v1/wallet/') ||
-    p.includes('/csrf-token')
+    p.includes('/v1/permissions') ||
+    p.includes('/v1/check_delegation') ||
+    urlLooksLikeCsrfTokenEndpoint(p)
   )
 }
 
-export function createApiClient(baseUrl: string, cfg?: {
-  headers?: Record<string, string>
-  isBackendApi?: boolean
-}): ReturnType<typeof axiosRuntime.create> {
+export function createApiClient(
+  baseUrl: string,
+  cfg?: {
+    headers?: Record<string, string>
+    isBackendApi?: boolean
+  },
+): ReturnType<typeof axiosRuntime.create> {
   if (typeof baseUrl !== 'string') {
     throw new Error(`createApiClient: baseUrl must be a string, got ${typeof baseUrl}`)
   }
 
   // 在开发环境，如果 baseUrl 是 Uniswap API URL 或相对路径，使用本地代理路径
   // 生产环境使用原始 baseUrl（Cloudflare Gateway）
-  const isUniswapApi = baseUrl.includes('interface.gateway.uniswap.org') ||
-                       baseUrl.includes('gateway.uniswap.org') ||
-                       baseUrl.includes('trading-api-labs.interface.gateway.uniswap.org') ||
-                       baseUrl.includes('trade-api.gateway.uniswap.org')
-  const isDevelopment = process.env.NODE_ENV === 'development' ||
-                        (typeof window !== 'undefined' &&
-                         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+  const isUniswapApi =
+    baseUrl.includes('interface.gateway.uniswap.org') ||
+    baseUrl.includes('gateway.uniswap.org') ||
+    baseUrl.includes('trading-api-labs.interface.gateway.uniswap.org') ||
+    baseUrl.includes('trade-api.gateway.uniswap.org')
+  const isDevelopment =
+    process.env.NODE_ENV === 'development' ||
+    (typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
 
   // 检查是否是相对路径（以 / 开头，但不是完整的 URL）
   const isRelativePath = baseUrl.startsWith('/') && !baseUrl.startsWith('http')
 
   // 检查是否是 Trading API 相关的 URL
   // 注意：排除 unitags API，因为它有自己的处理逻辑
-  const isTradingApiUrl = (isUniswapApi && !baseUrl.includes('unitags')) ||
-                          baseUrl.includes('trading-api') ||
-                          baseUrl.includes('trade-api') ||
-                          (baseUrl.includes('trading') && !baseUrl.includes('unitags')) ||
-                          baseUrl === '/trading' ||
-                          baseUrl.startsWith('/trading/') ||
-                          baseUrl === '/api/trading' ||
-                          baseUrl.startsWith('/api/trading/')
+  const isTradingApiUrl =
+    (isUniswapApi && !baseUrl.includes('unitags')) ||
+    baseUrl.includes('trading-api') ||
+    baseUrl.includes('trade-api') ||
+    (baseUrl.includes('trading') && !baseUrl.includes('unitags')) ||
+    baseUrl === '/trading' ||
+    baseUrl.startsWith('/trading/') ||
+    baseUrl === '/api/trading' ||
+    baseUrl.startsWith('/api/trading/')
 
   // 开发环境：如果 baseUrl 是 Uniswap API URL 或相对路径，统一使用本地代理路径
   // 如果 baseUrl 已经是 /api/trading 或 /trading，统一规范化为 /api/trading
@@ -190,6 +259,7 @@ export function createApiClient(baseUrl: string, cfg?: {
     baseURL: finalBaseURL,
     headers: mergeApiClientHeaders(defaultApiHeaders, cfg?.headers),
     withCredentials: false,
+    timeout: TRADING_API_CLIENT_TIMEOUT_MS,
   })
 
   client.interceptors.request.use(
@@ -224,9 +294,10 @@ export function createApiClient(baseUrl: string, cfg?: {
       if (config.isBackendApi) {
         const csrf = await getCsrfToken()
         if (csrf) {
-          config.headers['X-CSRF-Token'] = csrf
+          config.headers[CSRF_HEADER_NAME] = csrf
         }
       }
+      applyPlaywrightE2eCorrelationHeaders(config.headers as Record<string, unknown> | undefined)
       return config
     },
     (err) => Promise.reject(err),
@@ -234,17 +305,17 @@ export function createApiClient(baseUrl: string, cfg?: {
 
   client.interceptors.response.use(
     (res) => {
-      const newToken = res.headers['x-csrf-token']
+      const newToken = res.headers[CSRF_HEADER_NAME]
       if (newToken) {
         setCsrfToken(newToken)
       }
       return res
     },
     (err) => {
-      if (err.response?.status === 403 && err.response?.headers['x-csrf-token']) {
-        setCsrfToken(err.response.headers['x-csrf-token'])
+      if (err.response?.status === 403 && err.response?.headers[CSRF_HEADER_NAME]) {
+        setCsrfToken(err.response.headers[CSRF_HEADER_NAME])
       }
-      return Promise.reject(new FetchError(err.message))
+      return Promise.reject(createFetchErrorFromAxios(err))
     },
   )
 
@@ -252,6 +323,3 @@ export function createApiClient(baseUrl: string, cfg?: {
 }
 
 export default { createApiClient }
-
-
-

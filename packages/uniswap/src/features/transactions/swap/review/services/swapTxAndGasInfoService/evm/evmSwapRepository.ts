@@ -22,7 +22,9 @@ export interface EVMSwapRepository {
   fetchSwapData: (params: WithV4Flag<CreateSwapRequest>) => Promise<SwapData>
 }
 
-export function createEVMSwapRepository(ctx: { swapDelegationAddress: string | undefined }): EVMSwapRepository {
+export function createEVMSwapRepository(ctx: {
+  swapDelegationAddress: string | undefined
+}): EVMSwapRepository {
   const { swapDelegationAddress } = ctx
   return swapDelegationAddress
     ? create7702EVMSwapRepository({ swapDelegationAddress })
@@ -45,10 +47,15 @@ export function createLegacyEVMSwapRepository(): EVMSwapRepository {
   }
 }
 
-export function create7702EVMSwapRepository(ctx: { swapDelegationAddress: string }): EVMSwapRepository {
+export function create7702EVMSwapRepository(ctx: {
+  swapDelegationAddress: string
+}): EVMSwapRepository {
   const { swapDelegationAddress } = ctx
   async function fetchSwapData(params: WithV4Flag<CreateSwapRequest>): Promise<SwapData> {
-    const response = await fetchSwap7702({ ...params, smartContractDelegationAddress: swapDelegationAddress })
+    const response = await fetchSwap7702({
+      ...params,
+      smartContractDelegationAddress: swapDelegationAddress,
+    })
     return {
       requestId: response.requestId,
       transactions: [response.swap],

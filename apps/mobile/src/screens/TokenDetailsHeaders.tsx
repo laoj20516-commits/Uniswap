@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useTokenDetailsContext } from 'src/components/TokenDetails/TokenDetailsContext'
 import { TokenDetailsFavoriteButton } from 'src/components/TokenDetails/TokenDetailsFavoriteButton'
 import { useTokenDetailsCurrentChainBalance } from 'src/components/TokenDetails/useTokenDetailsCurrentChainBalance'
-import { Flex, GeneratedIcon, Text, useIsDarkMode, useSporeColors } from 'ui/src'
+import { Flex, GeneratedIcon, Text, useSporeColors } from 'ui/src'
 import {
   CoinConvert,
   CopyAlt,
@@ -29,7 +29,10 @@ import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
-import { TokenMenuActionType, useTokenContextMenu } from 'wallet/src/features/portfolio/useTokenContextMenu'
+import {
+  TokenMenuActionType,
+  useTokenContextMenu,
+} from 'wallet/src/features/portfolio/useTokenContextMenu'
 
 export const HeaderTitleElement = memo(function HeaderTitleElement(): JSX.Element {
   const { t } = useTranslation()
@@ -62,10 +65,16 @@ export const HeaderTitleElement = memo(function HeaderTitleElement(): JSX.Elemen
   )
 })
 
-const EXCLUDED_ACTIONS = [TokenMenuActionType.Swap, TokenMenuActionType.Send, TokenMenuActionType.Receive]
+const EXCLUDED_ACTIONS = [
+  TokenMenuActionType.Swap,
+  TokenMenuActionType.Send,
+  TokenMenuActionType.Receive,
+]
 
 // TODO:(WALL-6032) store with actions in `useTokenContextMenu` after migrating `TokenBalanceList`
-const getActionTypeToMobileIcon = (isTokenVisible: boolean): Record<TokenMenuActionType, GeneratedIcon> => ({
+const getActionTypeToMobileIcon = (
+  isTokenVisible: boolean,
+): Record<TokenMenuActionType, GeneratedIcon> => ({
   [TokenMenuActionType.CopyAddress]: CopyAlt,
   [TokenMenuActionType.Receive]: ReceiveAlt,
   [TokenMenuActionType.Send]: SendAction,
@@ -77,7 +86,8 @@ const getActionTypeToMobileIcon = (isTokenVisible: boolean): Record<TokenMenuAct
 
 export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Element {
   const colors = useSporeColors()
-  const isDarkMode = useIsDarkMode()
+  const neutral2 = colors.neutral2.val
+  const statusCritical = colors.statusCritical.val
 
   const { currencyId, currencyInfo, openContractAddressExplainerModal, copyAddressToClipboard } =
     useTokenDetailsContext()
@@ -98,7 +108,7 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
   })
 
   // Should be the same color as heart icon in not favorited state next to it
-  const ellipsisColor = isDarkMode ? colors.neutral2!.get() : colors.neutral2!.get()
+  const ellipsisColor = neutral2
 
   const actionsWithIcons: MenuOptionItem[] = useMemo(() => {
     const actionTypeToIcon = getActionTypeToMobileIcon(isVisible)
@@ -108,14 +118,14 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
         ...action,
         label: action.title,
         Icon: actionTypeToIcon[action.name],
-        textColor: action.destructive ? colors.statusCritical!.val : undefined,
-        iconColor: action.destructive ? colors.statusCritical!.val : colors.neutral2!.val ?? undefined,
+        textColor: action.destructive ? statusCritical : undefined,
+        iconColor: action.destructive ? statusCritical : neutral2,
       }
     })
-  }, [isVisible, menuActions, colors.statusCritical!.val, colors.neutral2!.val])
+  }, [isVisible, menuActions, neutral2, statusCritical])
 
   return (
-    <Flex animation="fast" animateEnter="fadeIn" row alignItems="center" gap="$spacing12">
+    <Flex row animation="fast" animateEnter="fadeIn" alignItems="center" gap="$spacing12">
       <ContextMenu
         menuItems={actionsWithIcons}
         triggerMode={ContextMenuTriggerMode.Primary}

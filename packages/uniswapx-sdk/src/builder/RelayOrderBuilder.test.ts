@@ -1,8 +1,8 @@
 import { BigNumber } from "ethers";
 
-import { RelayOrder } from "../order/RelayOrder";
+import { RelayOrder } from "../order/RelayOrder.js";
 
-import { RelayOrderBuilder } from "./RelayOrderBuilder";
+import { RelayOrderBuilder } from "./RelayOrderBuilder.js";
 
 describe("RelayOrderBuilder", () => {
   let builder: RelayOrderBuilder;
@@ -70,9 +70,7 @@ describe("RelayOrderBuilder", () => {
       .build();
 
     const json = order.toJSON();
-    const regenerated = RelayOrderBuilder.fromOrder(
-      RelayOrder.fromJSON(json, 1)
-    ).build();
+    const regenerated = RelayOrderBuilder.fromOrder(RelayOrder.fromJSON(json, 1)).build();
     expect(regenerated.toJSON()).toMatchObject(order.toJSON());
   });
 
@@ -87,9 +85,7 @@ describe("RelayOrderBuilder", () => {
       .fee(DEFAULT_FEE(deadline))
       .build();
 
-    const regenerated = RelayOrderBuilder.fromOrder(order)
-      .universalRouterCalldata("new action")
-      .build();
+    const regenerated = RelayOrderBuilder.fromOrder(order).universalRouterCalldata("new action").build();
     expect(regenerated.info.universalRouterCalldata).toEqual("new action");
   });
 
@@ -127,7 +123,7 @@ describe("RelayOrderBuilder", () => {
           endTime: deadline,
         })
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow("startAmount must be less than or equal than endAmount: 100");
   });
 
@@ -148,7 +144,7 @@ describe("RelayOrderBuilder", () => {
           endTime: expiredDeadline,
         })
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow(`Deadline must be in the future: ${expiredDeadline}`);
   });
 
@@ -168,9 +164,7 @@ describe("RelayOrderBuilder", () => {
         endTime: deadline + 1,
       });
 
-    expect(() => order.build()).toThrow(
-      `feeStartTime must be before or same as deadline: ${deadline + 1}`
-    );
+    expect(() => order.build()).toThrow(`feeStartTime must be before or same as deadline: ${deadline + 1}`);
   });
 
   it("Does not throw before an order has not been finished building", () => {
@@ -180,15 +174,13 @@ describe("RelayOrderBuilder", () => {
         .deadline(deadline)
         .nonce(BigNumber.from(100))
         .fee(DEFAULT_FEE(deadline))
-        .feeStartTime(deadline + 1)
+        .feeStartTime(deadline + 1),
     ).not.toThrowError();
   });
 
   it("Unknown chainId", () => {
     const chainId = 99999999;
-    expect(() => new RelayOrderBuilder(chainId)).toThrow(
-      `Missing configuration for reactor: ${chainId}`
-    );
+    expect(() => new RelayOrderBuilder(chainId)).toThrow(`Missing configuration for reactor: ${chainId}`);
   });
 
   it("Must set swapper", () => {
@@ -200,7 +192,7 @@ describe("RelayOrderBuilder", () => {
         .input(DEFAULT_INPUT)
         .fee(DEFAULT_FEE(deadline))
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow("Invariant failed: swapper not set");
   });
 
@@ -213,7 +205,7 @@ describe("RelayOrderBuilder", () => {
         .swapper("0x0000000000000000000000000000000000000000")
         .fee(DEFAULT_FEE(deadline))
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow("Invariant failed: input not set");
   });
 
@@ -226,7 +218,7 @@ describe("RelayOrderBuilder", () => {
         .swapper("0x0000000000000000000000000000000000000000")
         .input(DEFAULT_INPUT)
         .fee(DEFAULT_FEE(deadline))
-        .build()
+        .build(),
     ).toThrow("Invariant failed: universalRouterCalldata not set");
   });
 
@@ -239,7 +231,7 @@ describe("RelayOrderBuilder", () => {
         .swapper("0x0000000000000000000000000000000000000000")
         .input(DEFAULT_INPUT)
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow("Invariant failed: fee not set");
   });
 
@@ -255,12 +247,8 @@ describe("RelayOrderBuilder", () => {
         .feeStartTime(deadline - 100)
         .feeEndTime(deadline + 1)
         .universalRouterCalldata("0x")
-        .build()
-    ).toThrow(
-      `Invariant failed: feeEndTime must be before or same as deadline: ${
-        deadline + 1
-      }`
-    );
+        .build(),
+    ).toThrow(`Invariant failed: feeEndTime must be before or same as deadline: ${deadline + 1}`);
   });
 
   it("Must set nonce", () => {
@@ -272,7 +260,7 @@ describe("RelayOrderBuilder", () => {
         .input(DEFAULT_INPUT)
         .fee(DEFAULT_FEE(deadline))
         .universalRouterCalldata("0x")
-        .build()
+        .build(),
     ).toThrow("Invariant failed: nonce not set");
   });
 });

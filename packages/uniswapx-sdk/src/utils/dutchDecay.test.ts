@@ -13,8 +13,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 1,
           decayEndTime: 10,
         },
-        11
-      )
+        11,
+      ),
     ).toEqual(endAmount);
   });
 
@@ -28,8 +28,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 1,
           decayEndTime: 10,
         },
-        10
-      )
+        10,
+      ),
     ).toEqual(endAmount);
   });
 
@@ -43,8 +43,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 10,
           decayEndTime: 100,
         },
-        9
-      )
+        9,
+      ),
     ).toEqual(startAmount);
   });
 
@@ -58,8 +58,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 10,
           decayEndTime: 100,
         },
-        10
-      )
+        10,
+      ),
     ).toEqual(startAmount);
   });
 
@@ -73,8 +73,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 10,
           decayEndTime: 20,
         },
-        15
-      )
+        15,
+      ),
     ).toEqual(startAmount.mul(3).div(2));
   });
 
@@ -88,8 +88,8 @@ describe("Dutch Decay", () => {
           decayStartTime: 10,
           decayEndTime: 20,
         },
-        15
-      )
+        15,
+      ),
     ).toEqual(endAmount.mul(3).div(2));
   });
 });

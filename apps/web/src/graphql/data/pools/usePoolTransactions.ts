@@ -367,7 +367,7 @@ export function usePoolTransactions(
       transactions: filteredTransactions.filter((tx): tx is PoolTableTransaction => tx !== undefined),
       loading,
       loadMore,
-      error: error as unknown as ApolloError | undefined,
+      error,
     }
   }, [filteredTransactions, loading, loadMore, error])
 }

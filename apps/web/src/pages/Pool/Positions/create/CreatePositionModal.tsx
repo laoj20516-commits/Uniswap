@@ -2,7 +2,8 @@ import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import {
   WrappedLiquidityPositionRangeChart,
   getLiquidityRangeChartProps,
-} from 'components/Charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+} from 'features/Liquidity/charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+import { PositionField } from 'types/position'
 import { ErrorCallout } from 'components/ErrorCallout'
 import { LiquidityPositionInfoBadges } from 'components/Liquidity/LiquidityPositionInfoBadges'
 import { getLPBaseAnalyticsProperties } from 'components/Liquidity/analytics'
@@ -24,6 +25,7 @@ import { PoolOutOfSyncError } from 'pages/Pool/Positions/create/PoolOutOfSyncErr
 import { formatPrices } from 'pages/Pool/Positions/create/shared'
 import {
   getInvertedTuple,
+  getCurrencyWithWrap,
   getPoolIdOrAddressFromCreatePositionInfo,
 } from 'pages/Pool/Positions/create/utils'
 import { useCallback, useMemo, useState } from 'react'
@@ -96,15 +98,42 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
     navigate('/positions')
   }, [setCurrentTransactionStep, onClose, navigate])
 
-  const liquidityRangeChartProps = useMemo(
-    () =>
-      getLiquidityRangeChartProps({
-        positionInfo: derivedPositionInfo,
-        priceRangeInfo: derivedPriceRangeInfo,
-        pricesInverted: priceInverted,
-      }),
-    [derivedPositionInfo, derivedPriceRangeInfo, priceInverted],
-  )
+  const liquidityRangeChartProps = useMemo(() => {
+    const sdkCurrencies = {
+      [PositionField.TOKEN0]: getCurrencyWithWrap(currencies[0], derivedPositionInfo.protocolVersion),
+      [PositionField.TOKEN1]: getCurrencyWithWrap(currencies[1], derivedPositionInfo.protocolVersion),
+    }
+
+    if (
+      derivedPositionInfo.protocolVersion === ProtocolVersion.V2 ||
+      derivedPriceRangeInfo.protocolVersion === ProtocolVersion.V2
+    ) {
+      return getLiquidityRangeChartProps({
+        protocolVersion: ProtocolVersion.V2,
+        sdkCurrencies,
+        priceInverted,
+        poolOrPair:
+          derivedPositionInfo.protocolVersion === ProtocolVersion.V2
+            ? derivedPositionInfo.pair
+            : undefined,
+        ticks: [undefined, undefined],
+        pricesAtTicks: [undefined, undefined],
+      })
+    }
+
+    return getLiquidityRangeChartProps({
+      protocolVersion: derivedPriceRangeInfo.protocolVersion,
+      sdkCurrencies,
+      priceInverted,
+      poolOrPair:
+        derivedPositionInfo.protocolVersion === ProtocolVersion.V3 ||
+        derivedPositionInfo.protocolVersion === ProtocolVersion.V4
+          ? derivedPositionInfo.pool
+          : undefined,
+      ticks: derivedPriceRangeInfo.ticks,
+      pricesAtTicks: derivedPriceRangeInfo.pricesAtTicks,
+    })
+  }, [currencies, derivedPositionInfo, derivedPriceRangeInfo, priceInverted])
 
   const handleCreate = useCallback(() => {
     const isValidTx = isValidLiquidityTxContext(txInfo)
@@ -359,7 +388,7 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
                 size="large"
                 variant="branded"
                 onPress={handleCreate}
-                isDisabled={!txInfo?.action}
+                isDisabled={!isValidLiquidityTxContext(txInfo)}
                 fill={false}
               >
                 {t('common.button.create')}

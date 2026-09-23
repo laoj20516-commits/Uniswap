@@ -4,7 +4,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getLogger } from 'utilities/src/logger/logger'
 
 const dataApiClient = createApiClient(uniswapUrls.dataApiServiceUrl, {
-  isBackendApi: false
+  isBackendApi: false,
 })
 
 /**
@@ -40,7 +40,11 @@ interface SubmitReportResponse {
  * @param address The address of the token contract.
  * @param event The type of report event (FalseNegative or FalsePositive).
  */
-export async function submitTokenReport({ chainId, address, event }: SubmitTokenReportParams): Promise<void> {
+export async function submitTokenReport({
+  chainId,
+  address,
+  event,
+}: SubmitTokenReportParams): Promise<void> {
   const requestBody: SubmitReportRequestBody = {
     chainId,
     address,
@@ -49,11 +53,18 @@ export async function submitTokenReport({ chainId, address, event }: SubmitToken
   }
 
   try {
-    getLogger().debug('DataApiClient', 'submitTokenReport', `Submitting report: ${JSON.stringify(requestBody)}`)
+    getLogger().debug(
+      'DataApiClient',
+      'submitTokenReport',
+      `Submitting report: ${JSON.stringify(requestBody)}`,
+    )
 
-    const response = await dataApiClient.post<SubmitReportResponse>(uniswapUrls.dataApiServicePaths.report, {
-      body: JSON.stringify(requestBody),
-    })
+    const response = await dataApiClient.post<SubmitReportResponse>(
+      uniswapUrls.dataApiServicePaths.report,
+      {
+        body: JSON.stringify(requestBody),
+      },
+    )
 
     if (!response.data.success) {
       throw new Error('API Error: Report submission indicated failure')
@@ -63,7 +74,10 @@ export async function submitTokenReport({ chainId, address, event }: SubmitToken
   } catch (error) {
     getLogger().error(error, {
       tags: { file: 'DataApiClient.ts', function: 'submitTokenReport' },
-      extra: { url: `${uniswapUrls.dataApiServiceUrl}${uniswapUrls.dataApiServicePaths.report}`, requestBody },
+      extra: {
+        url: `${uniswapUrls.dataApiServiceUrl}${uniswapUrls.dataApiServicePaths.report}`,
+        requestBody,
+      },
     })
     // Re-throw the error caught from createApiClient or handle it
     throw error

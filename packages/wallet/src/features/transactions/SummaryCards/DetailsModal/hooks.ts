@@ -1,14 +1,16 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { useCallback } from 'react'
 import { isWeb } from 'ui/src'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ValueType } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
-import { TransactionDetails, isFinalizedTx } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  isFinalizedTx,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { useFormattedCurrencyAmountAndUSDValue } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/utils'
@@ -28,8 +30,8 @@ export function useNetworkFee(transactionDetails: TransactionDetails): {
     transactionDetails.networkFee?.quantity != null
       ? transactionDetails.networkFee.quantity
       : isFinalizedTx(transactionDetails)
-        ? '0'
-        : undefined
+      ? '0'
+      : undefined
 
   return useFormattedCurrencyAmountAndUSDValue({
     currency: currencyInfo?.currency,
@@ -41,7 +43,10 @@ export function useNetworkFee(transactionDetails: TransactionDetails): {
   })
 }
 
-export function useTokenDetailsNavigation(currency: Maybe<CurrencyInfo>, onClose?: () => void): () => void {
+export function useTokenDetailsNavigation(
+  currency: Maybe<CurrencyInfo>,
+  onClose?: () => void,
+): () => void {
   const { navigateToTokenDetails } = useWalletNavigation()
 
   return useCallback(() => {

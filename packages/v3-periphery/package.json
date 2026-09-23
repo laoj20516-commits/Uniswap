@@ -24,8 +24,13 @@
     "@types/mocha": "^5.2.7",
     "@types/node": "^20.0.0",
     "@types/sinon-chai": "^3.2.0",
+    "@typescript-eslint/eslint-plugin": "^5.62.0",
+    "@typescript-eslint/parser": "^5.62.0",
+    "@uniswap/v3-hardhat-network": "workspace:*",
     "chai": "^4.2.0",
     "decimal.js": "^10.2.1",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
     "ethers": "^5.0.8",
     "hardhat": "2.28.6",
     "hardhat-watcher": "^2.1.1",
@@ -69,7 +74,9 @@
     "generate-types": "typechain --target ethers-v5 --out-dir typechain --glob \"artifacts/contracts/**/!(*.dbg).json\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "typecheck:hardhat": "yarn compile && yarn generate-types && yarn typecheck",
+    "lint": "eslint test hardhat.config.ts --ext .ts",
     "test": "hardhat test",
+    "test:update-snapshots": "node scripts/update-test-snapshots.mjs",
     "watch": "tsup --watch"
   }
 }

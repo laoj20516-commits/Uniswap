@@ -1,7 +1,7 @@
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Protocol } from '@uniswap/router-sdk'
 import { ChainId, Currency } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 
 import { MixedRoute, SupportedRoutes, V2Route, V3Route, V4Route } from '../../../../routers'

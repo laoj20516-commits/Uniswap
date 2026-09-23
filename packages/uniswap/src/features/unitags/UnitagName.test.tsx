@@ -7,6 +7,8 @@ it('renders UnitagName without a name', () => {
 })
 
 it('renders UnitagName with a name', () => {
-  const tree = renderWithProviders(<UnitagName animateText animateIcon textProps={{ fontSize: 12 }} name="testing" />)
+  const tree = renderWithProviders(
+    <UnitagName animateText animateIcon textProps={{ fontSize: 12 }} name="testing" />,
+  )
   expect(tree).toMatchSnapshot()
 })

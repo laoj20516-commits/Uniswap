@@ -418,7 +418,7 @@ export class OnChainQuoteProvider implements IOnChainQuoteProvider {
   private encodeRouteToPath<TRoute extends SupportedRoutes, TPath extends SupportedPath>(
     route: TRoute,
     functionName: string,
-    _mixedRouteContainsV4Pool: boolean
+    mixedRouteContainsV4Pool: boolean
   ): TPath {
     switch (route.protocol) {
       case Protocol.V3:
@@ -434,7 +434,10 @@ export class OnChainQuoteProvider implements IOnChainQuoteProvider {
       case Protocol.MIXED:
         // we need to retain the fake pool data for the mixed route
         return encodeMixedRouteToPath(
-          route instanceof V2Route ? new MixedRouteSDK(route.pairs, route.input, route.output) : route
+          route instanceof V2Route
+            ? new MixedRouteSDK(route.pairs, route.input, route.output, true)
+            : route,
+          mixedRouteContainsV4Pool
         ) as TPath
       default:
         throw new Error(`Unsupported protocol for the route: ${JSON.stringify(route)}`)

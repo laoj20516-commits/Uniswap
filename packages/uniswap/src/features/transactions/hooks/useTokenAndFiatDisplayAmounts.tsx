@@ -32,7 +32,8 @@ export function useTokenAndFiatDisplayAmounts({
   isFiatMode,
 }: FormattedDisplayAmountsProps): string {
   const appFiatCurrency = useAppFiatCurrencyInfo()
-  const { convertFiatAmountFormatted, formatCurrencyAmount, addFiatSymbolToNumber } = useLocalizationContext()
+  const { convertFiatAmountFormatted, formatCurrencyAmount, addFiatSymbolToNumber } =
+    useLocalizationContext()
 
   const formattedCurrencyAmount = currencyAmount
     ? formatCurrencyAmount({ value: currencyAmount, type: NumberType.TokenTx })

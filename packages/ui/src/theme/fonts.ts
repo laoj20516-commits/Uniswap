@@ -1,6 +1,6 @@
 import { isAndroid } from '@tamagui/constants'
-import { createFont, isWeb } from 'tamagui'
 import type { FontTokens } from 'tamagui'
+import { createFont, isWeb } from 'tamagui'
 import { needsSmallFont } from 'ui/src/utils/needs-small-font'
 import { isInterface } from 'utilities/src/platform'
 
@@ -62,7 +62,9 @@ const baselBook = isWeb
 type SansSerifFontFamilyKey = keyof typeof fontFamily.sansSerif
 type SansSerifFontFamilyValue = (typeof fontFamily.sansSerif)[SansSerifFontFamilyKey]
 
-const platformFontFamily = (family: SansSerifFontFamilyKey): SansSerifFontFamilyKey | SansSerifFontFamilyValue => {
+const platformFontFamily = (
+  family: SansSerifFontFamilyKey,
+): SansSerifFontFamilyKey | SansSerifFontFamilyValue => {
   if (isWeb) {
     return family
   }

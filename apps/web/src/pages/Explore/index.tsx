@@ -165,13 +165,15 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
 
   const { component: Page, key: currentKey } = Pages[currentTab]
 
-  // Automatically trigger a navigation when the app chain changes
+  // Automatically sync Explore URL when the app chain changes (silent → replace).
   useOnGlobalChainSwitch(
     useCallback(
       (chain) => {
         const chainName = chain && toGraphQLChain(chain)
         if (chainName && isBackendSupportedChain(chainName)) {
-          navigate(getTokenExploreURL({ tab, chainUrlParam: getChainUrlParam(chain) }))
+          navigate(getTokenExploreURL({ tab, chainUrlParam: getChainUrlParam(chain) }), {
+            replace: true,
+          })
         }
       },
       [navigate, tab],

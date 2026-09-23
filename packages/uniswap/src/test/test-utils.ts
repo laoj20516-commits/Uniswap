@@ -1,6 +1,18 @@
-import { renderHookWithProviders, renderWithProviders } from 'uniswap/src/test/render'
+import {
+  renderHookWithProviders,
+  renderHookWithProvidersAndFlush,
+  renderWithProviders,
+  renderWithProvidersAndFlush,
+} from 'uniswap/src/test/render'
 
 // re-export everything
 export * from '@testing-library/react-native'
-// override render method
-export { renderWithProviders as render, renderHookWithProviders as renderHook }
+// Default render/renderHook stay sync; use *AndFlush variants when Apollo / React Query need settling.
+export {
+  renderWithProviders as render,
+  renderHookWithProviders as renderHook,
+  renderHookWithProviders,
+  renderHookWithProvidersAndFlush,
+  renderWithProviders,
+  renderWithProvidersAndFlush,
+}

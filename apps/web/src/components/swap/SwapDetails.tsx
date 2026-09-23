@@ -19,7 +19,9 @@ import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { Button, Flex, HeightAnimator, Separator, Text } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
+import { useMergeRefWithDomDataTestId } from 'ui/src/utils/useMergeRefWithDomDataTestId'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import getRoutingDiagramEntries from 'utils/getRoutingDiagramEntries'
 import { formatSwapButtonClickEventProperties } from 'utils/loggingFormatters'
@@ -128,6 +130,7 @@ export function SwapDetails({
   const [showMore, setShowMore] = useState(false)
 
   const analyticsContext = useTrace()
+  const confirmSwapButtonRef = useMergeRefWithDomDataTestId(undefined, TestID.ConfirmSwapButton)
 
   const lineItemProps = { trade, allowedSlippage, syncing: false, priceImpact }
 
@@ -167,7 +170,7 @@ export function SwapDetails({
         )}
       </DetailsContainer>
       {showAcceptChanges ? (
-        <SwapShowAcceptChanges data-testid="show-accept-changes">
+        <SwapShowAcceptChanges data-testid={TestID.ShowAcceptChanges}>
           <Flex row width="100%" alignItems="center" justifyContent="space-between">
             <Flex row gap="$gap8">
               <AlertTriangleFilled size={20} color="$accent1" />
@@ -204,8 +207,8 @@ export function SwapDetails({
             }}
           >
             <Button
+              ref={confirmSwapButtonRef}
               variant="branded"
-              data-testid="confirm-swap-button"
               loading={isLoading}
               onPress={onConfirm}
               isDisabled={disabledConfirm}

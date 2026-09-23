@@ -5,19 +5,17 @@
  * including grouping by chain, batching subgraph queries, and concurrency control.
  */
 
+import type { DocumentNode } from '@apollo/client/core'
 import type { Maybe } from '../../constants/chainAddresses.js'
-import { getLogger } from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
-import type { GraphQLTypename, IContract} from '../../types/graphql.js'
+import type { GraphQLTypename, IContract } from '../../types/graphql.js'
+import { getLogger } from '../../utils/logger.js'
 import { getChainId } from '../client.js'
 import { CACHE_TTL } from './graphQLcache.js'
-import type { DocumentNode } from '@apollo/client/core'
+import { resolveGraphqlChainFromTokenFields } from './validation.js'
 // ✅ 直接使用本地数据服务，确保使用 localDataService.ts 和 dataSource.types.ts
 // ✅ 统一导入数据源接口
-import type {
-  LocalTokenDataSource,
-  TokenReference,
-} from '../../types/dataSource.types.js'
+import type { LocalTokenDataSource, TokenReference } from '../../types/dataSource.types.js'
 // ✅ 导入类型安全的缓存接口
 import type { ContractInput } from '../../types/graphql.inputs.js'
 
@@ -47,7 +45,10 @@ import type { ContractInput } from '../../types/graphql.inputs.js'
  * ✅ 基于 LocalTokenDataSource，但只使用基础字段
  * Based on LocalTokenDataSource, but only using basic fields
  */
-export type TokenBasicData = Pick<LocalTokenDataSource, 'id' | 'chain' | 'address' | 'symbol' | 'name' | 'decimals' | 'standard'> & {
+export type TokenBasicData = Pick<
+  LocalTokenDataSource,
+  'id' | 'chain' | 'address' | 'symbol' | 'name' | 'decimals' | 'standard'
+> & {
   /** Token ID (required, matches GraphQL schema: id: ID!) */
   id: string
   /** Chain (required, matches GraphQL schema: chain: Chain!) */
@@ -83,7 +84,10 @@ export type BatchMultiChainTokenQueryResult =
  * Used by batchQueryTokensMultiChain function
  * Specifically for TokenProject.tokens queries
  */
-export type TokenProjectTokensRequest = Omit<TokenReference, '__typename' | 'id' | 'chain' | 'address'> & {
+export type TokenProjectTokensRequest = Omit<
+  TokenReference,
+  '__typename' | 'id' | 'chain' | 'address'
+> & {
   __typename: GraphQLTypename.Token
 }
 
@@ -99,9 +103,7 @@ const DEFAULT_OPTIONS: Required<BatchQueryOptions> = {
 /**
  * Group items by chain for efficient batch processing
  */
-export function groupByChain<T extends { chain: Chain }>(
-  items: T[]
-): Map<Chain, T[]> {
+export function groupByChain<T extends { chain: Chain }>(items: T[]): Map<Chain, T[]> {
   const grouped = new Map<Chain, T[]>()
 
   for (const item of items) {
@@ -120,9 +122,31 @@ export function groupByChain<T extends { chain: Chain }>(
  */
 export async function processTokenProjectTokensBatch(
   items: Array<TokenProjectTokensRequest>,
-  processor: (batch: Array<TokenProjectTokensRequest>) => Promise<Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }>>,
-  options: BatchQueryOptions = {}
-): Promise<Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }>> {
+  processor: (
+    batch: Array<TokenProjectTokensRequest>,
+  ) => Promise<
+    Array<{
+      id: string
+      chain: Chain
+      address: string
+      symbol: string | undefined
+      name: string | undefined
+      decimals: number | undefined
+      token: TokenBasicData
+    }>
+  >,
+  options: BatchQueryOptions = {},
+): Promise<
+  Array<{
+    id: string
+    chain: Chain
+    address: string
+    symbol: string | undefined
+    name: string | undefined
+    decimals: number | undefined
+    token: TokenBasicData
+  }>
+> {
   const opts = { ...DEFAULT_OPTIONS, ...options }
   const batchArray: Array<Array<TokenProjectTokensRequest>> = []
 
@@ -131,18 +155,61 @@ export async function processTokenProjectTokensBatch(
     batchArray.push(items.slice(i, i + opts.batchSize))
   }
 
-  getLogger().debug(`Processing ${items.length} TokenProject.tokens items across ${batchArray.length} chains in ${batchArray.length} batches (batchSize: ${opts.batchSize}, concurrency: ${opts.concurrency})`)
+  getLogger().debug(
+    `Processing ${items.length} TokenProject.tokens items across ${batchArray.length} chains in ${batchArray.length} batches (batchSize: ${opts.batchSize}, concurrency: ${opts.concurrency})`,
+  )
 
   // Process batches with concurrency limit
-  const resultArray: Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }> = []
+  const resultArray: Array<{
+    id: string
+    chain: Chain
+    address: string
+    symbol: string | undefined
+    name: string | undefined
+    decimals: number | undefined
+    token: TokenBasicData
+  }> = []
   for (let i = 0; i < batchArray.length; i += opts.concurrency) {
     const concurrentBatches = batchArray.slice(i, i + opts.concurrency)
-    const batchPromises = concurrentBatches.map((batch: Array<TokenProjectTokensRequest>) => processor(batch))
+    const batchPromises = concurrentBatches.map((batch: Array<TokenProjectTokensRequest>) =>
+      processor(batch),
+    )
 
     try {
       const batchResults = await Promise.all(batchPromises)
       // Filter out null/undefined values and flatten
-      const validResults = batchResults.flat().filter((item): item is { id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData } => item != null && typeof item === 'object' && 'id' in item && 'chain' in item && 'address' in item && 'symbol' in item && 'name' in item && 'decimals' in item && 'token' in item) as Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }>
+      const validResults = batchResults
+        .flat()
+        .filter(
+          (
+            item,
+          ): item is {
+            id: string
+            chain: Chain
+            address: string
+            symbol: string | undefined
+            name: string | undefined
+            decimals: number | undefined
+            token: TokenBasicData
+          } =>
+            item != null &&
+            typeof item === 'object' &&
+            'id' in item &&
+            'chain' in item &&
+            'address' in item &&
+            'symbol' in item &&
+            'name' in item &&
+            'decimals' in item &&
+            'token' in item,
+        ) as Array<{
+        id: string
+        chain: Chain
+        address: string
+        symbol: string | undefined
+        name: string | undefined
+        decimals: number | undefined
+        token: TokenBasicData
+      }>
       resultArray.push(...validResults)
     } catch (error) {
       // Because TokenProjectTokensRequest does not have an 'id', avoid accessing it directly
@@ -152,20 +219,29 @@ export async function processTokenProjectTokensBatch(
       const errorCause = error instanceof Error && 'cause' in error ? error.cause : undefined
       const batchIndices = concurrentBatches.map((_, idx) => i + idx)
 
-      getLogger().error(`processTokenProjectTokensBatch: Error processing TokenProject.tokens batch indices ${batchIndices.join(', ')}:`, {
-        batchIndices,
-        batchCount: concurrentBatches.length,
-        itemsCount: concurrentBatches.reduce((sum, batch) => sum + batch.length, 0),
-        error: errorMessage,
-        errorName,
-        errorStack,
-        errorCause: errorCause ? (errorCause instanceof Error ? errorCause.message : String(errorCause)) : undefined,
-        options: {
-          batchSize: opts.batchSize,
-          concurrency: opts.concurrency,
+      getLogger().error(
+        `processTokenProjectTokensBatch: Error processing TokenProject.tokens batch indices ${batchIndices.join(
+          ', ',
+        )}:`,
+        {
+          batchIndices,
+          batchCount: concurrentBatches.length,
+          itemsCount: concurrentBatches.reduce((sum, batch) => sum + batch.length, 0),
+          error: errorMessage,
+          errorName,
+          errorStack,
+          errorCause: errorCause
+            ? errorCause instanceof Error
+              ? errorCause.message
+              : String(errorCause)
+            : undefined,
+          options: {
+            batchSize: opts.batchSize,
+            concurrency: opts.concurrency,
+          },
+          note: 'Continuing with other TokenProject.tokens batches even if one fails',
         },
-        note: 'Continuing with other TokenProject.tokens batches even if one fails',
-      })
+      )
       // Continue with other TokenProject.tokens batches even if one fails
     }
   }
@@ -200,8 +276,18 @@ export async function processTokenProjectTokensBatch(
 export async function batchTokenProjectTokens(
   chain: Chain,
   tokenAddresses: string[],
-  options: BatchQueryOptions = {}
-): Promise<Array<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData }>> {
+  options: BatchQueryOptions = {},
+): Promise<
+  Array<{
+    id: string
+    chain: Chain
+    address: string
+    symbol: string | undefined
+    name: string | undefined
+    decimals: number | undefined
+    token: TokenBasicData
+  }>
+> {
   // ✅ 使用 tokenBatchService.batchQueryTokens 实现
   const { batchQueryTokens } = await import('../services/tokenBatchService.js')
 
@@ -302,15 +388,19 @@ export async function batchTokenProjectTokens(
 export async function batchQueryTokensByChainsAndAddressesMultiChain(
   chains: Chain[] | Chain | ContractInput,
   tokenAddresses: Record<number | string, IContract[] | undefined>,
-  options: BatchQueryOptions = {}
+  options: BatchQueryOptions = {},
 ): Promise<BatchMultiChainTokenQueryResult> {
   const results: Array<{ chain: Chain; contracts: IContract[] }> = []
 
-  const chainsArray: Chain[] = Array.isArray(chains)
-    ? chains
-    : typeof chains === 'string' || typeof chains === 'number'
+  const chainsArray: Chain[] = (
+    Array.isArray(chains)
+      ? chains
+      : typeof chains === 'string' || typeof chains === 'number'
       ? [chains as Chain]
       : Object.values(chains as Record<string, Chain>).filter(Boolean)
+  )
+    .map((chain) => resolveGraphqlChainFromTokenFields(chain))
+    .filter((chain): chain is Chain => chain != null)
 
   /** Declared outside try so catch can log how far we got before failure */
   let allContracts: Array<{ chain: Chain; address: string }> = []
@@ -367,9 +457,10 @@ export async function batchQueryTokensByChainsAndAddressesMultiChain(
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     const errorStack = error instanceof Error ? error.stack : undefined
-    const unknownChain =
-      error instanceof Error && /^Unknown chain:/i.test(errorMessage.trim())
-    const failureKind: BatchMultiChainTokenFailureKind = unknownChain ? 'UNKNOWN_CHAIN' : 'BATCH_QUERY'
+    const unknownChain = error instanceof Error && /^Unknown chain:/i.test(errorMessage.trim())
+    const failureKind: BatchMultiChainTokenFailureKind = unknownChain
+      ? 'UNKNOWN_CHAIN'
+      : 'BATCH_QUERY'
     getLogger().error(`batchQueryTokensByChainsAndAddressesMultiChain: Failed to query tokens`, {
       chains: chainsArray,
       contractsCount: allContracts.length,
@@ -410,8 +501,16 @@ export async function batchQueryTokensByChainsAndAddressesMultiChain(
 export async function querySingleToken(
   chain: Chain,
   address: Maybe<string>,
-  options: BatchQueryOptions = {}
-): Promise<{ id: string; chain: Chain; address: string; symbol: string | undefined; name: string | undefined; decimals: number | undefined; token: TokenBasicData } | null> {
+  options: BatchQueryOptions = {},
+): Promise<{
+  id: string
+  chain: Chain
+  address: string
+  symbol: string | undefined
+  name: string | undefined
+  decimals: number | undefined
+  token: TokenBasicData
+} | null> {
   // ✅ 使用 tokenBatchService.batchQueryTokensSimple 实现
   const { batchQueryTokensSimple } = await import('../services/tokenBatchService.js')
 
@@ -424,7 +523,7 @@ export async function querySingleToken(
         cacheTTL: options.cacheTTL ?? CACHE_TTL.TOKEN,
         useFullQuery: options.useFullQuery ?? true,
         context: {},
-      }
+      },
     )
 
     const token = tokens[0]
@@ -462,18 +561,24 @@ export async function querySingleToken(
 
 // ✅ 旧的实现已删除，现在使用 tokenBatchService.batchQueryTokensSimple
 
-export function mergeSimilarQueriesByQueryType<T>(queryKey: string | DocumentNode, requests: T[]): T[] {
+export function mergeSimilarQueriesByQueryType<T>(
+  queryKey: string | DocumentNode,
+  requests: T[],
+): T[] {
   if (!requests || requests.length === 0) {
     return []
   }
   // Extract query name from DocumentNode - DocumentNode has internal structure that we need to access
   // This is a known pattern for accessing GraphQL query names from DocumentNode
-  type DocumentNodeWithDefinitions = DocumentNode & { definitions?: Array<{ name?: { value?: string } }> }
+  type DocumentNodeWithDefinitions = DocumentNode & {
+    definitions?: Array<{ name?: { value?: string } }>
+  }
   type RequestWithQuery = T & { query?: DocumentNodeWithDefinitions }
 
-  const queryKeyName = typeof queryKey === 'string'
-    ? queryKey
-    : ((queryKey as DocumentNodeWithDefinitions).definitions?.[0]?.name?.value || 'unknown')
+  const queryKeyName =
+    typeof queryKey === 'string'
+      ? queryKey
+      : (queryKey as DocumentNodeWithDefinitions).definitions?.[0]?.name?.value || 'unknown'
 
   const mergedRequests: T[] = []
   for (const request of requests) {

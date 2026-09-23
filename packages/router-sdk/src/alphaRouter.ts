@@ -7,7 +7,7 @@ import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { Trade } from './entities/trade.js'
 import { MixedRouteTrade } from './entities/mixedRoute/trade.js'
 import { Protocol } from './entities/protocol.js'
-import { SwapOptions, SwapRouter } from './swapRouter.js'
+import { SwapOptions as SwapRouter02CallOptions, SwapRouter } from './swapRouter.js'
 
 /** Fallback SwapRouter02 when sdk-core has no address for chain */
 const SWAP_ROUTER_02_FALLBACK = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'
@@ -43,9 +43,29 @@ export interface SwapRoute {
   trade?: Trade<Currency, Currency, TradeType> | V2Trade<Currency, Currency, TradeType> | V3Trade<Currency, Currency, TradeType> | MixedRouteTrade<Currency, Currency, TradeType>
 }
 
+/**
+ * Router target for AlphaRouter methodParameters (aligned with smart-order-router `SwapType`).
+ * Local AlphaRouter currently encodes SwapRouter02 only.
+ */
 export enum SwapType {
   UNIVERSAL_ROUTER = 'UNIVERSAL_ROUTER',
-  SWAP_ROUTER_02 = 'SWAP_ROUTER_02'
+  SWAP_ROUTER_02 = 'SWAP_ROUTER_02',
+}
+
+/**
+ * Options for AlphaRouter.route / routeWithTrade.
+ * Matches SOR `SwapOptionsSwapRouter02`: requires `type: SWAP_ROUTER_02` and accepts SOR-style `deadline`
+ * (mapped to SwapRouter02 `deadlineOrPreviousBlockhash` when encoding).
+ */
+export type SwapOptions = {
+  type: SwapType.SWAP_ROUTER_02
+  slippageTolerance: SwapRouter02CallOptions['slippageTolerance']
+  recipient?: SwapRouter02CallOptions['recipient']
+  /** Epoch-seconds deadline (SOR naming). Preferred over deadlineOrPreviousBlockhash when both set. */
+  deadline?: number
+  deadlineOrPreviousBlockhash?: SwapRouter02CallOptions['deadlineOrPreviousBlockhash']
+  inputTokenPermit?: SwapRouter02CallOptions['inputTokenPermit']
+  fee?: SwapRouter02CallOptions['fee']
 }
 
 /**
@@ -243,8 +263,18 @@ export class AlphaRouter {
     trade: AnyTrade,
     options: SwapOptions
   ): { calldata: string; value: string } | null {
+    if (options.type !== SwapType.SWAP_ROUTER_02) {
+      throw new Error(`Unsupported swap type ${options.type}`)
+    }
+    const routerOptions: SwapRouter02CallOptions = {
+      slippageTolerance: options.slippageTolerance,
+      recipient: options.recipient,
+      inputTokenPermit: options.inputTokenPermit,
+      fee: options.fee,
+      deadlineOrPreviousBlockhash: options.deadlineOrPreviousBlockhash ?? options.deadline,
+    }
     try {
-      const params = SwapRouter.swapCallParameters(trade, options)
+      const params = SwapRouter.swapCallParameters(trade, routerOptions)
       return {
         calldata: params.calldata,
         value: params.value

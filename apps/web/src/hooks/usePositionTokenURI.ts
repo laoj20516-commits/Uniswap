@@ -11,7 +11,10 @@ import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 type TokenId = number | JSBI | BigNumber
 
-const STARTS_WITH = 'data:application/json;base64,'
+export const POSITION_TOKEN_URI_JSON_PREFIX = 'data:application/json;base64,'
+
+/** @deprecated Use {@link POSITION_TOKEN_URI_JSON_PREFIX}. */
+export const STARTS_WITH = POSITION_TOKEN_URI_JSON_PREFIX
 
 type UsePositionTokenURIResult =
   | {
@@ -32,6 +35,60 @@ type UsePositionTokenURIResult =
       loading: true
     }
 
+export type ParsedPositionTokenURI =
+  | { valid: false }
+  | {
+      valid: true
+      result: {
+        name: string
+        description: string
+        image: string
+      }
+    }
+
+export function positionTokenUriQueryInputHex(tokenId: TokenId | undefined): string | null {
+  if (tokenId === undefined) {
+    return null
+  }
+  if (tokenId instanceof BigNumber) {
+    return tokenId.toHexString()
+  }
+  return tokenId.toString(16)
+}
+
+export function getPositionTokenUriQueryKey(
+  tokenId: TokenId | undefined,
+  chainId?: UniverseChainId,
+  version?: ProtocolVersion,
+): [
+  ReactQueryCacheKey.PositionTokenURI,
+  string | undefined,
+  UniverseChainId | undefined,
+  ProtocolVersion | undefined,
+] {
+  const tokenKey = tokenId !== undefined ? positionTokenUriQueryInputHex(tokenId) ?? undefined : undefined
+  return [ReactQueryCacheKey.PositionTokenURI, tokenKey, chainId, version]
+}
+
+export function parseOnchainPositionTokenURI(data: string | null | undefined): ParsedPositionTokenURI {
+  if (!data) {
+    return { valid: false }
+  }
+  if (!data.startsWith(POSITION_TOKEN_URI_JSON_PREFIX)) {
+    return { valid: false }
+  }
+
+  try {
+    const json = JSON.parse(atob(data.slice(POSITION_TOKEN_URI_JSON_PREFIX.length)))
+    return {
+      valid: true,
+      result: json,
+    }
+  } catch {
+    return { valid: false }
+  }
+}
+
 function useNFTPositionManagerContract(
   version: ProtocolVersion,
   chainId?: UniverseChainId,
@@ -48,18 +105,20 @@ export function usePositionTokenURI(
 ): UsePositionTokenURIResult {
   const contract = useNFTPositionManagerContract(version ?? ProtocolVersion.V3, chainId)
   const { data, isLoading, error } = useQuery({
-    queryKey: [ReactQueryCacheKey.PositionTokenURI, tokenId, chainId, version],
+    queryKey: getPositionTokenUriQueryKey(tokenId, chainId, version),
+    enabled: tokenId !== undefined && Boolean(contract),
     queryFn: async () => {
-      const input = tokenId instanceof BigNumber ? tokenId.toHexString() : tokenId?.toString(16)
-      if (!input) {
+      const input = positionTokenUriQueryInputHex(tokenId)
+      if (!input || !contract) {
         return null
       }
-      return await contract?.tokenURI(input)
+      const uri = await contract.tokenURI(input)
+      return uri ?? null
     },
   })
 
   return useMemo(() => {
-    if (error || !tokenId) {
+    if (error || tokenId === undefined) {
       return {
         valid: false,
         loading: false,
@@ -78,23 +137,15 @@ export function usePositionTokenURI(
       }
     }
 
-    if (!data || !data.startsWith(STARTS_WITH)) {
-      return {
-        valid: false,
-        loading: false,
-      }
+    const parsed = parseOnchainPositionTokenURI(data)
+    if (!parsed.valid) {
+      return { valid: false, loading: false }
     }
 
-    try {
-      const json = JSON.parse(atob(data.slice(STARTS_WITH.length)))
-
-      return {
-        valid: true,
-        loading: false,
-        result: json,
-      }
-    } catch (error) {
-      return { valid: false, loading: false }
+    return {
+      valid: true,
+      loading: false,
+      result: parsed.result,
     }
   }, [error, isLoading, data, tokenId])
 }

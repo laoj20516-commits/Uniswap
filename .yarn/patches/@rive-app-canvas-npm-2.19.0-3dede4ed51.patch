@@ -1,0 +1,35 @@
+diff --git a/rive.js b/rive.js
+index 48ba9c0026e8aa5f526c374249446b91c5109d56..02e917f24c3963af738cf2ab5fd3596281e2b019 100644
+--- a/rive.js
++++ b/rive.js
+@@ -3640,13 +3640,17 @@ var registerTouchInteractions = function (_a) {
+         }
+     };
+     var callback = processEventCallback.bind(_this);
++    // Mirror `getClientCoordinates`: when touch scroll is enabled we never call
++    // `preventDefault` on touchstart/touchmove, so listeners can be passive (see Chrome
++    // scroll-blocking touch event warnings).
++    var touchListenerOptions = { passive: isTouchScrollEnabled };
+     canvas.addEventListener("mouseover", callback);
+     canvas.addEventListener("mouseout", callback);
+     canvas.addEventListener("mousemove", callback);
+     canvas.addEventListener("mousedown", callback);
+     canvas.addEventListener("mouseup", callback);
+-    canvas.addEventListener("touchmove", callback);
+-    canvas.addEventListener("touchstart", callback);
++    canvas.addEventListener("touchmove", callback, touchListenerOptions);
++    canvas.addEventListener("touchstart", callback, touchListenerOptions);
+     canvas.addEventListener("touchend", callback);
+     return function () {
+         canvas.removeEventListener("mouseover", callback);
+@@ -3654,8 +3658,8 @@ var registerTouchInteractions = function (_a) {
+         canvas.removeEventListener("mousemove", callback);
+         canvas.removeEventListener("mousedown", callback);
+         canvas.removeEventListener("mouseup", callback);
+-        canvas.removeEventListener("touchmove", callback);
+-        canvas.removeEventListener("touchstart", callback);
++        canvas.removeEventListener("touchmove", callback, touchListenerOptions);
++        canvas.removeEventListener("touchstart", callback, touchListenerOptions);
+         canvas.removeEventListener("touchend", callback);
+     };
+ };

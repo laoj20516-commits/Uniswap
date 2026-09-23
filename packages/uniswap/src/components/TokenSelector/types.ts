@@ -5,7 +5,6 @@ import { TradeableAsset } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FiatNumberType } from 'utilities/src/format/types'
-import { Address } from 'viem'
 
 export type OnSelectCurrency = (
   currency: CurrencyInfo,
@@ -20,7 +19,15 @@ export type TokenSectionsHookProps = {
 }
 
 export type ConvertFiatAmountFormattedCallback = (
-  fromAmount: string | number | bigint | undefined | null | CurrencyAmount<Currency> | Currency | null,
+  fromAmount:
+    | string
+    | number
+    | bigint
+    | undefined
+    | null
+    | CurrencyAmount<Currency>
+    | Currency
+    | null,
   numberType: FiatNumberType,
   placeholder?: string | undefined,
 ) => string

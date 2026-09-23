@@ -16,12 +16,22 @@ import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isMobileApp } from 'utilities/src/platform'
 import { normalizeTextInput } from 'utilities/src/primitives/string'
-import { setBackupReminderLastSeenTs, setHasSkippedUnitagPrompt } from 'wallet/src/features/behaviorHistory/slice'
+import {
+  setBackupReminderLastSeenTs,
+  setHasSkippedUnitagPrompt,
+} from 'wallet/src/features/behaviorHistory/slice'
 import { createImportedAccounts } from 'wallet/src/features/onboarding/createImportedAccounts'
 import { createOnboardingAccount } from 'wallet/src/features/onboarding/createOnboardingAccount'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
-import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
-import { Account, BackupType, SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
+import {
+  EditAccountAction,
+  editAccountActions,
+} from 'wallet/src/features/wallet/accounts/editAccountSaga'
+import {
+  Account,
+  BackupType,
+  SignerMnemonicAccount,
+} from 'wallet/src/features/wallet/accounts/types'
 import { hasBackup } from 'wallet/src/features/wallet/accounts/utils'
 import { useWalletSigners } from 'wallet/src/features/wallet/context'
 import { createAccountsActions } from 'wallet/src/features/wallet/create/createAccountsSaga'
@@ -42,7 +52,11 @@ interface GenerateImportedAccountsArgs {
 }
 
 export interface OnboardingContext {
-  importMnemonicToKeychain: ({ mnemonic, password, allowOverwrite }: ImportMnemonicArgs) => Promise<void>
+  importMnemonicToKeychain: ({
+    mnemonic,
+    password,
+    allowOverwrite,
+  }: ImportMnemonicArgs) => Promise<void>
   generateOnboardingAccount: (password?: string) => Promise<void>
   generateInitialAddresses: () => Promise<void>
   generateAdditionalAddresses: () => Promise<void>
@@ -144,7 +158,11 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
   const sortedImportedAccountAddresses = useMemo(
     () =>
       importedAccounts
-        ?.sort((a, b) => (a as SignerMnemonicAccount).derivationIndex - (b as SignerMnemonicAccount).derivationIndex)
+        ?.sort(
+          (a, b) =>
+            (a as SignerMnemonicAccount).derivationIndex -
+            (b as SignerMnemonicAccount).derivationIndex,
+        )
         .map((account: SignerMnemonicAccount) => account.address),
     [importedAccounts],
   )
@@ -218,14 +236,21 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
     }
 
     if (generatedAddresses?.length) {
-      getLogger().error(new Error('Attempting to generate initial addresses when already generated'), {
-        tags: { file: 'OnboardingContextProvider', function: 'generateInitialAddresses' },
-      })
+      getLogger().error(
+        new Error('Attempting to generate initial addresses when already generated'),
+        {
+          tags: { file: 'OnboardingContextProvider', function: 'generateInitialAddresses' },
+        },
+      )
 
       return
     }
 
-    const newAddresses = await Keyring.generateAddressesForMnemonic(mnemonic, 0, NUMBER_OF_WALLETS_TO_GENERATE)
+    const newAddresses = await Keyring.generateAddressesForMnemonic(
+      mnemonic,
+      0,
+      NUMBER_OF_WALLETS_TO_GENERATE,
+    )
     setGeneratedAddresses(newAddresses)
     setLastDerivedIndex(NUMBER_OF_WALLETS_TO_GENERATE)
   }
@@ -290,16 +315,18 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
       })
     })
 
-    const accountsToImport: SignerMnemonicAccount[] | undefined = addresses?.map((address, index) => ({
-      type: AccountType.SignerMnemonic,
-      address: address as Address,
-      name: t('onboarding.wallet.defaultName', { number: index + 1 }),
-      timeImportedMs: dayjs().valueOf(),
-      derivationIndex: index,
-      mnemonicId,
-      backups: [backupType],
-      pushNotificationsEnabled: true,
-    }))
+    const accountsToImport: SignerMnemonicAccount[] | undefined = addresses?.map(
+      (address, index) => ({
+        type: AccountType.SignerMnemonic,
+        address: address as Address,
+        name: t('onboarding.wallet.defaultName', { number: index + 1 }),
+        timeImportedMs: dayjs().valueOf(),
+        derivationIndex: index,
+        mnemonicId,
+        backups: [backupType],
+        pushNotificationsEnabled: true,
+      }),
+    )
 
     setImportedAccounts(accountsToImport)
 
@@ -338,7 +365,9 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
    * Selects imported accounts from within the context and sets them as the
    * selected imported accounts, overriding any previous selection.
    */
-  const selectImportedAccounts = async (accountAddresses: string[]): Promise<SignerMnemonicAccount[]> => {
+  const selectImportedAccounts = async (
+    accountAddresses: string[],
+  ): Promise<SignerMnemonicAccount[]> => {
     if (!importedAccounts) {
       throw new Error('No imported accounts available for toggling selecting imported accounts')
     }
@@ -481,7 +510,9 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
         flow: extensionOnboardingFlow,
         accounts_imported_count: onboardingAddresses.length,
         wallets_imported: onboardingAddresses,
-        cloud_backup_used: Object.values(onboardingAccounts).some((acc: Account) => hasBackup(BackupType.Cloud, acc)),
+        cloud_backup_used: Object.values(onboardingAccounts).some((acc: Account) =>
+          hasBackup(BackupType.Cloud, acc),
+        ),
       })
     }
 

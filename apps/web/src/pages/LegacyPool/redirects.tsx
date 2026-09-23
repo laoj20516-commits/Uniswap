@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { useCurrency } from 'hooks/Tokens'
-import { useV2Pair } from 'hooks/useV2Pairs'
+import { PairState, useV2Pair } from 'hooks/useV2Pairs'
 import { getCurrencyWithWrap } from 'pages/Pool/Positions/create/utils'
 import { Suspense, lazy } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
@@ -10,7 +10,7 @@ import { Loader } from 'ui/src/loading/Loader'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { getChainIdFromChainUrlParam, searchParamToBackendName } from 'utils/chainParams'
-import { useAccount } from 'wagmi'
+import { useAccount } from 'hooks/useAccount'
 
 const PoolFinder = lazy(() => import('pages/PoolFinder'))
 
@@ -50,10 +50,18 @@ export function RemoveLiquidityV2WithTokenRedirects() {
     useCurrency(currencyAddressB, chainId),
   ]
 
-  const [, pair] = useV2Pair(
+  const [pairState, pair] = useV2Pair(
     getCurrencyWithWrap(currencyA, ProtocolVersion.V2),
     getCurrencyWithWrap(currencyB, ProtocolVersion.V2),
   )
+
+  const isCurrencyLoading =
+    (currencyAddressA !== undefined && currencyA === undefined) ||
+    (currencyAddressB !== undefined && currencyB === undefined)
+
+  if (isCurrencyLoading || pairState === PairState.LOADING) {
+    return <Loader.Box />
+  }
 
   if (pair) {
     return (

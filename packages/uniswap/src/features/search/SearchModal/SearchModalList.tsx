@@ -8,13 +8,19 @@ import type { OnchainItemSection } from 'uniswap/src/components/lists/OnchainIte
 import { SelectorBaseList } from 'uniswap/src/components/lists/SelectorBaseList'
 import { NFTCollectionOptionItem } from 'uniswap/src/components/lists/items/nfts/NFTCollectionOptionItem'
 import { PoolOptionItem } from 'uniswap/src/components/lists/items/pools/PoolOptionItem'
-import { TokenContextMenuVariant, TokenOptionItem } from 'uniswap/src/components/lists/items/tokens/TokenOptionItem'
+import {
+  TokenContextMenuVariant,
+  TokenOptionItem,
+} from 'uniswap/src/components/lists/items/tokens/TokenOptionItem'
 import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
 } from 'uniswap/src/components/lists/items/tokens/TokenOptionItemContextMenu'
 import { tokenOptionToPortfolioBalance } from 'uniswap/src/components/lists/items/tokens/tokenOptionPortfolioBalance'
-import { OnchainItemListOptionType, SearchModalOption } from 'uniswap/src/components/lists/items/types'
+import {
+  OnchainItemListOptionType,
+  SearchModalOption,
+} from 'uniswap/src/components/lists/items/types'
 import { ENSAddressOptionItem } from 'uniswap/src/components/lists/items/wallets/ENSAddressOptionItem'
 import { UnitagOptionItem } from 'uniswap/src/components/lists/items/wallets/UnitagOptionItem'
 import { WalletByAddressOptionItem } from 'uniswap/src/components/lists/items/wallets/WalletByAddressOptionItem'
@@ -50,11 +56,19 @@ export const SearchModalList = memo(function _SearchModalList({
   searchFilters,
   ListComponent = SelectorBaseList,
 }: SearchModalListProps): JSX.Element {
-  const { navigateToTokenDetails, navigateToPoolDetails, navigateToExternalProfile, navigateToNftCollection } =
-    useUniswapContext()
+  const {
+    navigateToTokenDetails,
+    navigateToPoolDetails,
+    navigateToExternalProfile,
+    navigateToNftCollection,
+  } = useUniswapContext()
   const { registerSearchItem } = useAddToSearchHistory()
 
-  const { value: isContextMenuOpen, setFalse: closeContextMenu, toggle: toggleContextMenu } = useBooleanState(false)
+  const {
+    value: isContextMenuOpen,
+    setFalse: closeContextMenu,
+    toggle: toggleContextMenu,
+  } = useBooleanState(false)
 
   const [focusedRowIndex, setFocusedRowIndex] = useState<number | undefined>(1) // set to 1st item hovered on first open
 

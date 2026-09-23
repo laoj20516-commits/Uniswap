@@ -1,5 +1,5 @@
-import { ChainId, Token } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
+import { ChainId, Token } from '@uniswap/sdk-core'
 import _ from 'lodash'
 
 import { WRAPPED_NATIVE_CURRENCY } from '../../util/chains'
@@ -125,6 +125,7 @@ const BASES_TO_CHECK_TRADES_AGAINST: ChainTokenList = {
   [ChainId.XLAYER]: [WRAPPED_NATIVE_CURRENCY[ChainId.XLAYER]!, USDC_XLAYER],
   [ChainId.LINEA]: [],
   [ChainId.TEMPO]: [],
+  [ChainId.MEGAETH]: [],
   [ChainId.SOLANA]: [],
 }
 

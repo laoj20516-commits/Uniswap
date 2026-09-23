@@ -1,8 +1,18 @@
+import {
+  MaxAllowanceTransferAmount,
+  MaxUint160,
+  MaxUint256,
+  MaxUint48,
+  permit2Address,
+} from '@uniswap/permit2-sdk'
+import { UNIVERSAL_ROUTER_ADDRESS, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
+import ms from 'ms'
 import { Address, getAddress } from 'viem'
 
 /**
- * Permit2 EIP-712 类型定义
- * 参考: https://github.com/Uniswap/permit2/blob/main/src/SignatureTransfer.sol
+ * EIP-712 PermitSingle / PermitDetails field layout — mirrors permit2-sdk `PERMIT_TYPES`
+ * (returned by AllowanceTransfer.getPermitData). Kept for viem signTypedData call sites that
+ * need a static types object; prefer `.types` from getPermitData when available.
  */
 export const PERMIT2_TYPE = {
   PermitSingle: [
@@ -18,7 +28,6 @@ export const PERMIT2_TYPE = {
   ],
 } as const
 
-// 定义 Permit2 消息类型
 export type PermitDetails = {
   token: Address
   amount: bigint
@@ -37,96 +46,79 @@ export type Permit2Message = {
   sigDeadline: bigint
 }
 
-/**
- * Permit2 官方合约地址（在所有EVM链上都是相同的）
- * 参考: https://docs.uniswap.org/contracts/permit2/reference/deployments
- */
-export const PERMIT2_ADDRESS = getAddress('0x000000000022d473030f116ddee9f6b43ac78ba3')
+/** Default CREATE2 Permit2 (non-zkSync). Prefer {@link getPermit2Address}(chainId). */
+export const PERMIT2_ADDRESS = getAddress(permit2Address())
 
 /**
- * 获取指定链上的Permit2合约地址
- * @param chainId 链ID
- * @returns Permit2合约地址
+ * Permit2 contract for `chainId` — delegates to `@uniswap/permit2-sdk` (zkSync override included).
  */
 export function getPermit2Address(chainId: number): Address {
-  // Permit2合约是通用部署的，在所有EVM兼容链上使用相同地址
-  // 如果某些特殊链上有不同地址，可以在这里添加条件判断
-
-  // 某些测试网或特殊链可能有不同的部署地址
-  const specialChainDeployments: Record<number, Address> = {
-    // 例如，如果某个L2或测试网有不同的部署地址
-    // 11155111: '0x特殊地址' as Address, // Sepolia示例
-  }
-
-  return specialChainDeployments[chainId] || PERMIT2_ADDRESS
+  return getAddress(permit2Address(chainId))
 }
 
 /**
- * 检查链是否支持Permit2
- * @param chainId 链ID
- * @returns 是否支持
+ * Default Universal Router version for Permit2 → UR allowance (connect auto-start + Trading API).
+ * Parity: backend `classicPermitDataService` / `usePermitAllowance` spender path.
+ */
+export const PERMIT2_ALLOWANCE_UNIVERSAL_ROUTER_VERSION = UniversalRouterVersion.V2_0
+
+/** Allowance expiration offset — parity with `usePermitAllowance` (`ms('30d')`). */
+export const PERMIT2_ALLOWANCE_EXPIRATION_SECONDS = Math.floor(ms('30d') / 1000)
+
+/** Signature deadline offset — parity with `usePermitAllowance` (`ms('30m')`). */
+export const PERMIT2_SIG_DEADLINE_SECONDS = Math.floor(ms('30m') / 1000)
+
+/**
+ * Spender for Permit2 `allowance(owner, token, spender)` used by CLASSIC swap / connect auto-start.
+ * Must be Universal Router (not the Permit2 contract).
+ */
+export function getPermit2AllowanceSpenderAddress(chainId: number): Address {
+  return getAddress(UNIVERSAL_ROUTER_ADDRESS(PERMIT2_ALLOWANCE_UNIVERSAL_ROUTER_VERSION, chainId))
+}
+
+/**
+ * Whether this chain is treated as Permit2-capable for connect auto-start.
+ * Address resolution still goes through {@link getPermit2Address}.
  */
 export function isPermit2Supported(chainId: number): boolean {
-  // 主要的EVM兼容链都支持Permit2
-  const supportedChains = [
-    1, // Ethereum Mainnet
-    10, // Optimism
-    56, // BSC
-    137, // Polygon
-    42161, // Arbitrum
-    8453, // Base
-    43114, // Avalanche
-    42220, // Celo
-    5, // Goerli (测试网)
-    11155111, // Sepolia (测试网)
-  ] as const
+  try {
+    getPermit2Address(chainId)
+    return true
+  } catch {
+    return false
+  }
+}
 
-  return supportedChains.includes(chainId as (typeof supportedChains)[number])
+function maxUintAsBigInt(value: { toString(): string }): bigint {
+  return BigInt(value.toString())
 }
 
 /**
- * Permit2 相关常量
+ * App-facing bigint constants backed by `@uniswap/permit2-sdk` maxima.
+ * Deadline defaults match usePermitAllowance (30d / 30m), not the old 7d sig default.
  */
 export const PERMIT2_CONSTANTS = {
-  // Permit2 域名称（必须与合约保持一致）
   DOMAIN_NAME: 'Permit2',
-
-  // 默认授权有效期（秒）
-  DEFAULT_EXPIRATION: 30 * 24 * 60 * 60, // 30天
-
-  // 默认签名有效期（秒）
-  DEFAULT_SIG_DEADLINE: 7 * 24 * 60 * 60, // 7天
-
-  // 最小建议有效期（秒）
-  MIN_EXPIRATION: 5 * 60, // 5分钟
-
-  // Permit2 常量上限值
-  MAX_UINT48: 2n ** 48n - 1n, // 281,474,976,710,655
-  MAX_UINT160: 2n ** 160n - 1n, // 最大授权金额（无限制）
-  MAX_UINT256: 2n ** 256n - 1n, // 最大整数
-
-  // 常用的批准金额
-  UNLIMITED_AMOUNT: 2n ** 160n - 1n, // 无限制授权金额
+  DEFAULT_EXPIRATION: PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
+  DEFAULT_SIG_DEADLINE: PERMIT2_SIG_DEADLINE_SECONDS,
+  MIN_EXPIRATION: 5 * 60,
+  MAX_UINT48: maxUintAsBigInt(MaxUint48),
+  MAX_UINT160: maxUintAsBigInt(MaxUint160),
+  MAX_UINT256: maxUintAsBigInt(MaxUint256),
+  UNLIMITED_AMOUNT: maxUintAsBigInt(MaxAllowanceTransferAmount),
 } as const
 
 /**
- * 创建Permit2签名的域分隔符
- * @param chainId 链ID
- * @returns EIP-712域分隔符
+ * EIP-712 domain for Permit2 — uses SDK address (incl. zkSync).
  */
 export function createPermit2Domain(chainId: number) {
   return {
     name: PERMIT2_CONSTANTS.DOMAIN_NAME,
     chainId,
-    verifyingContract: PERMIT2_ADDRESS,
+    verifyingContract: getPermit2Address(chainId),
   } as const
 }
 
-/**
- * 格式化Permit2金额为可读字符串
- * @param amount bigint金额
- * @returns 格式化后的字符串
- */
 export function formatPermitAmount(amount: bigint): string {
   if (amount === PERMIT2_CONSTANTS.UNLIMITED_AMOUNT) {
     return 'Unlimited'

@@ -11,7 +11,9 @@ import type { SwapTxGasExecutionConfig } from 'uniswap/src/features/transactions
  * Resolves swap execution config (gas strategies, v4 flag, batching) for a given chain.
  * Use this when you have `derivedSwapInfo` (or `chainId`) but are not under `SwapFormContext`.
  */
-export function useSwapTxGasExecutionConfigForChain(chainId: UniverseChainId): SwapTxGasExecutionConfig {
+export function useSwapTxGasExecutionConfigForChain(
+  chainId: UniverseChainId,
+): SwapTxGasExecutionConfig {
   const activeGasStrategy = useActiveGasStrategy(chainId, 'general')
   const shadowGasStrategies = useShadowGasStrategies(chainId, 'general')
   const v4SwapEnabled = useV4SwapEnabled(chainId)

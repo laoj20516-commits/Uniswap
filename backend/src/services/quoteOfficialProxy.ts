@@ -1,4 +1,8 @@
 import { getLogger } from '../utils/logger.js'
+import {
+  buildOfficialTradingApiAuthHeaders,
+  getOfficialTradingApiQuoteUrl,
+} from './officialQuoteParity.js'
 import { getOfficialUnifiedRoutingQuoteUrl, getUnifiedRoutingQuoteProxyTimeoutMs } from './unifiedRoutingQuoteMode.js'
 
 export type ProxyOfficialQuoteResult = {
@@ -47,7 +51,7 @@ function normalizeClientForwardForOfficialGateway(input: {
   const origin = looksLikeLocalDevHttpUrl(originRaw) ? OFFICIAL_APP_ORIGIN : originRaw
   const referer = looksLikeLocalDevHttpUrl(refererRaw) ? OFFICIAL_APP_REFERER : refererRaw
   if (origin !== originRaw || referer !== refererRaw) {
-    getLogger().info('quoteOfficialProxy', 'normalized Origin/Referer for upstream gateway', {
+    getLogger().info('quoteOfficialProxy', 'normalizeClientForward', 'normalized Origin/Referer for upstream gateway', {
       from: { origin: originRaw, referer: refererRaw },
       to: { origin, referer },
     })
@@ -90,6 +94,7 @@ function buildForwardHeaders(input: {
     if (cf.acceptLanguage?.trim()) {h['Accept-Language'] = cf.acceptLanguage.trim()}
     if (cf.appVersion?.trim()) {h['x-app-version'] = cf.appVersion.trim()}
   }
+  Object.assign(h, buildOfficialTradingApiAuthHeaders())
   return h
 }
 
@@ -112,12 +117,36 @@ export async function proxyOfficialUnifiedRoutingQuote(input: {
   urlOverride?: string
 }): Promise<ProxyOfficialQuoteResult> {
   const url = input.urlOverride?.trim() || getOfficialUnifiedRoutingQuoteUrl()
+  return proxyOfficialPostJson({
+    url,
+    body: input.body,
+    universalRouterVersionHeader: input.universalRouterVersionHeader,
+    requestSourceHeader: input.requestSourceHeader,
+    clientForward: input.clientForward,
+    logLabel: 'proxyOfficialUnifiedRoutingQuote',
+  })
+}
+
+async function proxyOfficialPostJson(input: {
+  url: string
+  body: unknown
+  universalRouterVersionHeader?: string
+  requestSourceHeader?: string
+  clientForward?: {
+    origin?: string
+    referer?: string
+    userAgent?: string
+    acceptLanguage?: string
+    appVersion?: string
+  }
+  logLabel: string
+}): Promise<ProxyOfficialQuoteResult> {
   const timeoutMs = getUnifiedRoutingQuoteProxyTimeoutMs()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   const started = Date.now()
   try {
-    const res = await fetch(url, {
+    const res = await fetch(input.url, {
       method: 'POST',
       headers: buildForwardHeaders({
         universalRouterVersionHeader: input.universalRouterVersionHeader,
@@ -137,15 +166,15 @@ export async function proxyOfficialUnifiedRoutingQuote(input: {
         detail: text.slice(0, 500),
       }
     }
-    getLogger().info('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote', {
-      url,
+    getLogger().info('quoteOfficialProxy', input.logLabel, 'upstream response', {
+      url: input.url,
       status: res.status,
       ms: Date.now() - started,
     })
     return { status: res.status, body }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    getLogger().error('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote failed', { url, msg })
+    getLogger().warn('quoteOfficialProxy', input.logLabel, 'failed', { url: input.url, msg })
     return {
       status: 502,
       body: {
@@ -156,4 +185,32 @@ export async function proxyOfficialUnifiedRoutingQuote(input: {
   } finally {
     clearTimeout(timer)
   }
+}
+
+/**
+ * Trading API POST /v1/quote | /v1/indicative_quote — 原样转发至官方 gateway（字节级对齐）。
+ */
+export async function proxyOfficialTradingApiQuote(input: {
+  operation: 'quote' | 'indicative_quote'
+  body: unknown
+  universalRouterVersionHeader?: string
+  requestSourceHeader?: string
+  clientForward?: {
+    origin?: string
+    referer?: string
+    userAgent?: string
+    acceptLanguage?: string
+    appVersion?: string
+  }
+  urlOverride?: string
+}): Promise<ProxyOfficialQuoteResult> {
+  const url = input.urlOverride?.trim() || getOfficialTradingApiQuoteUrl(input.operation)
+  return proxyOfficialPostJson({
+    url,
+    body: input.body,
+    universalRouterVersionHeader: input.universalRouterVersionHeader,
+    requestSourceHeader: input.requestSourceHeader,
+    clientForward: input.clientForward,
+    logLabel: 'proxyOfficialTradingApiQuote',
+  })
 }

@@ -1,6 +1,10 @@
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
-import { logErrorToDatadog, logToDatadog, logWarningToDatadog } from 'utilities/src/logger/datadog/Datadog'
+import {
+  logErrorToDatadog,
+  logToDatadog,
+  logWarningToDatadog,
+} from 'utilities/src/logger/datadog/Datadog'
 import { formatMobileLogParts, formatWebLogPrefix } from 'utilities/src/logger/logMessageFormat'
 import { LogLevel, LoggerErrorContext } from 'utilities/src/logger/types'
 import { isInterface, isMobileApp, isWeb } from 'utilities/src/platform'
@@ -25,11 +29,19 @@ let datadogEnabled = false
  * Production bundles (`NODE_ENV === 'production'` without `__DEV__`): skip noisy structured logs on `console`.
  * Errors still use `console.error` in {@link logException} so fatal issues remain visible in DevTools when RUM/logs are off.
  */
+function isDevFlagEnabled(): boolean {
+  return typeof __DEV__ !== 'undefined' && __DEV__
+}
+
 function shouldEmitVerboseConsole(): boolean {
-  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'production' && !__DEV__) {
+  if (
+    typeof process !== 'undefined' &&
+    process.env.NODE_ENV === 'production' &&
+    !isDevFlagEnabled()
+  ) {
     return false
   }
-  return __DEV__ || isInterface
+  return isDevFlagEnabled() || isInterface
 }
 
 /**
@@ -51,7 +63,8 @@ export const logger = {
     logMessage('info', fileName, functionName, message, ...args),
   warn: (fileName: string, functionName: string, message: string, ...args: unknown[]): void =>
     logMessage('warn', fileName, functionName, message, ...args),
-  error: (error: unknown, captureContext: LoggerErrorContext): void => logException(error, captureContext),
+  error: (error: unknown, captureContext: LoggerErrorContext): void =>
+    logException(error, captureContext),
   setDatadogEnabled: (enabled: boolean): void => {
     datadogEnabled = enabled || localDevDatadogEnabled
   },
@@ -157,7 +170,10 @@ interface RNError {
 }
 
 // Adds extra fields from errors provided by React Native
-export function addErrorExtras(error: unknown, captureContext: LoggerErrorContext): LoggerErrorContext {
+export function addErrorExtras(
+  error: unknown,
+  captureContext: LoggerErrorContext,
+): LoggerErrorContext {
   if (error instanceof Error) {
     const updatedContext = { ...captureContext }
 

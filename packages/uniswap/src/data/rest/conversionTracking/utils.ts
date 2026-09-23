@@ -1,6 +1,7 @@
 import { namehash } from '@ethersproject/hash'
 import ms from 'ms'
-import { Address } from 'viem'
+import { config } from 'uniswap/src/config'
+import { getConnectRpcBaseUrl } from 'uniswap/src/data/rest/base'
 import {
   CONVERSION_LEADS_EXTERNAL_COOKIE_DOMAIN,
   CONVERSION_LEADS_EXTERNAL_COOKIE_NAME,
@@ -9,8 +10,6 @@ import {
   STAGING_CONVERSION_PROXY_API_BASE_URL,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
 import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
-import { config } from 'uniswap/src/config'
-import { getConnectRpcBaseUrl } from 'uniswap/src/data/rest/base'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
@@ -30,7 +29,10 @@ export const addJitter = (date: Date): Date => {
 
 export const hashAddress = (address: Address): string => namehash(address)
 
-export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value: string } | void => {
+export const getExternalConversionLeadsCookie = (): {
+  key: PlatformIdType
+  value: string
+} | void => {
   // Note: External cookie will be set from other uniswap subdomains (e.g. wallet.uniswap.org)
   const cookieValue = document.cookie
     .split('; ')

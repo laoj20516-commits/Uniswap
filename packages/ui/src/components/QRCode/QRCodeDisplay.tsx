@@ -17,7 +17,13 @@ type AddressQRCodeProps = BaseQRProps & {
   backgroundColor?: string
 }
 
-function AddressQRCode({ address, ecl, size, backgroundColor, color }: AddressQRCodeProps): JSX.Element {
+function AddressQRCode({
+  address,
+  ecl,
+  size,
+  backgroundColor,
+  color,
+}: AddressQRCodeProps): JSX.Element {
   const colors = useSporeColors()
 
   return (
@@ -46,7 +52,12 @@ const _QRCodeDisplay = ({
   children,
 }: PropsWithChildren<QRCodeDisplayProps>): JSX.Element => {
   return (
-    <Flex alignItems="center" backgroundColor={containerBackgroundColor} justifyContent="center" position="relative">
+    <Flex
+      alignItems="center"
+      backgroundColor={containerBackgroundColor}
+      justifyContent="center"
+      position="relative"
+    >
       <AddressQRCode
         address={encodedValue as Address}
         backgroundColor={containerBackgroundColor}

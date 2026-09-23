@@ -6,6 +6,7 @@ import {
   deriveSqrtPriceX96FromToken1Price,
   deriveSqrtRatioX96FromPoolFields,
   DERIVE_SQRT_PRICE_SCALE,
+  humanToken0PriceToRawRatio,
 } from './deriveSqrtPrice.js'
 
 describe('deriveSqrtPrice', () => {
@@ -35,6 +36,25 @@ describe('deriveSqrtPrice', () => {
       deriveSqrtRatioX96FromPoolFields({ sqrtPrice: s, token0Price: '999' }),
       s,
     )
+  })
+
+  it('asymmetric decimals prefer human token0Price over same-decimal sqrt', () => {
+    const badSameDecSqrt = deriveSqrtPriceX96FromToken0Price('2000')
+    const fromHuman = deriveSqrtPriceX96FromToken0Price('2000', 18, 6)
+    assert.notEqual(badSameDecSqrt, fromHuman)
+    assert.equal(
+      deriveSqrtRatioX96FromPoolFields({
+        sqrtPrice: badSameDecSqrt,
+        token0Price: '2000',
+        token0Decimals: 18,
+        token1Decimals: 6,
+      }),
+      fromHuman,
+    )
+  })
+
+  it('humanToken0PriceToRawRatio scales by 10^(dec1-dec0)', () => {
+    assert.equal(humanToken0PriceToRawRatio(2000, 18, 6), 2000 * 10 ** (6 - 18))
   })
 
   it('deriveSqrtRatioX96FromPoolFields falls back to token0Price', () => {

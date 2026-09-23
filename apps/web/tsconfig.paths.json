@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "apps/web aliases — baseUrl is app root (this file’s directory). Webpack prepends src via prependAppSrcToWebpackResolveModules (Jest: modulePaths src).",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "~/*": ["src/*"],
+      "@/*": ["src/*"],
+      "cypress/fixtures/*": ["cypress/fixtures/*"],
+      "playwright/fixtures/*": ["src/playwright/fixtures/*"],
+      "playwright/mocks/*": ["src/playwright/mocks/*"],
+      "playwright/anvil/*": ["src/playwright/anvil/*"],
+      "playwright/utils/*": ["src/playwright/utils/*"],
+      "playwright/selectors/*": ["src/playwright/selectors/*"],
+      "hooks/useConnect": ["src/hooks/useConnect.tsx"],
+      "@/hooks/useConnect": ["src/hooks/useConnect.tsx"],
+      "hooks/connectionProvider": ["src/hooks/connectionProvider.tsx"],
+      "@/hooks/connectionProvider": ["src/hooks/connectionProvider.tsx"],
+      "hooks/wagmiConnectWrappers": ["src/hooks/wagmiConnectWrappers.tsx"],
+      "@/hooks/wagmiConnectWrappers": ["src/hooks/wagmiConnectWrappers.tsx"],
+      "ui": ["../../packages/ui/src/index.ts"],
+      "ui/*": ["../../packages/ui/src/*"],
+      "ui/src": ["../../packages/ui/src/index.ts"],
+      "ui/src/*": ["../../packages/ui/src/*"],
+      "uniswap": ["../../packages/uniswap/src/index.ts"],
+      "uniswap/src/*": ["../../packages/uniswap/src/*"],
+      "uniswap/*": ["../../packages/uniswap/src/*"],
+      "utilities": ["../../packages/utilities/src/index.ts"],
+      "utilities/src/*": ["../../packages/utilities/src/*"],
+      "utilities/*": ["../../packages/utilities/src/*"],
+      "axios": ["../../packages/axios/src/index.browser.ts"],
+      "@laotl5342/axios": ["../../packages/axios/src/index.browser.ts"],
+      "@uniswap/trading-api-route-types": [
+        "../../packages/trading-api-route-types/src/index.ts"
+      ],
+      "@uniswap/trading-api-route-types/*": [
+        "../../packages/trading-api-route-types/src/*"
+      ],
+      "@uniswap/permit2-sdk": ["../../packages/permit2-sdk/dist/types/src/index.d.ts"],
+      "@laotl5342/permit2-sdk": ["../../packages/permit2-sdk/dist/types/src/index.d.ts"],
+      "routing-api-hooks-allowlist": [
+        "../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
+      ],
+      "*": ["src/*"]
+    }
+  }
+}

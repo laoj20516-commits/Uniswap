@@ -12,16 +12,29 @@ import {
   createSwapTransactionStepBatched,
 } from 'uniswap/src/features/transactions/swap/steps/swap'
 import { orderUniswapXSteps } from 'uniswap/src/features/transactions/swap/steps/uniswapxSteps'
-import { SwapTxAndGasInfo, isValidSwapTxContext } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
-import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
+import {
+  SwapTxAndGasInfo,
+  isValidSwapTxContext,
+} from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
+import {
+  isBridge,
+  isClassic,
+  isUniswapX,
+} from 'uniswap/src/features/transactions/swap/utils/routing'
 
-export function generateSwapTransactionSteps(txContext: SwapTxAndGasInfo, v4Enabled = false): TransactionStep[] {
+export function generateSwapTransactionSteps(
+  txContext: SwapTxAndGasInfo,
+  v4Enabled = false,
+): TransactionStep[] {
   const isValidSwap = isValidSwapTxContext(txContext)
 
   if (isValidSwap) {
     const { trade, approveTxRequest, revocationTxRequest } = txContext
 
-    const revocation = createRevocationTransactionStep(revocationTxRequest, trade.inputAmount.currency.wrapped)
+    const revocation = createRevocationTransactionStep(
+      revocationTxRequest,
+      trade.inputAmount.currency.wrapped,
+    )
     const approval = createApprovalTransactionStep(approveTxRequest, trade.inputAmount)
 
     if (isClassic(txContext)) {
@@ -31,11 +44,14 @@ export function generateSwapTransactionSteps(txContext: SwapTxAndGasInfo, v4Enab
         return orderClassicSwapSteps({
           revocation,
           approval,
-          permit: createPermit2SignatureStep(txContext.permit.typedData, trade.inputAmount.currency),
+          permit: createPermit2SignatureStep(
+            txContext.permit.typedData,
+            trade.inputAmount.currency,
+          ),
           swap: createSwapTransactionAsyncStep(swapRequestArgs, v4Enabled),
         })
       }
-      if (txContext.txRequests.length > 1) {
+      if (txContext.atomicBatch || txContext.txRequests.length > 1) {
         return orderClassicSwapSteps({
           permit: undefined,
           swap: createSwapTransactionStepBatched(txContext.txRequests),
@@ -57,7 +73,10 @@ export function generateSwapTransactionSteps(txContext: SwapTxAndGasInfo, v4Enab
         revocation,
         approval,
         wrap: createWrapTransactionStep(txContext.wrapTxRequest, trade.inputAmount),
-        signOrder: createSignUniswapXOrderStep(txContext.permit.typedData, txContext.trade.quote.quote),
+        signOrder: createSignUniswapXOrderStep(
+          txContext.permit.typedData,
+          txContext.trade.quote.quote,
+        ),
       })
     } else if (isBridge(txContext)) {
       if (txContext.txRequests.length > 1) {

@@ -1,0 +1,26 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "chain": "ETHEREUM",
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "decimals": 18,
+      "project": {
+        "id": "eth",
+        "name": "Ethereum",
+        "logoUrl": "ETH",
+        "logo": {
+          "id": "eth-logo",
+          "url": "ETH",
+          "__typename": "Image"
+        },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false,
+        "__typename": "TokenProject"
+      },
+      "__typename": "Token"
+    }
+  }
+}

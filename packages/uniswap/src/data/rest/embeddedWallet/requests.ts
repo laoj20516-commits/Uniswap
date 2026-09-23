@@ -1,4 +1,9 @@
-import { createPromiseClient, type Interceptor, StreamResponse, UnaryResponse } from '@connectrpc/connect'
+import {
+  createPromiseClient,
+  type Interceptor,
+  StreamResponse,
+  UnaryResponse,
+} from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { EmbeddedWalletService } from '@uniswap/client-embeddedwallet/dist/uniswap/embeddedwallet/v1/service_connect'
 import {
@@ -30,21 +35,24 @@ import { isMobileApp } from 'utilities/src/platform'
  * 必须直连 Evervault enclave（与历史行为一致）时，设置绝对 URL（无尾斜杠）：
  * `REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL`（例如 `uniswapUrls.evervaultStagingUrl` 对应主机）。
  */
-const embeddedWalletConnectBaseOverride = process.env.REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL?.trim() ?? ''
+const embeddedWalletConnectBaseOverride =
+  process.env.REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL?.trim() ?? ''
 
 const reownClientId = process.env.REACT_APP_REOWN_CLIENT_ID?.trim() ?? ''
 
-const embeddedWalletHeaderInterceptor: Interceptor = (next) => (request): Promise<UnaryResponse | StreamResponse> => {
-  if (isMobileApp) {
-    request.header.set('Origin', uniswapUrls.requestOriginUrl)
+const embeddedWalletHeaderInterceptor: Interceptor =
+  (next) =>
+  (request): Promise<UnaryResponse | StreamResponse> => {
+    if (isMobileApp) {
+      request.header.set('Origin', uniswapUrls.requestOriginUrl)
+    }
+    request.header.set('x-request-source', REQUEST_SOURCE)
+    request.header.set('x-app-version', getVersionHeader())
+    if (reownClientId !== '') {
+      request.header.set('X-Reown-Client-Id', reownClientId)
+    }
+    return next(request)
   }
-  request.header.set('x-request-source', REQUEST_SOURCE)
-  request.header.set('x-app-version', getVersionHeader())
-  if (reownClientId !== '') {
-    request.header.set('X-Reown-Client-Id', reownClientId)
-  }
-  return next(request)
-}
 
 const embeddedWalletTransport =
   embeddedWalletConnectBaseOverride !== ''
@@ -58,7 +66,10 @@ const embeddedWalletTransport =
         interceptors: [embeddedWalletHeaderInterceptor],
       })
 
-export const EMBEDDED_WALLET_CLIENT = createPromiseClient(EmbeddedWalletService, embeddedWalletTransport)
+export const EMBEDDED_WALLET_CLIENT = createPromiseClient(
+  EmbeddedWalletService,
+  embeddedWalletTransport,
+)
 
 /* DATA FETCHING FUNCTIONS */
 export async function fetchChallengeRequest({
@@ -85,11 +96,19 @@ export async function fetchSecuredChallengeRequest({
   return await EMBEDDED_WALLET_CLIENT.securedChallenge({ type, action, b64EncryptionPublicKey })
 }
 
-export async function fetchCreateWalletRequest({ credential }: { credential: string }): Promise<CreateWalletResponse> {
+export async function fetchCreateWalletRequest({
+  credential,
+}: {
+  credential: string
+}): Promise<CreateWalletResponse> {
   return await EMBEDDED_WALLET_CLIENT.createWallet({ credential })
 }
 
-export async function fetchWalletSigninRequest({ credential }: { credential: string }): Promise<WalletSigninResponse> {
+export async function fetchWalletSigninRequest({
+  credential,
+}: {
+  credential: string
+}): Promise<WalletSigninResponse> {
   return await EMBEDDED_WALLET_CLIENT.walletSignin({ credential })
 }
 
@@ -130,7 +149,10 @@ export async function fetchExportSeedPhraseRequest({
   encryptionKey: string
   credential: string
 }): Promise<ExportSeedPhraseResponse> {
-  return await EMBEDDED_WALLET_CLIENT.exportSeedPhrase({ credential, b64EncryptionPublicKey: encryptionKey })
+  return await EMBEDDED_WALLET_CLIENT.exportSeedPhrase({
+    credential,
+    b64EncryptionPublicKey: encryptionKey,
+  })
 }
 
 export async function fetchDisconnectRequest(): Promise<DisconnectWalletResponse> {

@@ -19,6 +19,7 @@ import {
 import { useRoutingAPITrade } from 'state/routing/useRoutingAPITrade'
 import { getUSDCostPerGas, isClassicTrade } from 'state/routing/utils'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
+import { currencyForOptionalApi } from 'state/swap/currencyState'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { isUniverseChainId } from 'uniswap/src/features/chains/types'
@@ -48,15 +49,15 @@ export type LimitInfo = {
   marketMidPriceStrings?: { straight: string; inverted?: string }
 }
 
-function isStablecoin(currency?: Currency): boolean {
+function isStablecoin(currency?: Currency | null): boolean {
   return (
-    currency !== undefined &&
+    currency != null &&
     isUniverseChainId(currency.chainId) &&
     getChainInfo(currency.chainId).stablecoins.some((stablecoin) => stablecoin.equals(currency))
   )
 }
 
-function isEthOrBtc(currency?: Currency): boolean {
+function isEthOrBtc(currency?: Currency | null): boolean {
   if (!currency) {
     return false
   }
@@ -73,8 +74,8 @@ function isEthOrBtc(currency?: Currency): boolean {
 // By default, inputCurrency is base currency and outputCurrency is quote currency
 // Prefer: (1) stablecoin as quote, (2) ETH/BTC as base when neither is stablecoin
 export function getDefaultPriceInverted(
-  inputCurrency?: Currency,
-  outputCurrency?: Currency,
+  inputCurrency?: Currency | null,
+  outputCurrency?: Currency | null,
 ): boolean {
   const [isInputStablecoin, isOutputStablecoin] = [
     isStablecoin(inputCurrency),
@@ -155,14 +156,14 @@ export function useDerivedLimitInfo(state: LimitState): LimitInfo {
     const limitPrice = limitPriceInverted ? parsedLimitPrice?.invert() : parsedLimitPrice
 
     if (state.isInputAmountFixed) {
-      parsedInputAmount = tryParseCurrencyAmount(inputAmount, inputCurrency)
+      parsedInputAmount = tryParseCurrencyAmount(inputAmount, currencyForOptionalApi(inputCurrency))
       parsedOutputAmount = !limitPrice
-        ? tryParseCurrencyAmount(outputAmount, outputCurrency)
+        ? tryParseCurrencyAmount(outputAmount, currencyForOptionalApi(outputCurrency))
         : parsedInputAmount && limitPrice.quote(parsedInputAmount)
     } else {
-      parsedOutputAmount = tryParseCurrencyAmount(outputAmount, outputCurrency)
+      parsedOutputAmount = tryParseCurrencyAmount(outputAmount, currencyForOptionalApi(outputCurrency))
       parsedInputAmount = !limitPrice
-        ? tryParseCurrencyAmount(inputAmount, inputCurrency)
+        ? tryParseCurrencyAmount(inputAmount, currencyForOptionalApi(inputCurrency))
         : parsedOutputAmount && limitPrice.invert().quote(parsedOutputAmount)
     }
 
@@ -181,8 +182,8 @@ export function useDerivedLimitInfo(state: LimitState): LimitInfo {
   ])
 
   const { marketPrice, fee: swapFee, marketMidPriceStrings } = useMarketPriceAndFee(
-    inputCurrency,
-    outputCurrency,
+    currencyForOptionalApi(inputCurrency),
+    currencyForOptionalApi(outputCurrency),
   )
 
   const skip = !(inputCurrency && outputCurrency)
@@ -191,7 +192,7 @@ export function useDerivedLimitInfo(state: LimitState): LimitInfo {
     skip,
     TradeType.EXACT_INPUT,
     parsedAmounts?.[CurrencyField.INPUT],
-    outputCurrency,
+    currencyForOptionalApi(outputCurrency),
     RouterPreference.API,
   )
 
@@ -225,7 +226,7 @@ function useLimitOrderTrade({
 }: {
   state: LimitState
   trade?: SubmittableTrade
-  inputCurrency?: Currency
+  inputCurrency?: Currency | null
   parsedAmounts: { [field in CurrencyField]?: CurrencyAmount<Currency> }
   outputAmount?: CurrencyAmount<Currency>
   swapFee?: SwapFeeInfo

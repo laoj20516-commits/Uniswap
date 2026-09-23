@@ -6,11 +6,13 @@ export function OptionCard({
   title,
   subtitle,
   onPress,
+  testID,
 }: {
   Icon: GeneratedIcon
   title: string
   subtitle: string
   onPress: () => void
+  testID?: string
 }): JSX.Element {
   return (
     <TouchableArea
@@ -22,6 +24,7 @@ export function OptionCard({
       borderColor="$surface3"
       borderRadius="$rounded20"
       onPress={onPress}
+      testID={testID}
     >
       <Flex row fill gap="$spacing12" p="$spacing12" width="100%">
         <Circle

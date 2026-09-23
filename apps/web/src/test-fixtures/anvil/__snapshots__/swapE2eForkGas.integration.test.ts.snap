@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Swap E2E fork gas (local Anvil) gas: ETH→USDC Universal Router exactIn 0.01 ETH after fork warmup 1`] = `
+{
+  "calldataByteLength": 644,
+  "gasUsed": 122755,
+}
+`;
+
+exports[`Swap E2E fork gas (local Anvil) gas: WETH deposit 0.01 ETH (wrap E2E parity) 1`] = `
+{
+  "calldataByteLength": 4,
+  "gasUsed": 27938,
+}
+`;
+
+exports[`Swap E2E fork gas (local Anvil) gas: WETH withdraw 0.01 ETH (unwrap E2E parity) 1`] = `
+{
+  "calldataByteLength": 36,
+  "gasUsed": 37792,
+}
+`;

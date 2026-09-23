@@ -7,7 +7,11 @@ interface WarningMessageProps {
   tooltipText?: string
 }
 
-export function WarningMessage({ warningMessage, color, tooltipText }: WarningMessageProps): JSX.Element {
+export function WarningMessage({
+  warningMessage,
+  color,
+  tooltipText,
+}: WarningMessageProps): JSX.Element {
   const warningContent = (
     <Flex row alignItems="center" gap="$gap4">
       <AlertTriangleFilled color={color} size="$icon.16" />

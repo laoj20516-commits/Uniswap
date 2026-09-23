@@ -24,7 +24,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export declare namespace IAllowanceTransfer {
   export type TokenSpenderPairStruct = { token: string; spender: string };

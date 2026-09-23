@@ -1,4 +1,4 @@
-import { Flex, styled } from 'ui/src'
+import { styled, YStack } from 'ui/src'
 
 export enum PreferencesView {
   SETTINGS = 'Settings',
@@ -6,6 +6,6 @@ export enum PreferencesView {
   CURRENCY = 'Currency',
 }
 
-export const SettingsColumn = styled(Flex, {
+export const SettingsColumn = styled(YStack, {
   width: '100%',
 })

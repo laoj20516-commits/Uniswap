@@ -83,7 +83,8 @@ export function WarningModalContent({
               ? undefined
               : {
                   backgroundColor:
-                    backgroundIconColor ?? opacify(12, colors[alertHeaderTextColor as keyof typeof colors]?.val ?? ''),
+                    backgroundIconColor ??
+                    opacify(12, colors[alertHeaderTextColor as keyof typeof colors]?.val ?? ''),
                 }
           }
         >
@@ -106,14 +107,24 @@ export function WarningModalContent({
       {(rejectText || acknowledgeText) && (
         <Flex row alignSelf="stretch" gap="$spacing12" pt={children ? '$spacing12' : '$spacing24'}>
           {rejectText && (
-            <Trace logPress element={ElementName.BackButton} modal={modalName} properties={analyticsProperties}>
+            <Trace
+              logPress
+              element={ElementName.BackButton}
+              modal={modalName}
+              properties={analyticsProperties}
+            >
               <Button emphasis="secondary" onPress={onReject ?? onClose}>
                 {rejectText}
               </Button>
             </Trace>
           )}
           {acknowledgeText && (
-            <Trace logPress element={ElementName.Confirm} modal={modalName} properties={analyticsProperties}>
+            <Trace
+              logPress
+              element={ElementName.Confirm}
+              modal={modalName}
+              properties={analyticsProperties}
+            >
               <Button testID={TestID.Confirm} onPress={onAcknowledge}>
                 {acknowledgeText}
               </Button>
@@ -126,7 +137,15 @@ export function WarningModalContent({
 }
 
 export function WarningModal(props: PropsWithChildren<WarningModalProps>): JSX.Element {
-  const { hideHandlebar, isDismissible = true, isOpen, maxWidth, modalName, onClose, zIndex } = props
+  const {
+    hideHandlebar,
+    isDismissible = true,
+    isOpen,
+    maxWidth,
+    modalName,
+    onClose,
+    zIndex,
+  } = props
   const colors = useSporeColors()
 
   const swapFormContext = useContext(SwapFormContext)

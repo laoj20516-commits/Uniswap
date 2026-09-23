@@ -4,10 +4,11 @@
  * `data-*` keys. Coalesce so `testID` is set when only `data-testid` was provided; explicit
  * non-empty `testID` wins over `data-testid` / `data-testId`.
  *
- * **Animated Tamagui frames** use `"animation" in props` to enable the animation driver, which
- * can prevent `testID` from mapping to the DOM host. Callers that need stable `data-testid`
- * omit the `animation` key when a host test id is present (see `resolveHostTestableButtonFrameProps`,
- * `TouchableArea`, web `Switch`).
+ * **Animated Tamagui frames:** `"animation" in props` enables the animation driver and can
+ * prevent `testID` from mapping to the DOM host. Prefer a plain Flex host for Playwright ids
+ * (`Web3StatusGeneric`, `SettingsToggle`, `ActionTile`, `HostTestableButtonShell`). Button
+ * frames always keep the `animation` key via `resolveHostTestableButtonFrameProps` (never omit
+ * between renders — Rules of Hooks).
  */
 export type CoalescedTestIdProps<P extends object> = Omit<P, 'data-testid' | 'data-testId'> & {
   testID?: string
@@ -31,4 +32,25 @@ export function coalesceTestIdProps<P extends object>(props: P): CoalescedTestId
 export function getHostTestId(props: Record<string, unknown>): string | undefined {
   const tid = props.testID
   return typeof tid === 'string' && tid.length > 0 ? tid : undefined
+}
+
+/**
+ * Pull the coalesced host id off animated Tamagui frames.
+ *
+ * `"animation" in props` can prevent `testID` from mapping to DOM `data-testid`. Callers should
+ * apply {@link hostTestId} with `useMergeRefWithDomDataTestId` (or a plain Flex shell) and
+ * spread {@link frameProps} onto the animated host — `testID` is consumed here, not discarded.
+ */
+export function splitHostTestId<P extends object>(
+  props: P,
+): {
+  hostTestId: string | undefined
+  frameProps: Omit<CoalescedTestIdProps<P>, 'testID'>
+} {
+  const coalesced = coalesceTestIdProps(props)
+  const { testID, ...frameProps } = coalesced
+  return {
+    hostTestId: getHostTestId({ testID }),
+    frameProps,
+  }
 }

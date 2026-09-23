@@ -22,12 +22,12 @@ export function useAcceptedTrade({
   const { trade, indicativeTrade } = derivedSwapInfo?.trade ?? {}
   const acceptedTrade = acceptedDerivedSwapInfo?.trade.trade
 
-  // In wallet, once swap is clicked / submission is in progress, it is too late to prompt user to accept new trade.
-  // On interface, we can prompt the user to accept a new trade mid-flow.
-  const avoidPromptingUserToAcceptNewTrade = isSubmitting && !isInterface
+  // Once the user submits, finish the in-flight wallet/saga flow before accepting new quotes (WEB-3854).
+  const avoidPromptingUserToAcceptNewTrade = isSubmitting
 
   // Avoid prompting user to accept new trade if submission is in progress
-  const newTradeRequiresAcceptance = !avoidPromptingUserToAcceptNewTrade && requireAcceptNewTrade(acceptedTrade, trade)
+  const newTradeRequiresAcceptance =
+    !avoidPromptingUserToAcceptNewTrade && requireAcceptNewTrade(acceptedTrade, trade)
 
   useEffect(() => {
     if ((!trade && !indicativeTrade) || trade === acceptedTrade) {

@@ -1,8 +1,8 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { deployNFTDescriptorLibrary } from './shared/deployNFTDescriptor'
 import { BigNumber, constants } from 'ethers'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 import { expect } from './shared/expect'
 import { TestERC20Metadata, NFTDescriptorTest } from '../typechain'
 import type { Fixture } from './shared/fixtureTypes'
@@ -20,14 +20,11 @@ const LOWEST_SQRT_RATIO = 4310618292
 const HIGHEST_SQRT_RATIO = BigNumber.from(33849).mul(TEN.pow(34))
 
 describe('NFTDescriptor', () => {
-  let wallets: SignerWithAddress[]
-
   const nftDescriptorFixture: Fixture<{
     tokens: [TestERC20Metadata, TestERC20Metadata, TestERC20Metadata, TestERC20Metadata]
     nftDescriptor: NFTDescriptorTest
   }> = async () => {
-    const nftDescriptorLibraryFactory = await ethers.getContractFactory('NFTDescriptor')
-    const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy()
+    const nftDescriptorLibrary = await deployNFTDescriptorLibrary()
 
     const tokenFactory = await ethers.getContractFactory('TestERC20Metadata')
     const NFTDescriptorFactory = await ethers.getContractFactory('NFTDescriptorTest', {
@@ -36,7 +33,6 @@ describe('NFTDescriptor', () => {
       },
     })
     const nftDescriptor = (await NFTDescriptorFactory.deploy()) as NFTDescriptorTest
-    const TestERC20Metadata = tokenFactory.deploy(constants.MaxUint256.div(2), 'Test ERC20', 'TEST1')
     const tokens: [TestERC20Metadata, TestERC20Metadata, TestERC20Metadata, TestERC20Metadata] = [
       (await tokenFactory.deploy(constants.MaxUint256.div(2), 'Test ERC20', 'TEST1')) as TestERC20Metadata, // do not use maxu256 to avoid overflowing
       (await tokenFactory.deploy(constants.MaxUint256.div(2), 'Test ERC20', 'TEST2')) as TestERC20Metadata,
@@ -52,10 +48,6 @@ describe('NFTDescriptor', () => {
 
   let nftDescriptor: NFTDescriptorTest
   let tokens: [TestERC20Metadata, TestERC20Metadata, TestERC20Metadata, TestERC20Metadata]
-
-  before('get signers', async () => {
-    wallets = await ethers.getSigners()
-  })
 
   beforeEach('load fixture', async () => {
     ;({ nftDescriptor, tokens } = await loadFixture(nftDescriptorFixture))
@@ -304,13 +296,14 @@ describe('NFTDescriptor', () => {
     })
 
     it('gas', async () => {
+      // Fixed addresses — CREATE nonces must not affect SVG/gas (EIP-170 linked libs).
       await snapshotGasCost(
         nftDescriptor.getGasCostOfConstructTokenURI({
           tokenId,
-          baseTokenAddress,
-          quoteTokenAddress,
-          baseTokenSymbol,
-          quoteTokenSymbol,
+          baseTokenAddress: '0x1234567890123456789123456789012345678901',
+          quoteTokenAddress: '0xabcdeabcdefabcdefabcdefabcdefabcdefabcdf',
+          baseTokenSymbol: 'WETH',
+          quoteTokenSymbol: 'UNI',
           baseTokenDecimals,
           quoteTokenDecimals,
           flipRatio,
@@ -319,7 +312,7 @@ describe('NFTDescriptor', () => {
           tickCurrent,
           tickSpacing,
           fee,
-          poolAddress,
+          poolAddress: `0x${'b'.repeat(40)}`,
         })
       )
     })
@@ -538,7 +531,6 @@ describe('NFTDescriptor', () => {
 
       it('when the decimal is at index 1', async () => {
         const ratio = encodePriceSqrt(12345, 10000)
-        const bla = await nftDescriptor.fixedPointToDecimalString(ratio, 18, 18)
         expect(await nftDescriptor.fixedPointToDecimalString(ratio, 18, 18)).to.eq('1.2345')
       })
 

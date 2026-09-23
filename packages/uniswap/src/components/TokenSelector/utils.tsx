@@ -1,6 +1,13 @@
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
-import { OnchainItemListOption, OnchainItemListOptionType, TokenOption } from 'uniswap/src/components/lists/items/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemListOption,
+  OnchainItemListOptionType,
+  TokenOption,
+} from 'uniswap/src/components/lists/items/types'
 import { tradingApiSwappableTokenToCurrencyInfo } from 'uniswap/src/data/apiClients/tradingApi/utils/tradingApiSwappableTokenToCurrencyInfo'
 import { SafetyLevel as GqlSafetyLevel } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GetSwappableTokensResponse, SafetyLevel } from 'uniswap/src/data/tradingApi/__generated__'
@@ -53,7 +60,10 @@ export function tokenOptionDifference(
 }
 
 function tokenOptionComparator(tokenOption: TokenOption, otherTokenOption: TokenOption): boolean {
-  return areCurrencyIdsEqual(tokenOption.currencyInfo.currencyId, otherTokenOption.currencyInfo.currencyId)
+  return areCurrencyIdsEqual(
+    tokenOption.currencyInfo.currencyId,
+    otherTokenOption.currencyInfo.currencyId,
+  )
 }
 
 /**
@@ -109,7 +119,9 @@ export function mergeSearchResultsWithBridgingTokens(
 }
 
 export function isTokenOptionArray(option: OnchainItemListOption): option is TokenOption[] {
-  return Array.isArray(option) && option.every((item) => item.type === OnchainItemListOptionType.Token)
+  return (
+    Array.isArray(option) && option.every((item) => item.type === OnchainItemListOptionType.Token)
+  )
 }
 
 export function isSwapListLoading({
@@ -124,7 +136,9 @@ export function isSwapListLoading({
   isTestnetModeEnabled: boolean
 }): boolean {
   // the trending section is not shown on testnet
-  return loading && (isTestnetModeEnabled ? !portfolioSection : !portfolioSection || !trendingSection)
+  return (
+    loading && (isTestnetModeEnabled ? !portfolioSection : !portfolioSection || !trendingSection)
+  )
 }
 
 export function flowToModalName(flow: TokenSelectorFlow): ModalNameType | undefined {

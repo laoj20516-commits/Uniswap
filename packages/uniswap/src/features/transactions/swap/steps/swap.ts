@@ -17,6 +17,8 @@ export interface SwapTransactionStep extends OnChainTransactionFields {
 export interface SwapTransactionStepAsync {
   // Swaps that require permit
   type: TransactionStepType.SwapTransactionAsync
+  /** Closed-over `/v1/swap` body; exposed so classic swap can lock the signed Permit2 typed data. */
+  swapRequestArgs: CreateSwapRequest | undefined
   getTxRequest(signature: string): Promise<ValidatedTransactionRequest | undefined> // fetches tx request from trading api with signature
 }
 
@@ -24,16 +26,24 @@ export interface SwapTransactionStepBatched extends OnChainTransactionFieldsBatc
   type: TransactionStepType.SwapTransactionBatched
 }
 
-export function createSwapTransactionStep(txRequest: ValidatedTransactionRequest): SwapTransactionStep {
+export function createSwapTransactionStep(
+  txRequest: ValidatedTransactionRequest,
+): SwapTransactionStep {
   return { type: TransactionStepType.SwapTransaction, txRequest }
 }
 
+/**
+ * Async classic swap: after the user signs Permit2 typed data, `/v1/swap` must receive that same
+ * `permitData` with `signature`. Callers must pass args whose `permitData` matches the signed step
+ * (see classicSwap locking signed permit after refresh).
+ */
 export function createSwapTransactionAsyncStep(
   swapRequestArgs: CreateSwapRequest | undefined,
   v4Enabled: boolean,
 ): SwapTransactionStepAsync {
   return {
     type: TransactionStepType.SwapTransactionAsync,
+    swapRequestArgs,
     getTxRequest: async (signature: string): Promise<ValidatedTransactionRequest | undefined> => {
       if (!swapRequestArgs) {
         return undefined

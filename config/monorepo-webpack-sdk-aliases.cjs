@@ -28,9 +28,9 @@ function getMonorepoSdkWebpackAliases(packagesDir = REPO_PACKAGES_DIR) {
     '@laotl5342/v2-sdk': path.join(p, 'v2-sdk/src/index.ts'),
     '@uniswap/v3-sdk': path.join(p, 'v3-sdk/src/index.ts'),
     '@laotl5342/v3-sdk': path.join(p, 'v3-sdk/src/index.ts'),
-    // Shim for npm scope; implementation stays on laotl5342 dist — aliasing both to the same file loops.
-    '@uniswap/permit2-sdk': path.join(p, 'uniswap-permit2-sdk/dist/index.js'),
-    '@laotl5342/permit2-sdk': path.join(p, 'permit2-sdk/dist/index.js'),
+    // Official @uniswap/permit2-sdk layout: dist/esm|cjs|types/src (Uniswap/sdks).
+    '@uniswap/permit2-sdk': path.join(p, 'permit2-sdk/dist/esm/src/index.js'),
+    '@laotl5342/permit2-sdk': path.join(p, 'permit2-sdk/dist/esm/src/index.js'),
     '@uniswap/router-sdk': path.join(p, 'router-sdk/src/index.ts'),
     '@laotl5342/router-sdk': path.join(p, 'router-sdk/src/index.ts'),
     '@uniswap/uniswapx-sdk': path.join(p, 'uniswapx-sdk/src/index.ts'),
@@ -38,6 +38,22 @@ function getMonorepoSdkWebpackAliases(packagesDir = REPO_PACKAGES_DIR) {
     '@uniswap/token-lists': path.join(p, 'token-lists/src/index.ts'),
     '@laotl5342/token-lists': path.join(p, 'token-lists/src/index.ts'),
     '@laotl5342/token-list-bridge-utils': path.join(p, 'token-list-bridge-utils/src/index.ts'),
+    // Prefer workspace TS sources over tsup dist: commandParser.mjs historically
+    // nest-bundled @uniswap/universal-router-sdk with ethers left as __require(),
+    // which throws in browser ESM ("Dynamic require of ethers is not supported").
+    // Align with Jest/tsconfig paths (config/jest-presets + workspace-packages.json).
+    // Use `$` on the package root so `/commandParser` is not appended onto constants.ts.
+    '@laotl5342/universal-router$': path.join(p, 'universal-router/src/constants.ts'),
+    '@laotl5342/universal-router/constants$': path.join(p, 'universal-router/src/constants.ts'),
+    '@laotl5342/universal-router/commandParser$': path.join(
+      p,
+      'universal-router/src/commandParser.ts',
+    ),
+    '@laotl5342/universal-router/planner$': path.join(p, 'universal-router/src/planner.ts'),
+    '@laotl5342/universal-router/contractEncoding$': path.join(
+      p,
+      'universal-router/src/contractEncoding.ts',
+    ),
     '@laotl5342/axios': path.join(p, 'axios/src/index.browser.ts'),
     /**
      * 裸 `axios`：与 craco / extension webpack 及 Jest `^axios$` 一致（内部 axios-vendor，避免与 `@laotl5342/axios` 自引用）。
@@ -88,6 +104,7 @@ const MONOREPO_WEB_SDK_PACKAGES = [
   'token-lists',
   'token-list-bridge-utils',
   'axios',
+  'universal-router',
 ]
 
 /**

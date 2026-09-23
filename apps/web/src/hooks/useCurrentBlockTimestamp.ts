@@ -5,11 +5,13 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { assume0xAddress } from 'utils/wagmi'
 import { useReadContract } from 'wagmi'
 
-/**
- * Gets the current block timestamp from the blockchain
- * @param refetchInterval - The interval to refetch the block timestamp (defaults to 3 minutes)
- * @returns The current block timestamp
- */
+export type UseCurrentBlockTimestampParams = {
+  /** The interval to refetch the block timestamp (defaults to 3 minutes). */
+  refetchInterval?: number | false
+  /** Override chain; defaults to connected account chain, then Mainnet. */
+  chainId?: UniverseChainId
+}
+
 export type CurrentBlockTimestampQuery = {
   /** Multicall `getCurrentBlockTimestamp` (seconds), when the read succeeds */
   data?: bigint
@@ -17,20 +19,29 @@ export type CurrentBlockTimestampQuery = {
   isError: boolean
 }
 
-export default function useCurrentBlockTimestamp({
-  refetchInterval = ms('3min'),
-}: { refetchInterval?: number | false } = {}): bigint | undefined {
-  return useCurrentBlockTimestampQuery({ refetchInterval }).data
+/**
+ * Gets the current block timestamp from the blockchain
+ * @returns The current block timestamp (seconds), or undefined while loading / on error
+ */
+export default function useCurrentBlockTimestamp(
+  params: UseCurrentBlockTimestampParams = {},
+): bigint | undefined {
+  return useCurrentBlockTimestampQuery(params).data
 }
 
 /** Same contract read as {@link useCurrentBlockTimestamp}, plus wagmi error bit for connectivity UI. */
 export function useCurrentBlockTimestampQuery({
   refetchInterval = ms('3min'),
-}: { refetchInterval?: number | false } = {}): CurrentBlockTimestampQuery {
+  chainId,
+}: UseCurrentBlockTimestampParams = {}): CurrentBlockTimestampQuery {
   const account = useAccount()
+  // Match upstream + local `useTokenAllowance` / `useTotalSupply`: resolve chain and pass it to
+  // `useReadContract` so the read does not wait on an unconnected wallet's active chain.
+  const resolvedChainId = chainId ?? account.chainId ?? UniverseChainId.Mainnet
 
   const { data, isError } = useReadContract({
-    address: assume0xAddress(MULTICALL_ADDRESSES[account.chainId ?? UniverseChainId.Mainnet]),
+    address: assume0xAddress(MULTICALL_ADDRESSES[resolvedChainId]),
+    chainId: resolvedChainId,
     abi: [
       {
         inputs: [],

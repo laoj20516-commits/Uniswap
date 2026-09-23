@@ -64,7 +64,14 @@ export const SwapReviewCallbacksContextProvider = ({
     })
   return (
     <SwapReviewCallbacksContext.Provider
-      value={{ onSwapButtonClick, onConfirmWarning, onCancelWarning, onShowWarning, onCloseWarning, onAcceptTrade }}
+      value={{
+        onSwapButtonClick,
+        onConfirmWarning,
+        onCancelWarning,
+        onShowWarning,
+        onCloseWarning,
+        onAcceptTrade,
+      }}
     >
       {children}
     </SwapReviewCallbacksContext.Provider>

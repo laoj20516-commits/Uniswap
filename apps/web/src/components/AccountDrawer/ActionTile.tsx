@@ -63,11 +63,16 @@ export function ActionTile({
   const { accent1 } = useSporeColors()
 
   return (
-    <Tile data-testid={dataTestId} onPress={onClick} disabled={disabled}>
-      {loading ? <LoadingButtonSpinner height={28} width={28} fill={accent1.val} /> : Icon}
-      <Text variant="subheading2" color="$accent1">
-        {name}
-      </Text>
-    </Tile>
+    // `styled(Flex)` drops `testID` / `data-testid` in this app's Tamagui path (AuthenticatedHeader
+    // diary: Buy/Receive visible by text, `wallet-buy-crypto` / `wallet-receive-crypto` absent).
+    // Host `testID` on a plain Flex wrapper — same pattern as SettingsToggle / Web3Status.
+    <Flex testID={dataTestId} width="calc((100% - 8px) / 2)" height="100%">
+      <Tile onPress={onClick} disabled={disabled} width="100%" height="100%">
+        {loading ? <LoadingButtonSpinner height={28} width={28} fill={accent1.val} /> : Icon}
+        <Text variant="subheading2" color="$accent1">
+          {name}
+        </Text>
+      </Tile>
+    </Flex>
   )
 }

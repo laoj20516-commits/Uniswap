@@ -74,7 +74,9 @@ const slice = createSlice({
       // Reset active account to first account if currently active account is deleted
       if (
         state.activeAccountAddress &&
-        addressesToRemove.some((addressToRemove) => areAddressesEqual(addressToRemove, state.activeAccountAddress))
+        addressesToRemove.some((addressToRemove) =>
+          areAddressesEqual(addressToRemove, state.activeAccountAddress),
+        )
       ) {
         const firstAccountId = Object.keys(state.accounts)[0] as Address | undefined
         state.activeAccountAddress = firstAccountId ?? null
@@ -116,7 +118,9 @@ const slice = createSlice({
     },
     setSwapProtectionSetting: (
       state,
-      { payload: { newSwapProtectionSetting } }: PayloadAction<{ newSwapProtectionSetting: SwapProtectionSetting }>,
+      {
+        payload: { newSwapProtectionSetting },
+      }: PayloadAction<{ newSwapProtectionSetting: SwapProtectionSetting }>,
     ) => {
       state.settings.swapProtection = newSwapProtectionSetting
     },
@@ -137,7 +141,10 @@ const slice = createSlice({
     },
     resetWallet: () => initialWalletState,
     restoreMnemonicComplete: (state) => state,
-    setHasBalanceOrActivity: (state, action: PayloadAction<{ address: Address; hasBalanceOrActivity?: boolean }>) => {
+    setHasBalanceOrActivity: (
+      state,
+      action: PayloadAction<{ address: Address; hasBalanceOrActivity?: boolean }>,
+    ) => {
       const { address, hasBalanceOrActivity } = action.payload
       const id = getValidAddress(address, true)
       if (!id) {
@@ -152,14 +159,20 @@ const slice = createSlice({
         account.hasBalanceOrActivity = hasBalanceOrActivity
       }
     },
-    setSmartWalletConsent: (state, action: PayloadAction<{ address: Address; smartWalletConsent: boolean }>) => {
+    setSmartWalletConsent: (
+      state,
+      action: PayloadAction<{ address: Address; smartWalletConsent: boolean }>,
+    ) => {
       const { address, smartWalletConsent } = action.payload
       const id = getValidAddress(address, true)
       if (!id) {
-        getLogger().error(new Error('Unexpected call to `setSmartWalletConsent` with invalid `address`'), {
-          extra: { payload: action.payload },
-          tags: { file: 'wallet/slice.ts', function: 'setSmartWalletConsent' },
-        })
+        getLogger().error(
+          new Error('Unexpected call to `setSmartWalletConsent` with invalid `address`'),
+          {
+            extra: { payload: action.payload },
+            tags: { file: 'wallet/slice.ts', function: 'setSmartWalletConsent' },
+          },
+        )
         return
       }
       const account = state.accounts[id]

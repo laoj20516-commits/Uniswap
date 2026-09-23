@@ -25,7 +25,7 @@ __export(expect_exports, {
 module.exports = __toCommonJS(expect_exports);
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({ updateSnapshot: process.env.UPDATE_SNAPSHOT === "1" }));
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   expect

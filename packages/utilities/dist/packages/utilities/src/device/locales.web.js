@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE_TAG } from 'utilities/src/device/constants';
+import { DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE_TAG, } from 'utilities/src/device/constants';
 import { getLogger } from 'utilities/src/logger/logger';
 export function getDeviceLocales() {
     try {

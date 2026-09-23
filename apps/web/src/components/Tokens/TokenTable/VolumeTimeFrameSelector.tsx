@@ -6,7 +6,8 @@ import { useTheme } from 'lib/styled-components'
 import { useState } from 'react'
 import { Check } from 'react-feather'
 import { useTranslation } from 'react-i18next'
-import { Flex, Text, useMedia } from 'ui/src'
+import { Flex, Text } from 'ui/src'
+import { useMedia } from 'ui/src/tamagui/useMedia'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export enum TimePeriodDisplay {

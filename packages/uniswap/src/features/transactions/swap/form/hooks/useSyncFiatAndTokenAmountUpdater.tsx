@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
-import { STABLECOIN_AMOUNT_OUT, useUSDCPrice } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
+import {
+  STABLECOIN_AMOUNT_OUT,
+  useUSDCPrice,
+} from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { currencyIdToChain } from 'uniswap/src/utils/currencyId'
 
@@ -17,12 +20,20 @@ const NUM_DECIMALS_DISPLAY_FIAT = 2
  * amount. This allows us to toggle between 2 modes, without losing the entered amount.
  */
 export function useSyncFiatAndTokenAmountUpdater({ skip = false }: { skip?: boolean }): void {
-  const { isFiatMode, updateSwapForm, exactAmountToken, exactAmountFiat, derivedSwapInfo, exactCurrencyField } =
-    useSwapFormContext()
+  const {
+    isFiatMode,
+    updateSwapForm,
+    exactAmountToken,
+    exactAmountFiat,
+    derivedSwapInfo,
+    exactCurrencyField,
+  } = useSwapFormContext()
 
   const exactCurrency = derivedSwapInfo.currencies[exactCurrencyField]
 
-  const { price: usdPriceOfCurrency } = useUSDCPrice(skip ? undefined : exactCurrency?.currency ?? undefined)
+  const { price: usdPriceOfCurrency } = useUSDCPrice(
+    skip ? undefined : exactCurrency?.currency ?? undefined,
+  )
   const { convertFiatAmount } = useLocalizationContext()
   const conversionRate = convertFiatAmount(1).amount
   const chainId = currencyIdToChain(exactCurrency?.currencyId ?? '')
@@ -33,14 +44,17 @@ export function useSyncFiatAndTokenAmountUpdater({ skip = false }: { skip?: bool
     }
 
     if (isFiatMode) {
-      const fiatAmount = exactAmountFiat && !isNaN(parseFloat(exactAmountFiat)) ? parseFloat(exactAmountFiat) : 0
+      const fiatAmount =
+        exactAmountFiat && !isNaN(parseFloat(exactAmountFiat)) ? parseFloat(exactAmountFiat) : 0
       const usdAmount = (fiatAmount / conversionRate).toFixed(NUM_DECIMALS_FIAT_ROUNDING)
       const stablecoinAmount = getCurrencyAmount({
         value: usdAmount,
         valueType: ValueType.Exact,
         currency: STABLECOIN_AMOUNT_OUT[chainId]?.currency,
       })
-      const tokenAmount = stablecoinAmount ? usdPriceOfCurrency?.invert().quote(stablecoinAmount) : undefined
+      const tokenAmount = stablecoinAmount
+        ? usdPriceOfCurrency?.invert().quote(stablecoinAmount)
+        : undefined
       updateSwapForm({ exactAmountToken: tokenAmount?.toExact() })
     }
 

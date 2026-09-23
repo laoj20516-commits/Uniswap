@@ -42,18 +42,21 @@ jest.mock('react-native', () => {
   return {
     Platform: { OS: 'android' as const },
     Keyboard: {
-      addListener: jest.fn((eventName: string, callback: (e: { endCoordinates: { screenY: number } }) => void) => {
-        const g = globalThis as Record<string, unknown>
-        const state =
-          (g[KEYBOARD_HANDLERS_KEY] as AndroidHandlers | undefined) ?? ({ didShow: [], didHide: [] } satisfies AndroidHandlers)
-        if (eventName === 'keyboardDidShow') {
-          state.didShow.push(callback)
-        } else if (eventName === 'keyboardDidHide') {
-          state.didHide.push(callback)
-        }
-        g[KEYBOARD_HANDLERS_KEY] = state
-        return { remove: jest.fn() }
-      }),
+      addListener: jest.fn(
+        (eventName: string, callback: (e: { endCoordinates: { screenY: number } }) => void) => {
+          const g = globalThis as Record<string, unknown>
+          const state =
+            (g[KEYBOARD_HANDLERS_KEY] as AndroidHandlers | undefined) ??
+            ({ didShow: [], didHide: [] } satisfies AndroidHandlers)
+          if (eventName === 'keyboardDidShow') {
+            state.didShow.push(callback)
+          } else if (eventName === 'keyboardDidHide') {
+            state.didHide.push(callback)
+          }
+          g[KEYBOARD_HANDLERS_KEY] = state
+          return { remove: jest.fn() }
+        },
+      ),
     },
     useWindowDimensions: jest.fn(() => windowDims),
     Dimensions: {
@@ -68,9 +71,7 @@ jest.mock('uniswap/src/utils/useKeyboardLayout', () => {
 
 function getHandlers(): AndroidHandlers {
   const g = globalThis as Record<string, unknown>
-  return (
-    (g[KEYBOARD_HANDLERS_KEY] as AndroidHandlers | undefined) ?? { didShow: [], didHide: [] }
-  )
+  return (g[KEYBOARD_HANDLERS_KEY] as AndroidHandlers | undefined) ?? { didShow: [], didHide: [] }
 }
 
 const showKeyboard = async (): Promise<void> => {
@@ -99,7 +100,8 @@ const hideKeyboard = async (): Promise<void> => {
 
 describe(useKeyboardLayout, () => {
   beforeEach(() => {
-    (globalThis as Record<string, unknown>)[KEYBOARD_HANDLERS_KEY] = {
+    const store = globalThis as Record<string, unknown>
+    store[KEYBOARD_HANDLERS_KEY] = {
       didShow: [],
       didHide: [],
     } satisfies AndroidHandlers

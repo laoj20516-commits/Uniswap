@@ -9,7 +9,9 @@
  *
  * Mobile `console.log` layout matches `formatMobileLogParts` in `logMessageFormat.test.ts`; this suite binds one real platform (`index.web.ts`) for stable module cache.
  */
-jest.mock('utilities/src/platform', () => jest.requireActual(require.resolve('../platform/index.web.ts')))
+jest.mock('utilities/src/platform', () =>
+  jest.requireActual(require.resolve('../platform/index.web.ts')),
+)
 
 import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 import { addErrorExtras, getDevLogger, getLogger, logger } from 'utilities/src/logger/logger'
@@ -21,8 +23,12 @@ const mockedIsDevEnv = isDevEnv as jest.MockedFunction<typeof isDevEnv>
 const procEnv = process.env as Record<string, string | undefined>
 
 /** Spy without printing to the test runner transcript (avoids noisy “● Console” blocks). */
-function silentConsoleSpy(method: 'info' | 'debug' | 'warn' | 'error'): jest.SpiedFunction<(typeof console)[typeof method]> {
-  return jest.spyOn(console, method).mockImplementation((() => {}) as (typeof console)[typeof method])
+function silentConsoleSpy(
+  method: 'info' | 'debug' | 'warn' | 'error',
+): jest.SpiedFunction<(typeof console)[typeof method]> {
+  return jest
+    .spyOn(console, method)
+    .mockImplementation((() => {}) as (typeof console)[typeof method])
 }
 
 describe('logger', () => {
@@ -66,14 +72,18 @@ describe('logger', () => {
       const spy = silentConsoleSpy('debug')
       logger.debug('Swap.tsx', 'quote', 'fetching')
       expect(spy).toHaveBeenCalledTimes(1)
-      expect(spy.mock.calls[0]?.[0]).toMatch(/^\[\d{2}:\d{2}:\d{2}\.\d{3}\] \[DEBUG\] Swap\.tsx#quote: fetching$/)
+      expect(spy.mock.calls[0]?.[0]).toMatch(
+        /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] \[DEBUG\] Swap\.tsx#quote: fetching$/,
+      )
     })
 
     it('should use console.warn for warn level', () => {
       const spy = silentConsoleSpy('warn')
       logger.warn('Rpc.ts', 'call', 'slow')
       expect(spy).toHaveBeenCalledTimes(1)
-      expect(spy.mock.calls[0]?.[0]).toMatch(/^\[\d{2}:\d{2}:\d{2}\.\d{3}\] \[WARN\] Rpc\.ts#call: slow$/)
+      expect(spy.mock.calls[0]?.[0]).toMatch(
+        /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] \[WARN\] Rpc\.ts#call: slow$/,
+      )
     })
 
     it('should forward logger.error to console.error with context', () => {

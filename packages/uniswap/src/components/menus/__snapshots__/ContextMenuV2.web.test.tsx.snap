@@ -75,32 +75,8 @@ exports[`ContextMenu renders without error 1`] = `
         }
       >
         <View
-          collapsable={false}
           id=":r3:"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "rgba(0, 0, 0, 0)",
-              "borderBottomLeftRadius": 0,
-              "borderBottomRightRadius": 0,
-              "borderTopLeftRadius": 0,
-              "borderTopRightRadius": 0,
-              "flexDirection": "column",
-              "opacity": 1,
-              "paddingBottom": 8,
-              "paddingLeft": 8,
-              "paddingRight": 8,
-              "paddingTop": 8,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-                {
-                  "translateY": -4,
-                },
-              ],
-            }
-          }
+          style={{}}
         >
           <div
             onContextMenu={[Function]}
@@ -130,57 +106,61 @@ exports[`ContextMenu renders without error 1`] = `
               }
             }
           >
-            <View
+            <RNGestureHandlerButton
               cancelable={true}
               collapsable={false}
-              disabled={false}
-              focusVisibleStyle={{}}
+              enabled={true}
               focusable={true}
+              hitSlop={
+                {
+                  "bottom": 0,
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                }
+              }
               minPressDuration={0}
               onBlur={[Function]}
               onFocus={[Function]}
               onLayout={[Function]}
               onMouseEnter={[Function]}
               onMouseLeave={[Function]}
-              onPress={[Function]}
-              onPressIn={[Function]}
-              onPressOut={[Function]}
-              role="button"
+              rippleColor={0}
               selectable={false}
               style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#131313",
-                  "borderBottomLeftRadius": 12,
-                  "borderBottomRightRadius": 12,
-                  "borderTopLeftRadius": 12,
-                  "borderTopRightRadius": 12,
-                  "flexDirection": "row",
-                  "flexGrow": 1,
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "maxWidth": 250,
-                  "opacity": 1,
-                  "paddingBottom": 8,
-                  "paddingLeft": 12,
-                  "paddingRight": 12,
-                  "paddingTop": 8,
-                  "transform": [
-                    {
-                      "scale": 1,
-                    },
-                  ],
-                  "width": "100%",
-                }
+                [
+                  {},
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#131313",
+                    "borderBottomLeftRadius": 12,
+                    "borderBottomRightRadius": 12,
+                    "borderTopLeftRadius": 12,
+                    "borderTopRightRadius": 12,
+                    "flexDirection": "row",
+                    "flexGrow": 1,
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "maxWidth": 250,
+                    "opacity": 1,
+                    "paddingBottom": 8,
+                    "paddingLeft": 12,
+                    "paddingRight": 12,
+                    "paddingTop": 8,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
+                    "width": "100%",
+                  },
+                ]
               }
             >
               <View
-                onBlur={[Function]}
-                onFocus={[Function]}
                 style={
                   {
                     "alignItems": "center",
-                    "color": "#FFFFFF",
                     "flexDirection": "row",
                     "flexShrink": 1,
                   }
@@ -191,8 +171,6 @@ exports[`ContextMenu renders without error 1`] = `
                   ellipsizeMode="tail"
                   maxFontSizeMultiplier={1.2}
                   numberOfLines={1}
-                  onBlur={[Function]}
-                  onFocus={[Function]}
                   style={
                     {
                       "color": "#FFFFFF",
@@ -210,19 +188,14 @@ exports[`ContextMenu renders without error 1`] = `
                 </Text>
               </View>
               <View
-                onBlur={[Function]}
-                onFocus={[Function]}
                 style={
                   {
-                    "color": "#FFFFFF",
                     "flexDirection": "column",
                     "flexShrink": 0,
                   }
                 }
               >
                 <View
-                  onBlur={[Function]}
-                  onFocus={[Function]}
                   pointerEvents="none"
                   style={
                     {
@@ -234,7 +207,7 @@ exports[`ContextMenu renders without error 1`] = `
                   }
                 />
               </View>
-            </View>
+            </RNGestureHandlerButton>
             <View
               style={
                 {
@@ -256,57 +229,61 @@ exports[`ContextMenu renders without error 1`] = `
                 }
               }
             />
-            <View
+            <RNGestureHandlerButton
               cancelable={true}
               collapsable={false}
-              disabled={false}
-              focusVisibleStyle={{}}
+              enabled={true}
               focusable={true}
+              hitSlop={
+                {
+                  "bottom": 0,
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                }
+              }
               minPressDuration={0}
               onBlur={[Function]}
               onFocus={[Function]}
               onLayout={[Function]}
               onMouseEnter={[Function]}
               onMouseLeave={[Function]}
-              onPress={[Function]}
-              onPressIn={[Function]}
-              onPressOut={[Function]}
-              role="button"
+              rippleColor={0}
               selectable={false}
               style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#131313",
-                  "borderBottomLeftRadius": 12,
-                  "borderBottomRightRadius": 12,
-                  "borderTopLeftRadius": 12,
-                  "borderTopRightRadius": 12,
-                  "flexDirection": "row",
-                  "flexGrow": 1,
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "maxWidth": 250,
-                  "opacity": 1,
-                  "paddingBottom": 8,
-                  "paddingLeft": 12,
-                  "paddingRight": 12,
-                  "paddingTop": 8,
-                  "transform": [
-                    {
-                      "scale": 1,
-                    },
-                  ],
-                  "width": "100%",
-                }
+                [
+                  {},
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#131313",
+                    "borderBottomLeftRadius": 12,
+                    "borderBottomRightRadius": 12,
+                    "borderTopLeftRadius": 12,
+                    "borderTopRightRadius": 12,
+                    "flexDirection": "row",
+                    "flexGrow": 1,
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "maxWidth": 250,
+                    "opacity": 1,
+                    "paddingBottom": 8,
+                    "paddingLeft": 12,
+                    "paddingRight": 12,
+                    "paddingTop": 8,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
+                    "width": "100%",
+                  },
+                ]
               }
             >
               <View
-                onBlur={[Function]}
-                onFocus={[Function]}
                 style={
                   {
                     "alignItems": "center",
-                    "color": "#FFFFFF",
                     "flexDirection": "row",
                     "flexShrink": 1,
                   }
@@ -317,8 +294,6 @@ exports[`ContextMenu renders without error 1`] = `
                   ellipsizeMode="tail"
                   maxFontSizeMultiplier={1.2}
                   numberOfLines={1}
-                  onBlur={[Function]}
-                  onFocus={[Function]}
                   style={
                     {
                       "color": "#FFFFFF",
@@ -336,19 +311,14 @@ exports[`ContextMenu renders without error 1`] = `
                 </Text>
               </View>
               <View
-                onBlur={[Function]}
-                onFocus={[Function]}
                 style={
                   {
-                    "color": "#FFFFFF",
                     "flexDirection": "column",
                     "flexShrink": 0,
                   }
                 }
               >
                 <View
-                  onBlur={[Function]}
-                  onFocus={[Function]}
                   pointerEvents="none"
                   style={
                     {
@@ -360,7 +330,7 @@ exports[`ContextMenu renders without error 1`] = `
                   }
                 />
               </View>
-            </View>
+            </RNGestureHandlerButton>
           </div>
         </View>
       </View>

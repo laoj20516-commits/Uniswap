@@ -16,7 +16,10 @@ export function useFeeOnTransferAmounts(
   const priceUXEnabled = usePriceUXEnabled()
   const { t } = useTranslation()
   const { convertFiatAmountFormatted, formatCurrencyAmount } = useLocalizationContext()
-  const { inputCurrencyAmount, outputCurrencyAmount } = getTradeAmounts(acceptedDerivedSwapInfo, priceUXEnabled)
+  const { inputCurrencyAmount, outputCurrencyAmount } = getTradeAmounts(
+    acceptedDerivedSwapInfo,
+    priceUXEnabled,
+  )
 
   const usdAmountIn = useUSDCValue(inputCurrencyAmount)
   const usdAmountOut = useUSDCValue(outputCurrencyAmount)
@@ -29,23 +32,39 @@ export function useFeeOnTransferAmounts(
     const { currencies } = acceptedDerivedSwapInfo
     const { input: inputCurrencyInfo, output: outputCurrencyInfo } = currencies
 
-    const acceptedTrade = acceptedDerivedSwapInfo.trade.trade ?? acceptedDerivedSwapInfo.trade.indicativeTrade
-    const tradeHasFeeToken = acceptedTrade?.inputTax?.greaterThan(0) || acceptedTrade?.outputTax?.greaterThan(0)
+    const acceptedTrade =
+      acceptedDerivedSwapInfo.trade.trade ?? acceptedDerivedSwapInfo.trade.indicativeTrade
+    const tradeHasFeeToken =
+      acceptedTrade?.inputTax?.greaterThan(0) || acceptedTrade?.outputTax?.greaterThan(0)
 
-    if (!acceptedTrade || !tradeHasFeeToken || acceptedTrade.indicative || isBridge(acceptedTrade)) {
+    if (
+      !acceptedTrade ||
+      !tradeHasFeeToken ||
+      acceptedTrade.indicative ||
+      isBridge(acceptedTrade)
+    ) {
       return undefined
     }
 
     const usdTaxAmountIn = usdAmountIn?.multiply(acceptedTrade.inputTax).toExact()
     const usdTaxAmountOut = usdAmountOut?.multiply(acceptedTrade.outputTax).toExact()
 
-    const formattedUsdTaxAmountIn = convertFiatAmountFormatted(usdTaxAmountIn, NumberType.FiatTokenQuantity)
-    const formattedUsdTaxAmountOut = convertFiatAmountFormatted(usdTaxAmountOut, NumberType.FiatTokenQuantity)
+    const formattedUsdTaxAmountIn = convertFiatAmountFormatted(
+      usdTaxAmountIn,
+      NumberType.FiatTokenQuantity,
+    )
+    const formattedUsdTaxAmountOut = convertFiatAmountFormatted(
+      usdTaxAmountOut,
+      NumberType.FiatTokenQuantity,
+    )
 
     const taxAmountIn = inputCurrencyAmount?.multiply(acceptedTrade.inputTax)
     const taxAmountOut = outputCurrencyAmount?.multiply(acceptedTrade.outputTax)
     const formattedAmountIn = formatCurrencyAmount({ value: taxAmountIn, type: NumberType.TokenTx })
-    const formattedAmountOut = formatCurrencyAmount({ value: taxAmountOut, type: NumberType.TokenTx })
+    const formattedAmountOut = formatCurrencyAmount({
+      value: taxAmountOut,
+      type: NumberType.TokenTx,
+    })
 
     return {
       inputTokenInfo: {
@@ -58,7 +77,8 @@ export function useFeeOnTransferAmounts(
       outputTokenInfo: {
         currencyInfo: outputCurrencyInfo,
         fee: acceptedTrade.outputTax,
-        tokenSymbol: acceptedTrade.outputAmount.currency.symbol ?? t('token.symbol.output.fallback'),
+        tokenSymbol:
+          acceptedTrade.outputAmount.currency.symbol ?? t('token.symbol.output.fallback'),
         formattedUsdAmount: formattedUsdTaxAmountOut,
         formattedAmount: formattedAmountOut,
       },

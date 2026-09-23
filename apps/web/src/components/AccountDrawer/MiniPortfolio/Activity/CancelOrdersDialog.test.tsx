@@ -36,7 +36,7 @@ const mockOrderDetails: UniswapXOrderDetails = {
 }
 
 jest.mock('hooks/useTransactionGasFee', () => ({
-  ...jest.requireActual('hooks/useTransactionGasFee'),
+  GasSpeed: { Normal: 'normal', Fast: 'fast', Urgent: 'urgent' },
   useTransactionGasFee: jest.fn(),
 }))
 

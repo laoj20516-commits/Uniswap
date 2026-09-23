@@ -1,4 +1,7 @@
+import webRawGithubMirrorPrefix from 'utilities/src/format/web-raw-github-mirror-prefix.json'
 import { getLogger } from 'utilities/src/logger/logger'
+
+export const WEB_RAW_GITHUB_MIRROR_PREFIX = webRawGithubMirrorPrefix.WEB_RAW_GITHUB_MIRROR_PREFIX
 
 type Maybe<T> = T | null | undefined
 
@@ -85,6 +88,12 @@ export function isGifUri(uri: Maybe<string>): boolean {
   return isSegmentUri(uri, '.gif')
 }
 
+/** MSW path matcher for root-relative app URLs (matches any origin). */
+export function mswWildcardPathForRootRelative(rootRelativePath: string): string {
+  const pathOnly = rootRelativePath.startsWith('/') ? rootRelativePath : `/${rootRelativePath}`
+  return `*${pathOnly}`
+}
+
 function parseUrl(url?: string): URL | undefined {
   if (!url) {
     return undefined
@@ -120,4 +129,51 @@ export function extractUrlHost(url?: string): string | undefined {
 /** Returns the url origin (includes http or https) */
 export function extractBaseUrl(url?: string): string | undefined {
   return parseUrl(url)?.origin
+}
+
+import { isAddress } from 'utilities/src/addresses'
+
+function checksumUniswapAssetsGithubPath(rest: string): string {
+  return rest.replace(
+    /(\/assets\/)(0x[a-fA-F0-9]{40})(?=\/)/g,
+    (_match, prefix: string, addr: string) => {
+      const checksummed = isAddress(addr)
+      return `${prefix}${checksummed || addr}`
+    },
+  )
+}
+
+function mirrorPathToDirectGithubHttps(path: string): string | undefined {
+  const prefix = WEB_RAW_GITHUB_MIRROR_PREFIX
+  if (!path.startsWith(prefix)) {
+    return undefined
+  }
+  const rest = path.slice(prefix.length).replace(/^\/+/, '')
+  if (!rest) {
+    return undefined
+  }
+  return `https://raw.githubusercontent.com/${checksumUniswapAssetsGithubPath(rest)}`
+}
+
+/** `/web/raw.githubusercontent.com/...` path → `https://raw.githubusercontent.com/...`. */
+export function webRawGithubMirrorPathToDirectHttps(mirrorPath: string): string | undefined {
+  return mirrorPathToDirectGithubHttps(mirrorPath)
+}
+
+/** Full mirror URL or path → direct GitHub raw HTTPS. */
+export function webRawGithubMirrorUrlToDirectHttps(urlOrPath: string): string | undefined {
+  const trimmed = urlOrPath.trim()
+  if (!trimmed) {
+    return undefined
+  }
+  if (trimmed.startsWith(WEB_RAW_GITHUB_MIRROR_PREFIX)) {
+    return mirrorPathToDirectGithubHttps(trimmed)
+  }
+  try {
+    const parsed = new URL(trimmed)
+    const path = `${parsed.pathname}${parsed.search}`
+    return mirrorPathToDirectGithubHttps(path)
+  } catch {
+    return mirrorPathToDirectGithubHttps(trimmed)
+  }
 }

@@ -7,12 +7,16 @@ export function useTokenContractsConstant(
   field: 'name' | 'symbol' | 'decimals' | 'totalSupply',
 ): { result?: string | number | bigint }[] | undefined {
   const chainId = useWagmiChainId()
-  return useWagmiReadContracts({
+  const { data } = useWagmiReadContracts({
     contracts: tokens.map((token) => ({
       chainId,
       address: assume0xAddress(token),
       abi: erc20Abi,
       functionName: field,
     })),
-  }).data
+  })
+  if (tokens.length === 0) {
+    return []
+  }
+  return data
 }

@@ -78,7 +78,9 @@ export default function parseReceiveTransaction(
     const transactedUSDValue = parseUSDValueFromAssetChange(change.transactedValue)
 
     // Filter out receive transactions with tokens that are either marked `isSpam` or with spam code 2 (token with URL name)
-    const isSpam = Boolean(change.asset.project?.isSpam || change.asset.project?.spamCode === SpamCode.HIGH)
+    const isSpam = Boolean(
+      change.asset.project?.isSpam || change.asset.project?.spamCode === SpamCode.HIGH,
+    )
 
     if (!(sender && tokenAddress)) {
       return undefined

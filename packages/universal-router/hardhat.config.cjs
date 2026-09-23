@@ -1,9 +1,14 @@
+/* eslint-env node */
+const fs = require('fs')
+const { applyHardhatEnv, resolveMainnetRpcUrl } = require('./scripts/resolve-hardhat-env.cjs')
+const { UR_MAINNET_FORK_BLOCK } = require('./scripts/ur-fork-block.cjs')
+
+applyHardhatEnv()
+
 require('@typechain/hardhat')
 require('@nomiclabs/hardhat-ethers')
 require('@nomicfoundation/hardhat-chai-matchers')
 require('hardhat-preprocessor')
-require('../../scripts/load-env-defaults.cjs')()
-const fs = require('fs')
 
 function getRemappings() {
   return fs
@@ -12,6 +17,13 @@ function getRemappings() {
     .filter(Boolean)
     .map((line) => line.trim().split('='))
 }
+
+const mainnetForkUrl = resolveMainnetRpcUrl()
+const { readTrack } = require('./scripts/ur-sync-track.cjs')
+const urTrack = readTrack()?.track ?? 'mainnet'
+// Upstream UR (RouteSigner + ChainedActions + PermissionedV4) exceeds EIP-170 at high runs;
+// official hardhat/foundry use runs=1. Mainnet pin keeps 44444444 for bytecode verify.
+const urOptimizerRuns = urTrack === 'upstream' ? 1 : 44444444
 
 module.exports = {
   typechain: {
@@ -37,25 +49,30 @@ module.exports = {
     hardhat: {
       allowUnlimitedContractSize: false,
       chainId: 1,
-      forking: {
-        url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
-        blockNumber: 20010000,
-      },
+      loggingEnabled: !process.env.CI,
+      ...(mainnetForkUrl
+        ? {
+            forking: {
+              url: mainnetForkUrl,
+              blockNumber: UR_MAINNET_FORK_BLOCK,
+            },
+          }
+        : {}),
     },
     mainnet: {
-      url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: mainnetForkUrl || `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     ropsten: {
-      url: `https://ropsten.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: `https://ropsten.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     rinkeby: {
-      url: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: `https://rinkeby.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     goerli: {
-      url: `https://goerli.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: `https://goerli.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     kovan: {
-      url: `https://kovan.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: `https://kovan.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     arbitrumRinkeby: {
       url: 'https://rinkeby.arbitrum.io/rpc',
@@ -70,7 +87,7 @@ module.exports = {
       url: 'https://mainnet.optimism.io',
     },
     polygon: {
-      url: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: `https://polygon-mainnet.infura.io/v3/${process.env.INFURA_API_KEY || ''}`,
     },
     base: {
       url: 'https://developer-access-mainnet.base.org',
@@ -89,7 +106,8 @@ module.exports = {
         settings: {
           viaIR: true,
           evmVersion: 'cancun',
-          optimizer: { enabled: true, runs: 1 },
+          // Mainnet pin: 44444444 (bytecode verify). Upstream track: 1 (EIP-170 / official UR main).
+          optimizer: { enabled: true, runs: urOptimizerRuns },
           metadata: { bytecodeHash: 'none' },
         },
       },
@@ -104,5 +122,9 @@ module.exports = {
   },
   mocha: {
     timeout: 60000,
+    require: ['./test/hardhat-test-setup.cjs'],
+    spec: process.env.UR_HARDHAT_SPEC_LIST
+      ? process.env.UR_HARDHAT_SPEC_LIST.split(',')
+      : ['test/**/*.test.ts'],
   },
 }

@@ -26,7 +26,9 @@ export function poolsFixtureBasenameGetPool(input?: PartialMessage<GetPoolReques
   return poolsUnaryFixtureBasename('GetPool', wire)
 }
 
-export function poolsFixtureBasenameListPools(input?: PartialMessage<ListPoolsRequest>): string | null {
+export function poolsFixtureBasenameListPools(
+  input?: PartialMessage<ListPoolsRequest>,
+): string | null {
   if (!input) {
     return null
   }
@@ -34,7 +36,9 @@ export function poolsFixtureBasenameListPools(input?: PartialMessage<ListPoolsRe
   return poolsUnaryFixtureBasename('ListPools', wire)
 }
 
-export function poolsFixtureBasenameGetRewards(input?: PartialMessage<GetRewardsRequest>): string | null {
+export function poolsFixtureBasenameGetRewards(
+  input?: PartialMessage<GetRewardsRequest>,
+): string | null {
   if (!input) {
     return null
   }
@@ -42,7 +46,9 @@ export function poolsFixtureBasenameGetRewards(input?: PartialMessage<GetRewards
   return poolsUnaryFixtureBasename('GetRewards', wire)
 }
 
-export function poolsFixtureBasenameGetPosition(input?: PartialMessage<GetPositionRequest>): string | null {
+export function poolsFixtureBasenameGetPosition(
+  input?: PartialMessage<GetPositionRequest>,
+): string | null {
   if (!input) {
     return null
   }
@@ -50,7 +56,9 @@ export function poolsFixtureBasenameGetPosition(input?: PartialMessage<GetPositi
   return poolsUnaryFixtureBasename('GetPosition', wire)
 }
 
-export function poolsFixtureBasenameListPositions(input?: PartialMessage<ListPositionsRequest>): string | null {
+export function poolsFixtureBasenameListPositions(
+  input?: PartialMessage<ListPositionsRequest>,
+): string | null {
   if (!input) {
     return null
   }

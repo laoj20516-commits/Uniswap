@@ -8,6 +8,8 @@ import { UniswapRootState } from 'uniswap/src/state'
 export const selectPositionsVisibility = (state: UniswapRootState): PositionKeyToVisibility =>
   state.visibility.positions || {}
 
-export const selectTokensVisibility = (state: UniswapRootState): CurrencyIdToVisibility => state.visibility.tokens || {}
+export const selectTokensVisibility = (state: UniswapRootState): CurrencyIdToVisibility =>
+  state.visibility.tokens || {}
 
-export const selectNftsVisibility = (state: UniswapRootState): NFTKeyToVisibility => state.visibility.nfts || {}
+export const selectNftsVisibility = (state: UniswapRootState): NFTKeyToVisibility =>
+  state.visibility.nfts || {}

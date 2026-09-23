@@ -2,9 +2,15 @@ import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { increaseLpPosition } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
-import { getTradeSettingsDeadline } from 'uniswap/src/data/apiClients/tradingApi/utils/getTradeSettingsDeadline'
+import {
+  getTradeSettingsDeadline,
+  omitTradeSettingsDeadlineForQueryKey,
+} from 'uniswap/src/data/apiClients/tradingApi/utils/getTradeSettingsDeadline'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import { IncreaseLPPositionRequest, IncreaseLPPositionResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  IncreaseLPPositionRequest,
+  IncreaseLPPositionResponse,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 export function useIncreaseLpPositionCalldataQuery({
@@ -14,21 +20,25 @@ export function useIncreaseLpPositionCalldataQuery({
 }: UseQueryApiHelperHookArgs<IncreaseLPPositionRequest, IncreaseLPPositionResponse> & {
   deadlineInMinutes?: number
 }): UseQueryResult<IncreaseLPPositionResponse> {
-  const deadline = getTradeSettingsDeadline(deadlineInMinutes)
-  const paramsWithDeadline = params ? { ...params, deadline } : undefined
   const queryKey = [
     ReactQueryCacheKey.TradingApi,
     uniswapUrls.tradingApiPaths.increaseLp,
-    tradingApiParamsKeyOrSkip(paramsWithDeadline as Record<string, unknown> | undefined),
+    tradingApiParamsKeyOrSkip(
+      omitTradeSettingsDeadlineForQueryKey(params as Record<string, unknown> | undefined),
+    ),
+    deadlineInMinutes ?? 'default-deadline',
   ]
 
   return useQuery<IncreaseLPPositionResponse>({
     queryKey,
     queryFn: async () => {
-      if (!params || !paramsWithDeadline) {
+      if (!params) {
         throw { name: 'Params are required' }
       }
-      return await increaseLpPosition(paramsWithDeadline)
+      return await increaseLpPosition({
+        ...params,
+        deadline: getTradeSettingsDeadline(deadlineInMinutes),
+      })
     },
     ...rest,
   })

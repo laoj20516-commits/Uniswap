@@ -1,4 +1,4 @@
-import { useModalState } from 'hooks/useModalState'
+﻿import { useModalState } from 'hooks/useModalState'
 import styledDep from 'lib/styled-components'
 import { useExternallyConnectableExtensionId } from 'pages/ExtensionPasskeyAuthPopUp/useExternallyConnectableExtensionId'
 import { ChangeEvent, PropsWithChildren, useCallback } from 'react'
@@ -296,11 +296,11 @@ export default function FeatureFlagModal() {
             />
           </FeatureFlagGroup>
           <FeatureFlagGroup name="New Chains">
-            <FeatureFlagOption flag={FeatureFlags.MonadTestnet} label="Enable Monad Testnet" />
+            <FeatureFlagOption flag={FeatureFlags.Monad} label="Enable Monad" />
             <FeatureFlagOption flag={FeatureFlags.Soneium} label="Enable Soneium" />
             <FeatureFlagOption
-              flag={FeatureFlags.MonadTestnetDown}
-              label="Enable Monad Testnet Down Banner"
+              flag={FeatureFlags.MonadDown}
+              label="Enable Monad Down Banner"
             />
           </FeatureFlagGroup>
           <FeatureFlagGroup name="Network Requests">

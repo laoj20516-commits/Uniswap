@@ -26,14 +26,18 @@ export function usePrepareSwap(ctx: { warningService: WarningService }): () => v
     handleShowViewOnlyModal,
   } = useSwapFormWarningState()
   const { isInterfaceWrap, onInterfaceWrap } = useInterfaceWrap()
-  const { derivedSwapInfo, updateSwapForm, exactAmountToken, prefilledCurrencies, isMax } = useSwapFormContext()
+  const { derivedSwapInfo, updateSwapForm, exactAmountToken, prefilledCurrencies, isMax } =
+    useSwapFormContext()
   const { currencies, exactCurrencyField, chainId } = derivedSwapInfo
   const { swapRedirectCallback, setScreen } = useTransactionModalContext()
   const activeAccount = useAccountMeta()
   const { onConnectWallet } = useUniswapContext()
 
   // needsTokenProtectionWarning is only true in interface, where swap component might be prefilled with a token that has a protection warning
-  const { needsTokenProtectionWarning } = usePrefilledNeedsTokenProtectionWarning(derivedSwapInfo, prefilledCurrencies)
+  const { needsTokenProtectionWarning } = usePrefilledNeedsTokenProtectionWarning(
+    derivedSwapInfo,
+    prefilledCurrencies,
+  )
 
   const needsLowNativeBalanceWarning = useNeedsLowNativeBalanceWarning({ derivedSwapInfo, isMax })
 

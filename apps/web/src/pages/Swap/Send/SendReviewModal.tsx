@@ -18,6 +18,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName, UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { LowNativeBalanceModal } from 'uniswap/src/features/transactions/modals/LowNativeBalanceModal'
 import { shortenAddress } from 'utilities/src/addresses'
@@ -151,9 +152,13 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
 
   return (
     <>
-      <ModalWrapper data-testid="send-review-modal">
+      <ModalWrapper data-testid={TestID.SendReviewModal}>
         <ModalHeader>
-          <GetHelpHeader title={<Trans i18nKey="sendReviewModal.title" />} closeModal={onDismiss} />
+          <GetHelpHeader
+            title={<Trans i18nKey="sendReviewModal.title" />}
+            closeModal={onDismiss}
+            closeDataTestId={TestID.ConfirmationCloseIcon}
+          />
         </ModalHeader>
         <ReviewContentContainer>
           <Flex gap="$gap24">
@@ -203,7 +208,14 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
         </ReviewContentContainer>
         <Trace logPress element={InterfaceElementName.SEND_REVIEW_BUTTON}>
           <Flex alignSelf="stretch" row>
-            <Button emphasis="primary" variant="branded" size="large" onPress={handleConfirm}>
+            <Button
+              emphasis="primary"
+              variant="branded"
+              size="large"
+              testID={TestID.SendReview}
+              data-testid={TestID.SendReview}
+              onPress={handleConfirm}
+            >
               <Trans i18nKey="common.confirmSend.button" />
             </Button>
           </Flex>

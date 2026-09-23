@@ -18,6 +18,7 @@ import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSma
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 type SendFormProps = {
   onCurrencyChange?: (selected: CurrencyState) => void
@@ -79,7 +80,8 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
   const accountDrawer = useAccountDrawer()
 
   const [sendFormModalState, setSendFormModalState] = useState(SendFormModalState.None)
-  const [sendFormSpeedBumpState, setSendFormSpeedBumpState] = useState({
+  // User acknowledgments for this recipient — do not re-arm bumps via loading refetch.
+  const [dismissedSpeedBumps, setDismissedSpeedBumps] = useState({
     [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]: false,
     [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]: false,
   })
@@ -103,6 +105,26 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
     return !!recentTransfers?.[recipientData.address]
   }, [recentTransfers, recipientData?.address])
 
+  useEffect(() => {
+    setDismissedSpeedBumps({
+      [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]: false,
+      [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]: false,
+    })
+  }, [recipientData?.address])
+
+  // Only treat as "new address" once recent-transfer lookup has settled to false — not while
+  // `isRecentAddress` is still undefined (`!undefined === true` previously re-armed the bump).
+  const sendFormSpeedBumpState = useMemo(
+    () => ({
+      [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]:
+        Boolean(isSmartContractAddress) &&
+        !dismissedSpeedBumps[SendSpeedBump.SMART_CONTRACT_SPEED_BUMP],
+      [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]:
+        isRecentAddress === false && !dismissedSpeedBumps[SendSpeedBump.NEW_ADDRESS_SPEED_BUMP],
+    }),
+    [dismissedSpeedBumps, isRecentAddress, isSmartContractAddress],
+  )
+
   const sendButtonState = useSendButtonState()
   const sendCallback = useSendCallback({
     currencyAmount: parsedTokenAmount,
@@ -114,13 +136,6 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
   const handleModalState = useCallback((newState?: SendFormModalState) => {
     setSendFormModalState(newState ?? SendFormModalState.None)
   }, [])
-
-  useEffect(() => {
-    setSendFormSpeedBumpState(() => ({
-      [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]: isSmartContractAddress,
-      [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]: !isRecentAddress,
-    }))
-  }, [isRecentAddress, isSmartContractAddress, recipientData?.address])
 
   const handleSendButton = useCallback(
     (prevSpeedBump?: SendSpeedBump) => {
@@ -146,26 +161,31 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
   )
 
   const handleConfirmSmartContractSpeedBump = useCallback(() => {
-    setSendFormSpeedBumpState((prev) => ({
+    // Acknowledge this bump, then advance to the next gate (new-address or review).
+    // Do not set modal to None first — that races E2E/users past the dialog before REVIEW opens.
+    setDismissedSpeedBumps((prev) => ({
       ...prev,
-      [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]: false,
+      [SendSpeedBump.SMART_CONTRACT_SPEED_BUMP]: true,
     }))
-    handleModalState(SendFormModalState.None)
-    handleSendButton(SendSpeedBump.SMART_CONTRACT_SPEED_BUMP)
-  }, [handleModalState, handleSendButton])
+    if (isRecentAddress === false && !dismissedSpeedBumps[SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]) {
+      handleModalState(SendFormModalState.NEW_ADDRESS_SPEED_BUMP)
+      return
+    }
+    handleModalState(SendFormModalState.REVIEW)
+  }, [dismissedSpeedBumps, handleModalState, isRecentAddress])
   const handleCancelSmartContractSpeedBump = useCallback(
     () => handleModalState(SendFormModalState.None),
     [handleModalState],
   )
 
   const handleConfirmNewAddressSpeedBump = useCallback(() => {
-    setSendFormSpeedBumpState((prev) => ({
+    // New-address is the last speed bump before review (smart-contract runs first when needed).
+    setDismissedSpeedBumps((prev) => ({
       ...prev,
-      [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]: false,
+      [SendSpeedBump.NEW_ADDRESS_SPEED_BUMP]: true,
     }))
-    handleModalState(SendFormModalState.None)
-    handleSendButton(SendSpeedBump.NEW_ADDRESS_SPEED_BUMP)
-  }, [handleModalState, handleSendButton])
+    handleModalState(SendFormModalState.REVIEW)
+  }, [handleModalState])
   const handleCancelNewAddressSpeedBump = useCallback(
     () => handleModalState(SendFormModalState.None),
     [handleModalState],
@@ -180,7 +200,7 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
           exactAmountToken: undefined,
           exactAmountFiat: '',
           recipient: '',
-          validatedRecipient: undefined,
+          validatedRecipientData: undefined,
           inputInFiat: true,
         }))
       })
@@ -221,8 +241,12 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
                 emphasis="primary"
                 size="large"
                 fill
+                testID={TestID.Send}
+                data-testid={TestID.Send}
                 isDisabled={buttonDisabled}
-                onPress={() => handleSendButton()}
+                // Omit onPress while disabled so host `aria-disabled` + frame a11y stay aligned
+                // (HostTestableButtonShell mirrors disabled for Playwright `toBeEnabled`).
+                onPress={buttonDisabled ? undefined : () => handleSendButton()}
               >
                 {sendButtonState.label}
               </Button>

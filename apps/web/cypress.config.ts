@@ -1,4 +1,5 @@
 import path from 'path'
+import fs from 'node:fs'
 import dotenv from 'dotenv'
 import { defineConfig } from 'cypress'
 import { setupHardhatEvents } from 'cypress-hardhat'
@@ -6,18 +7,38 @@ import { readReactAppEnvVar } from '../../packages/utilities/src/environment/rea
 import { registerE2eHarnessTasks } from './cypress/plugins/e2eHarnessTasks'
 import { applyReactAppEnvDefaultsForCypress } from './cypress/reactAppEnvDefaults'
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS ESM interop in Node-only setup
+const { registerHarnessReports } = require('./cypress/plugins/harnessReports.mjs') as typeof import('./cypress/plugins/harnessReports.mjs')
+
 /**
  * Align with `apps/web/src/setupEnv.ts` (Jest `setupTests` imports it first): load monorepo
  * `.env.defaults` in the **Cypress Node process** before reading `process.env` for `baseUrl` / plugins.
  * `override: false` keeps CI or shell env wins — same as setupEnv.
  */
+/** Cypress artifact dirs (gitignored). Kept in sync with `cypress/scripts/cypress-paths.mjs`. */
+const downloadsFolder = path.join(__dirname, 'cypress', 'downloads')
+const screenshotsFolder = path.join(__dirname, 'cypress', 'screenshots')
+const cypressTestResultsDir = path.join(__dirname, 'test-results', 'cypress')
+
+for (const artifactDir of [downloadsFolder, screenshotsFolder, cypressTestResultsDir]) {
+  fs.mkdirSync(artifactDir, { recursive: true })
+}
+
 const repoRoot = path.resolve(__dirname, '..', '..')
 dotenv.config({ path: path.join(repoRoot, '.env.defaults'), override: false })
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only hardhat fork env (see cypress-env.mjs)
+const { applyHardhatForkEnv, loadForkEnvFromRepo } = require('./cypress/scripts/cypress-env.mjs') as typeof import('./cypress/scripts/cypress-env.mjs')
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- shared spec glob with harness (cypress-paths.mjs)
+const { cypressE2eSpecPattern } = require('./cypress/scripts/cypress-paths.mjs') as typeof import('./cypress/scripts/cypress-paths.mjs')
+loadForkEnvFromRepo()
+applyHardhatForkEnv(process.env)
 
 /** CI-safe fallbacks + `defineConfig({ env })` snapshot — read in browser via `cy.env(...)` after `primeMergedCyEnv()`. */
 const cypressEnv = applyReactAppEnvDefaultsForCypress()
 
-const TIMEOUT = 24000 // 2x average block time
+/** Align with Playwright `SWAP_E2E_PAGE_READY_TIMEOUT_MS` (cold connect + portfolio GraphQL). */
+const TIMEOUT = 90_000
 const domain = readReactAppEnvVar('REACT_APP_DOMAIN') || process.env.DOMAIN || 'http://localhost:3000'
 
 // Some Windows shells ship a trimmed PATH (missing System32 / PowerShell). cypress-hardhat spawns
@@ -43,8 +64,15 @@ if (process.platform === 'win32') {
 export default defineConfig({
   projectId: 'fabfoi',
   env: cypressEnv,
+  downloadsFolder,
+  screenshotsFolder,
+  trashAssetsBeforeRuns: true,
   defaultCommandTimeout: TIMEOUT,
+  pageLoadTimeout: TIMEOUT,
   requestTimeout: TIMEOUT,
+  responseTimeout: TIMEOUT,
+  /** cypress-hardhat cold fork on Windows can exceed the default 60s task budget. */
+  taskTimeout: TIMEOUT,
   chromeWebSecurity: false,
   experimentalMemoryManagement: true, // better memory management, see https://github.com/cypress-io/cypress/pull/25462
   retries: { runMode: process.env.CYPRESS_RETRIES ? +process.env.CYPRESS_RETRIES : 1 },
@@ -60,9 +88,10 @@ export default defineConfig({
 
       await setupHardhatEvents(on, config)
       registerE2eHarnessTasks(on)
+      registerHarnessReports(on)
       return config
     },
     baseUrl: domain,
-    specPattern: 'cypress/{e2e,staging}/**/*.test.ts',
+    specPattern: cypressE2eSpecPattern,
   },
 })

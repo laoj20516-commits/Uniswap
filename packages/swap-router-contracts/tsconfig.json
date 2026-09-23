@@ -1,17 +1,25 @@
 {
+  "extends": "../../config/tsconfig/workspace-packages.json",
   "compilerOptions": {
     "target": "ES2020",
     "lib": ["ES2020"],
     "module": "commonjs",
     "strict": true,
+    "composite": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "outDir": "dist",
-    "typeRoots": ["./node_modules/@types"]
+    "skipLibCheck": true,
+    "baseUrl": "../../"
   },
-  "include": ["./test"],
-  "files": ["./hardhat.config.ts"]
+  "include": [
+    "./test/**/*.ts",
+    "./test/**/*.json",
+    "./typechain",
+    "./hardhat-env.d.ts",
+    "./hardhat.config.ts"
+  ]
 }

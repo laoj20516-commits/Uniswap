@@ -35,7 +35,9 @@ export const apolloClientRef: ApolloClientRef = ((): ApolloClientRef => {
   let apolloClient: ApolloClient<NormalizedCacheObject> | null = null
 
   const listeners: Array<
-    (value: ApolloClient<NormalizedCacheObject> | PromiseLike<ApolloClient<NormalizedCacheObject>>) => void
+    (
+      value: ApolloClient<NormalizedCacheObject> | PromiseLike<ApolloClient<NormalizedCacheObject>>,
+    ) => void
   > = []
 
   const ref: ApolloClientRef = {
@@ -132,8 +134,17 @@ function makeApolloClientInit(ctx: {
   accounts: ReturnType<typeof useAccounts>
   signerManager: ReturnType<typeof useWalletSigners>
 }): () => Promise<ApolloClient<NormalizedCacheObject>> {
-  const { storageWrapper, maxCacheSizeInBytes, customEndpoint, reduxStore, accounts, signerManager } = ctx
-  const apolloLink = customEndpoint ? getCustomGraphqlHttpLink(customEndpoint) : getGraphqlHttpLink()
+  const {
+    storageWrapper,
+    maxCacheSizeInBytes,
+    customEndpoint,
+    reduxStore,
+    accounts,
+    signerManager,
+  } = ctx
+  const apolloLink = customEndpoint
+    ? getCustomGraphqlHttpLink(customEndpoint)
+    : getGraphqlHttpLink()
 
   const init = async (): Promise<ApolloClient<NormalizedCacheObject>> => {
     const cache = await initAndPersistCache({ storage: storageWrapper, maxCacheSizeInBytes })

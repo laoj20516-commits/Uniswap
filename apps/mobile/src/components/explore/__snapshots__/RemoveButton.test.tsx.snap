@@ -1,15 +1,8 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`RemoveButton renders without error 1`] = `
-<View
-  collapsable={false}
+<RCTView
   focusVisibleStyle={{}}
-  forwardedRef={[Function]}
-  jestAnimatedStyle={
-    {
-      "value": {},
-    }
-  }
   onBlur={[Function]}
   onClick={[Function]}
   onFocus={[Function]}
@@ -44,32 +37,21 @@ exports[`RemoveButton renders without error 1`] = `
   }
   testID="explore/remove-button"
 >
-  <View
+  <RCTView
     onBlur={[Function]}
     onFocus={[Function]}
     style={
       {
-        "backgroundColor": {
-          "dynamic": {
-            "dark": "#131313",
-            "light": "#FFFFFF",
-          },
-        },
+        "backgroundColor": "#FFFFFF",
         "borderBottomLeftRadius": 12,
         "borderBottomRightRadius": 12,
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#222222",
-          },
-        },
         "flexDirection": "column",
         "height": 2,
         "width": 10,
       }
     }
   />
-</View>
+</RCTView>
 `;

@@ -1,5 +1,15 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`unit/Multicall can be used to exit a position from multiple incentives 1`] = `261328`;
+exports[`unit/Multicall can be used to exit a position from multiple incentives 1`] = `
+Object {
+  "calldataByteLength": 1252,
+  "gasUsed": 261328,
+}
+`;
 
-exports[`unit/Multicall can be used to stake an already deposited token for multiple incentives 1`] = `242000`;
+exports[`unit/Multicall can be used to stake an already deposited token for multiple incentives 1`] = `
+Object {
+  "calldataByteLength": 932,
+  "gasUsed": 242000,
+}
+`;

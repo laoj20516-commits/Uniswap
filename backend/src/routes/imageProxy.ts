@@ -2,16 +2,17 @@ import { Router, Request, Response } from 'express'
 import axios, { AxiosRequestConfig } from 'axios'
 import fs from 'fs'
 import path from 'path'
-import https from 'https'
-import http from 'http'
-import { HttpsProxyAgent } from 'https-proxy-agent'
-import { HttpProxyAgent } from 'http-proxy-agent'
 import { getLogger } from '../utils/logger.js'
+import {
+  createOutboundProxyAgent,
+  getOutboundProxyUrlForTarget,
+} from '../utils/outboundHttpProxy.js'
 import { parseSafe } from '../types/scalars.js'
 import { createDnsUtils, isDnsResolutionError } from '../utils/dnsUtils.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { CACHE_TTL } from '../graphql/utils/CacheTTL.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
+import { resolveTokenFromLogoUrl } from '../utils/tokenLogoResolver.js'
 import { getLocalLogoPath, getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { Chain as ChainEnum } from '../types/chain.js'
@@ -26,47 +27,6 @@ import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // 统一使用 dnsUtils 做 DNS 解析（与 cacheWarmup 等共用，避免重复实现）
 const dnsUtils = createDnsUtils()
-
-// HTTP/HTTPS 代理配置（从环境变量读取）
-const HTTP_PROXY = process.env.HTTP_PROXY || process.env.http_proxy
-const HTTPS_PROXY = process.env.HTTPS_PROXY || process.env.https_proxy
-const NO_PROXY = process.env.NO_PROXY || process.env.no_proxy || 'localhost,127.0.0.1'
-
-/**
- * 创建 HTTP/HTTPS 代理 Agent（如果配置了代理）
- * 这可以绕过 DNS 解析问题，通过代理服务器访问外部资源
- */
-function createProxyAgent(url: string): http.Agent | https.Agent | undefined {
-  const urlObj = new URL(url)
-  const isHttps = urlObj.protocol === 'https:'
-  const proxyUrl = isHttps ? HTTPS_PROXY : HTTP_PROXY
-
-  // 如果没有配置代理，返回 undefined
-  if (!proxyUrl) {
-    return undefined
-  }
-
-  // 检查是否在 NO_PROXY 列表中
-  const hostname = urlObj.hostname
-  const noProxyList = NO_PROXY.split(',').map((item) => item.trim())
-  if (noProxyList.some((item) => hostname.includes(item) || item.includes(hostname))) {
-    return undefined
-  }
-
-  try {
-    if (isHttps) {
-      return new HttpsProxyAgent(proxyUrl) as https.Agent
-    } else {
-      return new HttpProxyAgent(proxyUrl) as http.Agent
-    }
-  } catch (error) {
-    getLogger().warn('imageProxy', 'createProxyAgent', 'Failed to create proxy agent', {
-      proxyUrl,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return undefined
-  }
-}
 
 const router = Router()
 
@@ -181,8 +141,7 @@ function findTokenByLogoURI(externalUrl: string): { chainId: number; address: st
  */
 function tryFindLocalLogoFromExternalUrl(externalUrl: string): { chainId: number; address: string; localPath: string } | null {
   try {
-    // 1. 首先尝试从 tokenlist.json 中查找
-    const tokenInfo = findTokenByLogoURI(externalUrl)
+    const tokenInfo = findTokenByLogoURI(externalUrl) ?? resolveTokenFromLogoUrl(externalUrl)
     if (tokenInfo) {
       const { chainId, address } = tokenInfo
       const chain = resolveChainFromChainId(chainId)
@@ -215,19 +174,180 @@ function tryFindLocalLogoFromExternalUrl(externalUrl: string): { chainId: number
   return null
 }
 
+type LocalLogoResponseHeaders = Record<string, string | undefined>
 
+function writeLocalLogoResponse(res: Response, localPath: string, headers: LocalLogoResponseHeaders): void {
+  const imageBuffer = fs.readFileSync(localPath)
+  const ext = path.extname(localPath).toLowerCase()
+  const contentType =
+    ext === '.svg'
+      ? 'image/svg+xml'
+      : ext === '.webp'
+        ? 'image/webp'
+        : ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : 'image/png'
+  res.setHeader('Content-Type', contentType)
+  res.setHeader('Cache-Control', 'public, max-age=86400')
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  for (const [key, value] of Object.entries(headers)) {
+    if (value != null) {
+      res.setHeader(key, value)
+    }
+  }
+  res.setHeader('Content-Length', imageBuffer.length.toString())
+  res.status(200).end(imageBuffer)
+}
 
-// 注意：已移除域名白名单检查，不再需要初始化允许的域名列表
-// const ALLOWED_DOMAINS = getAllowedImageDomainsFromCSP()
+function tryServeLocalLogoFromChainAndAddress(
+  res: Response,
+  chainId: number,
+  tokenAddress: string,
+  headers: LocalLogoResponseHeaders,
+): boolean {
+  const chain = mapTradingApiChainIdToGraphqlChain(chainId)
+  if (chain) {
+    const localLogoPath = getLocalLogoPath(chain, tokenAddress)
+    if (localLogoPath && fs.existsSync(localLogoPath)) {
+      writeLocalLogoResponse(res, localLogoPath, {
+        ...headers,
+        'X-Cache': headers['X-Cache'] ?? 'LOCAL-FILE-FALLBACK',
+      })
+      return true
+    }
+  }
+
+  // Also try numeric chainId-prefixed local files (e.g. 143_<address>.png)
+  for (const ext of ['png', 'svg'] as const) {
+    const logoFilePath = path.join(TOKEN_LOGOS_DIR, `${chainId}_${tokenAddress}.${ext}`)
+    if (fs.existsSync(logoFilePath)) {
+      writeLocalLogoResponse(res, logoFilePath, {
+        ...headers,
+        'X-Cache': headers['X-Cache'] ?? 'LOCAL-FILE-FALLBACK',
+      })
+      return true
+    }
+  }
+
+  return false
+}
 
 /** chainId -> Uniswap assets 网络名称（用于 fallback logo URL） */
 const CHAIN_ID_TO_ASSET_NETWORK: Record<number, string> = {
   1: 'ethereum', 137: 'polygon', 42161: 'arbitrum', 10: 'optimism', 8453: 'base',
   56: 'smartchain', 43114: 'avalanchec', 42220: 'celo', 81457: 'blast',
   7777777: 'zora', 324: 'zksync', 130: 'unichain', 480: 'worldcoin', 1868: 'soneium',
+  101: 'solana',
+  143: 'monad',
   5: 'ethereum', 11155111: 'ethereum', 421614: 'arbitrum', 84532: 'base',
   196: 'ethereum', 1301: 'ethereum',
 }
+
+const SOLANA_WRAPPED_SOL_ADDRESS = 'So11111111111111111111111111111111111111112'
+
+/**
+ * Parse Trust Wallet / Uniswap assets GitHub raw URLs into chainId + token address.
+ * Handles EVM (0x…), Solana base58, and the Solana-native `assets/native` segment (GitHub 404s today).
+ */
+export function parseGithubBlockchainAssetsUrl(
+  decodedUrl: string,
+): { chainId: number; tokenAddress: string } | null {
+  if (!decodedUrl.includes('blockchains/')) {
+    return null
+  }
+
+  const evmMatch = decodedUrl.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
+  if (evmMatch) {
+    const chainIdFromName = getChainIdFromChainName(evmMatch[1].toLowerCase())
+    if (chainIdFromName !== undefined) {
+      return { chainId: chainIdFromName as number, tokenAddress: evmMatch[2].toLowerCase() }
+    }
+    return null
+  }
+
+  const solanaMatch = decodedUrl.match(
+    /blockchains\/solana\/assets\/([1-9A-HJ-NP-Za-km-z]{32,44}|native)/i,
+  )
+  if (solanaMatch) {
+    const segment = solanaMatch[1]
+    const tokenAddress =
+      segment.toLowerCase() === 'native' ? SOLANA_WRAPPED_SOL_ADDRESS : segment
+    return { chainId: ChainId._101, tokenAddress }
+  }
+
+  const nativeMatch = decodedUrl.match(/blockchains\/([^/]+)\/assets\/native/i)
+  if (nativeMatch) {
+    const chainIdFromName = getChainIdFromChainName(nativeMatch[1].toLowerCase())
+    const chain =
+      chainIdFromName !== undefined
+        ? mapTradingApiChainIdToGraphqlChain(chainIdFromName as number)
+        : null
+    if (chain && chainIdFromName !== undefined) {
+      const variants = AddressValidator.getNativeVariants(chain)
+      const primary = variants[0]
+      if (primary) {
+        const tokenAddress = chain === ChainEnum.Solana ? primary : primary.toLowerCase()
+        return { chainId: chainIdFromName as number, tokenAddress }
+      }
+    }
+  }
+
+  return null
+}
+
+/** Upstream HTTP/network failure: serve token-logos when URL or chainId+address maps locally. */
+function tryRespondWithLocalLogoFallback(
+  res: Response,
+  decodedUrl: string | null,
+  chainId: number | null,
+  tokenAddress: string | null,
+  headers: LocalLogoResponseHeaders,
+): boolean {
+  if (decodedUrl) {
+    if (decodedUrl.includes('uniswap.org/logo.png') || decodedUrl.includes('uniswap.org/logo')) {
+      const uniswapLogoPath = path.join(TOKEN_LOGOS_DIR, 'uni-logo.png')
+      if (fs.existsSync(uniswapLogoPath)) {
+        writeLocalLogoResponse(res, uniswapLogoPath, {
+          ...headers,
+          'X-Cache': 'UNISWAP-LOGO-FALLBACK',
+          'X-Original-URL': decodedUrl,
+        })
+        return true
+      }
+    }
+
+    const localLogoInfo = tryFindLocalLogoFromExternalUrl(decodedUrl)
+    if (localLogoInfo) {
+      writeLocalLogoResponse(res, localLogoInfo.localPath, {
+        ...headers,
+        'X-Cache': headers['X-Cache'] ?? 'LOCAL-FILE-FALLBACK',
+        'X-Original-URL': decodedUrl,
+      })
+      return true
+    }
+
+    const githubParsed = parseGithubBlockchainAssetsUrl(decodedUrl)
+    if (githubParsed) {
+      if (tryServeLocalLogoFromChainAndAddress(res, githubParsed.chainId, githubParsed.tokenAddress, {
+        ...headers,
+        'X-Original-URL': decodedUrl,
+      })) {
+        return true
+      }
+    }
+  }
+
+  if (chainId && tokenAddress && tryServeLocalLogoFromChainAndAddress(res, chainId, tokenAddress, headers)) {
+    return true
+  }
+
+  return false
+}
+
+
+
+// 注意：已移除域名白名单检查，不再需要初始化允许的域名列表
+// const ALLOWED_DOMAINS = getAllowedImageDomainsFromCSP()
 
 /**
  * GET /api/token-logo?chainId=1&address=0x...
@@ -429,24 +549,16 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       }
     } else {
       // 尝试从外部 URL 中提取信息（例如 GitHub Uniswap assets）
-      const githubMatch = decodedUrl.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-      if (githubMatch) {
-        tokenAddress = githubMatch[2].toLowerCase()
-        const chainName = githubMatch[1].toLowerCase()
-        // ✅ 使用统一的链名称到 ChainId 映射（从 tradingApi.ts 导入）
-        // Use unified chain name to ChainId mapping (imported from tradingApi.ts)
-        const chainIdFromName = getChainIdFromChainName(chainName)
-        chainId = chainIdFromName !== undefined ? (chainIdFromName as number) : null
+      const githubParsed = parseGithubBlockchainAssetsUrl(decodedUrl)
+      if (githubParsed) {
+        tokenAddress = githubParsed.tokenAddress
+        chainId = githubParsed.chainId
       }
     }
 
     // ✅ 优先级 2: 如果提取到了 chainId 和 address，优先检查本地文件（包括原生代币地址变体）
     // Priority 2: If chainId and address are extracted, prioritize checking local files (including native token address variants)
     if (chainId && tokenAddress) {
-      // ✅ 特殊处理：chainId 143 (Wormhole 虚拟链) 需要直接使用 143 作为路径，而不是转换为 Chain.UnknownChain
-      // Special handling: chainId 143 (Wormhole virtual chain) needs to use 143 directly as path, not convert to Chain.UnknownChain
-      const isWormholeChain = chainId === 143 || chainId === ChainId._143
-
       // ✅ 使用 AddressValidator.validateChainFromChainIdSafe 验证 chainId 并获取链枚举值
       // Use AddressValidator.validateChainFromChainIdSafe to validate chainId and get chain enum value
       const chainFromId = AddressValidator.validateChainFromChainIdSafe(chainId, 'chainId')
@@ -454,16 +566,13 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       // ✅ 先解析为 Currency，再按 isNativeCurrency 精准分支（与 quote、convert、getLogoUrlForToken 一致）
       let addressesToCheck: string[] = [tokenAddress]
       const currency = chainFromId ? currencyFromChainIdAndAddress(chainId, tokenAddress) : null
-      if (chainFromId && !isWormholeChain && currency !== null && isNativeCurrency(currency)) {
-        // 对于原生代币，尝试所有地址变体（Wormhole 链不需要，因为它们是桥接代币）
+      if (chainFromId && currency !== null && isNativeCurrency(currency)) {
         const nativeVariants = AddressValidator.getNativeVariants(chainFromId)
         addressesToCheck = [...nativeVariants.map(v => v.toLowerCase()), tokenAddress]
       }
 
       // ✅ 检查本地文件（按优先级：PNG > SVG，原始地址 > 地址变体）
       // Check local files (priority: PNG > SVG, original address > address variants)
-      // ✅ 对于 chainId 143，直接使用 143 作为路径前缀，不进行链转换
-      // For chainId 143, directly use 143 as path prefix, no chain conversion
       for (const addressToCheck of addressesToCheck) {
         const logoFileNamePng = `${chainId}_${addressToCheck}.png`
         const logoFileNameSvg = `${chainId}_${addressToCheck}.svg`
@@ -478,7 +587,6 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
               chainId,
               address: addressToCheck,
               isNativeVariant: addressToCheck !== tokenAddress,
-              isWormholeChain,
             })
           }
           const imageBuffer = fs.readFileSync(logoFilePathPng)
@@ -486,9 +594,6 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           res.setHeader('Cache-Control', 'public, max-age=86400') // 24小时
           res.setHeader('Access-Control-Allow-Origin', '*')
           res.setHeader('X-Cache', 'LOCAL-FILE')
-          if (isWormholeChain) {
-            res.setHeader('X-Wormhole-Chain', 'true')
-          }
           if (addressToCheck !== tokenAddress) {
             res.setHeader('X-Address-Variant', addressToCheck)
           }
@@ -501,7 +606,6 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
               chainId,
               address: addressToCheck,
               isNativeVariant: addressToCheck !== tokenAddress,
-              isWormholeChain,
             })
           }
           const imageBuffer = fs.readFileSync(logoFilePathSvg)
@@ -509,9 +613,6 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           res.setHeader('Cache-Control', 'public, max-age=86400') // 24小时
           res.setHeader('Access-Control-Allow-Origin', '*')
           res.setHeader('X-Cache', 'LOCAL-FILE')
-          if (isWormholeChain) {
-            res.setHeader('X-Wormhole-Chain', 'true')
-          }
           if (addressToCheck !== tokenAddress) {
             res.setHeader('X-Address-Variant', addressToCheck)
           }
@@ -519,97 +620,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
           return res.end(imageBuffer)
         }
       }
-
-      // ✅ 对于 Wormhole 链 (143)，如果本地文件不存在，尝试从 bridgeInfo 获取实际链和地址，然后查找以太坊主网的图片
-      // For Wormhole chain (143), if local file doesn't exist, try to get actual chain and address from bridgeInfo, then look up Ethereum mainnet image
-      if (isWormholeChain) {
-        try {
-          const { getLocalTokens } = await import('../graphql/services/localDataService.js')
-          const tokens = getLocalTokens()
-          const lowerAddress = tokenAddress.toLowerCase()
-
-          const token = tokens.find((t) => {
-            const tokenChainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId || 0), 10)
-            const tAddress = t.address?.toLowerCase()
-            return tokenChainId === 143 && tAddress === lowerAddress
-          })
-
-          if (token?.extensions) {
-            const bridgeInfo = (token.extensions as Record<string, unknown>)?.['bridgeInfo'] as Record<string, { tokenAddress: string }> | undefined
-            if (bridgeInfo && typeof bridgeInfo === 'object') {
-              const bridgedChainId = Object.keys(bridgeInfo)[0]
-              if (bridgedChainId) {
-                const bridgedTokenInfo = bridgeInfo[bridgedChainId]
-                if (bridgedTokenInfo?.tokenAddress) {
-                  const actualChainId = parseInt(bridgedChainId, 10)
-                  const actualAddress = bridgedTokenInfo.tokenAddress.toLowerCase()
-
-                  // ✅ 尝试查找实际链（通常是以太坊主网，chainId 1）上的图片
-                  // Try to find image on actual chain (usually Ethereum mainnet, chainId 1)
-                  const actualLogoFileNamePng = `${actualChainId}_${actualAddress}.png`
-                  const actualLogoFileNameSvg = `${actualChainId}_${actualAddress}.svg`
-                  const actualLogoFilePathPng = path.join(TOKEN_LOGOS_DIR, actualLogoFileNamePng)
-                  const actualLogoFilePathSvg = path.join(TOKEN_LOGOS_DIR, actualLogoFileNameSvg)
-
-                  if (fs.existsSync(actualLogoFilePathPng)) {
-                    if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-                      console.log('[image-proxy] Using bridged token image from actual chain', {
-                        path: actualLogoFilePathPng,
-                        wormholeChainId: 143,
-                        actualChainId,
-                        actualAddress,
-                        wormholeAddress: tokenAddress,
-                      })
-                    }
-                    const imageBuffer = fs.readFileSync(actualLogoFilePathPng)
-                    res.setHeader('Content-Type', 'image/png')
-                    res.setHeader('Cache-Control', 'public, max-age=86400')
-                    res.setHeader('Access-Control-Allow-Origin', '*')
-                    res.setHeader('X-Cache', 'LOCAL-FILE-BRIDGED')
-                    res.setHeader('X-Wormhole-Chain', 'true')
-                    res.setHeader('X-Bridged-From-ChainId', actualChainId.toString())
-                    res.setHeader('Content-Length', imageBuffer.length.toString())
-                    return res.end(imageBuffer)
-                  } else if (fs.existsSync(actualLogoFilePathSvg)) {
-                    if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-                      console.log('[image-proxy] Using bridged token image from actual chain', {
-                        path: actualLogoFilePathSvg,
-                        wormholeChainId: 143,
-                        actualChainId,
-                        actualAddress,
-                        wormholeAddress: tokenAddress,
-                      })
-                    }
-                    const imageBuffer = fs.readFileSync(actualLogoFilePathSvg)
-                    res.setHeader('Content-Type', 'image/svg+xml')
-                    res.setHeader('Cache-Control', 'public, max-age=86400')
-                    res.setHeader('Access-Control-Allow-Origin', '*')
-                    res.setHeader('X-Cache', 'LOCAL-FILE-BRIDGED')
-                    res.setHeader('X-Wormhole-Chain', 'true')
-                    res.setHeader('X-Bridged-From-ChainId', actualChainId.toString())
-                    res.setHeader('Content-Length', imageBuffer.length.toString())
-                    return res.end(imageBuffer)
-                  }
-                }
-              }
-            }
-          }
-        } catch (error) {
-          if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-            console.warn('[image-proxy] Failed to get bridged token image for Wormhole chain', {
-              chainId: 143,
-              address: tokenAddress,
-              error: error instanceof Error ? error.message : String(error),
-            })
-          }
-        }
-      }
-
-      // ✅ 如果本地文件不存在，尝试使用 getLocalLogoPath（支持原生代币地址变体）
-      // If local file doesn't exist, try using getLocalLogoPath (supports native token address variants)
-      // ✅ 注意：对于 Wormhole 链，getLocalLogoPath 可能会返回以太坊主网的路径（因为 Chain.UnknownChain 映射到 chainId 1）
-      // Note: For Wormhole chain, getLocalLogoPath may return Ethereum mainnet path (because Chain.UnknownChain maps to chainId 1)
-      if (chainFromId && !isWormholeChain) {
+      if (chainFromId) {
         const localLogoPath = getLocalLogoPath(chainFromId, tokenAddress)
         if (localLogoPath && fs.existsSync(localLogoPath)) {
           if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
@@ -666,14 +677,10 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     // 尝试从 URL 中提取 chainId 和 address（支持多种 URL 格式）
     if (!chainId || !tokenAddress) {
       // 尝试从 GitHub Uniswap assets URL 中提取
-      const githubMatch = decodedUrl.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-      if (githubMatch) {
-        tokenAddress = githubMatch[2].toLowerCase()
-        const chainName = githubMatch[1].toLowerCase()
-        // ✅ 使用统一的链名称到 ChainId 映射（从 tradingApi.ts 导入）
-        // Use unified chain name to ChainId mapping (imported from tradingApi.ts)
-        const chainIdFromName = getChainIdFromChainName(chainName)
-        chainId = chainIdFromName !== undefined ? (chainIdFromName as number) : null
+      const githubParsed = parseGithubBlockchainAssetsUrl(decodedUrl)
+      if (githubParsed) {
+        tokenAddress = githubParsed.tokenAddress
+        chainId = githubParsed.chainId
       }
 
       // ✅ 优先级 3: 如果从 URL 中提取到了信息，尝试从本地数据源获取（支持原生代币地址变体）
@@ -1017,13 +1024,13 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
 
     // 如果配置了 HTTP 代理，使用代理 Agent
     // 这可以绕过 DNS 解析问题
-    const proxyAgent = createProxyAgent(decodedUrl)
+    const proxyAgent = createOutboundProxyAgent(decodedUrl)
     if (proxyAgent) {
       axiosConfig.httpAgent = proxyAgent
       axiosConfig.httpsAgent = proxyAgent
       if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
         console.log(`[image-proxy] Using HTTP proxy for ${urlObj!.hostname}`, {
-          proxy: decodedUrl.startsWith('https') ? HTTPS_PROXY : HTTP_PROXY,
+          proxy: getOutboundProxyUrlForTarget(decodedUrl),
         })
       }
     }
@@ -1176,7 +1183,8 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
             url: decodedUrl,
             status: retryResponse.status,
           })
-          return res.status(502).json({ error: 'Empty image data received from source' })
+          res.status(502).json({ error: 'Empty image data received from source' })
+          return undefined
         }
 
         // 使用重试后的响应数据
@@ -1210,139 +1218,51 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       responseData: error.response?.data ? String(error.response.data).substring(0, 200) : undefined,
     }
 
-    getLogger().warn('imageProxy', 'imageProxy', 'Failed to proxy image', errorDetails)
-
-    if (process.env.NODE_ENV === 'development') {
-      console.error('[image-proxy] Error details:', errorDetails)
-      if (error.response) {
-        console.error('[image-proxy] Response status:', error.response.status)
-        console.error('[image-proxy] Response headers:', error.response.headers)
-      }
+    if (error.response?.status === 404) {
+      getLogger().debug('imageProxy', 'imageProxy', 'Source image not found (404), using fallback', errorDetails)
+    } else {
+      getLogger().warn('imageProxy', 'imageProxy', 'Failed to proxy image', errorDetails)
     }
 
     if (error.response) {
-      // 对于 404 错误，尝试从本地数据源查找对应的 token 并返回本地图片
-      if (error.response.status === 404 && decodedUrl) {
-        try {
-          // 专门处理 uniswap.org/logo.png
-          if (decodedUrl.includes('uniswap.org/logo.png') || decodedUrl.includes('uniswap.org/logo')) {
-            const uniswapLogoPath = path.join(TOKEN_LOGOS_DIR, 'uni-logo.png')
-            if (fs.existsSync(uniswapLogoPath)) {
-              if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-                console.log('[image-proxy] Using uni-logo.png for uniswap.org/logo.png', { path: uniswapLogoPath })
-              }
-              const logoBuffer = fs.readFileSync(uniswapLogoPath)
-              res.setHeader('Content-Type', 'image/png')
-              res.setHeader('Cache-Control', 'public, max-age=86400')
-              res.setHeader('Access-Control-Allow-Origin', '*')
-              res.setHeader('X-Cache', 'UNISWAP-LOGO-FALLBACK')
-              res.setHeader('X-Original-URL', decodedUrl)
-              res.setHeader('Content-Length', logoBuffer.length.toString())
-              return res.status(200).end(logoBuffer)
-            }
-          }
+      const httpStatus = error.response.status
+      const errorTag = httpStatus === 403 ? '403-Forbidden' : `HTTP-${httpStatus}`
+      const cacheTag = httpStatus === 404 ? 'LOCAL-FILE-404-FALLBACK' : 'LOCAL-FILE-HTTP-ERROR-FALLBACK'
 
-          // 尝试从 URL 中提取 token 信息
-          const githubMatch = decodedUrl.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-          if (githubMatch) {
-            const tokenAddress = githubMatch[2].toLowerCase()
-            const chainName = githubMatch[1].toLowerCase()
-            // ✅ 使用统一的链名称到 ChainId 映射（从 tradingApi.ts 导入）
-            // Use unified chain name to ChainId mapping (imported from tradingApi.ts)
-            const chainIdFromName = getChainIdFromChainName(chainName)
-            if (chainIdFromName) {
-              const chainIdNum = chainIdFromName as number
-              const isWormholeChain = chainIdNum === 143 || chainIdNum === ChainId._143
-
-              // ✅ 对于 chainId 143，直接使用 143 作为路径前缀
-              // For chainId 143, directly use 143 as path prefix
-              if (isWormholeChain) {
-                const logoFileNamePng = `143_${tokenAddress}.png`
-                const logoFileNameSvg = `143_${tokenAddress}.svg`
-                const logoFilePathPng = path.join(TOKEN_LOGOS_DIR, logoFileNamePng)
-                const logoFilePathSvg = path.join(TOKEN_LOGOS_DIR, logoFileNameSvg)
-
-                if (fs.existsSync(logoFilePathPng)) {
-                  const imageBuffer = fs.readFileSync(logoFilePathPng)
-                  res.setHeader('Content-Type', 'image/png')
-                  res.setHeader('Cache-Control', 'public, max-age=86400')
-                  res.setHeader('Access-Control-Allow-Origin', '*')
-                  res.setHeader('X-Cache', 'LOCAL-FILE-404-FALLBACK')
-                  res.setHeader('X-Wormhole-Chain', 'true')
-                  res.setHeader('X-Original-URL', decodedUrl)
-                  res.setHeader('Content-Length', imageBuffer.length.toString())
-                  return res.status(200).end(imageBuffer)
-                } else if (fs.existsSync(logoFilePathSvg)) {
-                  const imageBuffer = fs.readFileSync(logoFilePathSvg)
-                  res.setHeader('Content-Type', 'image/svg+xml')
-                  res.setHeader('Cache-Control', 'public, max-age=86400')
-                  res.setHeader('Access-Control-Allow-Origin', '*')
-                  res.setHeader('X-Cache', 'LOCAL-FILE-404-FALLBACK')
-                  res.setHeader('X-Wormhole-Chain', 'true')
-                  res.setHeader('X-Original-URL', decodedUrl)
-                  res.setHeader('Content-Length', imageBuffer.length.toString())
-                  return res.status(200).end(imageBuffer)
-                }
-              }
-
-              // ✅ 使用统一的 ChainId 到 Chain 映射（从 tradingApi.ts 导入）
-              // Use unified ChainId to Chain mapping (imported from tradingApi.ts)
-              const chain = mapTradingApiChainIdToGraphqlChain(chainIdFromName)
-              if (chain && !isWormholeChain) {
-                // 尝试从本地文件系统查找
-                const localLogoPath = getLocalLogoPath(chain, tokenAddress)
-                if (localLogoPath && fs.existsSync(localLogoPath)) {
-                  if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-                    console.log('[image-proxy] 404 fallback: Found local logo file', { path: localLogoPath, chain, address: tokenAddress })
-                  }
-                  const imageBuffer = fs.readFileSync(localLogoPath)
-                  const contentType = localLogoPath.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
-                  res.setHeader('Content-Type', contentType)
-                  res.setHeader('Cache-Control', 'public, max-age=86400')
-                  res.setHeader('Access-Control-Allow-Origin', '*')
-                  res.setHeader('X-Cache', 'LOCAL-FILE-404-FALLBACK')
-                  res.setHeader('X-Original-URL', decodedUrl)
-                  res.setHeader('Content-Length', imageBuffer.length.toString())
-                  return res.status(200).end(imageBuffer)
-                }
-              }
-            }
-          }
-        } catch (fallbackError) {
-          // Fallback 失败，继续到下面的错误处理
-          if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-            console.warn('[image-proxy] 404 fallback failed', { error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError) })
-          }
+      try {
+        if (
+          tryRespondWithLocalLogoFallback(res, decodedUrl, chainId, tokenAddress, {
+            'X-Cache': cacheTag,
+            'X-Image-Proxy-Error': errorTag,
+            'X-Original-URL': decodedUrl ?? undefined,
+          })
+        ) {
+          return undefined
+        }
+      } catch (fallbackError) {
+        if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
+          console.warn('[image-proxy] Local logo HTTP fallback failed', {
+            error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+          })
         }
       }
 
-      // 对于 403 错误，不使用 empty-token，直接使用 1x1 透明 PNG（{}）
-      if (error.response.status === 403) {
-        if (process.env.NODE_ENV === 'development') {
-          console.warn(`[image-proxy] Received 403 from source: ${decodedUrl || imageUrl}`)
-        }
-        const fallbackPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
-        res.setHeader('Content-Type', 'image/png')
-        res.setHeader('Cache-Control', 'public, max-age=300')
-        res.setHeader('Access-Control-Allow-Origin', '*')
-        res.setHeader('X-Image-Proxy-Error', '403-Forbidden')
-        if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
-        res.setHeader('Content-Length', fallbackPng.length.toString())
-        return res.status(200).end(fallbackPng)
-      }
-
-      // 对于其他 HTTP 错误（如 404, 500 等），不使用 empty-token，直接使用 1x1 透明 PNG（{}）
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(`[image-proxy] Received ${error.response.status} from source: ${decodedUrl || imageUrl}`)
+      if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
+        console.warn(`[image-proxy] Received ${httpStatus} from source: ${decodedUrl || imageUrl}`)
+      } else if (httpStatus !== 404) {
+        getLogger().debug('imageProxy', 'imageProxy', `HTTP ${httpStatus} from source, using placeholder`, {
+          url: decodedUrl || imageUrl,
+        })
       }
       const fallbackPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
       res.setHeader('Content-Type', 'image/png')
       res.setHeader('Cache-Control', 'public, max-age=300')
       res.setHeader('Access-Control-Allow-Origin', '*')
-      res.setHeader('X-Image-Proxy-Error', `HTTP-${error.response.status}`)
+      res.setHeader('X-Image-Proxy-Error', errorTag)
       if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', fallbackPng.length.toString())
-      return res.status(200).end(fallbackPng)
+      res.status(200).end(fallbackPng)
+      return undefined
     }
 
     // 网络错误或其他错误（如超时、DNS 解析失败等）
@@ -1376,77 +1296,21 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       })
     }
 
-    // 尝试从本地获取回退图片
-    // 1. 如果之前已经提取到了 chainId 和 tokenAddress，尝试从本地文件系统查找
-    if (chainId && tokenAddress) {
-      try {
-        const isWormholeChain = chainId === 143 || chainId === ChainId._143
-
-        // ✅ 对于 chainId 143，直接使用 143 作为路径前缀
-        // For chainId 143, directly use 143 as path prefix
-        if (isWormholeChain) {
-          const logoFileNamePng = `143_${tokenAddress}.png`
-          const logoFileNameSvg = `143_${tokenAddress}.svg`
-          const logoFilePathPng = path.join(TOKEN_LOGOS_DIR, logoFileNamePng)
-          const logoFilePathSvg = path.join(TOKEN_LOGOS_DIR, logoFileNameSvg)
-
-          if (fs.existsSync(logoFilePathPng)) {
-            const imageBuffer = fs.readFileSync(logoFilePathPng)
-            res.setHeader('Content-Type', 'image/png')
-            res.setHeader('Cache-Control', 'public, max-age=86400')
-            res.setHeader('Access-Control-Allow-Origin', '*')
-            res.setHeader('X-Cache', 'LOCAL-FILE-NETWORK-ERROR-FALLBACK')
-            res.setHeader('X-Wormhole-Chain', 'true')
-            res.setHeader('X-Image-Proxy-Error', errorType)
-            if (decodedUrl) {
-              res.setHeader('X-Original-URL', decodedUrl)
-            }
-            res.setHeader('Content-Length', imageBuffer.length.toString())
-            return res.status(200).end(imageBuffer)
-          } else if (fs.existsSync(logoFilePathSvg)) {
-            const imageBuffer = fs.readFileSync(logoFilePathSvg)
-            res.setHeader('Content-Type', 'image/svg+xml')
-            res.setHeader('Cache-Control', 'public, max-age=86400')
-            res.setHeader('Access-Control-Allow-Origin', '*')
-            res.setHeader('X-Cache', 'LOCAL-FILE-NETWORK-ERROR-FALLBACK')
-            res.setHeader('X-Wormhole-Chain', 'true')
-            res.setHeader('X-Image-Proxy-Error', errorType)
-            if (decodedUrl) {
-              res.setHeader('X-Original-URL', decodedUrl)
-            }
-            res.setHeader('Content-Length', imageBuffer.length.toString())
-            return res.status(200).end(imageBuffer)
-          }
-        }
-
-        // ✅ 使用统一的 ChainId 到 Chain 映射（从 tradingApi.ts 导入）
-        // Use unified ChainId to Chain mapping (imported from tradingApi.ts)
-        const chain = mapTradingApiChainIdToGraphqlChain(chainId)
-        if (chain && !isWormholeChain) {
-          const localLogoPath = getLocalLogoPath(chain, tokenAddress)
-          if (localLogoPath && fs.existsSync(localLogoPath)) {
-            if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-              console.log('[image-proxy] Network error fallback: Found local logo file', { path: localLogoPath, chain, address: tokenAddress })
-            }
-            const imageBuffer = fs.readFileSync(localLogoPath)
-            const contentType = localLogoPath.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
-            res.setHeader('Content-Type', contentType)
-            res.setHeader('Cache-Control', 'public, max-age=86400')
-            res.setHeader('Access-Control-Allow-Origin', '*')
-            res.setHeader('X-Cache', 'LOCAL-FILE-NETWORK-ERROR-FALLBACK')
-            res.setHeader('X-Image-Proxy-Error', errorType)
-            if (decodedUrl) {
-              res.setHeader('X-Original-URL', decodedUrl)
-            }
-            res.setHeader('Content-Length', imageBuffer.length.toString())
-            return res.status(200).end(imageBuffer)
-          }
-        }
-      } catch (fallbackError) {
-        // Fallback 失败，继续到默认 logo
-        if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-          console.warn('[image-proxy] Local file fallback failed', { error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError) })
-        }
+    try {
+      if (
+        tryRespondWithLocalLogoFallback(res, decodedUrl, chainId, tokenAddress, {
+          'X-Cache': 'LOCAL-FILE-NETWORK-ERROR-FALLBACK',
+          'X-Image-Proxy-Error': errorType,
+          'X-Original-URL': decodedUrl ?? undefined,
+        })
+      ) {
+        return undefined
+      }
+    } catch (fallbackError) {
+      if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
+        console.warn('[image-proxy] Local file fallback failed', {
+          error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+        })
       }
     }
 
@@ -1461,7 +1325,8 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('X-Image-Proxy-Error', errorType)
       if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', defaultLogoBuffer.length.toString())
-      return res.status(200).end(defaultLogoBuffer)
+      res.status(200).end(defaultLogoBuffer)
+      return undefined
     }
 
     // 3. 最后回退：1x1 透明 PNG
@@ -1472,7 +1337,8 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     res.setHeader('X-Image-Proxy-Error', errorType)
     if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
     res.setHeader('Content-Length', fallbackPng.length.toString())
-    return res.status(200).end(fallbackPng)
+    res.status(200).end(fallbackPng)
+    return undefined
   }
 })
 

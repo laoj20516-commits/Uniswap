@@ -2,6 +2,8 @@ import { Storage, _getStorageKey } from '@statsig/client-core'
 import { LocalOverrideAdapter } from '@statsig/js-local-overrides'
 import { notifyLocalStatsigOverridesChanged } from 'uniswap/src/features/gating/localOverrideAdapterEvents'
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
+import { getActiveRuntimeStatsigClient } from 'uniswap/src/features/gating/sdk/statsigActiveClientStore'
+import { getStatsigClientUnitTestOverride } from 'uniswap/src/features/gating/sdk/statsigUnitTestClientStore'
 
 type OverrideStore = {
   gate: Record<string, boolean>
@@ -38,7 +40,8 @@ export class LocalOverrideAdapterWrapper extends LocalOverrideAdapter {
   }
 
   refreshStatsig(): void {
-    const statsigClient = getStatsigClient()
+    const statsigClient =
+      getActiveRuntimeStatsigClient() ?? getStatsigClientUnitTestOverride() ?? getStatsigClient()
     const statsigUser = statsigClient.getContext().user
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
     statsigClient.updateUserAsync(statsigUser)
@@ -62,8 +65,7 @@ export class LocalOverrideAdapterWrapper extends LocalOverrideAdapter {
     const o = parseStoredOverridePayload(raw)
     const next: OverrideStore = {
       gate: o?.gate && typeof o.gate === 'object' ? o.gate : {},
-      dynamicConfig:
-        o?.dynamicConfig && typeof o.dynamicConfig === 'object' ? o.dynamicConfig : {},
+      dynamicConfig: o?.dynamicConfig && typeof o.dynamicConfig === 'object' ? o.dynamicConfig : {},
       experiment: o?.experiment && typeof o.experiment === 'object' ? o.experiment : {},
       layer: o?.layer && typeof o.layer === 'object' ? o.layer : {},
     }

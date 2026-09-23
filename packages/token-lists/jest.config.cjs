@@ -14,7 +14,7 @@ module.exports = withJestGlobals({
     '^.+\\.tsx?$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.json',
+        tsconfig: 'tsconfig.test.json',
         useESM: false,
       },
     ],

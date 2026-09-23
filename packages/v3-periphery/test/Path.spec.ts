@@ -1,5 +1,5 @@
-import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+﻿import { ethers } from 'hardhat'
+import { loadFixture } from './shared/loadFixture'
 import { FeeAmount } from './shared/constants'
 
 import { expect } from './shared/expect'

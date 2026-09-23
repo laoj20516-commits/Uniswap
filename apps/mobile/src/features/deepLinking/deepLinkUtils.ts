@@ -92,7 +92,6 @@ type DeepLinkHandler = (url: URL, data: BasePayload) => DeepLinkActionResult
  *
  * @param urlString - The URL to parse.
  */
-// eslint-disable-next-line complexity
 export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
   const url = new URL(urlString)
   const screen = url.searchParams.get('screen') ?? 'other'
@@ -117,10 +116,20 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
   switch (urlPath) {
     case '/tokendetails':
       if (!currencyId) {
-        return logAndReturnError('No currencyId found', DeepLinkAction.TokenDetails, urlString, data)
+        return logAndReturnError(
+          'No currencyId found',
+          DeepLinkAction.TokenDetails,
+          urlString,
+          data,
+        )
       }
       if (!isCurrencyIdValid(currencyId)) {
-        return logAndReturnError('Invalid currencyId found', DeepLinkAction.TokenDetails, urlString, data)
+        return logAndReturnError(
+          'Invalid currencyId found',
+          DeepLinkAction.TokenDetails,
+          urlString,
+          data,
+        )
       }
       return {
         action: DeepLinkAction.TokenDetails,
@@ -128,7 +137,12 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
       }
     case '/fiatonramp':
       if (!userAddress) {
-        return logAndReturnError('No userAddress found', DeepLinkAction.FiatOnRampScreen, urlString, data)
+        return logAndReturnError(
+          'No userAddress found',
+          DeepLinkAction.FiatOnRampScreen,
+          urlString,
+          data,
+        )
       }
       return { action: DeepLinkAction.FiatOnRampScreen, data: { ...data, userAddress } }
   }
@@ -144,7 +158,10 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
             data,
           )
         }
-        return { action: DeepLinkAction.ShowTransactionAfterFiatOnRamp, data: { ...data, userAddress } }
+        return {
+          action: DeepLinkAction.ShowTransactionAfterFiatOnRamp,
+          data: { ...data, userAddress },
+        }
       }
       if (fiatOffRamp) {
         if (!userAddress) {
@@ -155,10 +172,18 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
             data,
           )
         }
-        return { action: DeepLinkAction.ShowTransactionAfterFiatOffRampScreen, data: { ...data, userAddress } }
+        return {
+          action: DeepLinkAction.ShowTransactionAfterFiatOffRampScreen,
+          data: { ...data, userAddress },
+        }
       }
       if (!userAddress) {
-        return logAndReturnError('No userAddress found', DeepLinkAction.TransactionScreen, urlString, data)
+        return logAndReturnError(
+          'No userAddress found',
+          DeepLinkAction.TransactionScreen,
+          urlString,
+          data,
+        )
       }
       return { action: DeepLinkAction.TransactionScreen, data: { ...data, userAddress } }
     case 'swap':
@@ -177,7 +202,12 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
     const wcUri = urlString.split(UNISWAP_WALLETCONNECT_URL).pop()
     return wcUri
       ? { action: DeepLinkAction.UniversalWalletConnectLink, data: { ...data, wcUri } }
-      : logAndReturnError('No WC URI found', DeepLinkAction.UniversalWalletConnectLink, urlString, data)
+      : logAndReturnError(
+          'No WC URI found',
+          DeepLinkAction.UniversalWalletConnectLink,
+          urlString,
+          data,
+        )
   }
 
   if (urlString.startsWith(WALLETCONNECT_URI_SCHEME)) {
@@ -217,7 +247,12 @@ const handlers: Record<string, DeepLinkHandler> = {
     const scantasticQueryParams = getScantasticQueryParams(url.href)
     return scantasticQueryParams
       ? { action: DeepLinkAction.Scantastic, data: { ...data, scantasticQueryParams } }
-      : logAndReturnError('No Scantastic query params found', DeepLinkAction.Scantastic, url.href, data)
+      : logAndReturnError(
+          'No Scantastic query params found',
+          DeepLinkAction.Scantastic,
+          url.href,
+          data,
+        )
   },
   [UNISWAP_URL_SCHEME_UWU_LINK]: (_, data) => ({
     action: DeepLinkAction.UwuLink,

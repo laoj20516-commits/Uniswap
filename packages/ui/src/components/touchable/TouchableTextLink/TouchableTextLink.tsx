@@ -1,6 +1,6 @@
-import { ForwardedRef, forwardRef, memo, useMemo, useRef } from 'react'
+import { forwardRef, memo, useMemo, useRef } from 'react'
 import { GestureResponderEvent, Linking } from 'react-native'
-import { styled, type TamaguiElement } from 'tamagui'
+import { styled, type ColorTokens, type TamaguiElement } from 'tamagui'
 import { Text, type TextProps } from 'ui/src/components/text'
 import { TouchableAreaFrame } from 'ui/src/components/touchable/TouchableArea/TouchableAreaFrame'
 import type { TouchableAreaProps } from 'ui/src/components/touchable/TouchableArea/types'
@@ -9,25 +9,18 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
-/** Optional Text overrides; callers are not required to pass every Tamagui Text field. */
-type PropsFromText = Partial<
-  Pick<
-    TextProps,
-    'textTransform' | 'allowFontScaling' | 'adjustsFontSizeToFit' | 'textAlign' | 'flex' | 'flexGrow' | 'flexShrink'
-  >
+type PropsFromText = Pick<
+  TextProps,
+  'textTransform' | 'allowFontScaling' | 'adjustsFontSizeToFit' | 'textAlign' | 'flex' | 'flexGrow' | 'flexShrink'
 >
 
-type PropsFromTouchableArea = Partial<Pick<TouchableAreaProps, 'onPress' | 'disabled' | 'disabledStyle' | 'forceStyle'>>
+type PropsFromTouchableArea = Pick<TouchableAreaProps, 'onPress' | 'disabled' | 'disabledStyle' | 'forceStyle'>
 
-/** Explicit union so `color` stays typable with custom Tamagui `ColorTokens` / config. */
-export type TouchableTextLinkColorToken =
-  | '$neutral1'
-  | '$neutral2'
-  | '$neutral3'
-  | '$accent1'
-  | '$statusSuccess'
-  | '$statusWarning'
-  | '$statusCritical'
+/** Same Extract as upstream `color?`; exported for Storybook / callers that need the token union. */
+export type TouchableTextLinkColorToken = Extract<
+  ColorTokens,
+  '$neutral1' | '$neutral2' | '$neutral3' | '$accent1' | '$statusSuccess' | '$statusWarning' | '$statusCritical'
+>
 
 type OwnProps = {
   children: string
@@ -44,24 +37,17 @@ const PLATFORM_WEB_PROPS: Partial<TextProps['$platform-web']> = {
   textUnderlinePosition: 'from-font',
 }
 
-const touchableTextLinkFrameConfig = {
+const TouchableTextLinkFrame = styled(TouchableAreaFrame, {
   name: 'TouchableTextLink',
   group: 'item',
+  // This is given to the frame to prevent it from being focusable, as we want the text to be focusable
   tabIndex: -1,
   outlineStyle: 'none',
   variant: 'unstyled',
   hoverStyle: undefined,
   focusVisibleStyle: undefined,
   borderRadius: '$none',
-  animation: 'simple',
-  animateOnly: ['transform', 'opacity'],
-} as const
-
-// styled() options type is generic; cast via unknown to accept our config (variant, etc.) without using any
-const TouchableTextLinkFrame = styled(
-  TouchableAreaFrame,
-  touchableTextLinkFrameConfig as unknown as Parameters<typeof styled>[1],
-)
+})
 
 const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(function TouchableTextLink(
   {
@@ -79,7 +65,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
   },
   ref,
 ) {
-  const textRef = useRef<TamaguiElement>() as unknown as ForwardedRef<TamaguiElement>
+  const textRef = useRef<TamaguiElement | null>(null)
 
   const hoveredColor = getMaybeHoverColor(color)
 
@@ -122,10 +108,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
         if (ref && 'current' in ref) {
           ref.current?.blur?.()
         }
-
-        if (textRef && 'current' in textRef) {
-          textRef.current?.blur?.()
-        }
+        textRef.current?.blur?.()
       }, 0)
     }
   })
@@ -142,7 +125,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
         hoverStyle={hoverStyle}
         $platform-web={PLATFORM_WEB_PROPS}
         variant={variant}
-        color={colorConsideringDisabled as TextProps['color']}
+        color={colorConsideringDisabled}
         forceStyle={forceStyle}
         outlineStyle="none"
         href={disabled ? undefined : link}
@@ -175,7 +158,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
         $group-item-hover={hoverStyle}
         $platform-web={PLATFORM_WEB_PROPS}
         variant={variant}
-        color={colorConsideringDisabled as TextProps['color']}
+        color={colorConsideringDisabled}
         forceStyle={forceStyle}
         outlineStyle="none"
         href={disabled ? undefined : link}

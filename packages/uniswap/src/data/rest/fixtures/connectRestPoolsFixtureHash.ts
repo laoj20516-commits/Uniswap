@@ -86,6 +86,9 @@ export function poolsFixtureId(wireJson: Record<string, unknown>): string {
 /**
  * @param rpcMethod - Unary RPC name, e.g. `GetPair`, `ListPools` (last segment of `/v2/.../GetPair`).
  */
-export function poolsUnaryFixtureBasename(rpcMethod: string, wireJson: Record<string, unknown>): string {
+export function poolsUnaryFixtureBasename(
+  rpcMethod: string,
+  wireJson: Record<string, unknown>,
+): string {
   return `${rpcMethod}.${poolsFixtureId(wireJson)}.json`
 }

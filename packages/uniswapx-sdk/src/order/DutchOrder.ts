@@ -1,12 +1,7 @@
-import { SignatureLike } from "@ethersproject/bytes";
+import type { SignatureLike } from "@ethersproject/bytes";
 import { keccak256 } from "@ethersproject/keccak256";
 import { toUtf8Bytes } from "@ethersproject/strings";
-import {
-  PermitTransferFrom,
-  PermitTransferFromData,
-  SignatureTransfer,
-  Witness,
-} from "@laotl5342/permit2-sdk";
+import { PermitTransferFrom, PermitTransferFromData, SignatureTransfer, Witness } from "@laotl5342/permit2-sdk";
 import { BigNumber, ethers } from "ethers";
 
 import { BPS, PERMIT2_MAPPING } from "../constants.js";
@@ -41,10 +36,7 @@ export type DutchOrderInfo = OrderInfo & {
 
 const STRICT_EXCLUSIVITY = BigNumber.from(0);
 
-export type DutchOrderInfoJSON = Omit<
-  DutchOrderInfo,
-  "nonce" | "input" | "outputs" | "exclusivityOverrideBps"
-> & {
+export type DutchOrderInfoJSON = Omit<DutchOrderInfo, "nonce" | "input" | "outputs" | "exclusivityOverrideBps"> & {
   nonce: string;
   exclusivityOverrideBps: string;
   input: DutchInputJSON;
@@ -111,7 +103,7 @@ export class DutchOrder implements OffChainOrder {
   constructor(
     public readonly info: DutchOrderInfo,
     public readonly chainId: number,
-    readonly _permit2Address?: string
+    readonly _permit2Address?: string,
   ) {
     if (_permit2Address) {
       this.permit2Address = _permit2Address;
@@ -122,11 +114,7 @@ export class DutchOrder implements OffChainOrder {
     }
   }
 
-  static fromJSON(
-    json: DutchOrderInfoJSON,
-    chainId: number,
-    _permit2Address?: string
-  ): DutchOrder {
+  static fromJSON(json: DutchOrderInfoJSON, chainId: number, _permit2Address?: string): DutchOrder {
     return new DutchOrder(
       {
         ...json,
@@ -145,7 +133,7 @@ export class DutchOrder implements OffChainOrder {
         })),
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
@@ -154,14 +142,7 @@ export class DutchOrder implements OffChainOrder {
     const decoded = abiCoder.decode(DUTCH_ORDER_ABI, encoded);
     const [
       [
-        [
-          reactor,
-          swapper,
-          nonce,
-          deadline,
-          additionalValidationContract,
-          additionalValidationData,
-        ],
+        [reactor, swapper, nonce, deadline, additionalValidationContract, additionalValidationData],
         decayStartTime,
         decayEndTime,
         exclusiveFiller,
@@ -188,24 +169,18 @@ export class DutchOrder implements OffChainOrder {
           endAmount: inputEndAmount,
         },
         outputs: outputs.map(
-          ([token, startAmount, endAmount, recipient]: [
-            string,
-            number,
-            number,
-            string,
-            boolean
-          ]) => {
+          ([token, startAmount, endAmount, recipient]: [string, number, number, string, boolean]) => {
             return {
               token,
               startAmount,
               endAmount,
               recipient,
             };
-          }
+          },
         ),
       },
       chainId,
-      permit2
+      permit2,
     );
   }
 
@@ -244,7 +219,7 @@ export class DutchOrder implements OffChainOrder {
    * @inheritdoc order
    */
   get blockOverrides(): BlockOverrides {
-    return undefined
+    return undefined;
   }
 
   /**
@@ -266,11 +241,7 @@ export class DutchOrder implements OffChainOrder {
         this.info.decayEndTime,
         this.info.exclusiveFiller,
         this.info.exclusivityOverrideBps,
-        [
-          this.info.input.token,
-          this.info.input.startAmount,
-          this.info.input.endAmount,
-        ],
+        [this.info.input.token, this.info.input.startAmount, this.info.input.endAmount],
         this.info.outputs.map((output: DutchOutput) => [
           output.token,
           output.startAmount,
@@ -287,14 +258,9 @@ export class DutchOrder implements OffChainOrder {
   getSigner(signature: SignatureLike): string {
     return ethers.utils.computeAddress(
       ethers.utils.recoverPublicKey(
-        SignatureTransfer.hash(
-          this.toPermit(),
-          this.permit2Address,
-          this.chainId,
-          this.witness()
-        ),
-        signature
-      )
+        SignatureTransfer.hash(this.toPermit(), this.permit2Address, this.chainId, this.witness()),
+        signature,
+      ),
     );
   }
 
@@ -306,7 +272,7 @@ export class DutchOrder implements OffChainOrder {
       this.toPermit(),
       this.permit2Address,
       this.chainId,
-      this.witness()
+      this.witness(),
     ) as PermitTransferFromData;
   }
 
@@ -314,9 +280,7 @@ export class DutchOrder implements OffChainOrder {
    * @inheritDoc OrderInterface
    */
   hash(): string {
-    return ethers.utils._TypedDataEncoder
-      .from(DUTCH_ORDER_TYPES)
-      .hash(this.witnessInfo());
+    return ethers.utils._TypedDataEncoder.from(DUTCH_ORDER_TYPES).hash(this.witnessInfo());
   }
 
   /**
@@ -338,7 +302,7 @@ export class DutchOrder implements OffChainOrder {
             startAmount: this.info.input.startAmount,
             endAmount: this.info.input.endAmount,
           },
-          options.timestamp
+          options.timestamp,
         ),
       },
       outputs: this.info.outputs.map((output: DutchOutput) => {
@@ -349,7 +313,7 @@ export class DutchOrder implements OffChainOrder {
             startAmount: output.startAmount,
             endAmount: output.endAmount,
           },
-          options.timestamp
+          options.timestamp,
         );
         let amount = baseAmount;
         // strict exclusivity means the order cant be resolved filled at any price
@@ -357,9 +321,7 @@ export class DutchOrder implements OffChainOrder {
           if (this.info.exclusivityOverrideBps.eq(STRICT_EXCLUSIVITY)) {
             amount = ethers.constants.MaxUint256;
           } else {
-            amount = baseAmount
-              .mul(this.info.exclusivityOverrideBps.add(BPS))
-              .div(BPS);
+            amount = baseAmount.mul(this.info.exclusivityOverrideBps.add(BPS)).div(BPS);
           }
         }
         return {

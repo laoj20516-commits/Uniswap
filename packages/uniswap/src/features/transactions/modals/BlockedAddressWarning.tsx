@@ -14,7 +14,10 @@ export function BlockedAddressWarning({
 
   return (
     <>
-      <BlockedAddressModal isOpen={showBlockedAddressModal} onClose={(): void => setShowBlockedAddressModal(false)} />
+      <BlockedAddressModal
+        isOpen={showBlockedAddressModal}
+        onClose={(): void => setShowBlockedAddressModal(false)}
+      />
       <TouchableArea
         onPress={(): void => {
           dismissNativeKeyboard()
@@ -24,7 +27,9 @@ export function BlockedAddressWarning({
         <Flex gap="$spacing8" {...props}>
           <InfoCircle color="$neutral2" size="$icon.16" />
           <Text color="$neutral2" variant="subheading2">
-            {isRecipientBlocked ? t('send.warning.blocked.recipient') : t('send.warning.blocked.default')}
+            {isRecipientBlocked
+              ? t('send.warning.blocked.recipient')
+              : t('send.warning.blocked.default')}
           </Text>
         </Flex>
       </TouchableArea>

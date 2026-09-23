@@ -541,7 +541,7 @@ enum Chain {
   Ethereum = 'ETHEREUM',
   EthereumGoerli = 'ETHEREUM_GOERLI',
   EthereumSepolia = 'ETHEREUM_SEPOLIA',
-  MonadTestnet = 'MONAD_TESTNET',
+  Monad = 'MONAD',
   Optimism = 'OPTIMISM',
   Polygon = 'POLYGON',
   Solana = 'SOLANA',

@@ -5,23 +5,22 @@
 process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH = '1'
 
 const preset = require('../../config/jest-presets/jest/jest-preset')
-const { resolveUtilitiesPackageJestCacheDirectory } = require('../../config/jest-presets/jest/utilities-jest-cache-directory.cjs')
+const {
+  resolveUtilitiesPackageJestCacheDirectory,
+} = require('../../config/jest-presets/jest/utilities-jest-cache-directory.cjs')
 
 module.exports = {
   ...preset,
   cacheDirectory: resolveUtilitiesPackageJestCacheDirectory(__dirname),
   displayName: 'Utilities Package',
-  collectCoverageFrom: [
-    'src/**/*.{js,ts,tsx}',
-    '!src/**/*.stories.**',
-    '!**/node_modules/**',
-  ],
+  collectCoverageFrom: ['src/**/*.{js,ts,tsx}', '!src/**/*.stories.**', '!**/node_modules/**'],
   moduleNameMapper: {
     ...preset.moduleNameMapper,
     // NodeNext-style `./foo.js` specifiers in TS sources (see `src/time/time.ts`).
-    '^\\.\\/connect-rpc-timeout-constants\\.js$': '<rootDir>/src/time/connect-rpc-timeout-constants.ts',
-    // Utilities absolute alias path used by source/tests.
-    '^utilities/src/time/connect-rpc-timeout-constants\\.js$': '<rootDir>/src/time/connect-rpc-timeout-constants.ts',
+    '^\\.\\/connect-rpc-timeout-constants\\.js$':
+      '<rootDir>/src/time/connect-rpc-timeout-constants.ts',
+    // NodeNext `.js` specifiers under `utilities/src` (aligned with backend jest-preset).
+    '^utilities/src/(.+)\\.js$': '<rootDir>/src/$1.ts',
     '@tamagui/core': '@tamagui/core/native-test',
     '@tamagui/web': '@tamagui/core/native-test',
   },
@@ -37,6 +36,6 @@ module.exports = {
     './jest-setup.js',
   ],
   openHandlesTimeout: 2000,
-  // Do not set `forceExit` here — it hides worker teardown issues from `--detectOpenHandles`.
-  // Default `yarn test` passes `--forceExit` in package.json; leak hunts use jest.open-handles.config.cjs.
+  // Prefer fixing timer/subscription lifecycle over `--forceExit` (default `yarn test` no longer force-exits).
+  // Leak hunts: `yarn test:open-handles` / `yarn test:open-handles:workers` via jest.open-handles.config.cjs.
 }

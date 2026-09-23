@@ -18,10 +18,7 @@ function isTradingApiErrorLike(error: unknown): error is TradingApiErrorLike {
  * Map Trading API swappable-tokens errors to user-facing copy.
  * Keeps deterministic contract errors (400/404) explicit in token selector UI.
  */
-export function getSwappableTokensErrorText(
-  error: unknown,
-  t: TFunction,
-): string | undefined {
+export function getSwappableTokensErrorText(error: unknown, t: TFunction): string | undefined {
   if (!isTradingApiErrorLike(error)) {
     return undefined
   }
@@ -50,4 +47,3 @@ export function getSwappableTokensErrorText(
 
   return undefined
 }
-

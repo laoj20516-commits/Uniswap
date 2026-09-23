@@ -1,7 +1,7 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+﻿import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { Contract, constants } from 'ethers'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 import type { Fixture } from './shared/fixtureTypes'
 import completeFixture from './shared/completeFixture'
 import { expect } from './shared/expect'
@@ -9,7 +9,7 @@ import { TestERC20, TestCallbackValidation } from '../typechain'
 import { FeeAmount } from './shared/constants'
 
 describe('CallbackValidation', () => {
-  let nonpairAddr: SignerWithAddress, wallets: SignerWithAddress[]
+  let nonpairAddr: SignerWithAddress
 
   const callbackValidationFixture: Fixture<{
     callbackValidation: TestCallbackValidation
@@ -37,7 +37,7 @@ describe('CallbackValidation', () => {
   let factory: Contract
 
   before('get signers', async () => {
-    ;[nonpairAddr, ...wallets] = await ethers.getSigners()
+    ;[nonpairAddr] = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {

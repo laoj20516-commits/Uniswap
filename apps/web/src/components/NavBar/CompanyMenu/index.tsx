@@ -87,7 +87,7 @@ export function CompanyMenu() {
       {isMobileDrawer ? (
         <MobileMenuDrawer isOpen={isOpen} closeMenu={closeMenu} />
       ) : (
-        <MenuDropdown close={closeMenu} />
+        <MenuDropdown close={closeMenu} isOpen={isOpen} />
       )}
     </Popover>
   )

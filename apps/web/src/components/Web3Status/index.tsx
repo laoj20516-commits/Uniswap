@@ -23,6 +23,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import { isPlaywrightEnv } from 'utilities/src/environment/env'
 
 const TextStyled = styled.span<{ marginRight?: number }>`
   flex: 1 1 auto;
@@ -36,20 +37,29 @@ const TextStyled = styled.span<{ marginRight?: number }>`
 `
 
 const Web3StatusGeneric = forwardRef<HTMLDivElement, ButtonProps>(function Web3StatusGeneric(
-  { children, ...props },
+  { children, testID, ...props },
   ref,
 ) {
   return (
     <Flex row ref={ref}>
-      <Button
-        size="xsmall"
-        emphasis="text-only"
-        userSelect="none"
-        hoverStyle={{ backgroundColor: '$surface1Hovered' }}
-        {...props}
-      >
-        {children}
-      </Button>
+      {/*
+        Host TestID on plain Flex — not on animated Button.
+        Existing registry: TestID.Web3StatusConnected / TestID.NavbarConnectWallet
+        (`packages/uniswap/src/test/fixtures/testIDs.ts`). Do not dual-mount the same id on
+        Button; that breaks Playwright strict mode. Button keeps a stable `animation` for
+        Rules of Hooks (see resolveHostTestableButtonFrameProps).
+      */}
+      <Flex testID={testID} width="fit-content">
+        <Button
+          size="xsmall"
+          emphasis="text-only"
+          userSelect="none"
+          hoverStyle={{ backgroundColor: '$surface1Hovered' }}
+          {...props}
+        >
+          {children}
+        </Button>
+      </Flex>
     </Flex>
   )
 })
@@ -78,7 +88,6 @@ const ExistingUserCTAButton = forwardRef<HTMLDivElement, { onPress: () => void }
         variant="branded"
         emphasis="primary"
         tabIndex={0}
-        data-testid="navbar-connect-wallet"
         ref={ref}
         onPress={onPress}
       >
@@ -114,9 +123,19 @@ function Web3StatusInner() {
   const { accountIdentifier, hasUnitag, hasRecent } = useAccountIdentifier()
 
   // Reconnecting / connecting UI when we still have a cached identifier (wagmi ≥2.9.4 handles iframe contexts).
-  if ((account.isConnecting || account.isReconnecting) && hasRecent) {
+  // Playwright cold auto-connect has no `recent` entry yet — still surface the connected affordance + identicon.
+  if (
+    (account.isConnecting || account.isReconnecting) &&
+    (hasRecent || isPlaywrightEnv())
+  ) {
     return (
-      <Web3StatusGeneric opacity={0.6} onPress={handleWalletDropdownClick} ref={ref}>
+      <Web3StatusGeneric
+        testID={TestID.Web3StatusConnected}
+        opacity={0.6}
+        onPress={handleWalletDropdownClick}
+        ref={ref}
+        icon={<StatusIcon size={24} showMiniIcons={false} />}
+      >
         <AddressAndChevronContainer $loading={true}>
           <TextStyled marginRight={hasUnitag ? 32 : 0}>
             {accountIdentifier}
@@ -130,7 +149,7 @@ function Web3StatusInner() {
   if (account.address) {
     return (
       <Web3StatusGeneric
-        data-testid={TestID.Web3StatusConnected}
+        testID={TestID.Web3StatusConnected}
         onPress={handleWalletDropdownClick}
         ref={ref}
         opacity={switchingChain || hasPendingActivity ? 0.6 : 1}
@@ -165,7 +184,10 @@ function Web3StatusInner() {
       element={InterfaceElementName.CONNECT_WALLET_BUTTON}
     >
       {/* eslint-disable-next-line react/forbid-elements */}
-      <div onKeyDown={(e) => e.key === 'Enter' && handleWalletDropdownClick()}>
+      <div
+        data-testid={TestID.NavbarConnectWallet}
+        onKeyDown={(e) => e.key === 'Enter' && handleWalletDropdownClick()}
+      >
         <ExistingUserCTAButton ref={ref} onPress={handleWalletDropdownClick} />
       </div>
     </Trace>

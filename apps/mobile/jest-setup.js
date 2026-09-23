@@ -11,7 +11,7 @@ import 'uniswap/jest-package-mocks'
 import 'wallet/jest-package-mocks'
 import 'ui/jest-package-mocks.cjs'
 
-import 'uniswap/src/i18n' // Uses real translations for tests
+import 'uniswap/src/i18n' // Uses real translations for tests (upstream: index.ts → i18n-setup)
 
 require('react-native-reanimated').setUpTests()
 
@@ -134,8 +134,8 @@ jest.mock("react-native-bootsplash", () => {
 // Same as `packages/wallet/jest-setup.js`: avoid `jest.now()` after teardown in stray rAF callbacks.
 // Bind real timers at load time so `jest.useFakeTimers()` / RTL cleanup cannot replace `setTimeout`
 // with a non-function and break subsequent suites (see CloseButton second test hang).
-const __nativeSetTimeout = globalThis.setTimeout.bind(globalThis)
-const __nativeClearTimeout = globalThis.clearTimeout.bind(globalThis)
+const __nativeSetTimeout = global.setTimeout.bind(global)
+const __nativeClearTimeout = global.clearTimeout.bind(global)
 global.requestAnimationFrame = function requestAnimationFrame(cb) {
   return __nativeSetTimeout(() => cb(Date.now()), 0)
 }

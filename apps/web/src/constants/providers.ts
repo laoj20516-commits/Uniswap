@@ -4,6 +4,20 @@ import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { SUPPORTED_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getPollingIntervalForChain } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
+import { isNodeTestEnv } from 'utilities/src/environment/nodeProcessEnv'
+
+/**
+ * `StaticJsonRpcProvider` posts via Node `http` in Jest/jsdom and does not resolve same-origin relative
+ * paths like `/api/rpc?chainId=1` (viem `http()` does). Rewrite to an absolute URL so nock stubs match.
+ */
+function resolveJsonRpcUrlForEthersProvider(rpcUrl: string): string {
+  if (!isNodeTestEnv() || !rpcUrl.startsWith('/')) {
+    return rpcUrl
+  }
+  const origin =
+    typeof window !== 'object' ? 'http://localhost' : window.location?.origin ?? 'http://localhost'
+  return `${origin}${rpcUrl}`
+}
 
 function getAppProvider(chainId: UniverseChainId) {
   const info = getChainInfo(chainId)
@@ -12,7 +26,11 @@ function getAppProvider(chainId: UniverseChainId) {
   return new AppJsonRpcProvider(
     urls.map(
       (rpcUrl) =>
-        new ConfiguredJsonRpcProvider(rpcUrl, { chainId, name: info.interfaceName }, pollingInterval),
+        new ConfiguredJsonRpcProvider(
+          resolveJsonRpcUrlForEthersProvider(rpcUrl),
+          { chainId, name: info.interfaceName },
+          pollingInterval,
+        ),
     ),
   )
 }

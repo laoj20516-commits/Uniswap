@@ -57,16 +57,16 @@ describe('UnsupportedCurrencyFooter.tsx with unsupported tokens', () => {
         content.startsWith('Some assets are not available through this interface'),
       ),
     ).toBeInTheDocument()
-    expect(screen.getAllByTestId('unsupported-token-card').length).toBe(1)
-    const unsupportedCard = screen.getByTestId('unsupported-token-card')
+    expect(screen.getAllByTestId(TestID.UnsupportedTokenCard).length).toBe(1)
+    const unsupportedCard = screen.getByTestId(TestID.UnsupportedTokenCard)
     expect(within(unsupportedCard).getByText(unsupportedTokenSymbol)).toBeInTheDocument()
     expect(
       within(unsupportedCard).getByText(shortenAddress(unsupportedTokenAddress)).closest('a'),
     ).toHaveAttribute('href', unsupportedTokenExplorerLink)
-    await userEvent.click(screen.getByTestId('close-icon'))
-    await waitFor(() => expect(rendered.queryByTestId('unsupported-token-card')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByTestId(TestID.UnsupportedCurrencyModalClose))
+    await waitFor(() => expect(rendered.queryByTestId(TestID.UnsupportedTokenCard)).not.toBeInTheDocument())
     expect(rendered.queryByText('Unsupported assets', { exact: true })).toBeNull()
-    expect(rendered.queryByTestId('unsupported-token-card')).toBeNull()
+    expect(rendered.queryByTestId(TestID.UnsupportedTokenCard)).toBeNull()
     expect(
       rendered.queryByText((content) =>
         content.startsWith('Some assets are not available through this interface'),
@@ -96,8 +96,8 @@ describe('UnsupportedCurrencyFooter.tsx with no unsupported tokens', () => {
         content.startsWith('Some assets are not available through this interface'),
       ),
     ).toBeInTheDocument()
-    expect(rendered.queryByTestId('unsupported-token-card')).toBeNull()
-    await userEvent.click(screen.getByTestId('close-icon'))
+    expect(rendered.queryByTestId(TestID.UnsupportedTokenCard)).toBeNull()
+    await userEvent.click(screen.getByTestId(TestID.UnsupportedCurrencyModalClose))
     await waitFor(() => expect(screen.queryByText('Unsupported assets', { exact: true })).not.toBeInTheDocument())
     expect(rendered.queryByText('Unsupported assets', { exact: true })).toBeNull()
     expect(

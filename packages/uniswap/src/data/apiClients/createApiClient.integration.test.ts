@@ -36,14 +36,20 @@ function noopAdapter(config: InternalAxiosRequestConfig): Promise<{
 
 describe('getGatewayDevProxyApiBasePath', () => {
   it('should map {service}.interface.gateway.uniswap.org to /api/{service}', () => {
-    expect(getGatewayDevProxyApiBasePath('https://metrics.interface.gateway.uniswap.org/v1/amplitude-proxy')).toBe(
-      '/api/metrics',
-    )
-    expect(getGatewayDevProxyApiBasePath('https://gating.interface.gateway.uniswap.org/v1/foo')).toBe('/api/gating')
+    expect(
+      getGatewayDevProxyApiBasePath(
+        'https://metrics.interface.gateway.uniswap.org/v1/amplitude-proxy',
+      ),
+    ).toBe('/api/metrics')
+    expect(
+      getGatewayDevProxyApiBasePath('https://gating.interface.gateway.uniswap.org/v1/foo'),
+    ).toBe('/api/gating')
   })
 
   it('should fall back to pathname last segment when hostname is not subdomain pattern', () => {
-    expect(getGatewayDevProxyApiBasePath('https://interface.gateway.uniswap.org/v1/graphql')).toBe('/api/graphql')
+    expect(getGatewayDevProxyApiBasePath('https://interface.gateway.uniswap.org/v1/graphql')).toBe(
+      '/api/graphql',
+    )
   })
 })
 
@@ -52,6 +58,7 @@ describe('urlLooksLikeTradingApiRequest', () => {
     ['/v1/quote', true],
     ['v1/quote', true],
     ['/v1/swappable_tokens?foo=1', true],
+    ['/v1/permissions', true],
     ['/v1/screen', false],
     ['/v1/gas-fee', false],
     ['/v1/graphql', false],
@@ -89,7 +96,9 @@ describe('createApiClient (axios interceptors integration)', () => {
   it('should attach BASE_UNISWAP_HEADERS-derived keys on default headers', () => {
     const client = createApiClient('https://example.com')
     expect(client.defaults.headers['Content-Type']).toBe('application/json')
-    expect(client.defaults.headers['x-request-source']).toBe(BASE_UNISWAP_HEADERS['x-request-source'])
+    expect(client.defaults.headers['x-request-source']).toBe(
+      BASE_UNISWAP_HEADERS['x-request-source'],
+    )
     expect(client.defaults.headers['x-app-version']).toBe(BASE_UNISWAP_HEADERS['x-app-version'])
   })
 
@@ -139,10 +148,13 @@ describe('createApiClient (axios interceptors integration)', () => {
   })
 
   it('should normalize trading gateway base to /api/trading in development', async () => {
-    const c = await captureFinalRequestConfig('https://trading-api-labs.interface.gateway.uniswap.org', {
-      method: 'post',
-      url: '/v1/quote',
-    })
+    const c = await captureFinalRequestConfig(
+      'https://trading-api-labs.interface.gateway.uniswap.org',
+      {
+        method: 'post',
+        url: '/v1/quote',
+      },
+    )
     expect(c.baseURL).toBe('/api/trading')
   })
 
@@ -155,6 +167,8 @@ describe('createApiClient (axios interceptors integration)', () => {
       return noopAdapter(config)
     }
     await client.post('/v1/gas-fee', {}, { adapter })
-    expect(headers?.['X-Original-URL']).toBe('https://graphql.interface.gateway.uniswap.org/v1/gas-fee')
+    expect(headers?.['X-Original-URL']).toBe(
+      'https://graphql.interface.gateway.uniswap.org/v1/gas-fee',
+    )
   })
 })

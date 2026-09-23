@@ -2,21 +2,21 @@ import { ApolloClient, HttpLink, from, split, type NormalizedCacheObject } from 
 import type { ApolloCache, ApolloLink } from '@apollo/client'
 import { getMainDefinition } from '@apollo/client/utilities'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
-import { createClient } from 'graphql-ws'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
 import {
   buildDefaultGraphqlHttpHeaders,
-  buildGraphqlWsConnectionParams,
   isLocalOrRelativeGraphqlHttpUrl,
 } from 'uniswap/src/data/graphqlHttpHeaders'
 import { normalizeGraphqlWsSubscribeError } from 'uniswap/src/data/graphqlWsClientError'
 import { getLogger } from 'utilities/src/logger/logger'
-import { resolveGraphqlSubscriptionWsUrl } from 'uniswap/src/data/links'
+import { createGraphqlWsClient, resolveGraphqlSubscriptionWsUrl } from 'uniswap/src/data/links'
 import { getDatadogApolloLink } from 'utilities/src/logger/datadog/datadogLink'
 import { matchRecoverableWsInterruptionError } from 'graphql/data/isRecoverableWsInterruptionError'
+import { createGraphqlE2eApolloLink } from 'graphql/data/apollo/graphqlE2eApolloLink'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { isPlaywrightEnv } from 'utilities/src/environment/env'
 
 // GraphQL URL 统一走 config：graphqlUrlOverride（GRAPHQL_URL_OVERRIDE）或 Cloudflare
 // 本地开发：BACKEND_BASE_URL 设置后，GraphQL/Statsig/Amplitude 等统一走本地
@@ -28,12 +28,17 @@ const httpLink = new HttpLink({
   headers: buildDefaultGraphqlHttpHeaders({ graphqlHttpUrl: API_URL, addSsrOrigin: true }),
 })
 
-const httpLinkChain: ApolloLink = isLocalBackend
+const baseHttpLinkChain: ApolloLink = isLocalBackend
   ? httpLink
   : from([
       getDatadogApolloLink(),
       httpLink,
     ])
+
+/** Playwright-only: prepend GraphQL E2E emit + x-request-id before Datadog/Http. */
+const httpLinkChain: ApolloLink = isPlaywrightEnv()
+  ? from([createGraphqlE2eApolloLink(), baseHttpLinkChain])
+  : baseHttpLinkChain
 const seenRecoverableInterruptionTags = new Set<string>()
 export const telemetryDispatchers = { sendAnalyticsEvent }
 
@@ -65,28 +70,24 @@ function buildApolloLink(): import('@apollo/client').ApolloLink {
     return httpLinkChain
   }
 
+  // Same graphql-ws contract as `uniswap/src/data/links` createGraphqlWsClient (lazy + local retries).
   const wsLink = new GraphQLWsLink(
-    createClient({
-      url: wsUrl,
-      shouldRetry: () => true,
-      connectionParams: () => buildGraphqlWsConnectionParams(API_URL),
-      on: {
-        error: (raw: unknown) => {
-          const normalized = normalizeGraphqlWsSubscribeError(raw)
-          if (normalized.wsCloseCode === 1000 && normalized.kind === 'close') {
-            return
-          }
-          const recoverable = matchRecoverableWsInterruptionError(normalized.message)
-          if (recoverable.isRecoverable) {
-            recordRecoverableGraphqlWsInterruptionForTelemetry(recoverable.telemetryTag, 'apollo')
-            getLogger().debug('apollo/client', 'graphql-ws', 'recoverable interruption', {
-              ...normalized,
-              telemetryTag: recoverable.telemetryTag,
-            })
-            return
-          }
-          getLogger().debug('apollo/client', 'graphql-ws', 'client error', normalized)
-        },
+    createGraphqlWsClient(wsUrl, API_URL, {
+      onError: (raw: unknown) => {
+        const normalized = normalizeGraphqlWsSubscribeError(raw)
+        if (normalized.wsCloseCode === 1000 && normalized.kind === 'close') {
+          return
+        }
+        const recoverable = matchRecoverableWsInterruptionError(normalized.message)
+        if (recoverable.isRecoverable) {
+          recordRecoverableGraphqlWsInterruptionForTelemetry(recoverable.telemetryTag, 'apollo')
+          getLogger().debug('apollo/client', 'graphql-ws', 'recoverable interruption', {
+            ...normalized,
+            telemetryTag: recoverable.telemetryTag,
+          })
+          return
+        }
+        getLogger().debug('apollo/client', 'graphql-ws', 'client error', normalized)
       },
     }),
   )

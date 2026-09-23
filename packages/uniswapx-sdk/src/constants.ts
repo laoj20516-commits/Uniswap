@@ -11,10 +11,7 @@ const NETWORKS_WITH_SAME_ADDRESS: ChainId[] = [
   ChainId.UNICHAIN,
 ];
 
-export function constructSameAddressMap<T>(
-  address: T,
-  additionalNetworks: ChainId[] = []
-): { [chainId: number]: T } {
+export function constructSameAddressMap<T>(address: T, additionalNetworks: ChainId[] = []): { [chainId: number]: T } {
   return NETWORKS_WITH_SAME_ADDRESS.concat(additionalNetworks).reduce<{
     [chainId: number]: T;
   }>((memo, chainId) => {
@@ -132,11 +129,10 @@ export const multicallAddressOn = (chainId = 1) => {
   }
 };
 
-export const RELAY_SENTINEL_RECIPIENT =
-  "0x0000000000000000000000000000000000000000";
+export const RELAY_SENTINEL_RECIPIENT = "0x0000000000000000000000000000000000000000";
 
 export const REVERSE_REACTOR_MAPPING: ReverseReactorMapping = Object.entries(
-  REACTOR_ADDRESS_MAPPING
+  REACTOR_ADDRESS_MAPPING,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 ).reduce((acc: ReverseReactorMapping, [_, orderTypes]) => {
   for (const [orderType, reactorAddress] of Object.entries(orderTypes)) {
@@ -158,7 +154,7 @@ type PermissionedToken = {
   chainId: ChainId;
   symbol: string;
   usesProxy: boolean;
-}
+};
 
 export const PERMISSIONED_TOKENS: PermissionedToken[] = [
   {
@@ -167,4 +163,4 @@ export const PERMISSIONED_TOKENS: PermissionedToken[] = [
     symbol: "BUIDL",
     usesProxy: true,
   },
-]
+];

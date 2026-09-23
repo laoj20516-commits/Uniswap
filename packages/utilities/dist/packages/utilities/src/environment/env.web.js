@@ -6,14 +6,39 @@ function isWebInterfaceRuntime() {
     // This avoids hard failures when build pipelines miss REACT_APP_IS_UNISWAP_INTERFACE injection.
     return !isExtension && !isMobileApp;
 }
+export function isUnitTestEnvFrom(inputs) {
+    return !!inputs.jestWorkerId || inputs.nodeEnv === 'test' || !!inputs.isCypress;
+}
+function readUnitTestEnvInputs() {
+    return {
+        jestWorkerId: process.env.JEST_WORKER_ID,
+        nodeEnv: process.env.NODE_ENV,
+        isCypress: typeof window !== 'undefined' && !!window.Cypress,
+    };
+}
+/**
+ * In-process unit/component runners (Jest, Cypress) where Apollo cache redirects and provider
+ * shortcuts would break mock isolation. Playwright E2E is **not** a unit-test env — it loads
+ * the production app bundle and must match production GraphQL cache behavior.
+ */
+export function isUnitTestEnv() {
+    return isUnitTestEnvFrom(readUnitTestEnvInputs());
+}
+/**
+ * Any automated test harness (unit tests + Playwright E2E). Use for telemetry off, permit
+ * flow off, wagmi harness, etc. For production-parity Apollo cache, use `!isUnitTestEnv()`.
+ */
 export function isTestEnv() {
-    return (!!process.env.JEST_WORKER_ID ||
-        process.env.NODE_ENV === 'test' ||
-        !!(typeof window !== 'undefined' && window.Cypress) ||
-        !!isPlaywrightEnv());
+    return isUnitTestEnv() || isPlaywrightEnv();
 }
 export function isPlaywrightEnv() {
-    return typeof window !== 'undefined' && typeof window.__playwright__binding__ !== 'undefined';
+    if (typeof window !== 'undefined' && typeof window.__playwright__binding__ !== 'undefined') {
+        return true;
+    }
+    // Playwright webServer (`start-frontend-e2e.mjs`) sets REACT_APP_PLAYWRIGHT_E2E=1 so wagmi mock
+    // connector registration at module load does not depend on init-script timing vs bundle eval.
+    return (readReactAppEnvVar('REACT_APP_PLAYWRIGHT_E2E') === '1' ||
+        process.env.REACT_APP_PLAYWRIGHT_E2E === '1');
 }
 export function isDevEnv() {
     if (isInterface || isWebInterfaceRuntime()) {
@@ -23,7 +48,9 @@ export function isDevEnv() {
         if (!chrome.runtime) {
             // eslint-disable-next-line no-console
             console.warn('Avoid using `isDevEnv()` inside the injected script. Use `__DEV__` instead. ' +
-                '`chrome.runtime` is only available when the injected script is running inside a trusted site (' + (process.env.REACT_APP_DOMAIN || 'app.uniswap.org') + '). ' +
+                '`chrome.runtime` is only available when the injected script is running inside a trusted site (' +
+                (process.env.REACT_APP_DOMAIN || 'app.uniswap.org') +
+                '). ' +
                 'This helper only works reliably when running the app locally but not when publishing the Dev build.');
             return __DEV__;
         }

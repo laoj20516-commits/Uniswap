@@ -1,8 +1,8 @@
-{
+﻿{
   "batchSize": 3,
-  "delayBetweenBatches": 8000,
+  "delayBetweenBatches": 3000,
   "maxDays": 365,
-  "incrementalUpdate": false,
+  "incrementalUpdate": true,
   "minDataPointsRequired": 3,
   "progressBar": true,
   "chains": {
@@ -82,7 +82,7 @@
       "enabled": false,
       "priority": 104
     },
-    "MONAD_TESTNET": {
+    "MONAD": {
       "enabled": false,
       "priority": 105
     },

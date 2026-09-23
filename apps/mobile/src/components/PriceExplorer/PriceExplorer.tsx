@@ -1,4 +1,12 @@
-import React, { PropsWithChildren, ReactElement, memo, useCallback, useEffect, useMemo, useState } from 'react'
+import React, {
+  PropsWithChildren,
+  ReactElement,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { I18nManager } from 'react-native'
 import { SharedValue, useDerivedValue } from 'react-native-reanimated'
 import { LineChart, LineChartProvider } from 'react-native-wagmi-charts'
@@ -8,7 +16,11 @@ import { DatetimeText, RelativeChangeText } from 'src/components/PriceExplorer/T
 import { CURSOR_INNER_SIZE, CURSOR_SIZE, TIME_RANGES } from 'src/components/PriceExplorer/constants'
 import { useChartDimensions } from 'src/components/PriceExplorer/useChartDimensions'
 import { useLineChartPrice } from 'src/components/PriceExplorer/usePrice'
-import { PriceNumberOfDigits, TokenSpotData, useTokenPriceHistory } from 'src/components/PriceExplorer/usePriceHistory'
+import {
+  PriceNumberOfDigits,
+  TokenSpotData,
+  useTokenPriceHistory,
+} from 'src/components/PriceExplorer/usePriceHistory'
 import { useTokenDetailsContext } from 'src/components/TokenDetails/TokenDetailsContext'
 import { Loader } from 'src/components/loading/loaders'
 import { useHapticFeedback } from 'src/utils/haptics/useHapticFeedback'
@@ -16,13 +28,13 @@ import { useIsScreenNavigationReady } from 'src/utils/useIsScreenNavigationReady
 import { Flex, SegmentedControl, Text } from 'ui/src'
 import GraphCurve from 'ui/src/assets/backgrounds/graph-curve.svg'
 import { spacing } from 'ui/src/theme'
+import { chartShellPlotAreaNativeTestProps } from 'uniswap/src/components/charts/chartShellTestIds'
 import { HistoryDuration } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
-import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 
@@ -91,21 +103,23 @@ const PriceExplorerInner = memo(function _PriceExplorerInner(): JSX.Element {
   const { currencyId, tokenColor, navigation } = useTokenDetailsContext()
   const isScreenNavigationReady = useIsScreenNavigationReady({ navigation })
 
-  const { data, loading, error, refetch, setDuration, selectedDuration, numberOfDigits } = useTokenPriceHistory(
-    currencyId,
-    HistoryDuration.Day,
-    !isScreenNavigationReady,
-  )
+  const { data, loading, error, refetch, setDuration, selectedDuration, numberOfDigits } =
+    useTokenPriceHistory(currencyId, HistoryDuration.Day, !isScreenNavigationReady)
 
   // Log the number of points in the data
   useEffect(() => {
     if (data?.priceHistory) {
       if (data.priceHistory.length < 10) {
-        getLogger().warn('PriceExplorer.tsx', 'PriceExplorerInner', 'Missing token details data points', {
-          currencyId,
-          duration: selectedDuration,
-          dataLength: data?.priceHistory?.length,
-        })
+        getLogger().warn(
+          'PriceExplorer.tsx',
+          'PriceExplorerInner',
+          'Missing token details data points',
+          {
+            currencyId,
+            duration: selectedDuration,
+            dataLength: data?.priceHistory?.length,
+          },
+        )
       }
       getLogger().info('PriceExplorer.tsx', 'PriceExplorerInner', 'Token details data length', {
         currencyId,
@@ -119,7 +133,8 @@ const PriceExplorerInner = memo(function _PriceExplorerInner(): JSX.Element {
 
   const { convertFiatAmount } = useLocalizationContext()
   const conversionRate = convertFiatAmount(1).amount
-  const shouldShowAnimatedDot = selectedDuration === HistoryDuration.Day || selectedDuration === HistoryDuration.Hour
+  const shouldShowAnimatedDot =
+    selectedDuration === HistoryDuration.Day || selectedDuration === HistoryDuration.Hour
   const additionalPadding = shouldShowAnimatedDot ? 40 : 0
 
   const { lastPricePoint, convertedPriceHistory } = useMemo(() => {
@@ -148,19 +163,29 @@ const PriceExplorerInner = memo(function _PriceExplorerInner(): JSX.Element {
       value: duration,
       wrapper: <TimeRangeTraceWrapper key={`${duration}-trace`} elementName={elementName} />,
       display: (
-        <Text allowFontScaling={false} testID={`token-details-chart-time-range-button-${label}`} variant="buttonLabel2">
+        <Text
+          allowFontScaling={false}
+          testID={`token-details-chart-time-range-button-${label}`}
+          variant="buttonLabel2"
+        >
           {label}
         </Text>
       ),
     }))
   }, [])
 
-  if (!loading && (!convertedPriceHistory || (!convertedSpot && selectedDuration === HistoryDuration.Day))) {
+  if (
+    !loading &&
+    (!convertedPriceHistory || (!convertedSpot && selectedDuration === HistoryDuration.Day))
+  ) {
     return <PriceExplorerError showRetry={error !== undefined} onRetry={refetch} />
   }
 
   return (
-    <LineChartProvider data={convertedPriceHistory ?? []} onCurrentIndexChange={hapticFeedback.light}>
+    <LineChartProvider
+      data={convertedPriceHistory ?? []}
+      onCurrentIndexChange={hapticFeedback.light}
+    >
       <Flex gap="$spacing8" overflow="hidden">
         <PriceTextSection
           loading={loading}
@@ -219,7 +244,7 @@ const PriceExplorerChart = memo(function PriceExplorerChart({
       direction="ltr"
       my="$spacing24"
       style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }}
-      testID={TestID.PriceExplorerChart}
+      {...chartShellPlotAreaNativeTestProps()}
     >
       <LineChart height={chartHeight} width={chartWidth - additionalPadding} yGutter={20}>
         <LineChart.Path color={tokenColor} pathProps={{ isTransitionEnabled: false }}>

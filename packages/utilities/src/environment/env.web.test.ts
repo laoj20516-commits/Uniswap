@@ -1,4 +1,12 @@
-import { isBetaEnv, isDevEnv, isPlaywrightEnv, isProdEnv, isTestEnv } from 'utilities/src/environment/env.web'
+import {
+  isBetaEnv,
+  isDevEnv,
+  isPlaywrightEnv,
+  isProdEnv,
+  isTestEnv,
+  isUnitTestEnv,
+  isUnitTestEnvFrom,
+} from 'utilities/src/environment/env.web'
 
 const UserAgentMock = jest.requireMock('utilities/src/platform')
 jest.mock('utilities/src/platform', () => ({
@@ -14,9 +22,48 @@ describe('env', () => {
     Object.keys(env).forEach((k) => delete env[k])
   })
 
-  describe('isTestEnv', () => {
-    it('should return true', () => {
+  describe('isUnitTestEnvFrom', () => {
+    it('should return true for Jest worker inputs', () => {
+      expect(isUnitTestEnvFrom({ nodeEnv: 'development', jestWorkerId: '1' })).toBe(true)
+    })
+
+    it('should return true for Cypress inputs', () => {
+      expect(isUnitTestEnvFrom({ nodeEnv: 'development', isCypress: true })).toBe(true)
+    })
+
+    it('should return false for Playwright E2E bundle inputs', () => {
+      expect(
+        isUnitTestEnvFrom({
+          nodeEnv: 'development',
+        }),
+      ).toBe(false)
+    })
+  })
+
+  describe('isUnitTestEnv', () => {
+    it('should return true in Jest runner', () => {
       env.NODE_ENV = 'test'
+      expect(isUnitTestEnv()).toBe(true)
+    })
+
+    it('should return true in Cypress', () => {
+      env.NODE_ENV = 'development'
+      window.Cypress = {}
+      expect(isUnitTestEnv()).toBe(true)
+      delete window.Cypress
+    })
+  })
+
+  describe('isTestEnv', () => {
+    it('should return true for Jest', () => {
+      env.NODE_ENV = 'test'
+      expect(isTestEnv()).toBe(true)
+    })
+
+    it('should return true for Playwright E2E bundle flag', () => {
+      env.NODE_ENV = 'development'
+      env.REACT_APP_PLAYWRIGHT_E2E = '1'
+      expect(isPlaywrightEnv()).toBe(true)
       expect(isTestEnv()).toBe(true)
     })
   })
@@ -28,6 +75,11 @@ describe('env', () => {
 
     it('should return true', () => {
       window.__playwright__binding__ = {}
+      expect(isPlaywrightEnv()).toBe(true)
+    })
+
+    it('should return true when REACT_APP_PLAYWRIGHT_E2E=1 (Playwright webServer bundle)', () => {
+      env.REACT_APP_PLAYWRIGHT_E2E = '1'
       expect(isPlaywrightEnv()).toBe(true)
     })
   })

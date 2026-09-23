@@ -8,7 +8,11 @@ export const createFeatureFlagService = (): FeatureFlagService => {
     isFeatureEnabled: (flagName: FeatureFlags): boolean => {
       return getFeatureFlag(flagName)
     },
-    getExperimentValue: <E extends keyof ExperimentProperties, P extends ExperimentProperties[E], T>(
+    getExperimentValue: <
+      E extends keyof ExperimentProperties,
+      P extends ExperimentProperties[E],
+      T,
+    >(
       experiment: E,
       property: P,
       defaultValue: T,

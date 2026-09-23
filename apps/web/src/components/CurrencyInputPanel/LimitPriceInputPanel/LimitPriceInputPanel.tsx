@@ -25,6 +25,7 @@ import { Locale } from 'uniswap/src/features/language/constants'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { Flex } from 'ui/src'
+import { normalizeLimitMidPriceApiString } from 'utilities/src/tradingApi/limitMidPriceDisplay'
 import {
   NumberType,
   formatCurrencyAmount as formatCurrencyAmountWithoutUserLocale,
@@ -79,7 +80,7 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
     keyof CurrencyState | undefined
   >(undefined)
   const {
-    derivedLimitInfo: { parsedLimitPrice, marketPrice: tradeMarketPrice },
+    derivedLimitInfo: { parsedLimitPrice, marketPrice: tradeMarketPrice, marketMidPriceStrings },
     setLimitState,
     limitState: { limitPrice, limitPriceInverted },
   } = useLimitContext()
@@ -160,6 +161,20 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
       if (!baseCurrency) {
         return
       }
+      // Market (0%): same Trading API mid string as LimitForm auto-fill — do not reformat Price
+      // (SDK quote + SwapTradeAmount can round 1 ULP differently than midPriceFormatted).
+      if (adjustmentPercentage === 0) {
+        const apiMid = limitPriceInverted
+          ? normalizeLimitMidPriceApiString(marketMidPriceStrings?.inverted)
+          : normalizeLimitMidPriceApiString(marketMidPriceStrings?.straight)
+        if (apiMid) {
+          changeLimitPrice(apiMid)
+          sendAnalyticsEvent(InterfaceEventNameLocal.LimitPresetRateSelected, {
+            value: adjustmentPercentage,
+          })
+          return
+        }
+      }
       const oneUnitOfBaseCurrency = CurrencyAmount.fromRawAmount(
         baseCurrency,
         JSBI.BigInt(parseUnits('1', baseCurrency?.decimals)),
@@ -177,7 +192,13 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
         value: adjustmentPercentage,
       })
     },
-    [baseCurrency, limitPrice, changeLimitPrice],
+    [
+      baseCurrency,
+      limitPrice,
+      changeLimitPrice,
+      limitPriceInverted,
+      marketMidPriceStrings,
+    ],
   )
 
   const { currentPriceAdjustment } = useCurrentPriceAdjustment({
@@ -189,7 +210,13 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
   })
 
   const onInvertLimitPrices = useCallback(() => {
-    if (baseCurrency && marketPrice && quoteCurrency) {
+    const nextInverted = !limitPriceInverted
+    const apiMid = nextInverted
+      ? normalizeLimitMidPriceApiString(marketMidPriceStrings?.inverted)
+      : normalizeLimitMidPriceApiString(marketMidPriceStrings?.straight)
+    if (apiMid) {
+      changeLimitPrice(apiMid)
+    } else if (baseCurrency && marketPrice && quoteCurrency) {
       changeLimitPrice(
         formatCurrencyAmountWithoutUserLocale({
           amount: marketPrice
@@ -208,11 +235,19 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
     }
     setLimitState((prev) => ({
       ...prev,
-      limitPriceInverted: !prev.limitPriceInverted,
+      limitPriceInverted: nextInverted,
       limitPriceEdited: true,
     }))
     sendAnalyticsEvent(InterfaceEventNameLocal.LimitPriceReversed)
-  }, [baseCurrency, marketPrice, quoteCurrency, changeLimitPrice, setLimitState])
+  }, [
+    baseCurrency,
+    marketPrice,
+    quoteCurrency,
+    changeLimitPrice,
+    setLimitState,
+    limitPriceInverted,
+    marketMidPriceStrings,
+  ])
 
   const presets = limitPriceInverted ? INVERTED_PRICE_ADJUSTMENT_PRESETS : PRICE_ADJUSTMENT_PRESETS
 
@@ -232,6 +267,9 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
         <StyledNumericalInput
           disabled={!(baseCurrency && quoteCurrency)}
           className="limit-price-input"
+          id="limit-price-input"
+          name="limit-price-input"
+          testId="limit-price-input"
           value={formattedLimitPriceOutputAmount}
           onUserInput={changeLimitPrice}
           $loading={false}

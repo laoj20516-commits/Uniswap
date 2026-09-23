@@ -256,7 +256,7 @@ export abstract class APIGLambdaHandler<CInj, RInj extends BaseRInj, ReqBody, Re
     if (event.body) {
       try {
         bodyRaw = JSON.parse(event.body)
-      } catch (err) {
+      } catch (_err) {
         return {
           state: 'invalid',
           errorResponse: {

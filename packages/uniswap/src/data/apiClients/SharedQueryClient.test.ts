@@ -17,7 +17,7 @@ async function flushUntil(predicate: () => boolean, maxTicks = 30): Promise<void
     if (predicate()) {
       return
     }
-     
+
     await act(async () => {
       await Promise.resolve()
     })
@@ -26,6 +26,12 @@ async function flushUntil(predicate: () => boolean, maxTicks = 30): Promise<void
 }
 
 describe('SharedQueryClient (test env gcTime)', () => {
+  beforeEach(() => {
+    SharedQueryClient.removeQueries({ queryKey: LONG_GC_QUERY_KEY })
+    SharedQueryClient.removeQueries({ queryKey: DEFAULT_GC_QUERY_KEY })
+    SharedQueryClient.removeQueries({ queryKey: LONG_GC_TIMER_QUERY_KEY })
+  })
+
   it('retains cached data after unmount when useQuery sets gcTime to LONG_QUERY_GC_TIME_MS_FOR_TESTS', async () => {
     const queryFn = jest.fn().mockResolvedValue({ token: 'long-gc' })
 
@@ -65,6 +71,7 @@ describe('SharedQueryClient (test env gcTime)', () => {
 
     unmount()
 
+    // Test env default `gcTime` is `0` — cache drops on unmount via notifyManager (no long GC timer).
     await waitFor(() => {
       expect(SharedQueryClient.getQueryData(DEFAULT_GC_QUERY_KEY)).toBeUndefined()
     })
@@ -101,7 +108,9 @@ describe('SharedQueryClient (test env gcTime)', () => {
         jest.advanceTimersByTime(LONG_QUERY_GC_TIME_MS_FOR_TESTS)
       })
 
-      expect(SharedQueryClient.getQueryData<LongGcTimerPayload>(LONG_GC_TIMER_QUERY_KEY)).toBeUndefined()
+      expect(
+        SharedQueryClient.getQueryData<LongGcTimerPayload>(LONG_GC_TIMER_QUERY_KEY),
+      ).toBeUndefined()
       expect(queryFn).toHaveBeenCalledTimes(1)
     } finally {
       jest.useRealTimers()

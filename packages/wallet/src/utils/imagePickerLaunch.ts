@@ -1,4 +1,8 @@
-import type { Callback, ImageLibraryOptions, ImagePickerResponse } from 'react-native-image-picker/src/types'
+import type {
+  Callback,
+  ImageLibraryOptions,
+  ImagePickerResponse,
+} from 'react-native-image-picker/src/types'
 import { PlatformSplitStubError } from 'utilities/src/errors'
 
 export type { ImageLibraryOptions }

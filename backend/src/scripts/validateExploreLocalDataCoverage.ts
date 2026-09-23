@@ -109,7 +109,6 @@ function main(): void {
     if (tokenPassesExploreActivityFilter(t)) {uPass++}
   }
   const uTotal = unifiedTokens.length
-  const uFailRate = uTotal > 0 ? 1 - uPass / uTotal : 0
 
   const pools = readJsonArray<LocalPoolData>(localPoolsPath)
   let poolPass = 0

@@ -46,7 +46,16 @@ export function useInterfaceWrap(): {
         gasEstimates: swapTxContext.gasFeeEstimation.wrapEstimates,
       })
     }
-  }, [account, currencyAmounts, isInterfaceWrap, swapTxContext, txId, updateSwapForm, wrapCallback, wrapType])
+  }, [
+    account,
+    currencyAmounts,
+    isInterfaceWrap,
+    swapTxContext,
+    txId,
+    updateSwapForm,
+    wrapCallback,
+    wrapType,
+  ])
 
   return { isInterfaceWrap, onInterfaceWrap }
 }

@@ -1,13 +1,16 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
-import React, { ReactNode, useCallback, useMemo, useState } from 'react'
+import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import {
   TokenContextMenuAction,
   buildTokenContextMenuDropdownOptions,
 } from 'uniswap/src/components/lists/items/tokens/tokenOptionItemContextMenuOptions'
-import { ContextMenu, ContextMenuProps, MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
+import {
+  ContextMenu,
+  ContextMenuProps,
+  MenuOptionItem,
+} from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { useAccountMeta, useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
@@ -18,11 +21,16 @@ import { useSelectHasTokenFavorited } from 'uniswap/src/features/favorites/useSe
 import { useToggleFavoriteCallback } from 'uniswap/src/features/favorites/useToggleFavoriteCallback'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { setTokenVisibility } from 'uniswap/src/features/visibility/slice'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
-import { currencyAddress, currencyId, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
+import {
+  currencyAddress,
+  currencyId,
+  currencyIdToAddress,
+  currencyIdToChain,
+} from 'uniswap/src/utils/currencyId'
 import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
 import { isWeb } from 'utilities/src/platform'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
@@ -55,8 +63,13 @@ function _TokenOptionItemContextMenu({
 }: TokenOptionItemContextMenuProps): JSX.Element {
   const { t } = useTranslation()
   const account = useAccountMeta()
-  const { navigateToTokenDetails, navigateToSwapFlow, navigateToSendFlow, navigateToReceive, handleShareToken } =
-    useUniswapContext()
+  const {
+    navigateToTokenDetails,
+    navigateToSwapFlow,
+    navigateToSendFlow,
+    navigateToReceive,
+    handleShareToken,
+  } = useUniswapContext()
   const dispatch = useDispatch()
   const { isTestnetModeEnabled } = useEnabledChains()
   const [copiedAddress, setCopiedAddress] = useState(false)
@@ -64,9 +77,35 @@ function _TokenOptionItemContextMenu({
   const trace = useTrace()
 
   const walletAddress = account?.address ?? ''
-  const updatePortfolioCache = usePortfolioCacheUpdater(walletAddress)
+  const hideTokenEnabled = actions.includes(TokenContextMenuAction.HideToken)
+  const updatePortfolioCache = usePortfolioCacheUpdater(
+    hideTokenEnabled && portfolioBalance && walletAddress ? walletAddress : '',
+  )
 
   const id = currencyId(currency)
+  const copyFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
+
+  useEffect(() => {
+    return (): void => {
+      if (copyFeedbackTimeoutRef.current !== undefined) {
+        clearTimeout(copyFeedbackTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const scheduleCopyFeedbackReset = useCallback(
+    (resetCopiedState: () => void): void => {
+      if (copyFeedbackTimeoutRef.current !== undefined) {
+        clearTimeout(copyFeedbackTimeoutRef.current)
+      }
+      copyFeedbackTimeoutRef.current = setTimeout(() => {
+        copyFeedbackTimeoutRef.current = undefined
+        resetCopiedState()
+        closeMenu()
+      }, COPY_CLOSE_DELAY)
+    },
+    [closeMenu],
+  )
 
   const onNavigateToTokenDetails = useCallback(() => {
     if (isTestnetModeEnabled) {
@@ -91,14 +130,11 @@ function _TokenOptionItemContextMenu({
       )
     }
     setCopiedAddress(true)
-    setTimeout(() => {
-      setCopiedAddress(false)
-      closeMenu()
-    }, COPY_CLOSE_DELAY)
-  }, [dispatch, currency, closeMenu])
+    scheduleCopyFeedbackReset(() => setCopiedAddress(false))
+  }, [dispatch, currency, scheduleCopyFeedbackReset])
 
   const isFavoriteToken = useSelectHasTokenFavorited(id)
-  const toggleFavorite = useToggleFavoriteCallback(id, isFavoriteToken)
+  const toggleFavorite = useToggleFavoriteCallback(id, isFavoriteToken, currency.name)
   const onToggleFavorite = useCallback(() => {
     toggleFavorite()
     closeMenu()
@@ -152,15 +188,12 @@ function _TokenOptionItemContextMenu({
         })
       await setClipboard(url)
       setCopiedUrl(true)
-      setTimeout(() => {
-        setCopiedUrl(false)
-        closeMenu()
-      }, COPY_CLOSE_DELAY)
+      scheduleCopyFeedbackReset(() => setCopiedUrl(false))
     } else {
       handleShareToken({ currencyId: id })
       closeMenu()
     }
-  }, [closeMenu, handleShareToken, id])
+  }, [closeMenu, handleShareToken, id, scheduleCopyFeedbackReset])
 
   const dropdownOptions: MenuOptionItem[] = useMemo(() => {
     return buildTokenContextMenuDropdownOptions({
@@ -180,9 +213,9 @@ function _TokenOptionItemContextMenu({
       onNavigateToSend,
       onNavigateToReceive,
       onShare,
-    onNavigateToTokenDetails,
-    onTogglePortfolioTokenVisibility,
-  })
+      onNavigateToTokenDetails,
+      onTogglePortfolioTokenVisibility,
+    })
   }, [
     actions,
     account,

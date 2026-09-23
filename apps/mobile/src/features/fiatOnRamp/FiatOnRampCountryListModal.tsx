@@ -31,7 +31,10 @@ function key(item: FORCountry): string {
   return item.countryCode
 }
 
-function CountrySelectorContent({ onSelectCountry, countryCode }: CountrySelectorProps): JSX.Element {
+function CountrySelectorContent({
+  onSelectCountry,
+  countryCode,
+}: CountrySelectorProps): JSX.Element {
   const { t } = useTranslation()
   const insets = useAppInsets()
   const { isOffRamp } = useFiatOnRampContext()
@@ -49,7 +52,9 @@ function CountrySelectorContent({ onSelectCountry, countryCode }: CountrySelecto
       return []
     }
     return bubbleToTop(data.supportedCountries, (c) => c.countryCode === countryCode).filter(
-      (item) => !debouncedSearchText || item.displayName.toLowerCase().startsWith(debouncedSearchText.toLowerCase()),
+      (item) =>
+        !debouncedSearchText ||
+        item.displayName.toLowerCase().startsWith(debouncedSearchText.toLowerCase()),
     )
   }, [countryCode, data, debouncedSearchText])
 
@@ -60,7 +65,12 @@ function CountrySelectorContent({ onSelectCountry, countryCode }: CountrySelecto
       return (
         <TouchableArea onPress={(): void => onSelectCountry(item)}>
           <Flex row alignItems="center" gap="$spacing12" p="$spacing12">
-            <Flex borderRadius="$roundedFull" height={ICON_SIZE} overflow="hidden" width={ICON_SIZE}>
+            <Flex
+              borderRadius="$roundedFull"
+              height={ICON_SIZE}
+              overflow="hidden"
+              width={ICON_SIZE}
+            >
               <SvgUri height={ICON_SIZE} uri={countryFlagUrl} width={ICON_SIZE} />
             </Flex>
             <Text>{item.displayName}</Text>
@@ -147,7 +157,7 @@ export function FiatOnRampCountryListModal({
       hideKeyboardOnSwipeDown
       overrideInnerContainer
       renderBehindBottomInset
-      backgroundColor={colors.surface1!.val}
+      backgroundColor={colors.surface1.val}
       name={ModalName.FiatOnRampCountryList}
       snapPoints={FOR_MODAL_SNAP_POINTS}
       onClose={onClose}

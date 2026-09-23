@@ -1,5 +1,5 @@
 {
-  "extends": "../../../config/tsconfig/web.json",
+  "extends": ["../../../config/tsconfig/web.json", "../tsconfig.paths.json"],
   "references": [
     { "path": "../../../packages/ui" },
     { "path": "../../../packages/uniswap" },
@@ -9,58 +9,36 @@
     { "path": "../../../packages/axios" }
   ],
   "compilerOptions": {
-    "baseUrl": "../src",
     "composite": false,
     "incremental": false,
     "isolatedModules": false,
     "noEmit": true,
+    "resolveJsonModule": true,
     "noUncheckedIndexedAccess": false,
     "preserveSymlinks": false,
     "sourceMap": false,
     "target": "ESNext",
     "moduleResolution": "node",
-    "paths": {
-      "hooks/useConnect": ["hooks/useConnect.tsx"],
-      "@/hooks/useConnect": ["hooks/useConnect.tsx"],
-      "hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
-      "@/hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
-      "hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
-      "@/hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
-      "@uniswap/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
-      "@uniswap/sdk-core/*": ["../../../packages/sdk-core/src/*"],
-      "@laotl5342/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
-      "@laotl5342/sdk-core/*": ["../../../packages/sdk-core/src/*"],
-      "@uniswap/permit2-sdk": ["../../../packages/uniswap-permit2-sdk/src/index.ts"],
-      "@laotl5342/permit2-sdk": ["../../../packages/permit2-sdk/src/index.ts"],
-      "@uniswap/trading-api-route-types": [
-        "../../../packages/trading-api-route-types/src/index.ts"
-      ],
-      "@uniswap/trading-api-route-types/*": [
-        "../../../packages/trading-api-route-types/src/*"
-      ],
-      "ui": ["../../../packages/ui/src/index.ts"],
-      "ui/*": ["../../../packages/ui/src/*"],
-      "ui/src": ["../../../packages/ui/src/index.ts"],
-      "ui/src/*": ["../../../packages/ui/src/*"],
-      "uniswap": ["../../../packages/uniswap/src/index.ts"],
-      "uniswap/src/*": ["../../../packages/uniswap/src/*"],
-      "uniswap/*": ["../../../packages/uniswap/src/*"],
-      "utilities": ["../../../packages/utilities/src/index.ts"],
-      "utilities/src/*": ["../../../packages/utilities/src/*"],
-      "utilities/*": ["../../../packages/utilities/src/*"],
-      "axios": ["../../../packages/axios/src/index.browser.ts"],
-      "@laotl5342/axios": ["../../../packages/axios/src/index.browser.ts"],
-      "routing-api-hooks-allowlist": [
-        "../../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
-      ]
-    },
     "types": ["jest", "node", "react", "react-dom", "@cloudflare/workers-types"]
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "types.d.ts",
     "../src/pages/paths.ts",
     "../src/shared-cloud/**/*.ts",
     "../src/constants/tokens.ts"
+  ],
+  "exclude": [
+    "utils/proxyToBackend.ts",
+    "utils/proxyToBackend.test.ts",
+    "utils/emitPagesFunctionsE2e.ts",
+    "utils/tsconfig.json",
+    "_middleware.ts",
+    "_middleware.test.ts",
+    "setupAfterEnv.ts",
+    "jest.*.cjs",
+    "tsconfig.workers.json",
+    "tsconfig.jest.json"
   ]
 }

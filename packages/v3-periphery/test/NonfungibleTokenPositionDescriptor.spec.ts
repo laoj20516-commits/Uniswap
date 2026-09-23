@@ -1,11 +1,12 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+﻿import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { constants } from 'ethers'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 import { expect } from './shared/expect'
 import type { Fixture } from './shared/fixtureTypes'
 import { NonfungibleTokenPositionDescriptor, MockTimeNonfungiblePositionManager, TestERC20 } from '../typechain'
 import completeFixture from './shared/completeFixture'
+import { deployNFTDescriptorLibrary } from './shared/deployNFTDescriptor'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
 import { FeeAmount, TICK_SPACINGS } from './shared/constants'
 import { getMaxTick, getMinTick } from './shared/ticks'
@@ -26,7 +27,7 @@ describe('NonfungibleTokenPositionDescriptor', () => {
     tokens: [TestERC20, TestERC20, TestERC20]
     nft: MockTimeNonfungiblePositionManager
   }> = async () => {
-    const { factory, nft, router, nftDescriptor } = await completeFixture()
+    const { nft, nftDescriptor } = await completeFixture()
     const tokenFactory = await ethers.getContractFactory('TestERC20')
     const tokens: [TestERC20, TestERC20, TestERC20] = [
       (await tokenFactory.deploy(constants.MaxUint256.div(2))) as TestERC20, // do not use maxu256 to avoid overflowing
@@ -193,8 +194,7 @@ describe('NonfungibleTokenPositionDescriptor', () => {
         deadline: 1,
       })
 
-      const nftDescriptorLibraryFactory = await ethers.getContractFactory('NFTDescriptor')
-      const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy()
+      const nftDescriptorLibrary = await deployNFTDescriptorLibrary()
       const positionDescriptorFactory = await ethers.getContractFactory('NonfungibleTokenPositionDescriptor', {
         libraries: {
           NFTDescriptor: nftDescriptorLibrary.address,

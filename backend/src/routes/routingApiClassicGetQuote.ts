@@ -5,7 +5,7 @@
  * - packages/routing-api E2E（quote.full.ts）仍用 GET + query，与历史 Lambda 一致。
  * - 此处不走外网 axios 转发（interface.gateway 等对服务端 GET 常 403）；询价栈与 POST 一致（见 unifiedClassicQuote）。
  */
-import type { Request, Response } from 'express'
+import type { Request } from 'express'
 import { formatUnits } from 'ethers'
 
 /** Routing API（Lambda）里 *Decimals 字段实为 `CurrencyAmount.toExact()`，与代币「位数」字符串不同。 */
@@ -41,8 +41,60 @@ import {
 import { ensureClassicQuoteMethodParametersTo } from '../services/swapRouterEncodeService.js'
 import { convertNativeAddressesInRoute } from '../utils/convertNativeAddressInRoute.js'
 import { DEFAULT_CLASSIC_PROTOCOL_TOKENS } from '../services/classicRoutingProtocols.js'
-import type { ClassicQuoteData, QuoteRequest, URAQuoteResponse } from '../services/quoteService.types.js'
+import type { ClassicQuoteData, QuoteRequest } from '../services/quoteService.types.js'
+import { isClassicPortionActive } from '../services/quoteService.portion.js'
+import { isClassicUraResponse } from '../services/uraQuoteGuards.js'
 import { getLogger } from '../utils/logger.js'
+import {
+  emitBackendHttpE2eTrace,
+  resolveBackendE2eCorrelationId,
+  resolveBackendE2eRequestId,
+} from '../e2e/backendProcessE2eTrace.js'
+import { UraQuoteE2eIssueCode } from 'utilities/src/e2e/backendHttpForensics.js'
+
+/** Express-compatible surface for GET /api/quote (classic); tests mock without `as unknown`. */
+export type ClassicGetQuoteResponse = {
+  status(code: number): ClassicGetQuoteResponse
+  json(body: unknown): unknown
+}
+
+export type ClassicGetQuoteRequest = {
+  query: Request['query']
+  get(name: string): string | undefined
+  headers?: Request['headers']
+  originalUrl?: string
+}
+
+function emitUraQuoteGetE2eTrace(
+  req: ClassicGetQuoteRequest,
+  input: {
+    status: number
+    code: UraQuoteE2eIssueCode
+    durationMs: number
+    message?: string
+    requestId?: string
+  },
+): void {
+  try {
+    const headers = (req.headers ?? {}) as Record<string, string | string[] | undefined>
+    const correlationId = resolveBackendE2eCorrelationId(headers)
+    emitBackendHttpE2eTrace({
+      method: 'GET',
+      url: req.originalUrl || '/api/quote',
+      status: input.status,
+      durationMs: input.durationMs,
+      code: input.code,
+      message: input.message,
+      requestId: resolveBackendE2eRequestId(headers, input.requestId ?? `ura_quote_get_${Date.now()}`),
+      ...(correlationId ? { correlationId } : {}),
+      severity: input.code === UraQuoteE2eIssueCode.Failed ? 'error' : 'warn',
+      spanName: 'URA classic quote',
+      spanOp: 'ura.quote',
+    })
+  } catch {
+    // Best-effort E2E diary only.
+  }
+}
 
 export function parseClassicProtocolsParam(raw: unknown): string[] {
   const s =
@@ -106,18 +158,6 @@ function shouldIncludeMethodParametersInClassicResponse(query: Request['query'])
   return slippage !== '' && deadline !== ''
 }
 
-function isClassicUraResponse(ura: URAQuoteResponse): ura is URAQuoteResponse & { quote: ClassicQuoteData } {
-  if (ura.routing !== 'CLASSIC' || ura.quote == null || typeof ura.quote !== 'object') {
-    return false
-  }
-  const q = ura.quote as ClassicQuoteData
-  return Array.isArray(q.route) && typeof q.blockNumber === 'string'
-}
-
-/**
- * 与 routing-api Lambda 中 `estimatedGasUsedGasToken` 语义接近：优先用 classic 已填字段，否则用 gas 单位 × gasPriceWei 得 native wei，再格式化为小数。
- * native 小数位默认 18（EVM 主网及多数 L2）；与 `formatUnits` 一致。
- */
 function gasUseEstimateGasTokenFields(classic: ClassicQuoteData): {
   gasUseEstimateGasToken?: string
   gasUseEstimateGasTokenDecimals?: string
@@ -179,6 +219,12 @@ export function classicToRoutingApiQuoteJson(classic: ClassicQuoteData): Record<
     classic.priceImpact != null && Number.isFinite(classic.priceImpact) ? String(classic.priceImpact) : undefined
 
   const quoteId = classic.quoteId ?? classic.requestId ?? 'local'
+  const portionActive = isClassicPortionActive({
+    portionBips: classic.portionBips,
+    portionAmount: classic.portionAmount,
+    portionRecipient: classic.portionRecipient,
+  })
+
   return {
     quoteId,
     amount: classic.amount,
@@ -209,10 +255,22 @@ export function classicToRoutingApiQuoteJson(classic: ClassicQuoteData): Record<
     route: classic.route,
     routeString: classic.routeString,
     ...(methodParameters ? { methodParameters } : {}),
-    ...(classic.portionBips != null ? { portionBips: classic.portionBips } : {}),
-    ...(classic.portionRecipient ? { portionRecipient: classic.portionRecipient } : {}),
-    ...(classic.portionAmount ? { portionAmount: classic.portionAmount } : {}),
-    ...(classic.portionAmount != null &&
+    // Local closed-loop: expose Trading API classic fee/leg fields (production Lambda GET
+    // only had flat portion*; consumers that need Fee UI use aggregatedOutputs + swapper).
+    ...(classic.swapper ? { swapper: classic.swapper } : {}),
+    ...(classic.input ? { input: classic.input } : {}),
+    ...(classic.output ? { output: classic.output } : {}),
+    ...(classic.tradeType ? { tradeType: classic.tradeType } : {}),
+    ...(classic.slippage != null ? { slippage: classic.slippage } : {}),
+    ...(classic.chainId != null ? { chainId: classic.chainId } : {}),
+    ...(classic.aggregatedOutputs && classic.aggregatedOutputs.length > 0
+      ? { aggregatedOutputs: classic.aggregatedOutputs }
+      : {}),
+    ...(portionActive && classic.portionBips != null ? { portionBips: classic.portionBips } : {}),
+    ...(portionActive && classic.portionRecipient ? { portionRecipient: classic.portionRecipient } : {}),
+    ...(portionActive && classic.portionAmount ? { portionAmount: classic.portionAmount } : {}),
+    ...(portionActive &&
+    classic.portionAmount != null &&
     classic.portionAmount !== '' &&
     classic.portionAmountDecimals != null &&
     classic.portionAmountDecimals !== ''
@@ -242,12 +300,22 @@ function scalarQueryParam(q: Request['query'], key: string): string {
 /**
  * 供 Express 注册的 GET /api/quote（classic query → routing-api 形状 JSON）。
  */
-export async function handleRoutingApiClassicGetQuote(req: Request, res: Response): Promise<void> {
+export async function handleRoutingApiClassicGetQuote(
+  req: ClassicGetQuoteRequest,
+  res: ClassicGetQuoteResponse,
+): Promise<void> {
+  const startedAt = Date.now()
   try {
     const q = req.query
 
     const syncErr = validateRoutingApiClassicGetQuoteSync(q)
     if (syncErr) {
+      emitUraQuoteGetE2eTrace(req, {
+        status: syncErr.status,
+        code: UraQuoteE2eIssueCode.Failed,
+        durationMs: Date.now() - startedAt,
+        message: 'GET /api/quote validation failed',
+      })
       res.status(syncErr.status).json(syncErr.body)
       return
     }
@@ -264,13 +332,20 @@ export async function handleRoutingApiClassicGetQuote(req: Request, res: Respons
 
     const tokenErr = await validateRoutingApiClassicGetQuoteAsync(tokenIn, tokenOut, tokenInChainId)
     if (tokenErr) {
+      emitUraQuoteGetE2eTrace(req, {
+        status: tokenErr.status,
+        code: UraQuoteE2eIssueCode.Failed,
+        durationMs: Date.now() - startedAt,
+        message: 'GET /api/quote token validation failed',
+      })
       res.status(tokenErr.status).json(tokenErr.body)
       return
     }
 
     const protocols = parseClassicProtocolsParam(q.protocols)
     const rawVersion = req.get('x-universal-router-version')?.trim()
-    const universalRouterVersion: '1.2' | '2.0' = rawVersion === '1.2' ? '1.2' : '2.0'
+    const universalRouterVersion: '1.2' | '2.0' | '2.2.0' =
+      rawVersion === '1.2' || rawVersion === '2.0' || rawVersion === '2.2.0' ? rawVersion : '2.0'
     const gasPriceWeiQ = scalarQueryParam(q, 'gasPriceWei')
     const debugRoutingConfig = scalarQueryParam(q, 'debugRoutingConfig')
     const unicornSecret = scalarQueryParam(q, 'unicornSecret')
@@ -305,6 +380,12 @@ export async function handleRoutingApiClassicGetQuote(req: Request, res: Respons
 
     const ura = await generateUnifiedClassicQuote(requestPayload, { universalRouterVersion })
     if (!isClassicUraResponse(ura)) {
+      emitUraQuoteGetE2eTrace(req, {
+        status: 502,
+        code: UraQuoteE2eIssueCode.Failed,
+        durationMs: Date.now() - startedAt,
+        message: 'GET /api/quote expected CLASSIC routing quote',
+      })
       res.status(502).json({
         errorCode: 'NO_CLASSIC_QUOTE',
         detail: `Expected CLASSIC routing quote, got routing=${ura.routing}`,
@@ -314,25 +395,69 @@ export async function handleRoutingApiClassicGetQuote(req: Request, res: Respons
 
     // 与 POST /api/quote（index apiQuote）一致：池子内原生统一为 wrapped，满足 routing-api E2E / 前端 Route 构造。
     const classicQuote = ura.quote
-    const quoteForJson: ClassicQuoteData =
-      Array.isArray(classicQuote.route) && classicQuote.route.length > 0
-        ? {
-            ...classicQuote,
-            route: sanitizeRouteTokenDecimals(
-              convertNativeAddressesInRoute(classicQuote.route, tokenInChainId) as ClassicQuoteData['route'],
-            ),
-          }
-        : classicQuote
+    const hasExecutableRoute =
+      Array.isArray(classicQuote.route) &&
+      classicQuote.route.some((path) => Array.isArray(path) && path.length > 0)
+    if (!hasExecutableRoute) {
+      // packages/routing-api Lambda parity: empty classic → 404 NO_ROUTE (never 200 + []).
+      emitUraQuoteGetE2eTrace(req, {
+        status: 404,
+        code: UraQuoteE2eIssueCode.Empty,
+        durationMs: Date.now() - startedAt,
+        message: 'GET /api/quote no route found',
+      })
+      res.status(404).json({
+        errorCode: 'NO_ROUTE',
+        detail: 'No route found',
+      })
+      return
+    }
+
+    const quoteForJson: ClassicQuoteData = {
+      ...classicQuote,
+      route: sanitizeRouteTokenDecimals(
+        convertNativeAddressesInRoute(classicQuote.route, tokenInChainId) as ClassicQuoteData['route'],
+      ),
+    }
 
     const body = classicToRoutingApiQuoteJson(quoteForJson) as Record<string, unknown>
     if (!shouldIncludeMethodParametersInClassicResponse(q)) {
       delete body.methodParameters
     }
     body.hitsCachedRoutes = resolveHitsCachedRoutesForClassic(q, quoteForJson)
+    emitUraQuoteGetE2eTrace(req, {
+      status: 200,
+      code: UraQuoteE2eIssueCode.Completed,
+      durationMs: Date.now() - startedAt,
+      requestId: typeof body.quoteId === 'string' ? body.quoteId : undefined,
+      message: 'GET /api/quote completed',
+    })
     res.status(200).json(body)
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)
+    const code = e instanceof Error ? (e as Error & { code?: string }).code : undefined
+    if (
+      code === 'NO_ROUTE' ||
+      msg === 'No route found' ||
+      msg.includes('AlphaRouter: no route')
+    ) {
+      getLogger().warn('GET /api/quote (classic) NO_ROUTE', { error: msg })
+      emitUraQuoteGetE2eTrace(req, {
+        status: 404,
+        code: UraQuoteE2eIssueCode.Empty,
+        durationMs: Date.now() - startedAt,
+        message: 'GET /api/quote no route found',
+      })
+      res.status(404).json({ errorCode: 'NO_ROUTE', detail: 'No route found' })
+      return
+    }
     getLogger().error('GET /api/quote (classic) failed', { error: msg })
+    emitUraQuoteGetE2eTrace(req, {
+      status: 500,
+      code: UraQuoteE2eIssueCode.Failed,
+      durationMs: Date.now() - startedAt,
+      message: msg,
+    })
     res.status(500).json({ errorCode: 'INTERNAL', detail: msg })
   }
 }

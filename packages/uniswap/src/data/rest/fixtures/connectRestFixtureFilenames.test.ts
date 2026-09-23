@@ -3,14 +3,22 @@ import { connectRestExploreFixtureFilename } from 'uniswap/src/data/rest/fixture
 
 describe('connectRestExploreFixtureFilename', () => {
   it('should default undefined chainId to chain1', () => {
-    expect(connectRestExploreFixtureFilename('ExploreStats', undefined)).toBe('ExploreStats.chain1.json')
-    expect(connectRestExploreFixtureFilename('ProtocolStats', undefined)).toBe('ProtocolStats.chain1.json')
-    expect(connectRestExploreFixtureFilename('TokenRankings', undefined)).toBe('TokenRankings.chain1.json')
+    expect(connectRestExploreFixtureFilename('ExploreStats', undefined)).toBe(
+      'ExploreStats.chain1.json',
+    )
+    expect(connectRestExploreFixtureFilename('ProtocolStats', undefined)).toBe(
+      'ProtocolStats.chain1.json',
+    )
+    expect(connectRestExploreFixtureFilename('TokenRankings', undefined)).toBe(
+      'TokenRankings.chain1.json',
+    )
   })
 
   it('should use chain{id} for numeric string chain ids', () => {
     expect(connectRestExploreFixtureFilename('ExploreStats', '1')).toBe('ExploreStats.chain1.json')
-    expect(connectRestExploreFixtureFilename('ExploreStats', '137')).toBe('ExploreStats.chain137.json')
+    expect(connectRestExploreFixtureFilename('ExploreStats', '137')).toBe(
+      'ExploreStats.chain137.json',
+    )
   })
 
   it('should use ALL_NETWORKS file when chainId is ALL_NETWORKS_ARG', () => {
@@ -20,7 +28,11 @@ describe('connectRestExploreFixtureFilename', () => {
   })
 
   it('should use ALL_NETWORKS file when chainId case-insensitively matches ALL_NETWORKS', () => {
-    expect(connectRestExploreFixtureFilename('ExploreStats', 'ALL_NETWORKS')).toBe('ExploreStats.ALL_NETWORKS.json')
-    expect(connectRestExploreFixtureFilename('ExploreStats', 'all_networks')).toBe('ExploreStats.ALL_NETWORKS.json')
+    expect(connectRestExploreFixtureFilename('ExploreStats', 'ALL_NETWORKS')).toBe(
+      'ExploreStats.ALL_NETWORKS.json',
+    )
+    expect(connectRestExploreFixtureFilename('ExploreStats', 'all_networks')).toBe(
+      'ExploreStats.ALL_NETWORKS.json',
+    )
   })
 })

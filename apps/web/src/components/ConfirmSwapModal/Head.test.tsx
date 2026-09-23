@@ -2,6 +2,7 @@ import { ConfirmModalState } from 'components/ConfirmSwapModal'
 import { SwapHead } from 'components/ConfirmSwapModal/Head'
 import { fireEvent, screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 describe('ConfirmSwapModal/Head', () => {
   it('should render correctly for a classic swap', async () => {
@@ -38,7 +39,7 @@ describe('ConfirmSwapModal/Head', () => {
       />,
     )
 
-    const button = component.getByTestId('confirmation-close-icon')
+    const button = component.getByTestId(TestID.ConfirmationCloseIcon)
 
     fireEvent.click(button)
 

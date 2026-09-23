@@ -10,7 +10,10 @@ interface SmartWalletUnavailableModalProps {
   onClose: () => void
 }
 
-export function SmartWalletUnavailableModal({ isOpen, onClose }: SmartWalletUnavailableModalProps): JSX.Element {
+export function SmartWalletUnavailableModal({
+  isOpen,
+  onClose,
+}: SmartWalletUnavailableModalProps): JSX.Element {
   const { t } = useTranslation()
   return (
     <SmartWalletModal

@@ -53,6 +53,7 @@ const slice = createSlice({
   },
 })
 
-export const { addBatchedTransaction, removeBatchedTransaction, clearBatchedTransactions } = slice.actions
+export const { addBatchedTransaction, removeBatchedTransaction, clearBatchedTransactions } =
+  slice.actions
 
 export const batchedTransactionsReducer = slice.reducer

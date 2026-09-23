@@ -1,69 +1,82 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
+import type { PersistedState } from 'redux-persist'
 import { RankingType } from 'uniswap/src/data/types'
-import {
-  initialTransactionSettingsState,
-  TransactionSettingKey,
-} from 'uniswap/src/features/transactions/components/settings/slice'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { Language } from 'uniswap/src/features/language/constants'
 import { BasicTokenInfo, SerializedTokenMap } from 'uniswap/src/features/tokens/slice/types'
+import {
+  initialTransactionSettingsState,
+  TransactionSettingKey,
+  type TransactionSettingsState,
+} from 'uniswap/src/features/transactions/components/settings/slice'
 import { CurrencyId } from 'uniswap/src/types/currency'
-import type { Address } from 'viem'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { Account } from 'wallet/src/features/wallet/accounts/types'
+import {
+  readWalletSlice,
+  runWalletMigration,
+  type LegacyBatchedTransaction,
+  type LegacyMigrationAccount,
+  type WalletMigrationState,
+} from 'wallet/src/state/walletMigrationTypes'
 
 // Mobile: 63
 // Extension: 0
-export function removeWalletIsUnlockedState(state: any): any {
-  const newState = { ...state }
-  delete newState?.wallet?.isUnlocked
-
-  return newState
+export function removeWalletIsUnlockedState(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState?.wallet?.isUnlocked
+    return newState
+  })
 }
 
 // Mobile: 64
 // Extension: 1
-export function removeUniconV2BehaviorState(state: any): any {
-  const newState = { ...state }
-  delete newState?.behaviorHistory?.hasViewedUniconV2IntroModal
-  return newState
+export function removeUniconV2BehaviorState(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState?.behaviorHistory?.hasViewedUniconV2IntroModal
+    return newState
+  })
 }
 
 // Mobile: 65
 // Extension: 2
-export function addRoutingFieldToTransactions(state: any): any {
-  const oldTransactionState = state?.transactions
-  const newTransactionState: any = {}
+export function addRoutingFieldToTransactions(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const oldTransactionState = migrationState.transactions
+    if (!oldTransactionState) {
+      return migrationState
+    }
 
-  const addresses = Object.keys(oldTransactionState ?? {})
-  for (const address of addresses) {
-    const chainIds = Object.keys(oldTransactionState[address] ?? {})
-    for (const chainId of chainIds) {
-      const transactions = oldTransactionState[address][chainId]
-      const txIds = Object.keys(transactions ?? {})
+    const newTransactionState: WalletMigrationState['transactions'] = {}
 
-      for (const txId of txIds) {
-        const txDetails = transactions[txId]
+    const addresses = Object.keys(oldTransactionState ?? {})
+    for (const address of addresses) {
+      const chainIds = Object.keys(oldTransactionState[address] ?? {})
+      for (const chainId of chainIds) {
+        const transactions = oldTransactionState[address]?.[chainId]
+        const txIds = Object.keys(transactions ?? {})
 
-        if (!txDetails) {
-          // we iterate over every chain, need to no-op on some combinations
-          continue
+        for (const txId of txIds) {
+          const txDetails = transactions?.[txId]
+
+          if (!txDetails) {
+            // we iterate over every chain, need to no-op on some combinations
+            continue
+          }
+
+          txDetails.options ??= { request: {} }
+
+          newTransactionState[address] ??= {}
+          newTransactionState[address][chainId] ??= {}
+          // 'CLASSIC' comes from trading API Routing.Classic enum. It is hardcoded here as a string for safety incase the enum changes.
+          newTransactionState[address][chainId][txId] = { routing: 'CLASSIC', ...txDetails }
         }
-
-        txDetails.options ??= { request: {} }
-
-        newTransactionState[address] ??= {}
-        newTransactionState[address][chainId] ??= {}
-        // 'CLASSIC' comes from trading API Routing.Classic enum. It is hardcoded here as a string for safety incase the enum changes.
-        newTransactionState[address][chainId][txId] = { routing: 'CLASSIC', ...txDetails }
       }
     }
-  }
-  return { ...state, transactions: newTransactionState }
+    return { ...migrationState, transactions: newTransactionState }
+  })
 }
 
 // Mobile: 66
@@ -74,96 +87,105 @@ export function addRoutingFieldToTransactions(state: any): any {
 //     a. has the same mnemonic id as the active account, always activate it unless:
 //         1. if there’s more than 6, only activate the oldest/newest 3. delete the rest
 //     b. has a different mnemonic id as the active account, always delete it
-export function activatePendingAccounts(state: any): any {
-  if (!state.wallet) {
-    return state
-  }
-
-  const MAX_WALLET_IMPORT = 6
-
-  const { accounts } = state.wallet
-  const { activeAccountAddress } = state.wallet
-  const activeAccount = accounts[activeAccountAddress]
-
-  const getActiveSignerAccountWalletsForActivation = (): string[] => {
-    if (!activeAccountAddress || !activeAccount || activeAccount.type === AccountType.Readonly) {
-      return []
+export function activatePendingAccounts(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const wallet = readWalletSlice(migrationState)
+    if (!wallet) {
+      return migrationState
     }
 
-    const activeSignerAccountPendingWallets = Object.values(accounts).filter(
-      (account: any) =>
-        account.type === AccountType.SignerMnemonic &&
-        account.mnemonicId === activeAccount.mnemonicId &&
-        account.pending === true,
-    )
+    const MAX_WALLET_IMPORT = 6
 
-    if (activeSignerAccountPendingWallets.length > MAX_WALLET_IMPORT) {
-      // sorted active signer account pending addresses from the oldest to the newest
-      const sortedActiveSignerAccountPendingWallets = activeSignerAccountPendingWallets
-        .sort((a: any, b: any) => a.timeImportedMs - b.timeImportedMs)
-        .map((account: any) => account.address)
+    const { accounts = {} as Record<string, LegacyMigrationAccount>, activeAccountAddress } = wallet
+    const activeAccount = activeAccountAddress ? accounts[activeAccountAddress] : undefined
 
-      const firstThreeAndLastThreeAddresses = [
-        ...sortedActiveSignerAccountPendingWallets.slice(0, MAX_WALLET_IMPORT / 2),
-        ...sortedActiveSignerAccountPendingWallets.slice(-MAX_WALLET_IMPORT / 2),
-      ]
-      return firstThreeAndLastThreeAddresses
-    } else {
-      return activeSignerAccountPendingWallets.map((account: any) => account.address)
+    const getActiveSignerAccountWalletsForActivation = (): string[] => {
+      if (!activeAccountAddress || !activeAccount || activeAccount.type === AccountType.Readonly) {
+        return []
+      }
+
+      const activeSignerAccountPendingWallets = Object.values(accounts).filter(
+        (account: LegacyMigrationAccount) =>
+          account.type === AccountType.SignerMnemonic &&
+          account.mnemonicId === activeAccount.mnemonicId &&
+          account.pending === true,
+      )
+
+      if (activeSignerAccountPendingWallets.length > MAX_WALLET_IMPORT) {
+        // sorted active signer account pending addresses from the oldest to the newest
+        const sortedActiveSignerAccountPendingWallets = activeSignerAccountPendingWallets
+          .sort((a, b) => a.timeImportedMs - b.timeImportedMs)
+          .map((account) => account.address)
+
+        const firstThreeAndLastThreeAddresses = [
+          ...sortedActiveSignerAccountPendingWallets.slice(0, MAX_WALLET_IMPORT / 2),
+          ...sortedActiveSignerAccountPendingWallets.slice(-MAX_WALLET_IMPORT / 2),
+        ]
+        return firstThreeAndLastThreeAddresses
+      } else {
+        return activeSignerAccountPendingWallets.map((account) => account.address)
+      }
     }
-  }
 
-  const pendingSignerAccountsForActivation = getActiveSignerAccountWalletsForActivation()
+    const pendingSignerAccountsForActivation = getActiveSignerAccountWalletsForActivation()
 
-  const isActiveSignerAccountPendingWalletForActivation = (account: Account): boolean =>
-    pendingSignerAccountsForActivation.includes(account.address)
+    const isActiveSignerAccountPendingWalletForActivation = (
+      account: LegacyMigrationAccount,
+    ): boolean => pendingSignerAccountsForActivation.includes(account.address)
 
-  const isNonPendingSignerAccount = (account: any): boolean =>
-    account.type === AccountType.SignerMnemonic && !account.pending
+    const isNonPendingSignerAccount = (account: LegacyMigrationAccount): boolean =>
+      account.type === AccountType.SignerMnemonic && !account.pending
 
-  const isReadOnlyAccount = (account: any): boolean => account.type === AccountType.Readonly
+    const isReadOnlyAccount = (account: LegacyMigrationAccount): boolean =>
+      account.type === AccountType.Readonly
 
-  const isCurrentlyActive = (account: any): boolean => account.address === activeAccountAddress
+    const isCurrentlyActive = (account: LegacyMigrationAccount): boolean =>
+      account.address === activeAccountAddress
 
-  const filteredNonPendingAccounts = {} as any
+    const filteredNonPendingAccounts: Record<string, LegacyMigrationAccount> = {}
 
-  Object.values(accounts).forEach((account: any) => {
-    if (
-      isActiveSignerAccountPendingWalletForActivation(account) ||
-      isNonPendingSignerAccount(account) ||
-      isReadOnlyAccount(account) ||
-      isCurrentlyActive(account)
-    ) {
-      delete account.pending
-      filteredNonPendingAccounts[account.address] = account
+    Object.values(accounts).forEach((account: LegacyMigrationAccount) => {
+      if (
+        isActiveSignerAccountPendingWalletForActivation(account) ||
+        isNonPendingSignerAccount(account) ||
+        isReadOnlyAccount(account) ||
+        isCurrentlyActive(account)
+      ) {
+        delete account.pending
+        filteredNonPendingAccounts[account.address] = account
+      }
+    })
+
+    const firstActiveWalletAddress = Object.keys(filteredNonPendingAccounts)[0]
+    const isAnyWallet = Object.keys(filteredNonPendingAccounts).length > 0
+
+    return {
+      ...migrationState,
+      wallet: {
+        ...migrationState.wallet,
+        activeAccountAddress: isAnyWallet ? activeAccountAddress || firstActiveWalletAddress : null,
+        accounts: filteredNonPendingAccounts,
+      },
     }
   })
-
-  const firstActiveWalletAddress = Object.keys(filteredNonPendingAccounts)[0]
-  const isAnyWallet = Object.keys(filteredNonPendingAccounts).length > 0
-
-  return {
-    ...state,
-    wallet: {
-      ...state.wallet,
-      activeAccountAddress: isAnyWallet ? activeAccountAddress || firstActiveWalletAddress : null,
-      accounts: filteredNonPendingAccounts,
-    },
-  }
 }
 
 // Mobile: 68
 // Extension: 5
-export function deleteBetaOnboardingState(state: any): any {
-  const newState = { ...state }
-  delete newState?.behaviorHistory?.extensionBetaFeedbackState
-  return newState
+export function deleteBetaOnboardingState(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState?.behaviorHistory?.extensionBetaFeedbackState
+    return newState
+  })
 }
 
-export function deleteExtensionOnboardingState(state: any): any {
-  const newState = { ...state }
-  delete newState?.behaviorHistory?.extensionOnboardingState
-  return newState
+export function deleteExtensionOnboardingState(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState?.behaviorHistory?.extensionOnboardingState
+    return newState
+  })
 }
 
 // default watched wallets that were removed as defaults
@@ -172,272 +194,296 @@ export const HAYDEN_ETH_ADDRESS = '0x50EC05ADe8280758E2077fcBC08D878D4aef79C3'
 
 // Mobile: 70
 // Extension: 7
-export function deleteDefaultFavoritesFromFavoritesState(state: any): any {
-  const newState = { ...state }
+export function deleteDefaultFavoritesFromFavoritesState(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
 
-  const filteredWatchedAddresses = newState.favorites?.watchedAddresses?.filter(
-    (address: string) =>
-      !areAddressesEqual(address as Address, VITALIK_ETH_ADDRESS as Address) &&
-      !areAddressesEqual(address as Address, HAYDEN_ETH_ADDRESS as Address),
-  )
+    const filteredWatchedAddresses = newState.favorites?.watchedAddresses?.filter(
+      (address: string) =>
+        !areAddressesEqual(address as Address, VITALIK_ETH_ADDRESS as Address) &&
+        !areAddressesEqual(address as Address, HAYDEN_ETH_ADDRESS as Address),
+    )
 
-  return {
-    ...newState,
-    favorites: {
-      ...newState.favorites,
-      watchedAddresses: filteredWatchedAddresses,
-    },
-  }
+    return {
+      ...newState,
+      favorites: {
+        ...newState.favorites,
+        watchedAddresses: filteredWatchedAddresses,
+      },
+    }
+  })
 }
 
 // Mobile: 71
 // Extension: 8
-export function addHapticSetting(state: any): any {
-  const newState = { ...state }
+export function addHapticSetting(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
 
-  newState.appearanceSettings = {
-    ...newState.appearanceSettings,
-    hapticsEnabled: true,
-  }
+    newState.appearanceSettings = {
+      ...newState.appearanceSettings,
+      hapticsEnabled: true,
+    }
 
-  return newState
+    return newState
+  })
 }
 
 // Mobile: 72
 // Extension: 9
-export function addExploreAndWelcomeBehaviorHistory(state: any): any {
-  return {
-    ...state,
-    behaviorHistory: { ...state.behaviorHistory, hasViewedWelcomeWalletCard: false, hasUsedExplore: false },
-  }
+export function addExploreAndWelcomeBehaviorHistory(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => ({
+    ...migrationState,
+    behaviorHistory: {
+      ...migrationState.behaviorHistory,
+      hasViewedWelcomeWalletCard: false,
+      hasUsedExplore: false,
+    },
+  }))
 }
 
 // Mobile: 73
 // Extension: 10
-export function moveUserSettings(state: any): any {
-  const newState = {
-    ...state,
-    userSettings: {
-      hideSmallBalances: state.wallet?.settings?.hideSmallBalances === false ? false : true,
-      hideSpamTokens: state.wallet?.settings?.hideSpamTokens === false ? false : true,
-    },
-  }
+export function moveUserSettings(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = {
+      ...migrationState,
+      userSettings: {
+        hideSmallBalances:
+          migrationState.wallet?.settings?.hideSmallBalances === false ? false : true,
+        hideSpamTokens: migrationState.wallet?.settings?.hideSpamTokens === false ? false : true,
+      },
+    }
 
-  // Delete migrated settings
-  delete newState.wallet?.settings?.hideSmallBalances
-  delete newState.wallet?.settings?.hideSpamTokens
+    // Delete migrated settings
+    delete newState.wallet?.settings?.hideSmallBalances
+    delete newState.wallet?.settings?.hideSpamTokens
 
-  // Delete unused settings
-  delete newState.wallet?.settings?.nftViewType
-  return newState
+    // Delete unused settings
+    delete newState.wallet?.settings?.nftViewType
+    return newState
+  })
 }
 
 // Mobile: 75
 // Extension: 11
-export function deleteHoldToSwapBehaviorHistory(state: any): any {
-  const newState = { ...state }
-  delete newState.behaviorHistory?.hasViewedReviewScreen
-  delete newState.behaviorHistory?.hasSubmittedHoldToSwap
-  return newState
+export function deleteHoldToSwapBehaviorHistory(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState.behaviorHistory?.hasViewedReviewScreen
+    delete newState.behaviorHistory?.hasSubmittedHoldToSwap
+    return newState
+  })
 }
 
 // Mobile: 76
 // Extension: 12
-export function addCreatedOnboardingRedesignAccountBehaviorHistory(state: any): any {
-  const newState = {
-    ...state,
+export function addCreatedOnboardingRedesignAccountBehaviorHistory(
+  state: PersistedState,
+): PersistedState {
+  return runWalletMigration(state, (migrationState) => ({
+    ...migrationState,
     behaviorHistory: {
-      ...state.behaviorHistory,
+      ...migrationState.behaviorHistory,
       createdOnboardingRedesignAccount: false,
     },
-  }
-  return newState
+  }))
 }
 
-export function moveDismissedTokenWarnings(state: any): any {
-  // Don't migrate if the state doesn't exist
-  if (typeof state.tokens?.dismissedWarningTokens !== 'object') {
-    return state
-  }
+export function moveDismissedTokenWarnings(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    // Don't migrate if the state doesn't exist
+    if (typeof migrationState.tokens?.dismissedWarningTokens !== 'object') {
+      return migrationState
+    }
 
-  // Translate old warning
-  const newWarnings: SerializedTokenMap = {}
-  Object.keys(state.tokens.dismissedWarningTokens).forEach((currencyId: CurrencyId) => {
-    const chainId = currencyIdToChain(currencyId)
-    const address = currencyIdToAddress(currencyId)
-    if (chainId) {
-      const serializedToken: BasicTokenInfo = {
-        chainId,
-        address,
+    // Translate old warning
+    const newWarnings: SerializedTokenMap = {}
+    Object.keys(migrationState.tokens.dismissedWarningTokens).forEach((currencyId: CurrencyId) => {
+      const chainId = currencyIdToChain(currencyId)
+      const address = currencyIdToAddress(currencyId)
+      if (chainId) {
+        const serializedToken: BasicTokenInfo = {
+          chainId,
+          address,
+        }
+        newWarnings[chainId] = newWarnings[chainId] || {}
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        newWarnings[chainId]![address] = serializedToken
       }
-      newWarnings[chainId] = newWarnings[chainId] || {}
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      newWarnings[chainId]![address] = serializedToken
+    })
+
+    // Replace old warnings with new warnings
+    return {
+      ...migrationState,
+      tokens: {
+        dismissedTokenWarnings: newWarnings,
+      },
     }
   })
-
-  // Replace old warnings with new warnings
-  const newState = {
-    ...state,
-    tokens: {
-      dismissedTokenWarnings: newWarnings,
-    },
-  }
-
-  return newState
 }
 
-export function moveLanguageSetting(state: any): any {
-  const newState = {
-    ...state,
-    languageSettings: undefined,
-    userSettings: {
-      ...state.userSettings,
-      currentLanguage: state.languageSettings?.currentLanguage ?? Language.English,
-    },
-  }
+export function moveLanguageSetting(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = {
+      ...migrationState,
+      languageSettings: undefined,
+      userSettings: {
+        ...migrationState.userSettings,
+        currentLanguage: migrationState.languageSettings?.currentLanguage ?? Language.English,
+      },
+    }
 
-  delete newState.languageSettings
+    delete newState.languageSettings
 
-  return newState
+    return newState
+  })
 }
 
-export function moveCurrencySetting(state: any): any {
-  const newState = {
-    ...state,
-    fiatCurrencySettings: undefined,
-    userSettings: {
-      ...state.userSettings,
-      currentCurrency: state.fiatCurrencySettings?.currentCurrency ?? FiatCurrency.UnitedStatesDollar,
-    },
-  }
+export function moveCurrencySetting(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = {
+      ...migrationState,
+      fiatCurrencySettings: undefined,
+      userSettings: {
+        ...migrationState.userSettings,
+        currentCurrency:
+          migrationState.fiatCurrencySettings?.currentCurrency ?? FiatCurrency.UnitedStatesDollar,
+      },
+    }
 
-  delete newState.fiatCurrencySettings
+    delete newState.fiatCurrencySettings
 
-  return newState
+    return newState
+  })
 }
 
-export function updateExploreOrderByType(state: any): any {
-  const newState = { ...state }
-
-  return {
-    ...newState,
+export function updateExploreOrderByType(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => ({
+    ...migrationState,
     wallet: {
-      ...newState.wallet,
+      ...migrationState.wallet,
       settings: {
-        ...newState.wallet?.settings,
+        ...migrationState.wallet?.settings,
         tokensOrderBy: RankingType.Volume,
       },
     },
-  }
+  }))
 }
 
 // Mobile: 81
 // Extension: 17
-export function removeCreatedOnboardingRedesignAccountBehaviorHistory(state: any): any {
-  const newState = {
-    ...state,
-    behaviorHistory: {
-      ...state.behaviorHistory,
-      createdOnboardingRedesignAccount: undefined,
-    },
-  }
+export function removeCreatedOnboardingRedesignAccountBehaviorHistory(
+  state: PersistedState,
+): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = {
+      ...migrationState,
+      behaviorHistory: {
+        ...migrationState.behaviorHistory,
+        createdOnboardingRedesignAccount: undefined,
+      },
+    }
 
-  delete newState.behaviorHistory.createdOnboardingRedesignAccount
-  return newState
+    delete newState.behaviorHistory?.createdOnboardingRedesignAccount
+    return newState
+  })
 }
 
 // Mobile: 84
 // Extension: 18
-export function deleteWelcomeWalletCardBehaviorHistory(state: any): any {
-  const newState = { ...state }
-  delete newState.behaviorHistory?.hasViewedWelcomeWalletCard
-  return newState
+export function deleteWelcomeWalletCardBehaviorHistory(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    delete newState.behaviorHistory?.hasViewedWelcomeWalletCard
+    return newState
+  })
 }
 
 // Mobile: 85
 // Extension: 19
-export function moveTokenAndNFTVisibility(state: any): any {
-  const newState = {
-    ...state,
-    visibility: {
-      ...state.visibility,
-      positions: {},
-      tokens: state.favorites.tokensVisibility,
-      nfts: state.favorites.nftsVisibility,
-    },
-    favorites: {
-      ...state.favorites,
-      tokensVisibility: undefined,
-      nftsVisibility: undefined,
-    },
-  }
-  delete newState.favorites.tokensVisibility
-  delete newState.favorites.nftsVisibility
-  return newState
+export function moveTokenAndNFTVisibility(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = {
+      ...migrationState,
+      visibility: {
+        ...migrationState.visibility,
+        positions: {},
+        tokens: migrationState.favorites?.tokensVisibility,
+        nfts: migrationState.favorites?.nftsVisibility,
+      },
+      favorites: {
+        ...migrationState.favorites,
+        tokensVisibility: undefined,
+        nftsVisibility: undefined,
+      },
+    }
+    delete newState.favorites?.tokensVisibility
+    delete newState.favorites?.nftsVisibility
+    return newState
+  })
 }
 
 // Mobile: 86
 // Extension: 22
-export function addBatchedTransactions(state: any): any {
-  const newState = {
-    ...state,
+export function addBatchedTransactions(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => ({
+    ...migrationState,
     batchedTransactions: {},
-  }
-  return newState
+  }))
 }
 
 /** Backfill `atomic` on legacy `batchedTransactions` rows (single tx ⇒ true). */
-export function backfillBatchedTransactionAtomic(state: any): any {
-  const batched = state.batchedTransactions
-  if (!batched || typeof batched !== 'object' || Array.isArray(batched)) {
-    return state
-  }
-  const next: Record<string, unknown> = { ...batched }
-  let changed = false
-  for (const id of Object.keys(next)) {
-    const batch = next[id]
-    if (
-      batch &&
-      typeof batch === 'object' &&
-      !Array.isArray(batch) &&
-      (batch as { atomic?: boolean }).atomic === undefined &&
-      Array.isArray((batch as { txHashes?: unknown }).txHashes)
-    ) {
-      const txHashes = (batch as { txHashes: string[] }).txHashes
-      next[id] = { ...batch, atomic: txHashes.length <= 1 }
-      changed = true
+export function backfillBatchedTransactionAtomic(state: PersistedState): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const batched = migrationState.batchedTransactions
+    if (!batched || typeof batched !== 'object' || Array.isArray(batched)) {
+      return migrationState
     }
-  }
-  return changed ? { ...state, batchedTransactions: next } : state
+    const next: Record<string, LegacyBatchedTransaction> = { ...batched }
+    let changed = false
+    for (const id of Object.keys(next)) {
+      const batch = next[id]
+      if (batch && batch.atomic === undefined && Array.isArray(batch.txHashes)) {
+        const txHashes = batch.txHashes
+        next[id] = { ...batch, atomic: txHashes.length <= 1 }
+        changed = true
+      }
+    }
+    return changed ? { ...migrationState, batchedTransactions: next } : migrationState
+  })
 }
 
 /**
  * Merge oneClickSwapEnabled / oneClickSwapOverrideDisabled defaults into transactionSettings
  * so old persisted state (without these fields) gets "default on, no override" after migration.
  */
-export function mergeOneClickSwapTransactionSettingsDefaults(state: any): any {
-  const newState = { ...state }
-  const ts = newState.transactionSettings
-  if (!ts || typeof ts !== 'object') {
-    return newState
-  }
+export function mergeOneClickSwapTransactionSettingsDefaults(
+  state: PersistedState,
+): PersistedState {
+  return runWalletMigration(state, (migrationState) => {
+    const newState = { ...migrationState }
+    const ts = newState.transactionSettings
+    if (!ts || typeof ts !== 'object') {
+      return newState
+    }
 
-  const keys: TransactionSettingKey[] = [TransactionSettingKey.Swap, TransactionSettingKey.LP]
-  newState.transactionSettings = { ...ts }
-  for (const key of keys) {
-    const current = ts[key]
-    if (!current || typeof current !== 'object') {
-      continue
+    const keys: TransactionSettingKey[] = [TransactionSettingKey.Swap, TransactionSettingKey.LP]
+    newState.transactionSettings = { ...ts }
+    for (const key of keys) {
+      const current = ts[key] as TransactionSettingsState | undefined
+      if (!current || typeof current !== 'object') {
+        continue
+      }
+      newState.transactionSettings[key] = {
+        ...current,
+        oneClickSwapEnabled:
+          current.oneClickSwapEnabled ?? initialTransactionSettingsState.oneClickSwapEnabled,
+        oneClickSwapOverrideDisabled:
+          current.oneClickSwapOverrideDisabled ??
+          initialTransactionSettingsState.oneClickSwapOverrideDisabled,
+      }
     }
-    newState.transactionSettings[key] = {
-      ...current,
-      oneClickSwapEnabled:
-        current.oneClickSwapEnabled ?? initialTransactionSettingsState.oneClickSwapEnabled,
-      oneClickSwapOverrideDisabled:
-        current.oneClickSwapOverrideDisabled ??
-        initialTransactionSettingsState.oneClickSwapOverrideDisabled,
-    }
-  }
-  return newState
+    return newState
+  })
 }

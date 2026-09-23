@@ -1,0 +1,23 @@
+{
+  "data": {
+    "tokens": [
+      {
+        "id": "ETHEREUM_0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+        "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+        "chain": "ETHEREUM",
+        "symbol": "UNI",
+        "name": "Uniswap",
+        "decimals": 18,
+        "project": {
+          "id": "uni",
+          "name": "Uniswap",
+          "logoUrl": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png",
+          "safetyLevel": "VERIFIED",
+          "isSpam": false,
+          "__typename": "TokenProject"
+        },
+        "__typename": "Token"
+      }
+    ]
+  }
+}

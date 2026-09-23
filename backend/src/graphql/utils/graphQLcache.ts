@@ -16,15 +16,11 @@
  */
 
 import { isMessage } from '@bufbuild/protobuf'
+import { CacheLayer, getCacheLayerFromKey, isLayer1Key } from '../../interfaces/CacheLayer.js'
+import { getCurrentTimestamp, TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { getLogger } from '../../utils/logger.js'
 import { recordGraphqlCacheLookup } from '../../utils/metrics.js'
-import {
-  CacheLayer,
-  getCacheLayerFromKey,
-  isLayer1Key,
-} from '../../interfaces/CacheLayer.js'
 import { scheduleGraphqlCacheMirrorToRedis } from './cacheRedisMirror.js'
-import { getCurrentTimestamp, TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { TTL_PRESETS } from './CacheTTL.js'
 
 export interface CacheEntry<T> {
@@ -43,9 +39,13 @@ const DEFAULT_MAX_SIZE = 2500
 const MIN_MAX_SIZE = 100
 function resolveMaxSize(): number {
   const env = process.env.GRAPHQL_CACHE_MAX_SIZE
-  if (env == null || env === '') {return DEFAULT_MAX_SIZE}
+  if (env == null || env === '') {
+    return DEFAULT_MAX_SIZE
+  }
   const n = parseInt(env, 10)
-  if (!Number.isFinite(n) || n < MIN_MAX_SIZE) {return DEFAULT_MAX_SIZE}
+  if (!Number.isFinite(n) || n < MIN_MAX_SIZE) {
+    return DEFAULT_MAX_SIZE
+  }
   return n
 }
 
@@ -116,7 +116,9 @@ function shouldLogGraphqlCacheHit(key: string): boolean {
  * @returns true if key exists in cache (and not expired), false otherwise
  */
 export function hasCached(key: string): boolean {
-  if (CACHE_DISABLED) {return false}
+  if (CACHE_DISABLED) {
+    return false
+  }
   const entry = cache.get(key)
   if (!entry) {
     return false
@@ -144,7 +146,9 @@ export function hasCached(key: string): boolean {
  * Use hasCached() to distinguish between these cases.
  */
 export function getCached<T>(key: string): T | null {
-  if (CACHE_DISABLED) {return null}
+  if (CACHE_DISABLED) {
+    return null
+  }
   const entry = cache.get(key)
 
   if (!entry) {
@@ -162,7 +166,9 @@ export function getCached<T>(key: string): T | null {
     lruAccessOrder.delete(key)
     cacheStats.misses++
     recordGraphqlCacheLookup('miss', key)
-    getLogger().debug(`Cache MISS (expired): ${key} (age: ${age} seconds, ttl: ${entry.ttl} seconds)`)
+    getLogger().debug(
+      `Cache MISS (expired): ${key} (age: ${age} seconds, ttl: ${entry.ttl} seconds)`,
+    )
     return null
   }
 
@@ -176,7 +182,9 @@ export function getCached<T>(key: string): T | null {
   cacheStats.memoryHits++
   recordGraphqlCacheLookup('hit_memory', key)
   if (shouldLogGraphqlCacheHit(key)) {
-    getLogger().debug(`Cache HIT: ${key} (age: ${age} seconds, remaining: ${entry.ttl - age} seconds)`)
+    getLogger().debug(
+      `Cache HIT: ${key} (age: ${age} seconds, remaining: ${entry.ttl - age} seconds)`,
+    )
   }
   return entry.data as T
 }
@@ -187,7 +195,9 @@ export function getCached<T>(key: string): T | null {
  * Does not delete expired entries (unlike getCached / hasCached).
  */
 export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean } | null {
-  if (CACHE_DISABLED) {return null}
+  if (CACHE_DISABLED) {
+    return null
+  }
   const entry = cache.get(key)
   if (!entry) {
     return null
@@ -206,7 +216,9 @@ export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean
     cacheStats.memoryHits++
     recordGraphqlCacheLookup('hit_memory', key)
     if (shouldLogGraphqlCacheHit(key)) {
-      getLogger().debug(`Cache HIT (stale-aware fresh): ${key} (age: ${age}s, remaining: ${entry.ttl - age}s)`)
+      getLogger().debug(
+        `Cache HIT (stale-aware fresh): ${key} (age: ${age}s, remaining: ${entry.ttl - age}s)`,
+      )
     }
     return { data: entry.data as T, isStale: false }
   }
@@ -221,7 +233,9 @@ export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean
 
 /** When true, `getCachedPreferRedis` reads shared Redis before memory (cold pod / multi-instance). Requires REDIS_CACHE_ENABLED=true. */
 export function isRedisCachePrimaryEnabled(): boolean {
-  if (CACHE_DISABLED) {return false}
+  if (CACHE_DISABLED) {
+    return false
+  }
   const v = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
   return v === 'true' || v === '1'
 }
@@ -232,10 +246,17 @@ export function isRedisStrictModeEnabled(): boolean {
 }
 
 function setMemoryCached<T>(key: string, data: T, ttlMs?: number): void {
-  if (CACHE_DISABLED) {return}
+  if (CACHE_DISABLED) {
+    return
+  }
   const isLayer1 = isLayer1Key(key)
-  let ttlSeconds = ttlMs != null && typeof ttlMs === 'number' && ttlMs >= 0 ? Math.floor(ttlMs / 1000) : DEFAULT_CONFIG.defaultTTL
-  if (ttlSeconds <= 0) {ttlSeconds = DEFAULT_CONFIG.defaultTTL}
+  let ttlSeconds =
+    ttlMs != null && typeof ttlMs === 'number' && ttlMs >= 0
+      ? Math.floor(ttlMs / 1000)
+      : DEFAULT_CONFIG.defaultTTL
+  if (ttlSeconds <= 0) {
+    ttlSeconds = DEFAULT_CONFIG.defaultTTL
+  }
   const entry: CacheEntry<T> = {
     data,
     timestamp: getCurrentTimestamp(),
@@ -252,7 +273,10 @@ function setMemoryCached<T>(key: string, data: T, ttlMs?: number): void {
  * Redis-first read path for shared cache data.
  * Falls back to in-memory cache when Redis misses/errors.
  */
-export async function getCachedPreferRedis<T>(key: string, ttlMsForBackfill?: number): Promise<T | null> {
+export async function getCachedPreferRedis<T>(
+  key: string,
+  ttlMsForBackfill?: number,
+): Promise<T | null> {
   if (!isRedisCachePrimaryEnabled()) {
     return getCached<T>(key)
   }
@@ -319,7 +343,9 @@ function validateDataForCache<T>(data: T, key: string): T | null {
   // Check if data is a number
   if (typeof data === 'number') {
     if (isNaN(data) || !isFinite(data)) {
-      getLogger().warn(`Cache validation: Invalid number value (NaN/Infinity) detected for key ${key} (layer: ${cacheLayer}), skipping cache`)
+      getLogger().warn(
+        `Cache validation: Invalid number value (NaN/Infinity) detected for key ${key} (layer: ${cacheLayer}), skipping cache`,
+      )
       return null
     }
     return data
@@ -332,7 +358,9 @@ function validateDataForCache<T>(data: T, key: string): T | null {
       const validated = data.map((item) => validateDataForCache(item, key))
       // If any item is invalid, return null to skip caching
       if (validated.some((item) => item === null && data[validated.indexOf(item)] !== null)) {
-        getLogger().warn(`Cache validation: Invalid array item detected for key ${key}, skipping cache`)
+        getLogger().warn(
+          `Cache validation: Invalid array item detected for key ${key}, skipping cache`,
+        )
         return null
       }
       return validated as T
@@ -354,7 +382,9 @@ function validateDataForCache<T>(data: T, key: string): T | null {
     }
 
     if (hasInvalidValue) {
-      getLogger().warn(`Cache validation: Invalid number values detected in object for key ${key}, sanitized before caching`)
+      getLogger().warn(
+        `Cache validation: Invalid number values detected in object for key ${key}, sanitized before caching`,
+      )
     }
 
     return validated as T
@@ -372,7 +402,9 @@ function validateDataForCache<T>(data: T, key: string): T | null {
  * ✅ 不覆盖已有未过期缓存：若 key 已存在且未过期，跳过 set，避免覆盖正确数据
  */
 export function setCached<T>(key: string, data: T, ttl?: number): void {
-  if (CACHE_DISABLED) {return}
+  if (CACHE_DISABLED) {
+    return
+  }
   const isLayer1 = isLayer1Key(key)
 
   // ✅ 若已有未过期缓存，跳过 set，避免覆盖正确数据（解决 Cache HIT 后仍 Cache SET 导致的重复写入）
@@ -381,7 +413,11 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
     const now = getCurrentTimestamp()
     const age = (now - existing.timestamp) / TIME_INTERVALS.SECOND
     if (age < existing.ttl) {
-      getLogger().debug(`Cache SET skipped (existing valid): ${key} (age: ${age.toFixed(2)}s, remaining: ${(existing.ttl - age).toFixed(2)}s)`)
+      getLogger().debug(
+        `Cache SET skipped (existing valid): ${key} (age: ${age.toFixed(2)}s, remaining: ${(
+          existing.ttl - age
+        ).toFixed(2)}s)`,
+      )
       return
     }
   }
@@ -406,7 +442,9 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
   // 调用方 ttl 为毫秒（getTTLByKeySync），内部存秒以便与 age（秒）比较
   // 防护：若计算出 0 秒则用 defaultTTL，避免条目写入后立即过期
   let ttlSeconds =
-    ttl != null && typeof ttl === 'number' && ttl >= 0 ? Math.floor(ttl / 1000) : DEFAULT_CONFIG.defaultTTL
+    ttl != null && typeof ttl === 'number' && ttl >= 0
+      ? Math.floor(ttl / 1000)
+      : DEFAULT_CONFIG.defaultTTL
   if (ttlSeconds <= 0) {
     ttlSeconds = DEFAULT_CONFIG.defaultTTL
   }
@@ -451,7 +489,9 @@ function evictLRUEntries(): void {
     cacheStats.evictions++
   }
 
-  getLogger().debug(`Cache LRU eviction: removed ${evictCount} least recently used entries (${CacheLayer.LAYER1})`)
+  getLogger().debug(
+    `Cache LRU eviction: removed ${evictCount} least recently used entries (${CacheLayer.LAYER1})`,
+  )
 }
 
 /**
@@ -471,7 +511,9 @@ function evictOldestEntries(): void {
     cacheStats.evictions++
   }
 
-  getLogger().debug(`Cache eviction: removed ${evictCount} oldest entries (${CacheLayer.LAYER2}, by timestamp)`)
+  getLogger().debug(
+    `Cache eviction: removed ${evictCount} oldest entries (${CacheLayer.LAYER2}, by timestamp)`,
+  )
 }
 
 /**
@@ -590,7 +632,8 @@ export function getCacheInfo(key: string): CacheEntryInfo | null {
     remaining: Math.floor(remainingSec),
     size: dataSize,
     lastAccess: lruAccessOrder.get(key),
-    dataPreview: dataPreview.length < JSON.stringify(entry.data).length ? `${dataPreview}...` : dataPreview,
+    dataPreview:
+      dataPreview.length < JSON.stringify(entry.data).length ? `${dataPreview}...` : dataPreview,
   }
 }
 
@@ -613,13 +656,7 @@ export function listCacheEntries(options?: {
     unknown: number
   }
 } {
-  const {
-    pattern,
-    layer = 'All',
-    limit = 100,
-    offset = 0,
-    includeData = false,
-  } = options || {}
+  const { pattern, layer = 'All', limit = 100, offset = 0, includeData = false } = options || {}
 
   let allKeys = Array.from(cache.keys())
 
@@ -839,9 +876,13 @@ export const CACHE_TTL = {
 // 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 async function initializeCleanupManager() {
-  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {return}
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {
+    return
+  }
   // `DISABLE_CACHE=true` 时本模块的 set/get 为 no-op，不应再拉起全图 CacheCleanupManager 定时器（否则 stub/脚本进程会白跑 layer1/NFT/… 清理，属错误语义而非“压日志”）。
-  if (typeof process !== 'undefined' && process.env.DISABLE_CACHE === 'true') {return}
+  if (typeof process !== 'undefined' && process.env.DISABLE_CACHE === 'true') {
+    return
+  }
   if (!cleanupManagerInitialized) {
     const { initializeDefaultCleanupStrategies } = await import('./CacheCleanupManager.js')
     initializeDefaultCleanupStrategies()
@@ -854,6 +895,7 @@ async function initializeCleanupManager() {
 // `DISABLE_CACHE=true` 与 graphQLcache 的 CACHE_DISABLED 一致：无内存缓存写入则不应注册全局清理策略（quote-stub / connectrpc-stub 等依赖此语义）。
 const skipGraphqlCacheCleanupScheduler =
   process.env.NODE_ENV === 'test' ||
+  process.env.JEST_WORKER_ID !== undefined ||
   process.env.DISABLE_CACHE === 'true' ||
   process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
   process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true'
@@ -895,14 +937,32 @@ export function printCacheInfo(options?: {
 
   // 按缓存层级统计（注意：这是 CacheLayer，不是 NetworkLayer）
   console.log(`\n📋 按缓存层级分布 (By CacheLayer - 不是区块链网络层级):`)
-  console.log(`  ${CacheLayer.LAYER1} (Token 基础信息): ${summary.byLayer.layer1.count} 个键, ${formatBytes(summary.byLayer.layer1.size)}`)
-  console.log(`  ${CacheLayer.LAYER2} (Pool/Transaction): ${summary.byLayer.layer2.count} 个键, ${formatBytes(summary.byLayer.layer2.size)}`)
-  console.log(`  ${CacheLayer.LAYER3} (Market/Fee, 存储在 Redis): ${summary.byLayer.layer3.count} 个键, ${formatBytes(summary.byLayer.layer3.size)}`)
-  console.log(`  Unknown: ${summary.byLayer.unknown.count} 个键, ${formatBytes(summary.byLayer.unknown.size)}`)
+  console.log(
+    `  ${CacheLayer.LAYER1} (Token 基础信息): ${summary.byLayer.layer1.count} 个键, ${formatBytes(
+      summary.byLayer.layer1.size,
+    )}`,
+  )
+  console.log(
+    `  ${CacheLayer.LAYER2} (Pool/Transaction): ${summary.byLayer.layer2.count} 个键, ${formatBytes(
+      summary.byLayer.layer2.size,
+    )}`,
+  )
+  console.log(
+    `  ${CacheLayer.LAYER3} (Market/Fee, 存储在 Redis): ${
+      summary.byLayer.layer3.count
+    } 个键, ${formatBytes(summary.byLayer.layer3.size)}`,
+  )
+  console.log(
+    `  Unknown: ${summary.byLayer.unknown.count} 个键, ${formatBytes(
+      summary.byLayer.unknown.size,
+    )}`,
+  )
 
   // 列出缓存条目
   const listResult = listCacheEntries({ pattern, layer, limit, includeData: verbose })
-  console.log(`\n🔑 缓存键列表 (Cache Keys) [显示前 ${listResult.entries.length} 条，共 ${listResult.total} 条]:`)
+  console.log(
+    `\n🔑 缓存键列表 (Cache Keys) [显示前 ${listResult.entries.length} 条，共 ${listResult.total} 条]:`,
+  )
   if (listResult.entries.length === 0) {
     console.log('  (无缓存数据)')
   } else {
@@ -921,7 +981,9 @@ export function printCacheInfo(options?: {
   }
 
   console.log('\n' + '='.repeat(80))
-  console.log('💡 提示: 使用 getAllCacheKeys(), getCacheInfo(key), listCacheEntries() 等函数获取详细信息')
+  console.log(
+    '💡 提示: 使用 getAllCacheKeys(), getCacheInfo(key), listCacheEntries() 等函数获取详细信息',
+  )
   console.log('='.repeat(80) + '\n')
 }
 
@@ -929,10 +991,11 @@ export function printCacheInfo(options?: {
  * ✅ 格式化字节数为可读格式
  */
 function formatBytes(bytes: number): string {
-  if (bytes === 0) {return '0 B'}
+  if (bytes === 0) {
+    return '0 B'
+  }
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`
 }
-

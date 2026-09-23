@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { partitionMixedRouteByProtocol, TPool } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Ether } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { BigNumber } from 'ethers'
 

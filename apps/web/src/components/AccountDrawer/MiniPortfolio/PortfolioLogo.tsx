@@ -13,6 +13,8 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 
 interface PortfolioLogoProps {
   chainId: UniverseChainId
+  /** When true, render the chain badge even on mainnet (explore token tables). */
+  showChainBadge?: boolean
   accountAddress?: string
   /** Prefer currencyInfos (symbol/name/logo); currencies kept for backward compat. */
   currencyInfos?: Array<CurrencyInfo | undefined>
@@ -50,6 +52,7 @@ function getLogo(
     images,
     chainId,
     customIcon,
+    showChainBadge,
     size = LOGO_DEFAULT_SIZE,
   }: PortfolioLogoProps & { currencies?: Array<Currency | undefined> },
   colors: UseSporeColorsReturn,
@@ -73,7 +76,14 @@ function getLogo(
     )
   }
   if (images && images.length === 1) {
-    return <TokenLogo url={images[0]} size={size} chainId={chainId} />
+    return (
+      <TokenLogo
+        url={images[0]}
+        size={size}
+        chainId={chainId}
+        alwaysShowNetworkLogo={showChainBadge}
+      />
+    )
   }
   return <UnknownStatus width={size} height={size} color={colors.neutral2.val} />
 }

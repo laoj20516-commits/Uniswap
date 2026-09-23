@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { datadogLogs } from '@datadog/browser-logs'
-import { datadogRum } from '@datadog/browser-rum'
 import { Action, AnyAction, PreloadedState, Reducer, StoreEnhancerStoreCreator } from 'redux'
 import { isTestEnv } from 'utilities/src/environment/env'
 import { NotImplementedError } from 'utilities/src/errors'
 import { ReduxEnhancerConfig } from 'utilities/src/logger/datadog/Datadog'
+import {
+  getBrowserDatadogLogs,
+  getBrowserDatadogRum,
+} from 'utilities/src/logger/datadog/browserDatadogSdkLazy'
 import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
 import { pushLocalDatadog } from 'utilities/src/logger/datadog/localDatadogSink'
 import { handleReduxAction } from 'utilities/src/logger/datadog/reduxUtils'
@@ -38,6 +40,10 @@ export function logToDatadog(
   if (isTestEnv()) {
     return
   }
+  const datadogLogs = getBrowserDatadogLogs()
+  if (!datadogLogs) {
+    return
+  }
   if (isExtension) {
     datadogLogs.logger[level](message, { ...options, reduxState })
   } else {
@@ -69,6 +75,10 @@ export function logWarningToDatadog(
   if (isTestEnv()) {
     return
   }
+  const datadogLogs = getBrowserDatadogLogs()
+  if (!datadogLogs) {
+    return
+  }
   datadogLogs.logger.warn(message, { ...options, ...(isExtension ? { reduxState } : {}) })
 }
 
@@ -89,10 +99,15 @@ export function logErrorToDatadog(error: Error, context?: LoggerErrorContext): v
   }
 
   if (isExtension || isInterface) {
-    datadogRum.addError(error, { ...context, reduxState })
+    const datadogRum = getBrowserDatadogRum()
+    datadogRum?.addError(error, { ...context, reduxState })
     return
   }
 
+  const datadogLogs = getBrowserDatadogLogs()
+  if (!datadogLogs) {
+    return
+  }
   datadogLogs.logger.error(error.message, {
     error: {
       kind: error.name,
@@ -115,7 +130,11 @@ export function attachUnhandledRejectionHandler(): void {
       let detail: string
       try {
         detail =
-          typeof r === 'string' ? r : r instanceof Error ? r.message : JSON.stringify(r, replaceJsonError)
+          typeof r === 'string'
+            ? r
+            : r instanceof Error
+            ? r.message
+            : JSON.stringify(r, replaceJsonError)
       } catch {
         detail = '[unserializable rejection reason]'
       }
@@ -139,7 +158,9 @@ function replaceJsonError(_k: string, v: unknown): unknown {
   return v
 }
 
-export async function setAttributesToDatadog(attributes: { [key: string]: unknown }): Promise<void> {
+export async function setAttributesToDatadog(attributes: {
+  [key: string]: unknown
+}): Promise<void> {
   if (isLocalDatadogObservabilityMode()) {
     pushLocalDatadog({ type: 'attributes', ts: Date.now(), attributes: { ...attributes } })
     return
@@ -156,7 +177,10 @@ export function createDatadogReduxEnhancer({
 }: ReduxEnhancerConfig): (next: StoreEnhancerStoreCreator) => StoreEnhancerStoreCreator {
   if (isLocalDatadogObservabilityMode()) {
     return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
-      <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
+      <S = any, A extends Action = AnyAction>(
+        reducer: Reducer<S, A>,
+        initialState?: PreloadedState<S>,
+      ) => {
         const enhancedReducer: Reducer<S, A> = (state, action): S => {
           const newState = reducer(state, action)
 
@@ -187,7 +211,10 @@ export function createDatadogReduxEnhancer({
   }
 
   return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
-    <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
+    <S = any, A extends Action = AnyAction>(
+      reducer: Reducer<S, A>,
+      initialState?: PreloadedState<S>,
+    ) => {
       const enhancedReducer: Reducer<S, A> = (state, action): S => {
         const newState = reducer(state, action)
 
@@ -203,7 +230,7 @@ export function createDatadogReduxEnhancer({
 
         /* Log action to Datadog */
         if (isAction) {
-          datadogRum.addAction(`Redux Action: ${action.type}`, action)
+          getBrowserDatadogRum()?.addAction(`Redux Action: ${action.type}`, action)
         }
 
         return newState

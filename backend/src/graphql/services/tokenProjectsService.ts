@@ -20,16 +20,16 @@
  * @see {@link ./localDataService.ts} 列表合并 = 元数据为主；行情走 tokenMarketService
  */
 
+import type { Chain } from '../../types/chain.js'
+import type { ContractInput } from '../../types/graphql.inputs.js'
+import type { IContract } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { getLogger } from '../../utils/logger.js'
-import { AddressValidator } from '../utils/validation.js'
 import { getChainId } from '../client.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync, msToSeconds } from '../utils/CacheTTL.js'
 import { normalizeTokenProjectDataForGraphQL } from '../utils/resolverHelpers.js'
-import type { Chain } from '../../types/chain.js'
-import type { IContract } from '../../types/graphql.js'
-import type { ContractInput } from '../../types/graphql.inputs.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { AddressValidator, filterTokenProjectsWithValidChainAddress } from '../utils/validation.js'
 
 /**
  * Schema: tokenProjects(contracts: [ContractInput!]!): [TokenProject]
@@ -63,31 +63,56 @@ export interface TokenProjectsQueryOptions {
 /**
  * 当 contracts 为空时，返回热门原生代币的 TokenProject 列表（与 schema [TokenProject] 一致）
  */
+const FALLBACK_POPULAR_NATIVE_CHAINS: Chain[] = [
+  'ETHEREUM',
+  'POLYGON',
+  'ARBITRUM',
+  'BASE',
+  'OPTIMISM',
+  'BNB',
+  'AVALANCHE',
+  'CELO',
+] as Chain[]
+
+let cachedPopularFallbackProjects: TokenProjectList | null = null
+let cachedPopularFallbackAtMs = 0
+const POPULAR_FALLBACK_CACHE_MS = 30 * 60 * 1000
+
+/** Test-only: reset module-level popular fallback cache. */
+export function resetPopularTokenProjectsFallbackCacheForTests(): void {
+  cachedPopularFallbackProjects = null
+  cachedPopularFallbackAtMs = 0
+}
+
 async function getFallbackPopularTokenProjects(
-  context: Record<string, unknown>
+  context: Record<string, unknown>,
 ): Promise<TokenProjectList> {
-  const { SUPPORTED_CHAINS_FOR_LOCAL_DATA } = await import('../utils/validation.js')
+  const now = Date.now()
+  if (
+    cachedPopularFallbackProjects != null &&
+    cachedPopularFallbackProjects.length > 0 &&
+    now - cachedPopularFallbackAtMs < POPULAR_FALLBACK_CACHE_MS
+  ) {
+    return cachedPopularFallbackProjects
+  }
+
   const { getTokenProjectData } = await import('./tokenProjectService.js')
-  const supportedChains: Chain[] = Array.from(SUPPORTED_CHAINS_FOR_LOCAL_DATA)
-  const popularNativeTokens: Array<{ chain: Chain; address: string }> = supportedChains.map(
-    (chain) => ({ chain, address: '' })
-  )
-  const limit = 10
   const projects = await Promise.all(
-    popularNativeTokens.slice(0, limit).map(async ({ chain, address }) => {
+    FALLBACK_POPULAR_NATIVE_CHAINS.map(async (chain) => {
       try {
-        const projectData = await getTokenProjectData(chain, address)
-        return projectData
+        return await getTokenProjectData(chain, '')
       } catch {
         return null
       }
-    })
+    }),
   )
   const result: TokenProjectList = projects.map((projectData) => {
-    if (projectData == null) {return null}
+    if (projectData == null) {
+      return null
+    }
     try {
       return normalizeTokenProjectDataForGraphQL(
-        projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0]
+        projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0],
       )
     } catch (error) {
       getLogger().debug('queryTokenProjects: Failed to normalize fallback project', {
@@ -97,6 +122,10 @@ async function getFallbackPopularTokenProjects(
       return null
     }
   })
+  if (result.some((p) => p != null)) {
+    cachedPopularFallbackProjects = result
+    cachedPopularFallbackAtMs = Date.now()
+  }
   return result
 }
 
@@ -111,7 +140,7 @@ async function getFallbackPopularTokenProjects(
  */
 export async function queryTokenProjects(
   contracts: TokenProjectsContractsInput,
-  options: TokenProjectsQueryOptions = {}
+  options: TokenProjectsQueryOptions = {},
 ): Promise<TokenProjectList> {
   const {
     fallbackPopularIfEmpty = false,
@@ -127,10 +156,13 @@ export async function queryTokenProjects(
     if (fallbackPopularIfEmpty) {
       const fallback = await getFallbackPopularTokenProjects(context)
       if (fallback.length > 0) {
-        getLogger().debug('queryTokenProjects: Returning fallback popular token projects for empty contracts', {
-          ...context,
-          fallbackProjectCount: fallback.length,
-        })
+        getLogger().debug(
+          'queryTokenProjects: Returning fallback popular token projects for empty contracts',
+          {
+            ...context,
+            fallbackProjectCount: fallback.length,
+          },
+        )
         return fallback
       }
     }
@@ -172,6 +204,24 @@ export async function queryTokenProjects(
   }
 
   try {
+    const { shouldForwardTokenProjectsToOfficialGateway, fetchTokenProjectsFromOfficialGateway } =
+      await import('./upstreamTokenProjectsGateway.js')
+
+    if (shouldForwardTokenProjectsToOfficialGateway()) {
+      const upstreamProjects = await fetchTokenProjectsFromOfficialGateway(uniqueContracts)
+      if (upstreamProjects != null && upstreamProjects.length > 0) {
+        getLogger().debug('queryTokenProjects: Returning official upstream tokenProjects', {
+          ...context,
+          projectCount: upstreamProjects.length,
+        })
+        return filterTokenProjectsWithValidChainAddress(upstreamProjects as TokenProjectList)
+      }
+      getLogger().debug(
+        'queryTokenProjects: Official upstream unavailable, using local data',
+        context,
+      )
+    }
+
     // ✅ 动态导入依赖（避免循环依赖）
     const { batchQueryTokensByChainsAndAddressesMultiChain } = await import(
       '../utils/batchQuery.js'
@@ -180,21 +230,18 @@ export async function queryTokenProjects(
 
     // ✅ 按链分组 contracts，构建 batchQueryTokensByChainsAndAddressesMultiChain 所需的格式
     // 类型转换：ContractInput -> IContract（两者结构相同，只是类型定义不同）
-    const contractsByChain = uniqueContracts.reduce(
-      (acc, contract) => {
-        const chainId = getChainId(contract.chain)
-        if (!acc[chainId]) {
-          acc[chainId] = []
-        }
-        // ✅ ContractInput 和 IContract 结构相同：{ chain: Chain; address: string }
-        acc[chainId].push({
-          chain: contract.chain,
-          address: contract.address, // 验证函数确保 address 总是存在
-        } as IContract)
-        return acc
-      },
-      {} as Record<number, IContract[]>
-    )
+    const contractsByChain = uniqueContracts.reduce((acc, contract) => {
+      const chainId = getChainId(contract.chain)
+      if (!acc[chainId]) {
+        acc[chainId] = []
+      }
+      // ✅ ContractInput 和 IContract 结构相同：{ chain: Chain; address: string }
+      acc[chainId].push({
+        chain: contract.chain,
+        address: contract.address, // 验证函数确保 address 总是存在
+      } as IContract)
+      return acc
+    }, {} as Record<number, IContract[]>)
 
     // ✅ 获取所有唯一的链
     const uniqueChains = [...new Set(uniqueContracts.map((c) => c.chain))]
@@ -209,17 +256,20 @@ export async function queryTokenProjects(
         concurrency,
         enableCache,
         cacheTTL,
-        useFullQuery: true,
-      }
+        useFullQuery: false,
+      },
     )
 
     if (!batchOutcome.success) {
-      getLogger().error('queryTokenProjects: batchQueryTokensByChainsAndAddressesMultiChain failed', {
-        ...context,
-        failureKind: batchOutcome.failureKind,
-        message: batchOutcome.message,
-        chains: batchOutcome.chains,
-      })
+      getLogger().error(
+        'queryTokenProjects: batchQueryTokensByChainsAndAddressesMultiChain failed',
+        {
+          ...context,
+          failureKind: batchOutcome.failureKind,
+          message: batchOutcome.message,
+          chains: batchOutcome.chains,
+        },
+      )
       return []
     }
 
@@ -230,16 +280,30 @@ export async function queryTokenProjects(
     // 现在需要为每个 contract 获取 project 数据
     const projectPromises = allBatchResults.flatMap(({ chain, contracts }) =>
       contracts.map(async (contract) => {
-        if (!contract.address) {return null}
-
         try {
-          const address = contract.address
-          // ✅ 获取 TokenProject 数据
-          // getTokenProjectData 内部会通过 Token.market resolver 获取市场数据
+          const address = contract.address ?? ''
           const projectData = await getTokenProjectData(chain, address, {
             // Token 数据应该已经从 batchQueryTokensByChainsAndAddressesMultiChain 缓存中获取
             // Market data 应通过 Token.market resolver 访问
           })
+
+          if (!projectData) {
+            return null
+          }
+
+          if (!projectData.tokens?.length) {
+            const { batchQueryTokens } = await import('./tokenBatchService.js')
+            const [batchResult] = await batchQueryTokens(
+              [{ chain, address: contract.address ?? null }],
+              { enableCache: true, useFullQuery: false, context },
+            )
+            if (batchResult?.token) {
+              return {
+                ...projectData,
+                tokens: [batchResult.token],
+              }
+            }
+          }
 
           return projectData
         } catch (error) {
@@ -252,7 +316,7 @@ export async function queryTokenProjects(
           })
           return null
         }
-      })
+      }),
     )
 
     const projectResults = await Promise.allSettled(projectPromises)
@@ -262,10 +326,7 @@ export async function queryTokenProjects(
       } else {
         getLogger().debug('queryTokenProjects: Project promise rejected', {
           ...context,
-          error:
-            result.reason instanceof Error
-              ? result.reason.message
-              : String(result.reason),
+          error: result.reason instanceof Error ? result.reason.message : String(result.reason),
         })
         return null
       }
@@ -278,7 +339,7 @@ export async function queryTokenProjects(
       }
       try {
         return normalizeTokenProjectDataForGraphQL(
-          projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0]
+          projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0],
         )
       } catch (error) {
         getLogger().debug('queryTokenProjects: Failed to normalize project data', {
@@ -292,13 +353,19 @@ export async function queryTokenProjects(
     // 按 (chain, address) 去重 tokens，避免前端 TokenOptions 重复 key
     const seenTokenKey = new Set<string>()
     const dedupedProjects: TokenProjectList = normalizedProjects.map((project) => {
-      if (!project) {return null}
-      if (!project.tokens?.length) {return project}
+      if (!project) {
+        return null
+      }
+      if (!project.tokens?.length) {
+        return project
+      }
       const tokens = project.tokens as Array<{ chain: string; address?: string | null }>
       const dedupedTokens = tokens.filter((t) => {
         const addr = (t?.address ?? '').toString().toLowerCase()
         const key = `${t?.chain ?? ''}:${addr}`
-        if (seenTokenKey.has(key)) {return false}
+        if (seenTokenKey.has(key)) {
+          return false
+        }
         seenTokenKey.add(key)
         return true
       })
@@ -312,7 +379,7 @@ export async function queryTokenProjects(
       projectsWithLogo: dedupedProjects.filter((p) => p?.logo).length,
     })
 
-    return dedupedProjects
+    return filterTokenProjectsWithValidChainAddress(dedupedProjects)
   } catch (error) {
     getLogger().error('queryTokenProjects: Error querying token projects', {
       ...context,
@@ -332,8 +399,7 @@ export async function queryTokenProjects(
  */
 export async function batchQueryTokenProjects(
   contractsArray: TokenProjectsContractsInput[],
-  options: TokenProjectsQueryOptions = {}
+  options: TokenProjectsQueryOptions = {},
 ): Promise<TokenProjectList[]> {
   return Promise.all(contractsArray.map((contracts) => queryTokenProjects(contracts, options)))
 }
-

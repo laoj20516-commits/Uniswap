@@ -20,7 +20,8 @@ export function TransactionSettingRow({
   setSelectedSetting,
   warning,
 }: TransactionSettingRowProps): JSX.Element | null {
-  const { renderTitle, renderTooltip, Control, Description, Screen, InfoModal, featureFlag } = setting
+  const { renderTitle, renderTooltip, Control, Description, Screen, InfoModal, featureFlag } =
+    setting
   const { t } = useTranslation()
 
   const [showInfoModal, setShowInfoModal] = useState(false)
@@ -72,10 +73,14 @@ export function TransactionSettingRow({
             onPress={onPressControl}
           >
             <Control />
-            {Screen && <RotatableChevron color="$neutral3" direction="right" height={iconSizes.icon24} />}
+            {Screen && (
+              <RotatableChevron color="$neutral3" direction="right" height={iconSizes.icon24} />
+            )}
           </TouchableArea>
         </Flex>
-        {InfoModal && <InfoModal isOpen={showInfoModal} onClose={(): void => setShowInfoModal(false)} />}
+        {InfoModal && (
+          <InfoModal isOpen={showInfoModal} onClose={(): void => setShowInfoModal(false)} />
+        )}
       </Flex>
     </>
   )
@@ -88,7 +93,10 @@ export function TransactionSettingRow({
   }
 }
 
-function GateWrapper({ featureFlag, children }: PropsWithChildren<{ featureFlag: FeatureFlags }>): JSX.Element | null {
+function GateWrapper({
+  featureFlag,
+  children,
+}: PropsWithChildren<{ featureFlag: FeatureFlags }>): JSX.Element | null {
   const enabled = useFeatureFlag(featureFlag)
   if (!enabled) {
     return null

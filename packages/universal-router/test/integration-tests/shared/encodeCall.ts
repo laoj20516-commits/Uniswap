@@ -1,5 +1,4 @@
-import { ethers } from 'ethers'
-import { BigNumber } from 'ethers'
+import { BigNumber, ethers } from 'ethers'
 
 const permitSignature = 'permit(address,uint256,uint256,uint8,bytes32,bytes32)'
 const decreaseLiquidityFunctionSignature = 'decreaseLiquidity((uint256,uint128,uint256,uint256,uint256))'
@@ -16,7 +15,7 @@ const COLLECT_STRUCT = '(uint256 tokenId,address recipient,uint256 amount0Max,ui
 
 interface ERC721PermitParams {
   spender: string
-  tokenId: ethers.BigNumber
+  tokenId: BigNumber
   deadline: string
   v: number
   r: string
@@ -24,15 +23,15 @@ interface ERC721PermitParams {
 }
 
 interface DecreaseLiquidityParams {
-  tokenId: ethers.BigNumber
-  liquidity: ethers.BigNumber
+  tokenId: BigNumber
+  liquidity: BigNumber
   amount0Min: number
   amount1Min: number
   deadline: string
 }
 
 interface CollectParams {
-  tokenId: ethers.BigNumber
+  tokenId: BigNumber
   recipient: string
   amount0Max: string
   amount1Max: string
@@ -45,7 +44,7 @@ interface ModifyLiquiditiesParams {
 
 interface ERC721PermitParamsV4 {
   spender: string
-  tokenId: ethers.BigNumber
+  tokenId: BigNumber
   deadline: string
   signature: string
   nonce: number
@@ -109,10 +108,10 @@ const encodeERC721PermitV4 = (params: ERC721PermitParamsV4): string => {
 }
 
 export {
-  encodeERC721Permit,
-  encodeDecreaseLiquidity,
-  encodeCollect,
   encodeBurn,
-  encodeModifyLiquidities,
+  encodeCollect,
+  encodeDecreaseLiquidity,
+  encodeERC721Permit,
   encodeERC721PermitV4,
+  encodeModifyLiquidities,
 }

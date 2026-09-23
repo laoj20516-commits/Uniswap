@@ -1,11 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
+﻿import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
 import { ChainId } from '@uniswap/sdk-core'
 import { GraphQLClient } from 'graphql-request'
 import sinon from 'sinon'
 
 import { V4SubgraphProvider } from '../../../../src'
-
-require('../../../../scripts/load-monorepo-env.cjs')()
 
 describe('SubgraphProvider V4', () => {
   function constructPool(id: string, liquidity: string, totalValueLockedETH: string) {

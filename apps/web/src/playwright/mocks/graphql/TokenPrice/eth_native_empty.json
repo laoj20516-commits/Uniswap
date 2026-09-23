@@ -1,0 +1,16 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "chain": "ETHEREUM",
+      "market": {
+        "id": "market-eth",
+        "price": null,
+        "ohlc": [],
+        "__typename": "TokenMarket"
+      },
+      "__typename": "Token"
+    }
+  }
+}

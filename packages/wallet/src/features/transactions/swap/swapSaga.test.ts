@@ -1,16 +1,18 @@
-import { MaxUint256 } from '@ethersproject/constants'
 import { call, select } from '@redux-saga/core/effects'
 import { permit2Address } from '@uniswap/permit2-sdk'
 import { Protocol } from '@uniswap/router-sdk'
 import { TradeType } from '@uniswap/sdk-core'
 import { UNIVERSAL_ROUTER_ADDRESS, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
-import JSBI from 'jsbi'
 import { expectSaga, testSaga } from 'redux-saga-test-plan'
 import { EffectProviders, StaticProvider } from 'redux-saga-test-plan/providers'
 import { DAI, USDC } from 'uniswap/src/constants/tokens'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlagClient,
+  FeatureFlags,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import {
   primeStatsigGatesForUnitTest,
   resetStatsigUnitTestClient,
@@ -19,7 +21,6 @@ import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { SwapTradeBaseProperties } from 'uniswap/src/features/telemetry/types'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
-import { ClassicTrade, UniswapXTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import {
   ExactInputSwapTransactionInfo,
   TransactionOriginType,
@@ -29,6 +30,11 @@ import {
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { WETH } from 'uniswap/src/test/fixtures'
 import { mockPermit } from 'uniswap/src/test/fixtures/permit'
+import { createMockUniToWbtcClassicTrade } from 'uniswap/src/test/fixtures/transactions/classicTrade'
+import {
+  createMockUniswapXNativeInputTrade,
+  createMockUniswapXTrade,
+} from 'uniswap/src/test/fixtures/transactions/swap'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import {
   ExecuteTransactionParams,
@@ -36,7 +42,10 @@ import {
 } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { tryGetNonce } from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
 import { getShouldWaitBetweenTransactions } from 'wallet/src/features/transactions/swap/delegatedAccountUtils'
-import { SubmitUniswapXOrderParams, submitUniswapXOrder } from 'wallet/src/features/transactions/swap/submitOrderSaga'
+import {
+  SubmitUniswapXOrderParams,
+  submitUniswapXOrder,
+} from 'wallet/src/features/transactions/swap/submitOrderSaga'
 import {
   SwapParams,
   approveAndSwap,
@@ -56,8 +65,8 @@ beforeAll(() => {
   })
 })
 
-afterAll(() => {
-  resetStatsigUnitTestClient()
+afterAll(async () => {
+  await resetStatsigUnitTestClient()
 })
 
 const account = signerMnemonicAccount()
@@ -85,22 +94,14 @@ jest.mock('uniswap/src/features/transactions/swap/utils/trade', () => {
   }
 })
 
-// TODO(WEB-4499): Use Trade/Quote fixtures instead of casted objects
-const mockTrade = {
-  routing: Routing.CLASSIC,
-  inputAmount: { currency: new NativeCurrency(CHAIN_ID) },
-  outputAmount: { currency: USDC },
-  quote: { amount: MaxUint256 },
-  slippageTolerance: 0.5,
-} as unknown as ClassicTrade
+// tradeToTransactionInfo is mocked; trade objects must still satisfy production routing types.
+const mockTrade = createMockUniToWbtcClassicTrade('200000', '10000')
 
-const mockUniswapXTrade = {
-  routing: Routing.DUTCH_V2,
-  inputAmount: { currency: new NativeCurrency(CHAIN_ID), quotient: JSBI.BigInt(1000) },
-  outputAmount: { currency: USDC },
-  quote: { amount: MaxUint256, routing: Routing.DUTCH_V2 },
-  slippageTolerance: 0.5,
-} as unknown as UniswapXTrade
+const mockUniswapXTrade = createMockUniswapXTrade(WETH, USDC)
+const mockUniswapXNativeInputTrade = createMockUniswapXNativeInputTrade(USDC, {
+  chainId: CHAIN_ID,
+  inputAmountRaw: '1000',
+})
 
 const mockRevocationTxRequest = {
   chainId: 1,
@@ -144,6 +145,7 @@ const classicSwapParams = {
     permit: undefined,
     swapRequestArgs: undefined,
     unsigned: false,
+    atomicBatch: false,
   },
   onSuccess: jest.fn(),
   onPending: jest.fn(),
@@ -277,7 +279,12 @@ describe(approveAndSwap, () => {
       .next({ nonce })
       .call(executeTransaction, expectedSendSwapParams)
       .next({ transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} })
-      .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+      .put(
+        pushNotification({
+          type: AppNotificationType.SwapPending,
+          wrapType: WrapType.NotApplicable,
+        }),
+      )
       .next()
       .isDone()
   })
@@ -335,7 +342,12 @@ describe(approveAndSwap, () => {
       .next()
       .call(executeTransaction, expectedSendSwapParams)
       .next({ transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} })
-      .put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+      .put(
+        pushNotification({
+          type: AppNotificationType.SwapPending,
+          wrapType: WrapType.NotApplicable,
+        }),
+      )
       .next()
       .isDone()
   })
@@ -399,6 +411,7 @@ describe(approveAndSwap, () => {
       ...uniswapXSwapParams,
       swapTxContext: {
         ...uniswapXSwapParams.swapTxContext,
+        trade: mockUniswapXNativeInputTrade,
         wrapTxRequest: mockWrapTxRequest,
         permit: mockPermit,
         gasFeeEstimation: {},
@@ -406,13 +419,13 @@ describe(approveAndSwap, () => {
     } satisfies SwapParams
 
     const expectedSendWrapParams: ExecuteTransactionParams = {
-      chainId: mockWrapTxRequest.chainId,
+      chainId: mockUniswapXNativeInputTrade.inputAmount.currency.chainId,
       account,
       options: { request: { ...mockWrapTxRequest, nonce: nonce + 1 } },
       typeInfo: {
         type: TransactionType.Wrap,
         unwrapped: false,
-        currencyAmountRaw: '1000',
+        currencyAmountRaw: mockUniswapXNativeInputTrade.inputAmount.quotient.toString(),
         swapTxId: '1',
         gasEstimates: undefined,
       },
@@ -421,18 +434,18 @@ describe(approveAndSwap, () => {
     }
 
     const expectedSubmitOrderParams: SubmitUniswapXOrderParams = {
-      chainId: uniswapXSwapParams.swapTxContext.trade.inputAmount.currency.chainId,
-      account: uniswapXSwapParams.account,
+      chainId: uniswapXSwapEthInputParams.swapTxContext.trade.inputAmount.currency.chainId,
+      account: uniswapXSwapEthInputParams.account,
       typeInfo: mockTransactionTypeInfo,
-      analytics: uniswapXSwapParams.analytics,
+      analytics: uniswapXSwapEthInputParams.analytics,
       approveTxHash: '0xMockApprovalTxHash',
       wrapTxHash: '0xMockWrapTxHash',
-      txId: uniswapXSwapParams.txId,
+      txId: uniswapXSwapEthInputParams.txId,
       permit: mockPermit.typedData,
-      onSuccess: uniswapXSwapParams.onSuccess,
-      onFailure: uniswapXSwapParams.onFailure,
-      routing: uniswapXSwapParams.swapTxContext.trade.quote.routing,
-      quote: uniswapXSwapParams.swapTxContext.trade.quote.quote,
+      onSuccess: uniswapXSwapEthInputParams.onSuccess,
+      onFailure: uniswapXSwapEthInputParams.onFailure,
+      routing: uniswapXSwapEthInputParams.swapTxContext.routing,
+      quote: mockUniswapXNativeInputTrade.quote.quote,
     }
 
     await finishExpectSagaSilent(

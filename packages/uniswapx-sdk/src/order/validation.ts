@@ -46,14 +46,9 @@ export function parseValidation(info: OrderInfo): CustomOrderValidation {
 }
 
 // returns decoded filler data, or null if invalid encoding
-export function parseExclusiveFillerData(
-  encoded: string
-): CustomOrderValidation {
+export function parseExclusiveFillerData(encoded: string): CustomOrderValidation {
   try {
-    const [address, timestamp] = new ethers.utils.AbiCoder().decode(
-      ["address", "uint256"],
-      encoded
-    );
+    const [address, timestamp] = new ethers.utils.AbiCoder().decode(["address", "uint256"], encoded);
     return {
       type: ValidationType.ExclusiveFiller,
       data: {
@@ -71,7 +66,7 @@ export function encodeExclusiveFillerData(
   fillerAddress: string,
   lastExclusiveTimestamp: number,
   chainId?: number,
-  additionalValidationContractAddress?: string
+  additionalValidationContractAddress?: string,
 ): ValidationInfo {
   let additionalValidationContract = "";
   if (additionalValidationContractAddress) {
@@ -82,10 +77,7 @@ export function encodeExclusiveFillerData(
     throw new Error("No validation contract provided");
   }
 
-  const encoded = new ethers.utils.AbiCoder().encode(
-    ["address", "uint256"],
-    [fillerAddress, lastExclusiveTimestamp]
-  );
+  const encoded = new ethers.utils.AbiCoder().encode(["address", "uint256"], [fillerAddress, lastExclusiveTimestamp]);
   return {
     additionalValidationContract,
     additionalValidationData: encoded,

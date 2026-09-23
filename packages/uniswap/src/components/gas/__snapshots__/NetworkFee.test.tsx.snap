@@ -11,23 +11,29 @@ exports[`NetworkFee renders a NetworkFee in a loading state 1`] = `
     }
   }
 >
-  <View
+  <RNGestureHandlerButton
     cancelable={true}
-    disabled={false}
-    focusVisibleStyle={{}}
+    collapsable={false}
+    enabled={true}
     focusable={true}
+    hitSlop={
+      {
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+      }
+    }
     minPressDuration={0}
     onBlur={[Function]}
     onFocus={[Function]}
     onLayout={[Function]}
     onMouseEnter={[Function]}
     onMouseLeave={[Function]}
-    onPress={[Function]}
-    onPressIn={[Function]}
-    onPressOut={[Function]}
-    role="button"
+    rippleColor={0}
     style={
       [
+        {},
         {
           "backgroundColor": "transparent",
           "borderBottomLeftRadius": 12,
@@ -36,8 +42,6 @@ exports[`NetworkFee renders a NetworkFee in a loading state 1`] = `
           "borderTopRightRadius": 12,
           "flexDirection": "column",
           "flexShrink": 1,
-        },
-        {
           "opacity": 1,
           "transform": [
             {
@@ -49,12 +53,9 @@ exports[`NetworkFee renders a NetworkFee in a loading state 1`] = `
     }
   >
     <View
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "alignItems": "center",
-          "color": "#FFFFFF",
           "flexDirection": "row",
           "flexShrink": 1,
           "gap": 4,
@@ -65,8 +66,6 @@ exports[`NetworkFee renders a NetworkFee in a loading state 1`] = `
         allowFontScaling={false}
         maxFontSizeMultiplier={1.4}
         numberOfLines={3}
-        onBlur={[Function]}
-        onFocus={[Function]}
         style={
           {
             "color": "rgba(255, 255, 255, 0.65)",
@@ -139,7 +138,7 @@ exports[`NetworkFee renders a NetworkFee in a loading state 1`] = `
         </RNSVGGroup>
       </RNSVGSvgView>
     </View>
-  </View>
+  </RNGestureHandlerButton>
   <View
     onLayout={[Function]}
     style={
@@ -178,23 +177,29 @@ exports[`NetworkFee renders a NetworkFee in an error state 1`] = `
     }
   }
 >
-  <View
+  <RNGestureHandlerButton
     cancelable={true}
-    disabled={false}
-    focusVisibleStyle={{}}
+    collapsable={false}
+    enabled={true}
     focusable={true}
+    hitSlop={
+      {
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+      }
+    }
     minPressDuration={0}
     onBlur={[Function]}
     onFocus={[Function]}
     onLayout={[Function]}
     onMouseEnter={[Function]}
     onMouseLeave={[Function]}
-    onPress={[Function]}
-    onPressIn={[Function]}
-    onPressOut={[Function]}
-    role="button"
+    rippleColor={0}
     style={
       [
+        {},
         {
           "backgroundColor": "transparent",
           "borderBottomLeftRadius": 12,
@@ -203,8 +208,6 @@ exports[`NetworkFee renders a NetworkFee in an error state 1`] = `
           "borderTopRightRadius": 12,
           "flexDirection": "column",
           "flexShrink": 1,
-        },
-        {
           "opacity": 1,
           "transform": [
             {
@@ -216,12 +219,9 @@ exports[`NetworkFee renders a NetworkFee in an error state 1`] = `
     }
   >
     <View
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "alignItems": "center",
-          "color": "#FFFFFF",
           "flexDirection": "row",
           "flexShrink": 1,
           "gap": 4,
@@ -232,8 +232,6 @@ exports[`NetworkFee renders a NetworkFee in an error state 1`] = `
         allowFontScaling={false}
         maxFontSizeMultiplier={1.4}
         numberOfLines={3}
-        onBlur={[Function]}
-        onFocus={[Function]}
         style={
           {
             "color": "rgba(255, 255, 255, 0.65)",
@@ -306,7 +304,7 @@ exports[`NetworkFee renders a NetworkFee in an error state 1`] = `
         </RNSVGGroup>
       </RNSVGSvgView>
     </View>
-  </View>
+  </RNGestureHandlerButton>
   <View
     style={
       {
@@ -374,23 +372,29 @@ exports[`NetworkFee renders a NetworkFee normally 1`] = `
     }
   }
 >
-  <View
+  <RNGestureHandlerButton
     cancelable={true}
-    disabled={false}
-    focusVisibleStyle={{}}
+    collapsable={false}
+    enabled={true}
     focusable={true}
+    hitSlop={
+      {
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+      }
+    }
     minPressDuration={0}
     onBlur={[Function]}
     onFocus={[Function]}
     onLayout={[Function]}
     onMouseEnter={[Function]}
     onMouseLeave={[Function]}
-    onPress={[Function]}
-    onPressIn={[Function]}
-    onPressOut={[Function]}
-    role="button"
+    rippleColor={0}
     style={
       [
+        {},
         {
           "backgroundColor": "transparent",
           "borderBottomLeftRadius": 12,
@@ -399,8 +403,6 @@ exports[`NetworkFee renders a NetworkFee normally 1`] = `
           "borderTopRightRadius": 12,
           "flexDirection": "column",
           "flexShrink": 1,
-        },
-        {
           "opacity": 1,
           "transform": [
             {
@@ -412,12 +414,9 @@ exports[`NetworkFee renders a NetworkFee normally 1`] = `
     }
   >
     <View
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "alignItems": "center",
-          "color": "#FFFFFF",
           "flexDirection": "row",
           "flexShrink": 1,
           "gap": 4,
@@ -428,8 +427,6 @@ exports[`NetworkFee renders a NetworkFee normally 1`] = `
         allowFontScaling={false}
         maxFontSizeMultiplier={1.4}
         numberOfLines={3}
-        onBlur={[Function]}
-        onFocus={[Function]}
         style={
           {
             "color": "rgba(255, 255, 255, 0.65)",
@@ -502,7 +499,7 @@ exports[`NetworkFee renders a NetworkFee normally 1`] = `
         </RNSVGGroup>
       </RNSVGSvgView>
     </View>
-  </View>
+  </RNGestureHandlerButton>
   <View
     style={
       {

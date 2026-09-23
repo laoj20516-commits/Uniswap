@@ -4,6 +4,7 @@ import { useUserSlippageTolerance } from 'state/user/hooks'
 import { SlippageTolerance } from 'state/user/types'
 import { ThemedText } from 'theme/components'
 import { Flex, TouchableArea } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useFormatter } from 'utils/formatNumbers'
 import validateUserSlippageTolerance, {
   SlippageValidationResult,
@@ -30,7 +31,7 @@ const ButtonContent = ({ compact }: { compact: boolean }) => {
       px="$spacing6"
       py="$spacing12"
       borderRadius="$rounded16"
-      data-testid="settings-icon-with-slippage"
+      data-testid={TestID.SettingsIconWithSlippage}
       gap="$gap8"
       backgroundColor={isInvalidSlippage ? '$statusWarning2' : '$surface2'}
     >
@@ -65,8 +66,8 @@ export default function MenuButton({
     <TouchableArea
       disabled={disabled}
       onPress={onClick}
-      id="open-settings-dialog-button"
-      data-testid="open-settings-dialog-button"
+      id={TestID.OpenSettingsDialogButton}
+      data-testid={TestID.OpenSettingsDialogButton}
       aria-label={t('common.transactionSettings')}
       hoverStyle={{
         opacity: 0.7,

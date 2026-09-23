@@ -8,13 +8,18 @@ import {
   getSwapInputExceedsBalance,
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/utils'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
-import { ApprovalAction, BridgeTrade, ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
+import {
+  ApprovalAction,
+  BridgeTrade,
+  ClassicTrade,
+} from 'uniswap/src/features/transactions/swap/types/trade'
 import { tryCatch } from 'utilities/src/errors'
 
 type GetEVMSwapTransactionRequestInfoFn = (params: {
   trade: ClassicTrade | BridgeTrade
   approvalTxInfo: ApprovalTxInfo
   derivedSwapInfo: DerivedSwapInfo
+  canBatchTransactions?: boolean
 }) => Promise<TransactionRequestInfo>
 
 export function createGetEVMSwapTransactionRequestInfo(ctx: {
@@ -30,6 +35,7 @@ export function createGetEVMSwapTransactionRequestInfo(ctx: {
     trade,
     approvalTxInfo,
     derivedSwapInfo,
+    canBatchTransactions,
   }) => {
     const { tokenApprovalInfo } = approvalTxInfo
 
@@ -43,10 +49,16 @@ export function createGetEVMSwapTransactionRequestInfo(ctx: {
     const { data, error } = await tryCatch(
       skip
         ? Promise.resolve(undefined)
-        : instructionService.getSwapInstructions({ swapQuoteResponse, transactionSettings, approvalAction }),
+        : instructionService.getSwapInstructions({
+            swapQuoteResponse,
+            transactionSettings,
+            approvalAction,
+            canBatchTransactions,
+          }),
     )
 
     const isRevokeNeeded = tokenApprovalInfo.action === ApprovalAction.RevokeAndPermit2Approve
+    const usedAtomicBatch = Boolean(canBatchTransactions && data?.response)
     const swapTxInfo = processSwapResponse({
       response: data?.response ?? undefined,
       error,
@@ -55,6 +67,7 @@ export function createGetEVMSwapTransactionRequestInfo(ctx: {
       isSwapLoading: false,
       isRevokeNeeded,
       swapRequestParams: data?.swapRequestParams ?? undefined,
+      atomicBatch: usedAtomicBatch,
     })
 
     return swapTxInfo

@@ -23,6 +23,7 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
@@ -65,7 +66,7 @@ export default function WalletModal() {
       pb="$spacing20"
       flex={1}
       gap="$gap16"
-      data-testid="wallet-modal"
+      data-testid={TestID.WalletModal}
     >
       <ConnectionErrorView />
       {showDownloadHeader && (
@@ -103,7 +104,7 @@ export default function WalletModal() {
           py={8}
           userSelect="none"
           onPress={toggleExpandMoreWallets}
-          data-testid="wallet-modal-other-wallets-toggle"
+          data-testid={TestID.WalletModalOtherWalletsToggle}
           {...ClickableTamaguiStyle}
         >
           <Separator />
@@ -129,7 +130,7 @@ export default function WalletModal() {
             maxHeight={expandMoreWallets && !isEmbeddedWalletEnabled ? 0 : '100vh'}
             opacity={expandMoreWallets && !isEmbeddedWalletEnabled ? 0 : 1}
             transition={`${transitions.duration.fast} ${transitions.timing.inOut}`}
-            data-testid="option-grid"
+            data-testid={TestID.OptionGrid}
             data-wallets-grid-expanded={String(!(expandMoreWallets && !isEmbeddedWalletEnabled))}
           >
             {(recentConnectorId === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID ||

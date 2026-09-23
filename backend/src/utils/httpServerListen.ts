@@ -1,5 +1,6 @@
 import type { Server } from 'http'
 
+import { freeStaleNodeListeningPort } from './freeListeningPort.js'
 import { getLogger } from './logger.js'
 
 export type HttpListenErrorHandlerOptions = {
@@ -7,6 +8,11 @@ export type HttpListenErrorHandlerOptions = {
   host: string
   /** 日志前缀，如 backend、quote-stub */
   serviceLabel?: string
+}
+
+export type ListenHttpServerOptions = HttpListenErrorHandlerOptions & {
+  /** Dev default: free stale node on port before bind. Production: never unless BACKEND_AUTO_FREE_PORT=true */
+  freeStaleNodeBeforeListen?: boolean
 }
 
 /**
@@ -29,6 +35,7 @@ export function attachHttpListenErrorHandler(server: Server, options: HttpListen
           `Or set BACKEND_PORT to a free port and restart.`,
           `Windows: Get-NetTCPConnection -LocalPort ${port} | Select-Object LocalPort, State, OwningProcess`,
           `Then: Stop-Process -Id <OwningProcess> -Force   (or end task in Task Manager)`,
+          'Dev: BACKEND_AUTO_FREE_PORT=true (default in development) frees stale node listeners before bind.',
         ],
       })
       process.exitCode = 1
@@ -57,5 +64,51 @@ export function attachHttpListenErrorHandler(server: Server, options: HttpListen
     })
     process.exitCode = 1
     setImmediate(() => process.exit(1))
+  })
+}
+
+/**
+ * Prepare port (optional stale-node cleanup) then listen. Resolves when the server is accepting connections.
+ */
+export async function listenHttpServer(
+  server: Server,
+  options: ListenHttpServerOptions,
+): Promise<void> {
+  const { port, host, serviceLabel = 'HTTP', freeStaleNodeBeforeListen = true } = options
+
+  if (freeStaleNodeBeforeListen) {
+    await freeStaleNodeListeningPort(port)
+  }
+
+  attachHttpListenErrorHandler(server, { port, host, serviceLabel })
+
+  await new Promise<void>((resolve, reject) => {
+    const onError = (err: NodeJS.ErrnoException) => {
+      reject(err)
+    }
+    server.once('error', onError)
+    server.listen(port, host, () => {
+      server.off('error', onError)
+      resolve()
+    })
+  })
+}
+
+/** Close HTTP server and active connections (Node 18+). */
+export async function closeHttpServerGracefully(server: Server): Promise<void> {
+  const closeAll =
+    'closeAllConnections' in server &&
+    typeof (server as Server & { closeAllConnections?: () => void }).closeAllConnections === 'function'
+  if (closeAll) {
+    (server as Server & { closeAllConnections: () => void }).closeAllConnections()
+  }
+  await new Promise<void>((resolve, reject) => {
+    server.close((err) => {
+      if (err) {
+        reject(err)
+        return
+      }
+      resolve()
+    })
   })
 }

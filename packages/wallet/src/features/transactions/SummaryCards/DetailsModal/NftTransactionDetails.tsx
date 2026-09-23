@@ -12,7 +12,6 @@ import {
   TransactionDetails,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 
@@ -113,7 +112,11 @@ export function NftTransactionContent({
         p="$spacing12"
       >
         <Text variant="subheading2">{nftSummaryInfo.name}</Text>
-        <TouchableArea cursor="default" disabled={disableOnPressNftCollection} onPress={onPressCollection}>
+        <TouchableArea
+          cursor="default"
+          disabled={disableOnPressNftCollection}
+          onPress={onPressCollection}
+        >
           <Flex row pr="$spacing12">
             <Text color="$neutral2" numberOfLines={1} variant="body3">
               {nftSummaryInfo.collectionName}

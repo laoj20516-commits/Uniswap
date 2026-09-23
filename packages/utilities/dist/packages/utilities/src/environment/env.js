@@ -4,9 +4,24 @@ import { PlatformSplitStubError } from 'utilities/src/errors';
 function checkWindowForPlaywright() {
     return typeof window === 'undefined';
 }
+function isCypressBrowser() {
+    return typeof window !== 'undefined' && Boolean(window.Cypress);
+}
+export function isUnitTestEnv() {
+    if (checkWindowForPlaywright()) {
+        return false;
+    }
+    if (isCypressBrowser()) {
+        return true;
+    }
+    throw new PlatformSplitStubError('isUnitTestEnv');
+}
 export function isTestEnv() {
     if (checkWindowForPlaywright()) {
         return false;
+    }
+    if (isCypressBrowser()) {
+        return true;
     }
     throw new PlatformSplitStubError('isTestEnv');
 }
@@ -14,11 +29,17 @@ export function isPlaywrightEnv() {
     if (checkWindowForPlaywright()) {
         return true;
     }
+    if (isCypressBrowser()) {
+        return false;
+    }
     throw new PlatformSplitStubError('isPlaywrightEnv');
 }
 export function isDevEnv() {
     if (checkWindowForPlaywright()) {
         return false;
+    }
+    if (isCypressBrowser()) {
+        return process.env.NODE_ENV === 'development';
     }
     throw new PlatformSplitStubError('isDevEnv');
 }
@@ -26,19 +47,22 @@ export function isBetaEnv() {
     if (checkWindowForPlaywright()) {
         return false;
     }
+    if (isCypressBrowser()) {
+        return false;
+    }
     throw new PlatformSplitStubError('isBetaEnv');
 }
 export function isProdEnv() {
+    if (isCypressBrowser()) {
+        return false;
+    }
     throw new PlatformSplitStubError('isProdEnv');
 }
 export function isRNDev() {
     if (checkWindowForPlaywright()) {
         return false;
     }
-    // Ugly hack to get around the fact that cypress accesses this function during setup
-    // and doesn't know it's actually a web function it just throws the PlatformSplitStubError
-    // so we need to early return false here
-    if (window.Cypress) {
+    if (isCypressBrowser()) {
         return false;
     }
     throw new PlatformSplitStubError('isRNDev');
@@ -60,6 +84,9 @@ export function isBrowserRouterEnabled() {
     if (checkWindowForPlaywright()) {
         return false;
     }
+    if (isCypressBrowser()) {
+        return true;
+    }
     throw new PlatformSplitStubError('isBrowserRouterEnabled');
 }
 /**
@@ -68,6 +95,9 @@ export function isBrowserRouterEnabled() {
  */
 export function isRemoteReportingEnabled() {
     if (checkWindowForPlaywright()) {
+        return false;
+    }
+    if (isCypressBrowser()) {
         return false;
     }
     throw new PlatformSplitStubError('isRemoteReportingEnabled');

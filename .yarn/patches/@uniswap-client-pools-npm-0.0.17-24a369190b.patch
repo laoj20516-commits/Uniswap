@@ -1,0 +1,25 @@
+diff --git a/package.json b/package.json
+index 3963a4bf7e7cf314b31519533543248df290255a..4a2c6efc3e8a58ebcd0c7f0c89a2caf0eaff3eff 100644
+--- a/package.json
++++ b/package.json
+@@ -1,10 +1,11 @@
+ {
+-    "name": "@uniswap/client-pools",
+-    "version": "0.0.17",
+-    "publishConfig": {
+-      "access": "public"
+-    },
+-    "files": [
+-      "dist"
+-    ]
+-  }
++  "name": "@uniswap/client-pools",
++  "version": "0.0.17",
++  "type": "module",
++  "publishConfig": {
++    "access": "public"
++  },
++  "files": [
++    "dist"
++  ]
++}

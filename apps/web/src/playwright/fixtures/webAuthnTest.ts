@@ -11,6 +11,10 @@
  * **Do not** call `setupWebAuthn(page)` manually in the same spec — the `_virtualWebAuthn` fixture
  * runs before each test.
  *
+ * Cross-page / Extension popup: call `setupWebAuthn(popup)` (idempotent) and optionally
+ * `assertResidentWebAuthnCredential(page)` after CreateWallet — probes via typed
+ * `WebAuthn.getCredentials` (Chromium has no `getVirtualAuthenticators` in current CDP).
+ *
  * **Do not** import `test` from `playwright/fixtures` (the default GraphQL merge) in passkey specs:
  * that loads Anvil → `uniswap/.../tokens` → `@uniswap/sdk-core` and fails Playwright’s Babel step.
  * Pair this module with `stubPortfolioBalancesGraphql` / `setupEmbeddedWalletPasskeySignupRoutes` from
@@ -20,6 +24,7 @@
  */
 import { expect, test as base, type PlaywrightTestArgs, type TestFixture } from '@playwright/test'
 import { setupWebAuthn } from 'playwright/mocks/webAuthn'
+import { addPlaywrightBindingInitScript } from 'utilities/src/environment/playwrightBinding'
 
 type PageOnly = Pick<PlaywrightTestArgs, 'page'>
 
@@ -29,6 +34,10 @@ const virtualWebAuthnFixture: TestFixture<void, PageOnly> = async ({ page }, use
 }
 
 export const test = base.extend<{ _virtualWebAuthn: void }>({
+  page: async ({ page }, use) => {
+    await addPlaywrightBindingInitScript(page)
+    await use(page)
+  },
   _virtualWebAuthn: [virtualWebAuthnFixture, { auto: true, scope: 'test' }],
 })
 

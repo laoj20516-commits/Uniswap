@@ -10,7 +10,9 @@ const getOperationDefinitionNode = (definition) => {
 };
 export const getOperationType = (operation) => {
     try {
-        return (operation.query.definitions.filter(getOperationDefinitionNode).map((operationDefinitionNode) => {
+        return (operation.query.definitions
+            .filter(getOperationDefinitionNode)
+            .map((operationDefinitionNode) => {
             return operationDefinitionNode.operation;
         })[0] || null);
     }

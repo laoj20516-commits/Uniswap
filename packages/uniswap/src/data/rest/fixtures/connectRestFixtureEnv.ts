@@ -77,7 +77,9 @@ export function isConnectRestFixtureUseChain1ForAllNetworks(): boolean {
 }
 
 /** Resolves which on-disk explore fixture chain snapshot to load (live RPC `chainId` unchanged elsewhere). */
-export function resolveChainIdForExploreRestFixture(chainId: string | undefined): string | undefined {
+export function resolveChainIdForExploreRestFixture(
+  chainId: string | undefined,
+): string | undefined {
   if (!isConnectRestFixtureUseChain1ForAllNetworks()) {
     return chainId
   }
@@ -99,7 +101,9 @@ export function isAggregatedAllNetworksExploreChainId(chainId: string | undefine
  * This allows frontend display to align with existing official-structure snapshots under
  * `apps/web/public/connect-rest-fixtures`.
  */
-export function shouldServeExploreConnectRestFixtureForChainId(_chainId: string | undefined): boolean {
+export function shouldServeExploreConnectRestFixtureForChainId(
+  _chainId: string | undefined,
+): boolean {
   if (!isConnectRestExploreFixtureActive()) {
     return false
   }
@@ -122,8 +126,7 @@ function normalizeExplicitFixtureBaseForPageOrigin(explicitRaw: string): string 
     const eh = explicitUrl.hostname
     const ph = pageUrl.hostname
     const loopback = (h: string): boolean => h === 'localhost' || h === '127.0.0.1'
-    const mismatch =
-      loopback(eh) && loopback(ph) && eh !== ph && explicitUrl.port === pageUrl.port
+    const mismatch = loopback(eh) && loopback(ph) && eh !== ph && explicitUrl.port === pageUrl.port
     if (mismatch) {
       return `${pageUrl.origin}${explicitUrl.pathname}`.replace(/\/$/, '')
     }

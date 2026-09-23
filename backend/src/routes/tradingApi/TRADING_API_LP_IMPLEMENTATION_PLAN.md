@@ -19,19 +19,19 @@
 
 ### 2.1 可选方案
 
-- **方案 A（推荐）**：在 server 中引入 `@uniswap/v3-sdk`、`@uniswap/v4-sdk`（与 packages/uniswap、apps/web 版本一致），使用 SDK 的 `NonfungiblePositionManager` / Pool 等编码方法生成 calldata，再通过 `@ethersproject/contracts` 或现有 RPC 封装组交易（to, data, value, gas 等）。
+- **方案 A（推荐）**：在 server 中引入 `@laotl5342/v3-sdk`、`@uniswap/v4-sdk`（与 packages/uniswap、apps/web 版本一致），使用 SDK 的 `NonfungiblePositionManager` / Pool 等编码方法生成 calldata，再通过 `@ethersproject/contracts` 或现有 RPC 封装组交易（to, data, value, gas 等）。
 - **方案 B**：不引入 SDK，仅使用 `@ethersproject/contracts` + 各链 NonfungiblePositionManager / Pool 的 ABI，手写编码逻辑（工作量大，易与前端不一致）。
 - **方案 C**：若存在外部「LP 编码服务」，可在此通过 HTTP 调用并转换为 Trading API 响应格式（需统一错误与超时）。
 
 ### 2.2 当前 server 依赖
 
-- `server/package.json` 当前**未**包含 `@uniswap/v3-sdk`、`@uniswap/v4-sdk`。
+- `server/package.json` 当前**未**包含 `@laotl5342/v3-sdk`、`@uniswap/v4-sdk`。
 - 已包含 `@ethersproject/contracts`、`@ethersproject/providers`，可用于构建交易与估算 gas。
 
 若采用方案 A，需在 server 中增加：
 
 ```json
-"@uniswap/v3-sdk": "3.25.2",
+"@laotl5342/v3-sdk": "3.25.2",
 "@uniswap/v4-sdk": "1.21.2"
 ```
 

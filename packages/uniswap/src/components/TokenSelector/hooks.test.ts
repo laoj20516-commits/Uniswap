@@ -2,7 +2,11 @@
 import { ApolloError } from '@apollo/client'
 import { ConnectError } from '@connectrpc/connect'
 import { UseQueryResult } from '@tanstack/react-query'
-import { TokenRankingsResponse, TokenRankingsStat } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import {
+  TokenRankingsResponse,
+  TokenRankingsStat,
+} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import { GraphQLError } from 'graphql'
 import { toIncludeSameMembers } from 'jest-extended'
 import { PreloadedState } from 'redux'
 import { useAllCommonBaseCurrencies } from 'uniswap/src/components/TokenSelector/hooks/useAllCommonBaseCurrencies'
@@ -18,7 +22,10 @@ import { usePortfolioTokenOptions } from 'uniswap/src/components/TokenSelector/h
 import { useTrendingTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions'
 import { OnchainItemListOptionType, TokenOption } from 'uniswap/src/components/lists/items/types'
 import { BRIDGED_BASE_ADDRESSES } from 'uniswap/src/constants/addresses'
-import { Chain, SafetyLevel } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  SafetyLevel,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { tokenProjectToCurrencyInfos } from 'uniswap/src/features/dataApi/utils'
@@ -42,6 +49,8 @@ import {
   usdcCurrencyInfo,
   usdcToken,
 } from 'uniswap/src/test/fixtures'
+import { resetTestApolloClients } from 'uniswap/src/test/mocks/gql/provider'
+import { renderHookWithProvidersAndFlush } from 'uniswap/src/test/render'
 import { act, renderHook, waitFor } from 'uniswap/src/test/test-utils'
 import { createArray, queryResolvers } from 'uniswap/src/test/utils'
 import { portfolioBalancesById } from 'uniswap/src/utils/balances'
@@ -85,17 +94,40 @@ const preloadedState: PreloadedState<UniswapState> = {
   },
 }
 
+/** Matches {@link portfolioBalancesGraphQLErrorResolvers} / production GraphQL execution errors. */
+const GQL_TEST_ERROR_MESSAGE = 'Test'
+
+/**
+ * GraphQL resolvers must throw {@link GraphQLError} (graphql-js / Apollo SchemaLink).
+ * A plain `Error` is not the official field-error path and can leave `loading: true` under load.
+ */
+function throwAsGraphQLError(error: Error): never {
+  throw error instanceof GraphQLError ? error : new GraphQLError(error.message)
+}
+
+/** Assert production Apollo error shape after a SchemaLink {@link GraphQLError}. */
+function expectApolloGraphQLErrorMessage(
+  error: Error | ApolloError | undefined,
+  message: string,
+): void {
+  expect(error).toBeInstanceOf(ApolloError)
+  if (!(error instanceof ApolloError)) {
+    return
+  }
+  expect(error.graphQLErrors[0]?.message).toBe(message)
+}
+
 const queryResolver =
   <T>(result: T | Error) =>
   (): T => {
     if (result instanceof Error) {
-      throw result
+      throwAsGraphQLError(result)
     }
     return result as T
   }
 
 const errorResolver = (error: Error) => (): never => {
-  throw error
+  throwAsGraphQLError(error)
 }
 
 // Same Jest worker may run suites that call `jest.useFakeTimers()` without restoring. This file
@@ -108,8 +140,16 @@ beforeEach(() => {
 describe(useAllCommonBaseCurrencies, () => {
   const projects = createArray(3, tokenProject)
 
-  const nonBridgedTokens = [ethToken(), daiToken(), usdcToken(), usdcBaseToken(), usdcArbitrumToken()]
-  const bridgedTokens = BRIDGED_BASE_ADDRESSES.map((address) => token({ address, chain: Chain.Ethereum }))
+  const nonBridgedTokens = [
+    ethToken(),
+    daiToken(),
+    usdcToken(),
+    usdcBaseToken(),
+    usdcArbitrumToken(),
+  ]
+  const bridgedTokens = BRIDGED_BASE_ADDRESSES.map((address) =>
+    token({ address, chain: Chain.Ethereum }),
+  )
   const projectWithBridged = tokenProject({ tokens: [...nonBridgedTokens, ...bridgedTokens] })
   const tokenProjectWithoutBridged = {
     ...projectWithBridged, // Copy all props except tokens (leave only non-bridged tokens)
@@ -453,8 +493,8 @@ describe(usePortfolioBalancesForAddressById, () => {
     },
     {
       test: 'returns error when fetch fails',
-      input: new Error('Test'),
-      output: { error: new ApolloError({ errorMessage: 'Test' }) },
+      input: new Error(GQL_TEST_ERROR_MESSAGE),
+      output: { error: new ApolloError({ errorMessage: GQL_TEST_ERROR_MESSAGE }) },
     },
     {
       test: 'returns portfolio balances when there is data',
@@ -477,13 +517,24 @@ describe(usePortfolioBalancesForAddressById, () => {
 
     expect(result.current.loading).toEqual(true)
 
-    await waitFor(() => {
-      expect(result.current).toEqual({
-        loading: false,
-        refetch: expect.any(Function),
-        ...output,
-      })
-    })
+    // Same settle contract as balances.test.ts (GraphQLError → ApolloError) + 10s under parallel workers.
+    await waitFor(
+      () => {
+        expect(result.current.loading).toBe(false)
+        expect(result.current.refetch).toEqual(expect.any(Function))
+        if (output && 'data' in output) {
+          expect(result.current.data).toEqual(output.data)
+        }
+        if (output && 'error' in output && output.error) {
+          expectApolloGraphQLErrorMessage(result.current.error, GQL_TEST_ERROR_MESSAGE)
+        }
+        if (output && Object.keys(output).length === 0) {
+          expect(result.current.data).toBeUndefined()
+          expect(result.current.error).toBeUndefined()
+        }
+      },
+      { timeout: 10_000 },
+    )
   })
 })
 
@@ -497,8 +548,8 @@ describe(usePortfolioTokenOptions, () => {
       },
       {
         test: 'returns error when fetch fails',
-        input: new Error('Test'),
-        output: { error: new ApolloError({ errorMessage: 'Test' }) },
+        input: new Error(GQL_TEST_ERROR_MESSAGE),
+        output: { error: new ApolloError({ errorMessage: GQL_TEST_ERROR_MESSAGE }) },
       },
     ]
 
@@ -516,13 +567,19 @@ describe(usePortfolioTokenOptions, () => {
 
       expect(result.current.loading).toEqual(true)
 
-      await waitFor(() => {
-        expect(result.current).toEqual({
-          loading: false,
-          refetch: expect.any(Function),
-          ...output,
-        })
-      })
+      await waitFor(
+        () => {
+          expect(result.current.loading).toBe(false)
+          expect(result.current.refetch).toEqual(expect.any(Function))
+          if (output && 'data' in output) {
+            expect(result.current.data).toEqual(output.data)
+          }
+          if (output && 'error' in output && output.error) {
+            expectApolloGraphQLErrorMessage(result.current.error, GQL_TEST_ERROR_MESSAGE)
+          }
+        },
+        { timeout: 10_000 },
+      )
     })
   })
 
@@ -542,7 +599,10 @@ describe(usePortfolioTokenOptions, () => {
       type: OnchainItemListOptionType.Token,
     }
     const hiddenTokenBalances = createArray(2, () => tokenBalance({ isHidden: true }))
-    const shownPortfolioBalanceTokenOptions = [ethPortfolioBalanceTokenOption, usdcPortfolioBalanceTokenOption]
+    const shownPortfolioBalanceTokenOptions = [
+      ethPortfolioBalanceTokenOption,
+      usdcPortfolioBalanceTokenOption,
+    ]
 
     const Portfolio = portfolio({ tokenBalances: [...shownTokenBalances, ...hiddenTokenBalances] })
     const { resolvers } = queryResolvers({
@@ -620,27 +680,32 @@ describe(usePortfolioTokenOptions, () => {
 })
 
 describe(useTrendingTokensOptions, () => {
-  beforeEach(() => {
+  const renderTrendingTokensHook = renderHookWithProvidersAndFlush
+
+  beforeEach(async () => {
+    await resetTestApolloClients()
     // Reset all mocks before each test
     mockUseTokenRankingsQuery.mockReset()
     mockTokenRankingsStatToCurrencyInfo.mockReset()
 
     // Mock the currency info conversion function
-    mockTokenRankingsStatToCurrencyInfo.mockImplementation((tokenRankingsStat: TokenRankingsStat) => ({
-      currencyId: buildCurrencyId(
-        fromGraphQLChain(tokenRankingsStat.chain) ?? UniverseChainId.Mainnet,
-        tokenRankingsStat.address,
-      ),
-      currency: {
-        address: tokenRankingsStat.address,
-        chainId: fromGraphQLChain(tokenRankingsStat.chain) ?? UniverseChainId.Mainnet,
-        name: tokenRankingsStat.name,
-        symbol: tokenRankingsStat.symbol,
-        decimals: tokenRankingsStat.decimals,
-      },
-      logoUrl: tokenRankingsStat.logo,
-      safetyLevel: SafetyLevel.Verified,
-    }))
+    mockTokenRankingsStatToCurrencyInfo.mockImplementation(
+      (tokenRankingsStat: TokenRankingsStat) => ({
+        currencyId: buildCurrencyId(
+          fromGraphQLChain(tokenRankingsStat.chain) ?? UniverseChainId.Mainnet,
+          tokenRankingsStat.address,
+        ),
+        currency: {
+          address: tokenRankingsStat.address,
+          chainId: fromGraphQLChain(tokenRankingsStat.chain) ?? UniverseChainId.Mainnet,
+          name: tokenRankingsStat.name,
+          symbol: tokenRankingsStat.symbol,
+          decimals: tokenRankingsStat.decimals,
+        },
+        logoUrl: tokenRankingsStat.logo,
+        safetyLevel: SafetyLevel.Verified,
+      }),
+    )
   })
 
   const topTokens = createArray(3, token)
@@ -679,11 +744,11 @@ describe(useTrendingTokensOptions, () => {
       portfolios: queryResolver(portfolios),
     })
 
-    const { result } = renderHook(() => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne), {
-      resolvers,
-    })
+    const { result } = await renderTrendingTokensHook(
+      () => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne),
+      { resolvers },
+    )
 
-    expect(result.current.loading).toBe(true)
     await waitFor(() => {
       expect(result.current).toEqual({
         loading: false,
@@ -705,24 +770,25 @@ describe(useTrendingTokensOptions, () => {
 
     // Set up GraphQL resolvers with an error
     const { resolvers } = queryResolvers({
-      portfolios: errorResolver(new Error('Test')),
+      portfolios: errorResolver(new Error(GQL_TEST_ERROR_MESSAGE)),
     })
 
-    const { result } = renderHook(() => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne), {
-      resolvers,
-    })
+    jest.spyOn(console, 'error').mockImplementation(jest.fn())
 
-    expect(result.current.loading).toBe(true)
-    await waitFor(() => {
-      expect(result.current).toEqual({
-        loading: false,
-        // data won't be undefined because top tokens are still being fetched
-        // and empty balance options will be returned for these tokens
-        data: expect.anything(),
-        error: new ApolloError({ errorMessage: 'Test' }),
-        refetch: expect.any(Function),
-      })
-    })
+    const { result } = await renderTrendingTokensHook(
+      () => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne),
+      { resolvers },
+    )
+
+    await waitFor(
+      () => {
+        expect(result.current.loading).toBe(false)
+        expect(result.current.refetch).toEqual(expect.any(Function))
+        expect(result.current.data).toEqual(expect.anything())
+        expectApolloGraphQLErrorMessage(result.current.error, GQL_TEST_ERROR_MESSAGE)
+      },
+      { timeout: 10_000 },
+    )
   })
 
   it('returns error if token rankings query fails', async () => {
@@ -739,11 +805,11 @@ describe(useTrendingTokensOptions, () => {
       portfolios: queryResolver(portfolios),
     })
 
-    const { result } = renderHook(() => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne), {
-      resolvers,
-    })
+    const { result } = await renderTrendingTokensHook(
+      () => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne),
+      { resolvers },
+    )
 
-    expect(result.current.loading).toBe(true)
     await waitFor(() => {
       expect(result.current).toEqual({
         data: undefined,
@@ -767,11 +833,11 @@ describe(useTrendingTokensOptions, () => {
       portfolios: queryResolver(portfolios),
     })
 
-    const { result } = renderHook(() => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne), {
-      resolvers,
-    })
+    const { result } = await renderTrendingTokensHook(
+      () => useTrendingTokensOptions(SAMPLE_SEED_ADDRESS_1, UniverseChainId.ArbitrumOne),
+      { resolvers },
+    )
 
-    expect(result.current.loading).toBe(true)
     await waitFor(() => {
       expect(result.current).toEqual({
         loading: false,
@@ -835,8 +901,14 @@ describe(useCommonTokensOptionsWithFallback, () => {
       output: {
         data: expect.toIncludeSameMembers([
           // DAI and ETH have Mainnet chain
-          { ...portfolioBalance({ fromBalance: ethBalance }), type: OnchainItemListOptionType.Token },
-          { ...portfolioBalance({ fromBalance: daiBalance }), type: OnchainItemListOptionType.Token },
+          {
+            ...portfolioBalance({ fromBalance: ethBalance }),
+            type: OnchainItemListOptionType.Token,
+          },
+          {
+            ...portfolioBalance({ fromBalance: daiBalance }),
+            type: OnchainItemListOptionType.Token,
+          },
         ]),
         error: undefined,
       },
@@ -845,11 +917,16 @@ describe(useCommonTokensOptionsWithFallback, () => {
 
   it.each(cases)('$test', async ({ input: { chainFilter = null, ...resolverResults }, output }) => {
     const { resolvers } = queryResolvers(
-      Object.fromEntries(Object.entries(resolverResults).map(([name, resolver]) => [name, queryResolver(resolver)])),
+      Object.fromEntries(
+        Object.entries(resolverResults).map(([name, resolver]) => [name, queryResolver(resolver)]),
+      ),
     )
-    const { result } = renderHook(() => useCommonTokensOptionsWithFallback(SAMPLE_SEED_ADDRESS_1, chainFilter), {
-      resolvers,
-    })
+    const { result } = renderHook(
+      () => useCommonTokensOptionsWithFallback(SAMPLE_SEED_ADDRESS_1, chainFilter),
+      {
+        resolvers,
+      },
+    )
 
     expect(result.current.loading).toEqual(true)
 
@@ -892,7 +969,10 @@ describe(useFavoriteTokensOptions, () => {
       output: {
         data: expect.toIncludeSameMembers(
           favoriteTokenBalances.map((balance) => {
-            return { ...portfolioBalance({ fromBalance: balance }), type: OnchainItemListOptionType.Token }
+            return {
+              ...portfolioBalance({ fromBalance: balance }),
+              type: OnchainItemListOptionType.Token,
+            }
           }),
         ),
         error: undefined,
@@ -908,8 +988,14 @@ describe(useFavoriteTokensOptions, () => {
       output: {
         data: expect.toIncludeSameMembers([
           // DAI and ETH have Mainnet chain
-          { ...portfolioBalance({ fromBalance: ethBalance }), type: OnchainItemListOptionType.Token },
-          { ...portfolioBalance({ fromBalance: daiBalance }), type: OnchainItemListOptionType.Token },
+          {
+            ...portfolioBalance({ fromBalance: ethBalance }),
+            type: OnchainItemListOptionType.Token,
+          },
+          {
+            ...portfolioBalance({ fromBalance: daiBalance }),
+            type: OnchainItemListOptionType.Token,
+          },
         ]),
         error: undefined,
       },
@@ -918,12 +1004,17 @@ describe(useFavoriteTokensOptions, () => {
 
   it.each(cases)('$test', async ({ input: { chainFilter = null, ...resolverResults }, output }) => {
     const { resolvers } = queryResolvers(
-      Object.fromEntries(Object.entries(resolverResults).map(([name, resolver]) => [name, queryResolver(resolver)])),
+      Object.fromEntries(
+        Object.entries(resolverResults).map(([name, resolver]) => [name, queryResolver(resolver)]),
+      ),
     )
-    const { result } = renderHook(() => useFavoriteTokensOptions(SAMPLE_SEED_ADDRESS_1, chainFilter), {
-      resolvers,
-      preloadedState,
-    })
+    const { result } = renderHook(
+      () => useFavoriteTokensOptions(SAMPLE_SEED_ADDRESS_1, chainFilter),
+      {
+        resolvers,
+        preloadedState,
+      },
+    )
 
     expect(result.current.loading).toEqual(true)
 

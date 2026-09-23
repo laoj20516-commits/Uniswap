@@ -1,6 +1,14 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimatePresence, Flex, SpinningLoader, Text, TouchableArea, isWeb, useSporeColors } from 'ui/src'
+import {
+  AnimatePresence,
+  Flex,
+  SpinningLoader,
+  Text,
+  TouchableArea,
+  isWeb,
+  useSporeColors,
+} from 'ui/src'
 import { AlertTriangleFilled, SlashCircle, UniswapX } from 'ui/src/components/icons'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { AccountType } from 'uniswap/src/features/accounts/types'
@@ -38,12 +46,23 @@ function TransactionSummaryRightBlock({
   statusWarningFill,
 }: TransactionSummaryRightBlockProps): JSX.Element {
   if (isCancel) {
-    return <SlashCircle color="$statusCritical" fill={statusIconFill} fillOpacity={1} size={TXN_STATUS_ICON_SIZE} />
+    return (
+      <SlashCircle
+        color="$statusCritical"
+        fill={statusIconFill}
+        fillOpacity={1}
+        size={TXN_STATUS_ICON_SIZE}
+      />
+    )
   }
   if (status === TransactionStatus.Failed) {
     return (
       <Flex grow alignItems="flex-end" justifyContent="space-between">
-        <AlertTriangleFilled color="$statusWarning" fill={statusWarningFill} size={TXN_STATUS_ICON_SIZE} />
+        <AlertTriangleFilled
+          color="$statusWarning"
+          fill={statusWarningFill}
+          size={TXN_STATUS_ICON_SIZE}
+        />
       </Flex>
     )
   }
@@ -115,7 +134,12 @@ const TransactionSummaryLayoutContent = memo(function _TransactionSummaryLayoutC
 
   return (
     <>
-      <TouchableArea mb="$spacing4" overflow="hidden" testID={`activity-list-item-${index ?? 0}`} onPress={onPress}>
+      <TouchableArea
+        mb="$spacing4"
+        overflow="hidden"
+        testID={`activity-list-item-${index ?? 0}`}
+        onPress={onPress}
+      >
         <Flex
           grow
           row
@@ -141,9 +165,8 @@ const TransactionSummaryLayoutContent = memo(function _TransactionSummaryLayoutC
                       textProps={{ color: '$accent1', variant: 'body1' }}
                     />
                   ) : null}
-                  {(transaction.routing === Routing.DUTCH_V2 || transaction.routing === Routing.DUTCH_LIMIT) && (
-                    <UniswapX size="$icon.16" />
-                  )}
+                  {(transaction.routing === Routing.DUTCH_V2 ||
+                    transaction.routing === Routing.DUTCH_LIMIT) && <UniswapX size="$icon.16" />}
                   <TransactionSummaryTitle title={title} transaction={transaction} />
                 </Flex>
                 {!inProgress && (

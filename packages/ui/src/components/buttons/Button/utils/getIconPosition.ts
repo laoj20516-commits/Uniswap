@@ -9,6 +9,8 @@ import type { ButtonProps } from 'ui/src/components/buttons/Button/types'
  * @returns The adjusted icon position based on the layout direction.
  *          In RTL, 'before' becomes 'after' and 'after' becomes 'before'.
  */
-export const getIconPosition = (propIconPosition: ButtonProps['iconPosition']): ButtonProps['iconPosition'] => {
+export const getIconPosition = (
+  propIconPosition: ButtonProps['iconPosition'],
+): ButtonProps['iconPosition'] => {
   return I18nManager.isRTL ? (propIconPosition === 'before' ? 'after' : 'before') : propIconPosition
 }

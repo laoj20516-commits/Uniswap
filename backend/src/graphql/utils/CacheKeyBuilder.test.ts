@@ -1,13 +1,23 @@
 import { describe, expect, it } from '@jest/globals'
+import {
+  DEFAULT_NATIVE_ADDRESS,
+  SOLANA_WRAPPED_SOL_ADDRESS,
+} from '../../constants/addressSentinels.js'
 import { CacheLayer } from '../../interfaces/CacheLayer.js'
 import { Chain } from '../../types/chain.js'
-import { Currency, HistoryDuration, ProtocolVersion, SubscriptionType } from '../../types/graphql.js'
+import {
+  Currency,
+  HistoryDuration,
+  ProtocolVersion,
+  SubscriptionType,
+  TokenStandard,
+} from '../../types/graphql.js'
 import type { QueryConvertArgs } from '../../types/graphql.queries.js'
 import {
   CACHE_TYPE_TO_KEY_PREFIX,
   CacheKeyBuilder,
-  CacheKeyTypeEnum,
   CacheKeys,
+  CacheKeyTypeEnum,
   CLEANUP_NAME_TO_KEY_PREFIX,
   CURRENCY_ETH_BUNDLE_KEY,
   generateCacheKey,
@@ -48,6 +58,37 @@ describe('CacheKeyBuilder', () => {
       expect(CacheKeyBuilder.normalizeChain(Chain.Ethereum)).toBe('ETHEREUM')
       expect(CacheKeys.normalizeChain(Chain.Polygon)).toBe('POLYGON')
     })
+
+    it('should coerce numeric chainId string "1" to ETHEREUM', () => {
+      expect(CacheKeyBuilder.normalizeChain('1' as Chain)).toBe('ETHEREUM')
+    })
+  })
+
+  describe('tokenProject / tokenProjectTokens with legacy chainId projectId', () => {
+    it('should coerce projectId "1:address" to ETHEREUM cache key', () => {
+      const addr = USDC_MAINNET.toLowerCase()
+      expect(CacheKeys.tokenProject({ projectId: `1:${USDC_MAINNET}` })).toBe(
+        `TokenProject:ETHEREUM:${addr}`,
+      )
+      expect(CacheKeys.tokenProjectTokens({ projectId: `1:${USDC_MAINNET}` })).toBe(
+        `Token:tokens:ETHEREUM:${addr}`,
+      )
+      expect(
+        CacheKeys.tokenProjectMarkets({
+          projectId: `1:${USDC_MAINNET}`,
+          currencies: [Currency.Usd],
+        }),
+      ).toBe(`tokenProjectMarkets:ETHEREUM:${addr}:currencies:USD`)
+    })
+
+    it('should not throw when building keys from chainId-in-chain', () => {
+      expect(() =>
+        CacheKeys.tokenProject({ chain: '1' as Chain, address: USDC_MAINNET }),
+      ).not.toThrow()
+      expect(CacheKeys.tokenProject({ chain: '1' as Chain, address: USDC_MAINNET })).toBe(
+        `TokenProject:ETHEREUM:${USDC_MAINNET.toLowerCase()}`,
+      )
+    })
   })
 
   describe('token', () => {
@@ -62,6 +103,41 @@ describe('CacheKeyBuilder', () => {
     it('should mirror empty address for native-like requests', () => {
       const key = CacheKeyBuilder.token({ chain: Chain.Ethereum, address: '' })
       expect(key).toBe('Token:ETHEREUM:')
+    })
+
+    it('should collapse native address variants to the same Ethereum key', () => {
+      const expected = 'Token:ETHEREUM:'
+      expect(CacheKeyBuilder.token({ chain: Chain.Ethereum, address: '' })).toBe(expected)
+      expect(CacheKeyBuilder.token({ chain: Chain.Ethereum, address: undefined })).toBe(expected)
+      expect(CacheKeyBuilder.token({ chain: Chain.Ethereum, address: TokenStandard.Native })).toBe(
+        expected,
+      )
+      expect(
+        CacheKeyBuilder.token({ chain: Chain.Ethereum, address: DEFAULT_NATIVE_ADDRESS }),
+      ).toBe(expected)
+      expect(
+        CacheKeyBuilder.token({
+          chain: Chain.Ethereum,
+          address: DEFAULT_NATIVE_ADDRESS.toUpperCase(),
+        }),
+      ).toBe(expected)
+    })
+
+    it('should collapse Solana native and empty address to the same key', () => {
+      const expected = 'Token:SOLANA:'
+      expect(CacheKeyBuilder.token({ chain: Chain.Solana, address: '' })).toBe(expected)
+      expect(CacheKeyBuilder.token({ chain: Chain.Solana, address: undefined })).toBe(expected)
+      expect(
+        CacheKeyBuilder.token({ chain: Chain.Solana, address: SOLANA_WRAPPED_SOL_ADDRESS }),
+      ).toBe(expected)
+    })
+
+    it('should keep non-native ERC20 address distinct from native key', () => {
+      const usdcKey = CacheKeyBuilder.token({ chain: Chain.Ethereum, address: USDC_MAINNET })
+      const nativeKey = CacheKeyBuilder.token({ chain: Chain.Ethereum, address: undefined })
+      expect(usdcKey).toBe(`Token:ETHEREUM:${USDC_MAINNET.toLowerCase()}`)
+      expect(nativeKey).toBe('Token:ETHEREUM:')
+      expect(usdcKey).not.toBe(nativeKey)
     })
   })
 
@@ -82,9 +158,9 @@ describe('CacheKeyBuilder', () => {
     })
 
     it('should throw when neither projectId nor chain is provided', () => {
-      expect(() => CacheKeyBuilder.tokenProject({} as { projectId?: string; chain?: Chain })).toThrow(
-        /tokenProject requires either projectId or chain/,
-      )
+      expect(() =>
+        CacheKeyBuilder.tokenProject({} as { projectId?: string; chain?: Chain }),
+      ).toThrow(/tokenProject requires either projectId or chain/)
     })
   })
 
@@ -115,7 +191,9 @@ describe('CacheKeyBuilder', () => {
   describe('exploreStats and protocolStats', () => {
     it('should return plain exploreStats key when no config params are set', () => {
       expect(CacheKeyBuilder.exploreStats({ chainId: '1' })).toBe('exploreStats:1')
-      expect(CacheKeyBuilder.exploreStats({ chainId: '1', defaultPoolLimit: undefined })).toBe('exploreStats:1')
+      expect(CacheKeyBuilder.exploreStats({ chainId: '1', defaultPoolLimit: undefined })).toBe(
+        'exploreStats:1',
+      )
     })
 
     it('should append stable config hash when config params are present', () => {
@@ -149,7 +227,7 @@ describe('CacheKeyBuilder', () => {
         size: 25,
         tokenSearchV2Enabled: true,
       } as Parameters<typeof CacheKeyBuilder.searchTokens>[0])
-      expect(key).toBe(`${CacheKeyTypeEnum.SEARCH_TOKENS}:eth:1,10,137:2:25:v2:true`)
+      expect(key).toBe(`${CacheKeyTypeEnum.SEARCH_TOKENS}:eth:1,10,137:2:25:v2:true:nativeV1`)
     })
   })
 
@@ -239,7 +317,9 @@ describe('CacheKeyBuilder', () => {
         protocolVersions: [4, 2],
         pageSize: 10,
       })
-      expect(key).toBe(`${CacheKeyTypeEnum.LIST_POOLS}:all:all:1:2,4:10:first`)
+      expect(key).toBe(
+        `${CacheKeyTypeEnum.LIST_POOLS}:all:all:1:2,4:10:first:fee:any:hooks:any:ts:any`,
+      )
     })
   })
 
@@ -295,10 +375,12 @@ describe('CacheKeyBuilder', () => {
           fromAmount: { currency: Currency.Eth, value: 2, chain: Chain.Polygon },
           toCurrency: Currency.Usd,
         }),
-      ).toBe(CacheKeyBuilder.convert({
-        fromAmount: { currency: Currency.Eth, value: 2, chain: Chain.Polygon },
-        toCurrency: Currency.Usd,
-      }))
+      ).toBe(
+        CacheKeyBuilder.convert({
+          fromAmount: { currency: Currency.Eth, value: 2, chain: Chain.Polygon },
+          toCurrency: Currency.Usd,
+        }),
+      )
     })
 
     it('should dispatch query.field exploreStats', () => {
@@ -372,9 +454,7 @@ describe('CacheKeyBuilder', () => {
 
   describe('generic and generateCacheKey', () => {
     it('should sort object keys for generic cache key', () => {
-      expect(CacheKeyBuilder.generic('myQuery', { b: 2, a: 1 })).toBe(
-        'myQuery:a:1|b:2',
-      )
+      expect(CacheKeyBuilder.generic('myQuery', { b: 2, a: 1 })).toBe('myQuery:a:1|b:2')
     })
 
     it('should alias generateCacheKey to generic', () => {
@@ -428,7 +508,9 @@ describe('CacheKeyBuilder', () => {
     })
 
     it('should implement isLayer', () => {
-      expect(CacheKeyBuilder.isLayer('convert:from:ETH:value:1:to:USD', CacheLayer.LAYER2)).toBe(true)
+      expect(CacheKeyBuilder.isLayer('convert:from:ETH:value:1:to:USD', CacheLayer.LAYER2)).toBe(
+        true,
+      )
     })
   })
 

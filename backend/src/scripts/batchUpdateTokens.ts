@@ -57,7 +57,7 @@ function getChainIdFromChainName(chainName: string): number | null {
   if (!chainId) {
     return null
   }
-  return chainId as unknown as number
+  return Number(chainId)
 }
 
 /**
@@ -149,12 +149,13 @@ function parseArgs(): {
   console.error('    }')
   console.error('  ]')
   process.exit(1)
+  return { tokens: [] }
 }
 
 /**
  * Update or add a single token
  */
-function processToken(token: TokenUpdate, index: number, total: number, tokens: any[], isArrayFormat: boolean): boolean {
+function processToken(token: TokenUpdate, index: number, total: number, tokens: any[], _isArrayFormat: boolean): boolean {
   const { chain, address, symbol, name, decimals, logoUrl } = token
 
   console.log(`\n[${index + 1}/${total}] Processing: ${chain}:${address}`)

@@ -3,9 +3,9 @@ import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 
 describe(getExplorerLink, () => {
   it('handles different link cases', () => {
-    expect(getExplorerLink(UniverseChainId.ArbitrumOne, 'hash', ExplorerDataType.TRANSACTION)).toEqual(
-      'https://arbiscan.io/tx/hash',
-    )
+    expect(
+      getExplorerLink(UniverseChainId.ArbitrumOne, 'hash', ExplorerDataType.TRANSACTION),
+    ).toEqual('https://arbiscan.io/tx/hash')
     expect(getExplorerLink(UniverseChainId.Mainnet, 'hash', ExplorerDataType.ADDRESS)).toEqual(
       'https://etherscan.io/address/hash',
     )

@@ -25,7 +25,11 @@ export function CardImage({ uri }: { uri: any }): JSX.Element | null {
       }}
       left={0}
       top={
-        -(CardImageGraphicSizeInfo.height * CardImageGraphicSizeInfo.ratio * CardImageGraphicSizeInfo.topOffsetRatio)
+        -(
+          CardImageGraphicSizeInfo.height *
+          CardImageGraphicSizeInfo.ratio *
+          CardImageGraphicSizeInfo.topOffsetRatio
+        )
       }
     />
   )

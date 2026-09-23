@@ -20,7 +20,9 @@ export function BridgeTokenButton({
   onPress?: () => void
 }): JSX.Element {
   const { t } = useTranslation()
-  const { foreground, background } = useNetworkColors(outputToken.currency?.chainId ?? UniverseChainId.Mainnet)
+  const { foreground, background } = useNetworkColors(
+    outputToken.currency?.chainId ?? UniverseChainId.Mainnet,
+  )
   const primaryColor = validColor(foreground)
   const backgroundColor = validColor(background)
 
@@ -36,7 +38,8 @@ export function BridgeTokenButton({
 
   if (!outputToken.currency.symbol) {
     throw new Error(
-      'Unexpected render of `BridgeTokenButton` without a token symbol for currency ' + outputToken.currencyId,
+      'Unexpected render of `BridgeTokenButton` without a token symbol for currency ' +
+        outputToken.currencyId,
     )
   }
 

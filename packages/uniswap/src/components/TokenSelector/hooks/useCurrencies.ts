@@ -1,6 +1,5 @@
 import { ApolloError } from '@apollo/client'
 import { useMemo } from 'react'
-import { Address } from 'viem'
 import { BRIDGED_BASE_ADDRESSES } from 'uniswap/src/constants/addresses'
 import { GqlResult } from 'uniswap/src/data/types'
 import { useTokenProjects } from 'uniswap/src/features/dataApi/tokenProjects'
@@ -10,7 +9,10 @@ import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 
 export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> {
   const { data: baseCurrencyInfos, loading, error, refetch } = useTokenProjects(currencyIds)
-  const persistedError = usePersistedError(loading, error instanceof ApolloError ? error : undefined)
+  const persistedError = usePersistedError(
+    loading,
+    error instanceof ApolloError ? error : undefined,
+  )
 
   // TokenProjects returns tokens on every network, so filter out native assets that have a
   // bridged version on other networks

@@ -1,17 +1,13 @@
-import {
-  OrderType,
-  PERMIT2_MAPPING,
-  REACTOR_ADDRESS_MAPPING,
-} from "../constants.js";
+import { OrderType, PERMIT2_MAPPING, REACTOR_ADDRESS_MAPPING } from "../constants.js";
 import { MissingConfiguration } from "../errors.js";
 
-export * from "./OrderValidator.js";
-export * from "./NonceManager.js";
-export * from "./OrderQuoter.js";
+export * from "./dutchDecay.js";
 export * from "./EventWatcher.js";
 export * from "./multicall.js";
-export * from "./dutchDecay.js";
+export * from "./NonceManager.js";
 export * from "./order.js";
+export * from "./OrderQuoter.js";
+export * from "./OrderValidator.js";
 export * from "./PermissionedTokenValidator.js";
 
 export { stripHexPrefix } from "./bytes.js";
@@ -26,11 +22,7 @@ export function getPermit2(chainId: number, permit2Address?: string): string {
   }
 }
 
-export function getReactor(
-  chainId: number,
-  orderType: OrderType,
-  reactorAddress?: string
-): string {
+export function getReactor(chainId: number, orderType: OrderType, reactorAddress?: string): string {
   const mappedReactorAddress = REACTOR_ADDRESS_MAPPING[chainId]
     ? REACTOR_ADDRESS_MAPPING[chainId][orderType]
     : undefined;

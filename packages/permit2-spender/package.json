@@ -1,0 +1,25 @@
+{
+  "name": "@uniswap/permit2-spender",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Permit2 custom Spender contract and Hardhat deploy (mainnet fork)",
+  "scripts": {
+    "compile": "hardhat compile",
+    "clean": "hardhat clean",
+    "deploy:spender": "hardhat run scripts/deploy-spender.ts",
+    "deploy:spender:fork": "hardhat run scripts/deploy-spender.ts --network hardhat",
+    "node:fork": "hardhat node"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "4.9.3"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "3.0.8",
+    "@types/node": "22.13.1",
+    "dotenv": "16.0.3",
+    "ethers": "6.13.4",
+    "hardhat": "2.28.6",
+    "ts-node": "10.9.2",
+    "typescript": "5.3.3"
+  }
+}

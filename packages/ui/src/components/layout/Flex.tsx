@@ -1,6 +1,3 @@
-import 'ui/src/tamagui.config'
-import type { ForwardRefExoticComponent, RefAttributes } from 'react'
-import type { Insets } from 'react-native'
 import type { RNTamaguiViewNonStyleProps } from '@tamagui/core'
 import type {
   GetFinalProps,
@@ -8,11 +5,13 @@ import type {
   VariantSpreadExtras,
   VariantSpreadFunction,
 } from '@tamagui/web'
-import { GetProps, SizeTokens, View, styled } from 'tamagui'
+import type { ForwardRefExoticComponent, RefAttributes } from 'react'
+import type { Insets } from 'react-native'
+import { GetProps, SizeTokens, YStack, styled } from 'tamagui'
 import { withAnimated } from 'ui/src/components/factories/animated'
+import 'ui/src/tamagui.config'
 
-/** View's style props type — used so variant config matches what styled(View) passes. */
-// Third generic: Tamagui static config slot (no extra props on View here).
+/** YStack's style props type — used so variant config matches what styled(YStack) passes. */
 type ViewStyleProps = Partial<
   GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, Record<string, unknown>>
 >
@@ -52,9 +51,8 @@ const insetVariant: VariantSpreadFunction<ViewStyleProps, InsetValue> = (
   return resolved as NonNullable<ReturnType<VariantSpreadFunction<ViewStyleProps, InsetValue>>>
 }
 
-const FlexStyled = styled(View, {
-  flexDirection: 'column',
-
+/** Column-first layout on {@link YStack}; use {@link XStack} from `ui/src` for horizontal rows (Tamagui stacks). */
+const FlexStyled = styled(YStack, {
   variants: {
     inset: insetVariant,
 
@@ -110,7 +108,10 @@ export type FlexAnimateEnterExitKey = keyof typeof animationsEnterExit
  * Explicit variant props so consumers (e.g. apps/web) get correct types.
  * Tamagui's GetProps may not always expose variant props in cross-package usage.
  */
-export type FlexProps = Omit<FlexStyledProps, 'animateEnter' | 'animateExit' | 'animateEnterExit'> & {
+export type FlexProps = Omit<
+  FlexStyledProps,
+  'animateEnter' | 'animateExit' | 'animateEnterExit'
+> & {
   row?: boolean
   shrink?: boolean
   grow?: boolean

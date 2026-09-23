@@ -17,7 +17,12 @@ module.exports = {
     // Barrel files must not be named `index.ts` (see `check-file/no-index` in eslint-config/base).
     // EIP-5792 batched-call re-exports: `src/features/batchedTransactions/publicApi.ts`
     {
-      files: ['src/components/landing/elements/index.tsx', 'src/index.ts', 'src/state/index.ts', 'src/test/**'],
+      files: [
+        'src/components/landing/elements/index.tsx',
+        'src/index.ts',
+        'src/state/index.ts',
+        'src/test/**',
+      ],
       rules: {
         'check-file/no-index': 'off',
       },
@@ -35,6 +40,7 @@ module.exports = {
         '@typescript-eslint/no-restricted-imports': ['error', nativeRestrictedImports],
       },
     },
+    ...require('@uniswap/eslint-config/overrides/outOfProjectJs'),
   ],
   rules: {
     'local-rules/i18n': 'error',

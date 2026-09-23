@@ -6,14 +6,19 @@ import React, { CSSProperties, memo, useCallback, useMemo, useState } from 'reac
 import { usePopper } from 'react-popper'
 import { zIndexes } from 'ui/src/theme'
 
-const PopoverContainer = styled.div<{ show: boolean }>`
+const PopoverContainer = styled.div`
   z-index: ${zIndexes.popover};
   pointer-events: none;
-  visibility: ${(props) => (props.show ? 'visible' : 'hidden')};
-  opacity: ${(props) => (props.show ? 1 : 0)};
   transition: visibility 150ms linear, opacity 150ms linear;
   color: ${({ theme }) => theme.neutral2};
 `
+
+function popoverVisibilityStyle(show: boolean): Pick<CSSProperties, 'visibility' | 'opacity'> {
+  return {
+    visibility: show ? 'visible' : 'hidden',
+    opacity: show ? 1 : 0,
+  }
+}
 
 const ReferenceElement = styled.div`
   display: inline-block;
@@ -124,7 +129,7 @@ const Popover = memo(function Popover({
   useInterval(updateCallback, show ? 100 : null)
 
   return showInline ? (
-    <PopoverContainer show={show}>{content}</PopoverContainer>
+    <PopoverContainer style={popoverVisibilityStyle(show)}>{content}</PopoverContainer>
   ) : (
     <>
       <ReferenceElement style={style} ref={setReferenceElement as any}>
@@ -132,9 +137,8 @@ const Popover = memo(function Popover({
       </ReferenceElement>
       <Portal>
         <PopoverContainer
-          show={show}
           ref={setPopperElement as any}
-          style={styles.popper}
+          style={{ ...styles.popper, ...popoverVisibilityStyle(show) }}
           {...attributes.popper}
         >
           {content}

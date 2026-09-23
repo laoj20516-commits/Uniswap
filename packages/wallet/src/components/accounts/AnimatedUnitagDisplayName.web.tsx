@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { BaseSyntheticEvent, useState } from 'react'
 import { LayoutChangeEvent } from 'react-native'
 import { useDispatch } from 'react-redux'
@@ -7,7 +6,7 @@ import { CopyAlt, Unitag } from 'ui/src/components/icons'
 import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -73,7 +72,12 @@ export function AnimatedUnitagDisplayName({
           So we set it to `position: absolute` on first render and then switch it to `relative` once we have the width.
           */}
             <Flex position={isLayoutReady ? 'relative' : 'absolute'} onLayout={onTextLayout}>
-              <Text animation="semiBouncy" color="$neutral3" opacity={showUnitagSuffix ? 1 : 0} variant="subheading1">
+              <Text
+                animation="semiBouncy"
+                color="$neutral3"
+                opacity={showUnitagSuffix ? 1 : 0}
+                variant="subheading1"
+              >
                 {UNITAG_SUFFIX}
               </Text>
             </Flex>
@@ -87,7 +91,11 @@ export function AnimatedUnitagDisplayName({
         </Flex>
 
         {address && (
-          <TouchableArea hitSlop={20} testID={TestID.AccountHeaderCopyAddress} onPress={onPressCopyAddress}>
+          <TouchableArea
+            hitSlop={20}
+            testID={TestID.AccountHeaderCopyAddress}
+            onPress={onPressCopyAddress}
+          >
             <Flex row alignItems="center" gap="$spacing4">
               <Text color="$neutral3" numberOfLines={1} variant="body2">
                 {sanitizeAddressText(shortenAddress(address))}

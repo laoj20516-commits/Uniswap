@@ -8,6 +8,7 @@ import { mocked } from 'test-utils/mocked'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { getAddress } from 'viem'
 import type { Connector } from 'wagmi'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const ACCOUNT = getAddress('0x0000000000000000000000000000000000000001')
 
@@ -27,7 +28,7 @@ describe('StatusIcon', () => {
     it('renders children in correct order', async () => {
       mocked(useAccount).mockReturnValue(createMockAppAccountDisconnected())
       const component = await renderAndFlush(<StatusIcon />)
-      expect(component.getByTestId('StatusIconRoot')).toMatchSnapshot()
+      expect(component.getByTestId(TestID.StatusIconRoot)).toMatchSnapshot()
       expect(component.queryByTestId('MiniIcon')).not.toBeInTheDocument()
     })
   })
@@ -44,7 +45,7 @@ describe('StatusIcon', () => {
       )
 
       const component = await renderAndFlush(<StatusIcon />)
-      expect(component.getByTestId('StatusIconRoot')).toMatchSnapshot()
+      expect(component.getByTestId(TestID.StatusIconRoot)).toMatchSnapshot()
       expect(component.getByTestId('MiniIcon')).toBeInTheDocument()
     })
   })

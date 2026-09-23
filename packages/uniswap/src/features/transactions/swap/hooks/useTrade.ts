@@ -1,9 +1,10 @@
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import { type MutableRefObject, useEffect, useMemo, useRef, useState } from 'react'
-import type { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
+import type { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { useTradingApiQuoteQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiQuoteQuery'
 import { TradeType as TradingApiTradeType } from 'uniswap/src/data/tradingApi/__generated__/index'
+import { GasEstimate, type GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { useActiveGasStrategy, useShadowGasStrategies } from 'uniswap/src/features/gas/hooks'
 import { areEqualGasStrategies } from 'uniswap/src/features/gas/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -11,6 +12,8 @@ import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { usePollingIntervalByChain } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
 import { useIndicativeTrade } from 'uniswap/src/features/transactions/swap/hooks/useIndicativeTrade'
 import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
+import { useCheckPermissionsQuery } from 'uniswap/src/data/apiClients/tradingApi/useCheckPermissionsQuery'
+import { isKnownPermissionedTokenAddress } from 'uniswap/src/data/permissionedTokens/registry'
 import { TradeWithStatus, UseTradeArgs } from 'uniswap/src/features/transactions/swap/types/trade'
 import {
   SWAP_GAS_URGENCY_OVERRIDE,
@@ -21,7 +24,6 @@ import {
   useQuoteSlippageParams,
   validateTrade,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { GasEstimate, type GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
@@ -48,7 +50,10 @@ function logUseTradeQuoteSideEffects(
   quoteRequestArgs: Parameters<typeof useTradingApiQuoteQuery>[0]['params'] | undefined,
 ): void {
   if (error && (!isMobileApp || !(error instanceof FetchError)) && !isUSDQuote) {
-    getLogger().error(error, { tags: { file: 'useTrade', function: 'quote' }, extra: { ...quoteRequestArgs } })
+    getLogger().error(error, {
+      tags: { file: 'useTrade', function: 'quote' },
+      extra: { ...quoteRequestArgs },
+    })
   }
   if (data && !data.quote) {
     getLogger().error(new Error('Unexpected empty Trading API response'), {
@@ -62,7 +67,8 @@ function gasEstimatesFromDiscriminatedQuote(
   data: DiscriminatedQuoteResponse | undefined,
   activeGasStrategy: GasStrategy,
 ): GasFeeEstimates | undefined {
-  const quoteGasEstimates = data?.quote && 'gasEstimates' in data.quote ? data.quote.gasEstimates : undefined
+  const quoteGasEstimates =
+    data?.quote && 'gasEstimates' in data.quote ? data.quote.gasEstimates : undefined
   if (!Array.isArray(quoteGasEstimates) || quoteGasEstimates.length === 0) {
     return undefined
   }
@@ -118,6 +124,7 @@ function buildUseTradeMemoResult(p: UseTradeMemoBuildArgs): TradeWithStatus {
     tradeType: p.tradeType,
     deadline: inXMinutesUnix(DEFAULT_SWAP_VALIDITY_TIME_MINS), // TODO(MOB-3050): set deadline as `quoteRequestArgs.deadline`
     data: p.data,
+    isUsdSpotQuote: p.isUSDQuote,
   })
 
   if (!formattedTrade) {
@@ -132,7 +139,8 @@ function buildUseTradeMemoResult(p: UseTradeMemoBuildArgs): TradeWithStatus {
     }
   }
 
-  const exactCurrencyField = p.tradeType === TradeType.EXACT_INPUT ? CurrencyField.INPUT : CurrencyField.OUTPUT
+  const exactCurrencyField =
+    p.tradeType === TradeType.EXACT_INPUT ? CurrencyField.INPUT : CurrencyField.OUTPUT
 
   // USD spot / Buy 参考价：轮询与路由解析之间易出现瞬时 trade↔form 不一致；validateTrade 已安全丢弃（返回 null），勿打 WARN 刷屏（见 tradingApi#validateTrade 注释）。
   const logValidateMismatch = !p.isFetching && !p.isDebouncing && !p.isUSDQuote
@@ -191,7 +199,9 @@ export function useTrade({
   const currencyIn = tradeType === TradeType.EXACT_INPUT ? amount?.currency : otherCurrency
   const currencyOut = tradeType === TradeType.EXACT_OUTPUT ? amount?.currency : otherCurrency
   const currencyInEqualsCurrencyOut =
-    currencyIn && currencyOut && areCurrencyIdsEqual(currencyId(currencyIn), currencyId(currencyOut))
+    currencyIn &&
+    currencyOut &&
+    areCurrencyIdsEqual(currencyId(currencyIn), currencyId(currencyOut))
 
   const tokenInChainId = toTradingApiSupportedChainId(currencyIn?.chainId)
   const v4SwapEnabled = useV4SwapEnabled(tokenInChainId)
@@ -203,6 +213,39 @@ export function useTrade({
   const shadowGasStrategies = useShadowGasStrategies(tokenInChainId, 'swap')
 
   const generatePermitAsTransaction = getGeneratePermitAsTransaction?.(currencyIn?.chainId)
+
+  const permissionsChainId = tokenInChainId ?? tokenOutChainId
+  const permissionsTokens = useMemo(() => {
+    const tokens = [tokenInAddress, tokenOutAddress].filter(
+      (address): address is string => typeof address === 'string' && address.length > 0,
+    )
+    return tokens.length > 0 ? tokens : undefined
+  }, [tokenInAddress, tokenOutAddress])
+
+  useCheckPermissionsQuery({
+    params:
+      permissionsChainId && activeAccountAddress && permissionsTokens
+        ? {
+            chainId: permissionsChainId,
+            walletAddress: activeAccountAddress,
+            tokens: permissionsTokens,
+          }
+        : undefined,
+    enabled: !skip && !isUSDQuote,
+  })
+
+  const isPermissionedSwap = useMemo(
+    () =>
+      Boolean(
+        (permissionsChainId &&
+          tokenInAddress &&
+          isKnownPermissionedTokenAddress(permissionsChainId, tokenInAddress)) ||
+          (permissionsChainId &&
+            tokenOutAddress &&
+            isKnownPermissionedTokenAddress(permissionsChainId, tokenOutAddress)),
+      ),
+    [permissionsChainId, tokenInAddress, tokenOutAddress],
+  )
 
   const routingParams = useQuoteRoutingParams({
     selectedProtocols,
@@ -219,7 +262,9 @@ export function useTrade({
   })
 
   const requestTradeType =
-    tradeType === TradeType.EXACT_INPUT ? TradingApiTradeType.EXACT_INPUT : TradingApiTradeType.EXACT_OUTPUT
+    tradeType === TradeType.EXACT_INPUT
+      ? TradingApiTradeType.EXACT_INPUT
+      : TradingApiTradeType.EXACT_OUTPUT
 
   const isZeroAmount = amount?.quotient.toString() === '0'
 
@@ -233,7 +278,9 @@ export function useTrade({
     isZeroAmount ||
     currencyInEqualsCurrencyOut
 
-  const quoteRequestArgs = useMemo((): Parameters<typeof useTradingApiQuoteQuery>[0]['params'] | undefined => {
+  const quoteRequestArgs = useMemo(():
+    | Parameters<typeof useTradingApiQuoteQuery>[0]['params']
+    | undefined => {
     if (skipQuery) {
       return undefined
     }
@@ -250,6 +297,9 @@ export function useTrade({
       type: requestTradeType,
       urgency: SWAP_GAS_URGENCY_OVERRIDE,
       v4Enabled: v4SwapEnabled,
+      permissionCheckChainId: tokenInChainId,
+      permissionCheckTokenAddresses: [tokenInAddress, tokenOutAddress],
+      isPermissionedToken: isPermissionedSwap,
       ...routingParams,
       ...slippageParams,
     }
@@ -269,6 +319,7 @@ export function useTrade({
     tokenOutAddress,
     tokenOutChainId,
     v4SwapEnabled,
+    isPermissionedSwap,
   ])
 
   /***** Fetch quote from trading API  ******/
@@ -288,7 +339,15 @@ export function useTrade({
     retry: 1,
   })
 
-  const { error, data, isLoading: queryIsLoading, isFetching, errorUpdatedAt, dataUpdatedAt, fetchStatus } = response
+  const {
+    error,
+    data,
+    isLoading: queryIsLoading,
+    isFetching,
+    errorUpdatedAt,
+    dataUpdatedAt,
+    fetchStatus,
+  } = response
 
   // Measure and report quote latency
   const [lastReqStart, setLastReqStart] = useState<number | undefined>()
@@ -313,7 +372,14 @@ export function useTrade({
       })
       setLastReqStart(undefined)
     }
-  }, [fetchStatus, lastReqStart, isUSDQuote, tokenInChainId, tokenOutChainId, currencyInEqualsCurrencyOut])
+  }, [
+    fetchStatus,
+    lastReqStart,
+    isUSDQuote,
+    tokenInChainId,
+    tokenOutChainId,
+    currencyInEqualsCurrencyOut,
+  ])
 
   const errorRef = useRef<Error | null>(error)
 
@@ -357,19 +423,20 @@ export function useTrade({
         indicativeIsLoading: indicative.isLoading,
       }),
     [
-    activeGasStrategy,
-    amount,
-    currencyIn,
-    currencyOut,
-    data,
-    error,
-    isDebouncing,
-    isFetching,
-    isLoading,
-    isUSDQuote,
-    indicative.trade,
-    indicative.isLoading,
-    quoteRequestArgs,
-    tradeType,
-  ])
+      activeGasStrategy,
+      amount,
+      currencyIn,
+      currencyOut,
+      data,
+      error,
+      isDebouncing,
+      isFetching,
+      isLoading,
+      isUSDQuote,
+      indicative.trade,
+      indicative.isLoading,
+      quoteRequestArgs,
+      tradeType,
+    ],
+  )
 }

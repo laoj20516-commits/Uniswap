@@ -1,0 +1,67 @@
+---
+description: Monorepo-wide TypeScript discipline — align with Uniswap/interface upstream types and patterns; do not bypass the checker with as unknown / as unknown as T.
+globs:
+alwaysApply: true
+---
+
+# TypeScript: No `as unknown` Smuggling (Upstream-Aligned Global Baseline)
+
+## Upstream source of truth
+
+**Primary standard:** public [Uniswap/interface](https://github.com/Uniswap/interface) **`main`** (latest production-oriented snapshot).
+
+When typing, mocking, or fixing casts in **shared / forked paths** (`packages/uniswap`, `packages/ui`, `packages/utilities`, `packages/wallet`, `apps/web`, `apps/mobile`, `apps/extension`):
+
+1. **Locate the equivalent file** on upstream `main` (same or nearest path).
+2. **Mirror upstream’s type strategy** — guards, helpers, mock style, export shape — not a local shortcut.
+3. **Prefer upstream generated / vendored types** over re-inventing shapes (e.g. GraphQL `Maybe<T> = T | undefined` from `packages/uniswap/.../__generated__/types-and-hooks.ts`; Connect/protobuf types from `@uniswap/client-*`).
+
+**Intentional local fork (do not “fix” by reverting to upstream layout):**
+
+- Self-hosted **backend** GraphQL / Trading API / local data (`backend/`) — types must stay consistent with upstream **GraphQL schema & client contracts**, implemented with local normalization helpers (not `as unknown`).
+- **`apps/web` `baseUrl: "."`** + craco `resolve.modules` — keep; align **import and mock module strings** with what the SUT actually resolves.
+- Local-only dev routes (Anvil fund, embedded-wallet stub, Statsig proxy) — typed closed loops; still **no `as unknown`**.
+
+If upstream and local diverge, **upstream typing/mock pattern wins** unless a topic rule documents an approved local extension.
+
+## Principle
+
+`as unknown` (especially **`as unknown as T`**) disables the type checker. Use it only when the language or a vendored API leaves no typed alternative—and **never** to paper over wrong shapes, illegal `null`, or mock/prod type mismatches.
+
+**When types disagree, fix the graph** (helper, guard, import path, mock strategy, **upstream-aligned type**)—do not double-cast through `unknown`.
+
+## Forbidden (do not add new instances)
+
+| Pattern | Why |
+|--------|-----|
+| `x as unknown as SomeType` | Smuggles values the type system rejected |
+| `null as unknown as T` / `undefined as unknown as T` | Illegal for upstream `Maybe<T> = T \| undefined` and most domain types |
+| `jest.fn() as unknown as typeof fetch` | Mock fn ≠ `fetch`; upstream-style: **`jest.spyOn(globalThis, 'fetch')`** → **`jest.SpiedFunction<typeof fetch>`** |
+| `buffer as unknown as ArrayBuffer` (tests) | Hides realm/brand bugs; use real WebCrypto env or production-aligned buffers |
+| Casting JSON/`unknown` straight to domain types without validation | Use **`parseSafe`**, **`isXxx` guards**, or boundary normalization helpers |
+
+## Preferred replacements (match upstream when present)
+
+1. **Narrow at the boundary** — same helpers upstream uses where paths exist; locally: `normalizeChainIdFromRequest`, GraphQL `toGraphQLMaybeString` / `localTokenToGraphQLParent`, `parseEmbeddedWalletLocalStubError` (see [graphql-upstream-types.mdc](mdc:.cursor/rules/graphql-upstream-types.mdc)).
+2. **Structural fixtures** — build objects that satisfy the type; one **fixture-boundary** assertion when the test intentionally omits required fields—not `as unknown`.
+3. **Module/mock alignment** — mock the **same module string** the SUT imports (upstream + [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc)); globals via **`jest.spyOn`**, not reassignment + cast.
+4. **Dual exports (classes + types)** — follow upstream/vendored patterns (e.g. `packages/axios` **`exportStaticNamedTypes`**) instead of casting class values to types.
+5. **`satisfies` / explicit return types** — keep inference honest without erasing checks.
+
+## Domain-specific (load with this rule)
+
+- **GraphQL parents / `Maybe`:** [graphql-upstream-types.mdc](mdc:.cursor/rules/graphql-upstream-types.mdc) — upstream generated types; no `null` on `Maybe`; no `as unknown` on parents.
+- **Runtime entry boundaries:** [runtime-hardening.mdc](mdc:.cursor/rules/runtime-hardening.mdc) — normalization helpers, deterministic `null`/`[]` at API edges.
+- **Jest / RTL:** [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc) — upstream mock paths; behavior over cast stubs.
+- **Smart wallet / mismatch UX:** align with upstream `Uniswap/interface` (e.g. `shouldTreatAsMismatch`, `permit2MismatchDelegates`) — see existing local ports under `packages/uniswap/src/features/smartWallet/mismatch/`.
+
+## Incremental cleanup
+
+Legacy `as unknown` may remain in untouched files. **Do not extend** those patterns in new or edited code—when touching a file, **grep upstream `main` for the same area** and replace casts with the upstream-equivalent helper or mock.
+
+## Agent checklist (before submitting a diff)
+
+1. Grep changed files for `as unknown` — justify each remaining use or remove it.
+2. For shared packages / apps/web: spot-check **Uniswap/interface `main`** for the same module; match type/mock approach.
+3. Mocks: same import path as production; globals via **`jest.spyOn`**, not `global.x = fn as unknown as …`.
+4. External/JSON data: guard or normalize once at the boundary; propagate typed values inward.

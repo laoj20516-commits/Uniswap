@@ -5,8 +5,8 @@ import { onboardingMessageChannel } from 'src/background/messagePassing/messageC
 import { OnboardingMessageType } from 'src/background/messagePassing/types/ExtensionMessages'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import type { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { getPoolDetailsURL } from 'uniswap/src/utils/linking'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
+import { getPoolDetailsURL } from 'uniswap/src/utils/linking'
 import { getLogger } from 'utilities/src/logger/logger'
 import { escapeRegExp } from 'utilities/src/primitives/string'
 import { getTokenUrl } from 'wallet/src/utils/linking'
@@ -32,7 +32,9 @@ export const useExtensionNavigation = (): {
 export async function focusOrCreateOnboardingTab(page?: string): Promise<void> {
   const extension = await chrome.management.getSelf()
 
-  const tabs = await chrome.tabs.query({ url: `chrome-extension://${extension.id}/onboarding.html*` })
+  const tabs = await chrome.tabs.query({
+    url: `chrome-extension://${extension.id}/onboarding.html*`,
+  })
   const tab = tabs[0]
 
   const url = 'onboarding.html#/' + (page ? page : TopLevelRoutes.Onboarding)
@@ -64,10 +66,15 @@ export async function focusOrCreateOnboardingTab(page?: string): Promise<void> {
   })
 }
 
-export async function focusOrCreateUnitagTab(address: Address, page: UnitagClaimRoutes): Promise<void> {
+export async function focusOrCreateUnitagTab(
+  address: Address,
+  page: UnitagClaimRoutes,
+): Promise<void> {
   const extension = await chrome.management.getSelf()
 
-  const tabs = await chrome.tabs.query({ url: `chrome-extension://${extension.id}/unitagClaim.html*` })
+  const tabs = await chrome.tabs.query({
+    url: `chrome-extension://${extension.id}/unitagClaim.html*`,
+  })
   const tab = tabs[0]
 
   const url = `unitagClaim.html#/${page}?address=${address}`
@@ -86,7 +93,10 @@ export async function focusOrCreateUnitagTab(address: Address, page: UnitagClaim
   await chrome.windows.update(tab.windowId, { focused: true })
 }
 
-export async function focusOrCreateDappRequestWindow(tabId: number | undefined, windowId: number): Promise<void> {
+export async function focusOrCreateDappRequestWindow(
+  tabId: number | undefined,
+  windowId: number,
+): Promise<void> {
   const extension = await chrome.management.getSelf()
 
   const tabs = await chrome.tabs.query({ url: `chrome-extension://${extension.id}/popup.html*` })
@@ -158,7 +168,11 @@ export async function focusOrCreateUniswapInterfaceTab({
   await chrome.tabs.create({ url })
 }
 
-export async function focusOrCreateTokensExploreTab({ currencyId }: { currencyId: string }): Promise<void> {
+export async function focusOrCreateTokensExploreTab({
+  currencyId,
+}: {
+  currencyId: string
+}): Promise<void> {
   const url = getTokenUrl(currencyId)
 
   if (!url) {
@@ -197,7 +211,12 @@ export async function focusOrCreatePoolsExploreTab({
 
 export async function getCurrentTabAndWindowId(): Promise<{ tabId: number; windowId: number }> {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-  if (tabs.length === 0 || !tabs[0] || typeof tabs[0].id !== 'number' || typeof tabs[0].windowId !== 'number') {
+  if (
+    tabs.length === 0 ||
+    !tabs[0] ||
+    typeof tabs[0].id !== 'number' ||
+    typeof tabs[0].windowId !== 'number'
+  ) {
     throw new Error('No active tab found or missing tab/window ID')
   }
   return { tabId: tabs[0].id, windowId: tabs[0].windowId }
@@ -266,6 +285,7 @@ export async function openPopupWindow({
     height,
     left,
     top,
+    focused: true,
   })
 
   return popupWindow
@@ -286,10 +306,16 @@ export function closeWindow(window: chrome.windows.Window | undefined): void {
   })
 }
 
-export async function bringWindowToFront(windowId: number, options?: { centered?: boolean }): Promise<void> {
+export async function bringWindowToFront(
+  windowId: number,
+  options?: { centered?: boolean },
+): Promise<void> {
   if (options?.centered) {
     const window = await chrome.windows.get(windowId)
-    const { left, top } = await calculatePopupWindowPosition({ width: window.width ?? 0, height: window.height ?? 0 })
+    const { left, top } = await calculatePopupWindowPosition({
+      width: window.width ?? 0,
+      height: window.height ?? 0,
+    })
     await chrome.windows.update(windowId, { left, top })
   }
 

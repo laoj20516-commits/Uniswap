@@ -17,7 +17,10 @@ export function formatWebLogPrefix(
   message: string,
   now: Date,
 ): string {
-  const timeString = `${padTimeUnit(now.getHours(), 2)}:${padTimeUnit(now.getMinutes(), 2)}:${padTimeUnit(now.getSeconds(), 2)}.${padTimeUnit(now.getMilliseconds(), 3)}`
+  const timeString = `${padTimeUnit(now.getHours(), 2)}:${padTimeUnit(
+    now.getMinutes(),
+    2,
+  )}:${padTimeUnit(now.getSeconds(), 2)}.${padTimeUnit(now.getMilliseconds(), 3)}`
   return `[${timeString}] [${level.toUpperCase()}] ${fileName}#${functionName}: ${message}`
 }
 
@@ -28,6 +31,9 @@ export function formatMobileLogParts(
   message: string,
   now: Date,
 ): [string, string] {
-  const timeString = `${padTimeUnit(now.getHours(), 2)}:${padTimeUnit(now.getMinutes(), 2)}:${padTimeUnit(now.getSeconds(), 2)}.${padTimeUnit(now.getMilliseconds(), 3)}`
+  const timeString = `${padTimeUnit(now.getHours(), 2)}:${padTimeUnit(
+    now.getMinutes(),
+    2,
+  )}:${padTimeUnit(now.getSeconds(), 2)}.${padTimeUnit(now.getMilliseconds(), 3)}`
   return [`${timeString}::${fileName}#${functionName}`, message]
 }

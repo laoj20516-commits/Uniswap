@@ -22,8 +22,6 @@ const SectionLayout = styled(Flex, {
 const Layout = styled(Flex, {
   width: '100%',
   maxWidth: 1280,
-  // TODO: tamagui needs a fix for changing display in media query in platform
-  className: 'connect-with-us-layout',
 
   '$platform-web': {
     display: 'grid',
@@ -69,9 +67,9 @@ const Card = styled(Flex, {
 const SquareCard = styled(Card, {
   cursor: 'pointer',
   tag: 'a',
-  className: 'text-decoration-none',
 
   '$platform-web': {
+    textDecoration: 'none',
     gridColumn: 'span 1',
     gridRow: 'span 4',
   },

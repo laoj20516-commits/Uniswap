@@ -52,7 +52,6 @@ import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 import { useNFTContextMenu } from 'wallet/src/features/nfts/useNftContextMenu'
 import { shortenHash } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/utils'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
-import { Address } from 'viem'
 
 const MAX_NFT_IMAGE_HEIGHT = 375
 
@@ -102,7 +101,9 @@ function NFTItemScreenContents({
   const asset = data?.nftAssets?.edges[0]?.node
   const owner = ((ownerFromProps || asset?.ownerAddresses?.[0]) as Address | undefined) ?? undefined
   const chainId = fromGraphQLChain(fallbackData?.chain) ?? undefined
-  const contractAddress = (address || asset?.nftContract?.address || fallbackData?.contractAddress) as Address | undefined
+  const contractAddress = (address ||
+    asset?.nftContract?.address ||
+    fallbackData?.contractAddress) as Address | undefined
 
   const lastSaleData = data?.nftActivity?.edges[0]?.node
   const listingPrice = asset?.listings?.edges?.[0]?.node?.price
@@ -119,7 +120,9 @@ function NFTItemScreenContents({
   const imageHeight = asset?.image?.dimensions?.height
   const imageWidth = asset?.image?.dimensions?.width
   const imageDimensionsExist = imageHeight && imageWidth
-  const imageDimensions = imageDimensionsExist ? { height: imageHeight, width: imageWidth } : undefined
+  const imageDimensions = imageDimensionsExist
+    ? { height: imageHeight, width: imageWidth }
+    : undefined
   const imageAspectRatio = imageDimensions ? imageDimensions.width / imageDimensions.height : 1
   const onPressCollection = (): void => {
     if (contractAddress) {
@@ -175,10 +178,13 @@ function NFTItemScreenContents({
   const { colorLight, colorDark } = useNearestThemeColorFromImageUri(imageUrl)
   // check if colorLight passes contrast against card bg color, if not use fallback
   const accentTextColor = useMemo(() => {
-    if (colorLight && passesContrast(colorLight, colors.surface1!.val, MIN_COLOR_CONTRAST_THRESHOLD)) {
+    if (
+      colorLight &&
+      passesContrast(colorLight, colors.surface1.val, MIN_COLOR_CONTRAST_THRESHOLD)
+    ) {
       return colorLight
     }
-    return colors.neutral2!.val
+    return colors.neutral2.val
   }, [colorLight, colors.neutral2, colors.surface1])
 
   const onLongPressNFTImage = async (): Promise<void> => {
@@ -222,7 +228,9 @@ function NFTItemScreenContents({
 
   return (
     <>
-      {isIOS ? <StatusBar translucent backgroundColor="transparent" barStyle="light-content" /> : null}
+      {isIOS ? (
+        <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+      ) : null}
       <Trace
         directFromPage
         logImpression={!!traceProperties}
@@ -232,7 +240,10 @@ function NFTItemScreenContents({
         <ExploreModalAwareView>
           <>
             {isIOS ? (
-              <BlurredImageBackground backgroundColor={colorDark ?? colorsDark.surface2} imageUri={imageUrl} />
+              <BlurredImageBackground
+                backgroundColor={colorDark ?? colorsDark.surface2}
+                imageUri={imageUrl}
+              />
             ) : (
               <Flex backgroundColor="$surface2" style={StyleSheet.absoluteFill} />
             )}
@@ -260,7 +271,13 @@ function NFTItemScreenContents({
               rightElement={rightElement}
             >
               {/* Content wrapper */}
-              <Flex backgroundColor="$transparent" gap="$spacing24" mb="$spacing48" mt="$spacing8" pb="$spacing48">
+              <Flex
+                backgroundColor="$transparent"
+                gap="$spacing24"
+                mb="$spacing48"
+                mt="$spacing8"
+                pb="$spacing48"
+              >
                 <Flex
                   gap="$spacing12"
                   px="$spacing24"
@@ -284,7 +301,12 @@ function NFTItemScreenContents({
                         />
                       </TouchableArea>
                     ) : (
-                      <Flex centered aspectRatio={1} style={{ backgroundColor: colorsDark.surface2 }} width="100%">
+                      <Flex
+                        centered
+                        aspectRatio={1}
+                        style={{ backgroundColor: colorsDark.surface2 }}
+                        width="100%"
+                      >
                         {displayCollectionName ? (
                           <Text color="$neutral2" textAlign="center" variant="body2">
                             {displayCollectionName}
@@ -293,7 +315,9 @@ function NFTItemScreenContents({
                           <BaseCard.ErrorState
                             retryButtonLabel={t('common.button.retry')}
                             title={t('tokens.nfts.details.error.load.title')}
-                            onRetry={(): Promise<ApolloQueryResult<NftItemScreenQuery>> => refetch?.()}
+                            onRetry={(): Promise<ApolloQueryResult<NftItemScreenQuery>> =>
+                              refetch?.()
+                            }
                           />
                         )}
                       </Flex>
@@ -309,7 +333,12 @@ function NFTItemScreenContents({
                       variant="subheading1"
                     />
                   ) : displayCollectionName ? (
-                    <Text color={colors.neutral1!.val} mt="$spacing8" numberOfLines={2} variant="subheading1">
+                    <Text
+                      color={colors.neutral1.val}
+                      mt="$spacing8"
+                      numberOfLines={2}
+                      variant="subheading1"
+                    >
                       {displayCollectionName}
                     </Text>
                   ) : null}
@@ -329,7 +358,11 @@ function NFTItemScreenContents({
                       <Loader.Box height={fonts.body2.lineHeight} mb="$spacing4" repeat={3} />
                     </Flex>
                   ) : description ? (
-                    <LongMarkdownText color={colors.neutral1!.val} initialDisplayedLines={3} text={description || '-'} />
+                    <LongMarkdownText
+                      color={colors.neutral1.val}
+                      initialDisplayedLines={3}
+                      text={description || '-'}
+                    />
                   ) : null}
                 </Flex>
 
@@ -343,7 +376,7 @@ function NFTItemScreenContents({
                         <PriceAmount
                           iconColor="$neutral1"
                           price={listingPrice}
-                          textColor={colors.neutral1!.val}
+                          textColor={colors.neutral1.val}
                           textVariant="buttonLabel2"
                         />
                       }
@@ -351,11 +384,11 @@ function NFTItemScreenContents({
                   ) : null}
                   {chainId && (
                     <AssetMetadata
-                      color={colors.neutral2!.val}
+                      color={colors.neutral2.val}
                       title={t('tokens.nfts.details.network')}
                       valueComponent={
                         <Flex row alignItems="center" gap="$spacing8">
-                          <Text color={colors.neutral1!.val} variant="buttonLabel2">
+                          <Text color={colors.neutral1.val} variant="buttonLabel2">
                             {getChainLabel(chainId)}
                           </Text>
                           <NetworkLogo chainId={chainId} shape="square" size={iconSizes.icon20} />
@@ -365,13 +398,13 @@ function NFTItemScreenContents({
                   )}
                   {lastSaleData?.price?.value ? (
                     <AssetMetadata
-                      color={colors.neutral2!.val}
+                      color={colors.neutral2.val}
                       title={t('tokens.nfts.details.recentPrice')}
                       valueComponent={
                         <PriceAmount
                           iconColor="$neutral1"
                           price={lastSaleData.price}
-                          textColor={colors.neutral1!.val}
+                          textColor={colors.neutral1.val}
                           textVariant="buttonLabel2"
                         />
                       }
@@ -380,7 +413,7 @@ function NFTItemScreenContents({
 
                   {contractAddress ? (
                     <AssetMetadata
-                      color={colors.neutral2!.val}
+                      color={colors.neutral2.val}
                       title={t('tokens.nfts.details.contract.address')}
                       valueComponent={
                         <TouchableArea
@@ -399,16 +432,20 @@ function NFTItemScreenContents({
 
                   {owner && (
                     <AssetMetadata
-                      color={colors.neutral2!.val}
+                      color={colors.neutral2.val}
                       title={t('tokens.nfts.details.owner')}
                       valueComponent={
-                        <TouchableArea disabled={disableProfileNavigation} hitSlop={16} onPress={onPressOwner}>
+                        <TouchableArea
+                          disabled={disableProfileNavigation}
+                          hitSlop={16}
+                          onPress={onPressOwner}
+                        >
                           <AddressDisplay
                             address={owner}
                             hideAddressInSubtitle={true}
                             horizontalGap="$spacing4"
                             size={iconSizes.icon20}
-                            textColor={colors.neutral1!.val}
+                            textColor={colors.neutral1.val}
                             variant="buttonLabel2"
                           />
                         </TouchableArea>
@@ -420,10 +457,10 @@ function NFTItemScreenContents({
                 {/* Traits */}
                 {asset?.traits && asset?.traits?.length > 0 ? (
                   <Flex gap="$spacing12">
-                    <Text color={colors.neutral1!.val} ml="$spacing24" variant="body2">
+                    <Text color={colors.neutral1.val} ml="$spacing24" variant="body2">
                       {t('tokens.nfts.details.traits')}
                     </Text>
-                    <NFTTraitList titleTextColor={colors.neutral2!.val} traits={asset.traits} />
+                    <NFTTraitList titleTextColor={colors.neutral2.val} traits={asset.traits} />
                   </Flex>
                 ) : null}
               </Flex>
@@ -448,7 +485,7 @@ function AssetMetadata({
   return (
     <Flex row alignItems="center" justifyContent="space-between" pl="$spacing2">
       <Flex row alignItems="center" gap="$spacing8" justifyContent="flex-start" maxWidth="40%">
-        <Text style={{ color: color ?? colors.neutral2!.get() }} variant="body2">
+        <Text style={{ color: color ?? colors.neutral2.get() }} variant="body2">
           {title}
         </Text>
       </Flex>
@@ -480,7 +517,12 @@ function RightElement({
   })
 
   return (
-    <Flex alignItems="center" height={iconSizes.icon40} justifyContent="center" width={iconSizes.icon40}>
+    <Flex
+      alignItems="center"
+      height={iconSizes.icon40}
+      justifyContent="center"
+      width={iconSizes.icon40}
+    >
       {menuActions.length > 0 ? (
         <ContextMenu dropdownMenuMode actions={menuActions} onPress={onContextMenuPress}>
           <TouchableArea p="$spacing16">

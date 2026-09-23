@@ -2,8 +2,10 @@ import { Unitag } from 'ui/src/components/icons'
 import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { NftDisplayAsset } from 'uniswap/src/features/nfts/types'
 import { TransferNFTTxNotification } from 'uniswap/src/features/notifications/types'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import type { Address } from 'viem'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { useNFT } from 'wallet/src/features/nfts/hooks'
@@ -12,16 +14,23 @@ import { NOTIFICATION_ICON_SIZE } from 'wallet/src/features/notifications/consta
 import { formTransferNFTNotificationTitle } from 'wallet/src/features/notifications/utils'
 import { useActiveAccountAddressWithThrow, useDisplayName } from 'wallet/src/features/wallet/hooks'
 
-export function TransferNFTNotification({ notification }: { notification: TransferNFTTxNotification }): JSX.Element {
-  const { address, assetType, chainId, tokenAddress, tokenId, txType, txStatus, hideDelay } = notification
+export function TransferNFTNotification({
+  notification,
+}: {
+  notification: TransferNFTTxNotification
+}): JSX.Element {
+  const { address, assetType, chainId, tokenAddress, tokenId, txType, txStatus, hideDelay } =
+    notification
   const userAddress = useActiveAccountAddressWithThrow()
-  const senderOrRecipient = txType === TransactionType.Send ? notification.recipient : notification.sender
+  const senderOrRecipient =
+    txType === TransactionType.Send ? notification.recipient : notification.sender
   const nftOwner = txType === TransactionType.Send ? notification.recipient : userAddress
   const { data: nft } = useNFT(nftOwner, tokenAddress as Address, tokenId)
   const nftDisplay = nft as NftDisplayAsset | undefined
   const { name: displayName, type: displayNameType } =
     useDisplayName(senderOrRecipient, { includeUnitagSuffix: true }) ?? {}
-  const showUnicon = txStatus !== TransactionStatus.Canceled && displayNameType === DisplayNameType.Unitag
+  const showUnicon =
+    txStatus !== TransactionStatus.Canceled && displayNameType === DisplayNameType.Unitag
   const formatTransferNftTitle = formTransferNFTNotificationTitle as (
     txType: TransactionType,
     txStatus: TransactionStatus,
@@ -31,7 +40,14 @@ export function TransferNFTNotification({ notification }: { notification: Transf
     senderOrRecipient: string,
   ) => string
 
-  const title = formatTransferNftTitle(txType, txStatus, nftDisplay, tokenAddress as Address, tokenId, displayName ?? senderOrRecipient)
+  const title = formatTransferNftTitle(
+    txType,
+    txStatus,
+    nftDisplay,
+    tokenAddress as Address,
+    tokenId,
+    displayName ?? senderOrRecipient,
+  )
 
   const { navigateToAccountActivityList } = useWalletNavigation()
 
@@ -39,7 +55,9 @@ export function TransferNFTNotification({ notification }: { notification: Transf
     <LogoWithTxStatus
       assetType={assetType}
       chainId={chainId}
-        nftImageUrl={(nft as { thumbnail?: { url?: string | null } } | undefined)?.thumbnail?.url ?? undefined}
+      nftImageUrl={
+        (nft as { thumbnail?: { url?: string | null } } | undefined)?.thumbnail?.url ?? undefined
+      }
       size={NOTIFICATION_ICON_SIZE}
       txStatus={txStatus}
       txType={txType}

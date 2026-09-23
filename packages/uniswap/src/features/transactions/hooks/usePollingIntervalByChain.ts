@@ -1,4 +1,4 @@
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
+﻿import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isMainnetChainId } from 'uniswap/src/features/chains/utils'
 import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/configs'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -12,14 +12,14 @@ const AVERAGE_L2_BLOCK_TIME_MS = 3 * ONE_SECOND_MS
 export interface PollingIntervalByChainConfig {
   averageL1BlockTimeMs?: number
   averageL2BlockTimeMs?: number
-  monadTestnetPollingIntervalMs?: number
+  monadPollingIntervalMs?: number
   enableTwoSecondInterval?: boolean
 }
 
 const DEFAULT_POLLING_CONFIG: Required<PollingIntervalByChainConfig> = {
   averageL1BlockTimeMs: AVERAGE_L1_BLOCK_TIME_MS,
   averageL2BlockTimeMs: AVERAGE_L2_BLOCK_TIME_MS,
-  monadTestnetPollingIntervalMs: AVERAGE_L2_BLOCK_TIME_MS,
+  monadPollingIntervalMs: AVERAGE_L2_BLOCK_TIME_MS,
   enableTwoSecondInterval: false,
 }
 
@@ -32,8 +32,8 @@ export function getPollingIntervalForChain(
   config: PollingIntervalByChainConfig = {},
 ): number {
   const opts = { ...DEFAULT_POLLING_CONFIG, ...config }
-  if (chainId === UniverseChainId.MonadTestnet) {
-    return opts.monadTestnetPollingIntervalMs
+  if (chainId === UniverseChainId.Monad) {
+    return opts.monadPollingIntervalMs
   }
   const l2PollingInterval = opts.enableTwoSecondInterval
     ? 2 * ONE_SECOND_MS
@@ -54,9 +54,9 @@ export function usePollingIntervalByChain(chainId?: UniverseChainId): number {
     AVERAGE_L2_BLOCK_TIME_MS,
   )
 
-  const monadTestnetPollingIntervalMs = useDynamicConfigValue(
+  const monadPollingIntervalMs = useDynamicConfigValue(
     DynamicConfigs.Swap,
-    SwapConfigKey.MonadTestnetPollingIntervalMs,
+    SwapConfigKey.MonadPollingIntervalMs,
     AVERAGE_L2_BLOCK_TIME_MS,
   )
 
@@ -66,7 +66,7 @@ export function usePollingIntervalByChain(chainId?: UniverseChainId): number {
   return getPollingIntervalForChain(chainId, {
     averageL1BlockTimeMs,
     averageL2BlockTimeMs,
-    monadTestnetPollingIntervalMs,
+    monadPollingIntervalMs,
     enableTwoSecondInterval,
   })
 }

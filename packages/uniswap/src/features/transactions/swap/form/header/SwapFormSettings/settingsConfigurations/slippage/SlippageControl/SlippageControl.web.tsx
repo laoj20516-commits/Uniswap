@@ -1,19 +1,22 @@
-import type { ComponentRef } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LayoutChangeEvent } from 'react-native'
 import { Flex, Input, Text } from 'ui/src'
+import { fonts } from 'ui/src/theme'
 import { SlippageControlProps } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/slippage/SlippageControl/types'
 import { useSlippageSettings } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/slippage/useSlippageSettings'
 import { getSlippageWarningColor } from 'uniswap/src/features/transactions/swap/utils/styleHelpers'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
-const INPUT_MIN_WIDTH = 44
+/**
+ * Stable width (parity with SlippageScreenNative: `fonts.subheading1.fontSize * 4`).
+ * Do not bind Input `width` to a measureText onLayout of `inputValue` — that remounts /
+ * detaches the DOM node on every keystroke and breaks focus, Playwright actionability,
+ * and real browser typing inside the settings popover.
+ */
+const INPUT_WIDTH = fonts.subheading2.fontSize * 4
 
 export function SlippageControl({ saveOnBlur }: SlippageControlProps): JSX.Element {
   const { t } = useTranslation()
-  const inputRef = useRef<ComponentRef<typeof Input>>(null)
-  const [inputWidth, setInputWidth] = useState(0)
-  const [isLayoutReady, setIsLayoutReady] = useState(false)
 
   const {
     isEditingSlippage,
@@ -29,22 +32,19 @@ export function SlippageControl({ saveOnBlur }: SlippageControlProps): JSX.Eleme
     showSlippageCritical,
   } = useSlippageSettings({ saveOnBlur })
 
-  useEffect(() => {
-    inputRef.current?.blur()
-  }, [isLayoutReady])
-
-  function onInputTextLayout(event: LayoutChangeEvent): void {
-    setInputWidth(event.nativeEvent.layout.width)
-    setIsLayoutReady(true)
-  }
-
   const backgroundColor = isEditingSlippage ? '$surface2' : '$surface1'
-  const inputValue = autoSlippageEnabled ? autoSlippageTolerance.toFixed(2).toString() : inputSlippageTolerance
+  const inputValue = autoSlippageEnabled
+    ? autoSlippageTolerance.toFixed(2).toString()
+    : inputSlippageTolerance
   const parsedInputValue = parseFloat(inputValue)
 
   const inputValueTextColor = useMemo(
     () =>
-      getSlippageWarningColor(parsedInputValue, autoSlippageTolerance, autoSlippageEnabled ? '$neutral2' : '$neutral1'),
+      getSlippageWarningColor(
+        parsedInputValue,
+        autoSlippageTolerance,
+        autoSlippageEnabled ? '$neutral2' : '$neutral1',
+      ),
     [parsedInputValue, autoSlippageEnabled, autoSlippageTolerance],
   )
 
@@ -114,40 +114,31 @@ export function SlippageControl({ saveOnBlur }: SlippageControlProps): JSX.Eleme
           </Text>
         </Flex>
         <Flex row alignItems="center" paddingEnd="$spacing12" paddingStart="$spacing4">
-          <Flex style={{ position: 'relative' }}>
-            <Input
-              ref={inputRef}
-              keyboardType="decimal-pad"
-              backgroundColor={backgroundColor}
-              $group-hover={{ backgroundColor: '$surface1Hovered' }}
-              color={inputValueTextColor}
-              editable={true}
-              fontFamily="$subHeading"
-              fontWeight="normal"
-              fontSize="$small"
-              height="100%"
-              outlineColor="$transparent"
-              p="$none"
-              paddingEnd="$spacing4"
-              textAlign="right"
-              value={inputValue}
-              width={inputWidth}
-              onBlur={onBlurSlippageInput}
-              onChangeText={onChangeSlippageInput}
-              onPressIn={onFocusSlippageInput}
-            />
-            <Text
-              minWidth={INPUT_MIN_WIDTH}
-              opacity={0}
-              px="$spacing4"
-              style={{ position: 'absolute' }}
-              variant="subheading2"
-              zIndex={-1}
-              onLayout={onInputTextLayout}
-            >
-              {inputValue}
-            </Text>
-          </Flex>
+          <Input
+            id={TestID.SlippageInput}
+            testID={TestID.SlippageInput}
+            keyboardType="decimal-pad"
+            backgroundColor={backgroundColor}
+            $group-hover={{ backgroundColor: '$surface1Hovered' }}
+            color={inputValueTextColor}
+            editable={true}
+            fontFamily="$subHeading"
+            fontWeight="normal"
+            fontSize="$small"
+            height="100%"
+            outlineColor="$transparent"
+            p="$none"
+            paddingEnd="$spacing4"
+            textAlign="right"
+            value={inputValue}
+            width={INPUT_WIDTH}
+            onBlur={onBlurSlippageInput}
+            onChangeText={onChangeSlippageInput}
+            // Web: keyboard / Playwright focus. Pointer: onPressIn (RN-web).
+            // Native SlippageScreen uses onFocus only — keep both on web.
+            onFocus={onFocusSlippageInput}
+            onPressIn={onFocusSlippageInput}
+          />
           <Text color={inputValueTextColor} variant="subheading2">
             %
           </Text>

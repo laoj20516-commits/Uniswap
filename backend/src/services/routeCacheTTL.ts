@@ -76,7 +76,7 @@ export function getQuoteBlockTTLMs(): number {
 
 /** 多跳图池缓存 TTL（ms），供 quoteService.multihop graphPoolCache 使用，与 CACHE_TTL.GRAPH_POOL 统一。 */
 export function getGraphPoolCacheTTLMs(): number {
-  return Math.max(MIN_TTL_MS, CACHE_TTL.GRAPH_POOL)
+  return Math.max(MIN_TTL_MS, parseEnvTTLMs('GRAPH_POOL_CACHE_TTL', CACHE_TTL.GRAPH_POOL))
 }
 
 /** Quote 管道：Gas 价格缓存 TTL（ms），供 quoteService.blockchain 使用。 */

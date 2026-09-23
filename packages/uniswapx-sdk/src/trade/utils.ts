@@ -21,18 +21,11 @@ function nativeCurrencyAddressString(chainId: number): string {
   }
 }
 
-export function areCurrenciesEqual(
-  currency: Currency,
-  address: string | null,
-  chainId: number
-) {
+export function areCurrenciesEqual(currency: Currency, address: string | null, chainId: number) {
   if (currency.chainId !== chainId) return false;
 
   if (currency.isNative) {
-    return (
-      address === constants.AddressZero ||
-      address === nativeCurrencyAddressString(chainId)
-    );
+    return address === constants.AddressZero || address === nativeCurrencyAddressString(chainId);
   }
 
   return currency.address.toLowerCase() === address?.toLowerCase();

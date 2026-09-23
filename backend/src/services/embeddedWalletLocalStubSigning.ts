@@ -1,7 +1,9 @@
 /**
  * Embedded Wallet 本地桩：使用与本地 Anvil 一致的私钥做 EIP-191 / 交易 / EIP-712 签名。
  * 私钥：`EMBEDDED_WALLET_LOCAL_ANVIL_PRIVATE_KEY`，默认 Foundry Anvil 账户 #0。
+ * 助记词：`EMBEDDED_WALLET_LOCAL_STUB_MNEMONIC`，默认与 Anvil #0 一致（ExportSeedPhrase RSA-OAEP）。
  */
+import { constants, createPublicKey, publicEncrypt } from 'node:crypto'
 import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts'
 import type { Address, Hex, SignableMessage, TransactionSerializable } from 'viem'
 import { getAddress, isHex } from 'viem'
@@ -11,6 +13,10 @@ import { getLogger } from '../utils/logger.js'
 /** Foundry Anvil 默认账户 #0（与 `cast wallet address` 一致） */
 export const ANVIL_DEFAULT_ACCOUNT_0_PRIVATE_KEY: Hex =
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+
+/** Foundry Anvil 默认账户 #0 助记词（与 `ANVIL_DEFAULT_ACCOUNT_0_PRIVATE_KEY` 一致） */
+export const ANVIL_DEFAULT_ACCOUNT_0_MNEMONIC =
+  'test test test test test test test test test test test junk'
 
 function trimEnv(key: string): string {
   return (process.env[key] ?? '').trim()
@@ -32,6 +38,35 @@ export function getEmbeddedWalletStubPrivateKey(): Hex {
 
 export function getEmbeddedWalletStubAccount(): PrivateKeyAccount {
   return privateKeyToAccount(getEmbeddedWalletStubPrivateKey())
+}
+
+export function getEmbeddedWalletStubMnemonic(): string {
+  loadRepoEnvDefaultsOnce()
+  const raw = trimEnv('EMBEDDED_WALLET_LOCAL_STUB_MNEMONIC')
+  if (raw === '') {
+    return ANVIL_DEFAULT_ACCOUNT_0_MNEMONIC
+  }
+  return raw
+}
+
+/**
+ * RSA-OAEP SHA-256，与 `packages/uniswap/src/features/passkey/utils.web.ts` / Web Crypto 对齐。
+ */
+export function encryptSeedPhraseForStubExport(mnemonic: string, b64SpkiPublicKey: string): string {
+  const keyDer = Buffer.from(b64SpkiPublicKey, 'base64')
+  if (keyDer.length === 0) {
+    throw new Error('b64EncryptionPublicKey must decode to non-empty SPKI DER')
+  }
+  const publicKey = createPublicKey({ key: keyDer, format: 'der', type: 'spki' })
+  const encrypted = publicEncrypt(
+    {
+      key: publicKey,
+      padding: constants.RSA_PKCS1_OAEP_PADDING,
+      oaepHash: 'sha256',
+    },
+    Buffer.from(mnemonic, 'utf8'),
+  )
+  return encrypted.toString('base64')
 }
 
 /**

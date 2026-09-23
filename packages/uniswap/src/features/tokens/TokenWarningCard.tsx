@@ -43,7 +43,8 @@ function useTokenWarningOverrides(
     sellFeePercent?: number
   },
 ): { severity: WarningSeverity; heading: string | null; description: string | null } {
-  const { heading: headingDefault, description: descriptionDefault } = useTokenWarningCardText(currencyInfo)
+  const { heading: headingDefault, description: descriptionDefault } =
+    useTokenWarningCardText(currencyInfo)
   const { buyFeePercent, sellFeePercent } = getTokenProtectionFeeOnTransfer(currencyInfo)
 
   const severity = tokenProtectionWarningOverride
@@ -99,14 +100,20 @@ export function TokenWarningCard({
     tokenAddress: currencyIdToAddress(currencyInfo.currencyId),
     warningSeverity: WarningSeverity[severity],
     tokenProtectionWarning:
-      TokenProtectionWarning[tokenProtectionWarningOverride ?? getTokenProtectionWarning(currencyInfo)],
+      TokenProtectionWarning[
+        tokenProtectionWarningOverride ?? getTokenProtectionWarning(currencyInfo)
+      ],
     buyFeePercent: feeOnTransferOverride?.buyFeePercent ?? buyFeePercent,
     sellFeePercent: feeOnTransferOverride?.sellFeePercent ?? sellFeePercent,
     safetyInfo: currencyInfo.safetyInfo,
   }
 
   return (
-    <Trace logPress={!!onPress} element={ElementName.TokenWarningCard} properties={analyticsProperties}>
+    <Trace
+      logPress={!!onPress}
+      element={ElementName.TokenWarningCard}
+      properties={analyticsProperties}
+    >
       <TouchableArea onPress={onPress}>
         <InlineWarningCard
           hideCtaIcon={hideCtaIcon}

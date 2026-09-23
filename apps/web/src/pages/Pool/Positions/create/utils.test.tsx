@@ -7,7 +7,7 @@ import {
   TickMath,
   Pool as V3Pool,
   nearestUsableTick,
-} from '@uniswap/v3-sdk'
+} from '@laotl5342/v3-sdk'
 import { ZERO_ADDRESS } from 'constants/misc'
 import JSBI from 'jsbi'
 import tryParseCurrencyAmount from 'lib/utils/tryParseCurrencyAmount'
@@ -50,6 +50,71 @@ function getInitialPrice(base: Currency, quote: Currency, input: string) {
       parsedQuoteAmount.quotient,
     )
   )
+}
+
+function expectSdkPriceEqual(
+  actual: Price<Currency, Currency> | undefined,
+  expected: Price<Currency, Currency> | undefined,
+) {
+  if (expected == null) {
+    expect(actual).toBeUndefined()
+    return
+  }
+  expect(actual).toBeDefined()
+  expect(actual!.equalTo(expected)).toBe(true)
+}
+
+function expectSdkPriceListEqual(
+  actual: ReadonlyArray<Price<Currency, Currency> | undefined>,
+  expected: ReadonlyArray<Price<Currency, Currency> | undefined>,
+) {
+  expect(actual).toHaveLength(expected.length)
+  for (let i = 0; i < expected.length; i++) {
+    expectSdkPriceEqual(actual[i], expected[i])
+  }
+}
+
+/** Avoid Jest `toMatchObject` walking SDK Price/Pool cycles. */
+function expectV3RangeWithoutSdkCycles(
+  info: ReturnType<typeof getV3PriceRangeInfo>,
+  expected: {
+    protocolVersion: ProtocolVersion
+    ticks: Array<number | undefined>
+    ticksAtLimit: [boolean, boolean]
+    isSorted: boolean
+    price?: Price<Currency, Currency>
+    prices: Array<Price<Currency, Currency> | undefined>
+    pricesAtTicks: Array<Price<Currency, Currency> | undefined>
+    pricesAtLimit: Array<Price<Currency, Currency> | undefined>
+    tickSpaceLimits: number[]
+    invertPrice: boolean
+    invalidPrice: boolean
+    invalidRange: boolean
+    outOfRange: boolean
+    deposit0Disabled: boolean
+    deposit1Disabled: boolean
+    mockPool?: V3Pool
+  },
+) {
+  expect(info.protocolVersion).toBe(expected.protocolVersion)
+  expect(info.ticks).toEqual(expected.ticks)
+  expect(info.ticksAtLimit).toEqual(expected.ticksAtLimit)
+  expect(info.isSorted).toBe(expected.isSorted)
+  expect(info.tickSpaceLimits).toEqual(expected.tickSpaceLimits)
+  expect(info.invertPrice).toBe(expected.invertPrice)
+  expect(info.invalidPrice).toBe(expected.invalidPrice)
+  expect(info.invalidRange).toBe(expected.invalidRange)
+  expect(info.outOfRange).toBe(expected.outOfRange)
+  expect(info.deposit0Disabled).toBe(expected.deposit0Disabled)
+  expect(info.deposit1Disabled).toBe(expected.deposit1Disabled)
+  expectSdkPriceEqual(info.price, expected.price)
+  expectSdkPriceListEqual(info.prices, expected.prices)
+  expectSdkPriceListEqual(info.pricesAtTicks, expected.pricesAtTicks)
+  expectSdkPriceListEqual(info.pricesAtLimit, expected.pricesAtLimit)
+  if (expected.mockPool) {
+    expect(info.mockPool?.fee).toBe(expected.mockPool.fee)
+    expect(info.mockPool?.tickCurrent).toBe(expected.mockPool.tickCurrent)
+  }
 }
 
 describe('getV2PriceRangeInfo', () => {
@@ -231,14 +296,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: '',
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: false,
           price: pool.priceOf(DAI),
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           pricesAtLimit,
           tickSpaceLimits,
           invertPrice: true,
@@ -248,6 +313,24 @@ describe('getV3PriceRangeInfo', () => {
           deposit0Disabled: false,
           deposit1Disabled: false,
         })
+      })
+
+      it('should prefer minTick/maxTick over minPrice/maxPrice when set', () => {
+        const state: PriceRangeState = {
+          priceInverted: false,
+          fullRange: false,
+          initialPrice: '',
+          minPrice: '1',
+          maxPrice: '999999',
+          // Visual ticks (priceInverted=false path with invertPrice=true in derived):
+          // stored as display ticks; derived negates when invertPrice.
+          minTick: 80000,
+          maxTick: 81000,
+        }
+
+        const info = getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })
+        expect(info.ticks).toEqual([-81000, -80000])
+        expect(info.invalidRange).toBe(false)
       })
 
       it('returns correct info for single side - token0', () => {
@@ -260,7 +343,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -79800), getTickToPrice(DAI, WETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -289,7 +372,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -81660), getTickToPrice(DAI, WETH, -81120)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81660, -81120],
           ticksAtLimit: [false, false],
@@ -317,14 +400,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: '',
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: true,
           price: pool.priceOf(DAI),
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           tickSpaceLimits,
           pricesAtLimit,
           invertPrice: false,
@@ -346,7 +429,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -80100), getTickToPrice(DAI, WETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-80100, -79140],
           ticksAtLimit: [false, false],
@@ -375,7 +458,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -81480), getTickToPrice(DAI, WETH, -80940)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81480, -80940],
           ticksAtLimit: [false, false],
@@ -440,14 +523,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: '',
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: true,
           price: pool.priceOf(DAI),
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           tickSpaceLimits,
           pricesAtLimit,
           invertPrice: false,
@@ -469,7 +552,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -80100), getTickToPrice(DAI, WETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-80100, -79140],
           ticksAtLimit: [false, false],
@@ -498,7 +581,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -81480), getTickToPrice(DAI, WETH, -80940)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81480, -80940],
           ticksAtLimit: [false, false],
@@ -526,14 +609,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: '',
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: false,
           price: pool.priceOf(DAI),
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           pricesAtLimit,
           tickSpaceLimits,
           invertPrice: true,
@@ -555,7 +638,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -79800), getTickToPrice(DAI, WETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -584,7 +667,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, WETH, -81660), getTickToPrice(DAI, WETH, -81120)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81660, -81120],
           ticksAtLimit: [false, false],
@@ -651,14 +734,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: initialPriceInput,
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: false,
           price: initialPrice,
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           pricesAtLimit,
           tickSpaceLimits,
           invertPrice: true,
@@ -681,7 +764,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -79800), getTickToPrice(DAI, ETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -711,7 +794,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -81660), getTickToPrice(DAI, ETH, -81120)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81660, -81120],
           ticksAtLimit: [false, false],
@@ -752,14 +835,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: initialPriceInput,
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: true,
           price: initialPrice,
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           tickSpaceLimits,
           pricesAtLimit,
           invertPrice: false,
@@ -782,7 +865,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -79800), getTickToPrice(DAI, ETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -812,7 +895,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -81480), getTickToPrice(DAI, ETH, -80940)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81480, -80940],
           ticksAtLimit: [false, false],
@@ -880,14 +963,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: initialPriceInput,
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: true,
           price: initialPrice,
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           tickSpaceLimits,
           pricesAtLimit,
           invertPrice: false,
@@ -910,7 +993,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -79800), getTickToPrice(DAI, ETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -940,7 +1023,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -81480), getTickToPrice(DAI, ETH, -80940)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81480, -80940],
           ticksAtLimit: [false, false],
@@ -981,14 +1064,14 @@ describe('getV3PriceRangeInfo', () => {
           initialPrice: initialPriceInput,
         }
 
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
-          ticks: [undefined, undefined],
+          ticks: [tickSpaceLimits[0], tickSpaceLimits[1]],
           ticksAtLimit: [true, true],
           isSorted: false,
           price: initialPrice,
           prices: pricesAtLimit,
-          pricesAtTicks: [undefined, undefined],
+          pricesAtTicks: pricesAtLimit,
           pricesAtLimit,
           tickSpaceLimits,
           invertPrice: true,
@@ -1011,7 +1094,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -79800), getTickToPrice(DAI, ETH, -79140)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-79800, -79140],
           ticksAtLimit: [false, false],
@@ -1041,7 +1124,7 @@ describe('getV3PriceRangeInfo', () => {
         }
 
         const pricesAtTicks = [getTickToPrice(DAI, ETH, -81660), getTickToPrice(DAI, ETH, -81120)]
-        expect(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo })).toMatchObject({
+        expectV3RangeWithoutSdkCycles(getV3PriceRangeInfo({ state, positionState, derivedPositionInfo }), {
           protocolVersion: ProtocolVersion.V3,
           ticks: [-81660, -81120],
           ticksAtLimit: [false, false],

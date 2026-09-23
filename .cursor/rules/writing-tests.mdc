@@ -85,6 +85,16 @@ Before adding or changing **`jest.mock('…')`**:
 
 **Prefer an explicit factory** (`jest.mock('id', () => ({ … }))`) so stubbed exports are visible in the test file.
 
+### Mocking `globalThis.fetch` (frontend + backend Jest)
+
+When the SUT calls **`fetch`** (REST, JSON-RPC, ConnectRPC proxy paths):
+
+- **Prefer `jest.spyOn(globalThis, 'fetch')`** typed as **`jest.SpiedFunction<typeof fetch>`**, then **`mockImplementation` / `mockResolvedValue`** returning real **`Response`** objects — same return type production code expects.
+- **`afterEach`:** **`fetchSpy.mockRestore()`** (or **`jest.restoreAllMocks()`** when the file only uses spies). Do not leave a stubbed global across suites.
+- **Do not** assign **`global.fetch = jest.fn() as unknown as typeof fetch`** (or **`jest.fn<typeof fetch>()` + `as unknown`**) — Jest’s mock fn type is not assignable to **`typeof fetch`** without smuggling; the spy keeps types closed. See also [typescript-no-as-unknown.mdc](mdc:.cursor/rules/typescript-no-as-unknown.mdc).
+
+**Reference:** [useRoutingAPITrade.test.tsx](mdc:apps/web/src/state/routing/useRoutingAPITrade.test.tsx), [connectrpc.integration.test.ts](mdc:backend/src/routes/connectrpc/connectrpc.integration.test.ts), [fundLocalAnvilWalletService.test.ts](mdc:backend/src/services/fundLocalAnvilWalletService.test.ts), [useFundLocalAnvilWalletOnConnect.test.ts](mdc:apps/web/src/hooks/useFundLocalAnvilWalletOnConnect.test.ts).
+
 **`UniswapContext` + `jest.requireActual`:** replacing only **`useUniswapContext`** leaves **`useAccountMeta` / `useConnector` / …** still calling the **real** `useUniswapContext` inside the spread module. Re-bind those helpers to the **same** `jest.fn()` (see [PoolDetailsStatsButtons.test.tsx](mdc:apps/web/src/components/Pools/PoolDetails/PoolDetailsStatsButtons.test.tsx)).
 
 **`SwapFormContextProvider` in PDP / shallow swap UI tests:** Prefer mounting the **real** provider and stubbing **`useDerivedSwapInfo`** with **`createMockDerivedSwapInfo`** (full **`currencyAmounts`**, **`trade`**, etc.). **`SwapTxContextProvider`** chooses legacy vs service-based from a feature flag; mock **`SwapTxContext`** so **`SwapTxContextProvider`** only **`Provider`-wraps** a minimal **`SwapTxAndGasInfo`** (see [PoolDetailsStatsButtons.test.tsx](mdc:apps/web/src/components/Pools/PoolDetails/PoolDetailsStatsButtons.test.tsx)). Use **`renderAndFlush`** if async providers trigger **`jest-fail-on-console` / `act`** warnings. **Legacy:** Jest **automock** can make **`SwapFormContextProvider`** return **`undefined`** so **`children` never mount**; if you mimic that with an explicit factory, use **`return null`**, **not** `<>{children}</>`, unless you adopt the **`useDerivedSwapInfo` + `SwapTxContext`** pattern above.
@@ -134,10 +144,25 @@ Jest treats **`react-native`** and **`react-native/Libraries/...`** as **differe
 - If code (or a dependency) imports **`react-native/Libraries/Utilities/Platform`** (or another subpath), you may need a **second** `jest.mock('react-native/Libraries/...')` so those bindings hit your stub. Example: [useKeyboardLayout.ios.test.ts](mdc:packages/uniswap/src/utils/useKeyboardLayout.ios.test.ts) mocks both the main package (for `Keyboard`, `useWindowDimensions`, …) and the Platform subpath for OS-sensitive internals.
 - Prefer **`import { X } from 'react-native'`** in application code when possible so one mock covers the surface you own; reserve subpath imports for cases RN documents explicitly.
 
+### `URL` / `URLSearchParams` on native (`apps/mobile`)
+
+RN ships a **partial** `URL` — `URLSearchParams.get` throws `not implemented` — and `Libraries/Core/setUpXHR` installs it over any existing implementation via `polyfillGlobal`. Production fixes this in [src/polyfills/index.ts](mdc:apps/mobile/src/polyfills/index.ts) with **`setupURLPolyfill()`** (`react-native-url-polyfill`), which runs *after* `InitializeCore`.
+
+- **Do not** gate shared query-param code on `isWeb` to dodge the partial API; the app is expected to have a WHATWG `URL` on every platform.
+- Tests cannot rely on setup-file ordering: Yarn materializes **two `react-native` peer variants** (the app copy plus a hoisted one used by `packages/*`), and only one receives RN's jest mocks — the other still runs `setUpXHR` whenever a suite's module graph reaches it, i.e. after `setupFilesAfterEnv`. Pinning one variant through `moduleNameMapper` breaks RN's bridge mocks, so **map the defective module instead**: `'^\\.\\./Blob/URL$'` → [react-native-blob-url.cjs](mdc:apps/mobile/src/test/mocks/react-native-blob-url.cjs) (`setUpXHR` is its only consumer). Regression coverage: [urlPolyfill.test.ts](mdc:apps/mobile/src/polyfills/urlPolyfill.test.ts).
+
 ### Jest preset layering (`jest-preset` vs `jest-preset-shared`)
 
 - Shared options (mappers, `setupFilesAfterEnv`, …) live in [jest-preset-shared.js](mdc:config/jest-presets/jest/jest-preset-shared.js). [jest-preset.js](mdc:config/jest-presets/jest/jest-preset.js) spreads that object and adds **`testEnvironment: 'jsdom'`** for packages and web-style tests (similar to ESLint `extends`: base vs platform-specific).
-- **`preset: 'jest-expo'`**: import **`jest-preset-shared`** only — do **not** spread the default **`jest-preset`**, or its embedded `testEnvironment: 'jsdom'` can override Jest-Expo’s merge in confusing ways. **`apps/extension`** sets **`testEnvironment: 'jsdom'`** explicitly (with `react-native` → `react-native-web`). **`apps/mobile`** omits `testEnvironment` in `jest.config` so the merged preset can use the RN test environment — again, avoid pulling in `jsdom` via the default preset.
+- **`preset: 'jest-expo'`**: import **`jest-preset-shared`** only — do **not** spread the default **`jest-preset`**, or its embedded `testEnvironment: 'jsdom'` can override Jest-Expo’s merge in confusing ways. **`apps/extension`** sets its jsdom environment explicitly (with `react-native` → `react-native-web`). **`apps/mobile`** omits `testEnvironment` in `jest.config` so the merged preset can use the RN test environment — again, avoid pulling in `jsdom` via the default preset.
+
+### WebCrypto under jsdom (`crypto.subtle`, binary realms)
+
+jsdom implements **`crypto.getRandomValues` / `randomUUID` only** — **`crypto.subtle` is `undefined`**, so production WebCrypto paths (Scantastic RSA-OAEP-SHA256, Keyring AES-GCM/PBKDF2) cannot run under a plain `testEnvironment: 'jsdom'`. jsdom also builds `ArrayBuffer` / typed arrays **inside the test vm realm**, while Node's WebCrypto brand-checks against Node realm intrinsics: passing a test-realm buffer fails with `3rd argument is not instance of ArrayBuffer, Buffer, TypedArray, or DataView`, which surfaces as a *silently empty* result when the SUT catches and returns a fallback (e.g. `decryptMessage` → `''`).
+
+- Use [jsdom-webcrypto-environment.cjs](mdc:config/jest-presets/jest/jsdom-webcrypto-environment.cjs) as `testEnvironment` (live example: [apps/extension/jest.config.js](mdc:apps/extension/jest.config.js)). It installs Node's WHATWG `SubtleCrypto` — the same spec surface Chrome exposes — and aligns the binary intrinsics + `TextEncoder`/`TextDecoder` with the Node realm.
+- **Do not** stub `window.crypto.subtle` per test file, and do not cast keys/buffers (`as unknown as …`) to make a stub type-check: the assertions then describe the stub, not the algorithm the browser runs. Exercise the real roundtrip instead (see [utils.test.ts](mdc:apps/extension/src/app/features/onboarding/scan/utils.test.ts): export JWK → import as the mobile side → encrypt → `decryptMessage`).
+- Real keygen with production params (RSA-OAEP 4096) costs seconds: generate **once** in `beforeAll` and raise that hook/test timeout instead of shrinking the params away from production.
 
 ### `react-native-reanimated`: `moduleNameMapper` shim, not `jest.mock`
 
@@ -286,6 +311,15 @@ jest.mock('packages/uniswap/...', () => ({
 - Respect the testing configuration of each package
 - For shared components, test in their own package, not in consuming packages
 
+### Jest CLI targeting (`run-jest.mjs`, mobile / extension / backend)
+
+Shared runner: [run-jest.mjs](mdc:config/jest-presets/jest/run-jest.mjs) (dot-safe `--testPathPattern` via [jestPathPatternTransform.mjs](mdc:config/jest-presets/jest/jestPathPatternTransform.mjs)).
+
+- **Exact files (preferred):** `yarn test src/app/migrations.test.ts` or `--runTestsByPath src/foo.test.ts`.
+- **`--testPathPattern`:** unescaped `.` is regex “any char” — the shared runner escapes filename-like patterns (`migrations.test.ts` → `migrations\.test\.ts`). Raw regex: prefix with `--testPathRegex` before `--testPathPattern`.
+- **`apps/mobile`:** `yarn test` with **no args** runs the full suite (RN + Node + cross-workspace). **With args**, [run-mobile-tests.mjs](mdc:apps/mobile/scripts/run-mobile-tests.mjs) forwards only to the matching Jest config — do not chain `yarn test:rn && …` manually for filtered runs.
+- **`apps/extension` / `backend`:** `yarn test [jest args…]` forwards through each package’s `scripts/run-jest.mjs`. Backend multi-chunk default suite: [run-backend-tests.mjs](mdc:backend/scripts/run-backend-tests.mjs).
+
 ### Jest `moduleNameMapper` short paths (`apps/web`)
 
 Jest treats each `moduleNameMapper` key as a **regular expression**. If you map a monorepo-style bare import such as `hooks/useConnect` **without** anchoring, the pattern matches any module path that merely **contains** that substring.
@@ -293,6 +327,12 @@ Jest treats each `moduleNameMapper` key as a **regular expression**. If you map 
 That breaks real packages under `node_modules` whose resolved paths include the same segment—for example `wagmi/dist/esm/hooks/useConnect.js` was incorrectly rewritten to the app’s `src/hooks/useConnect.tsx`, so `import { useConnect } from 'wagmi'` inside `connectionProvider.tsx` resolved to the **app** hook and caused `useConnect must be used within a ConnectionProvider` at runtime in tests.
 
 **Rule:** For app-owned short specifiers like `hooks/…` or `@/hooks/…`, always use **start/end anchors**: `^hooks/useConnect$`, `^@/hooks/useConnect$`, etc. Live config: [apps/web/package.json](mdc:apps/web/package.json) (`jest.moduleNameMapper`). When adding new entries, follow the same pattern.
+
+## Playwright E2E (`apps/web`)
+
+- Follow [lifecycle-testing-ci-parity.mdc](mdc:.cursor/rules/lifecycle-testing-ci-parity.mdc): fix product lifecycle before longer timeouts.
+- **Embedded wallet / passkey / recovery phrase** local-stub flows: follow [embedded-wallet-webauthn-e2e.mdc](mdc:.cursor/rules/embedded-wallet-webauthn-e2e.mdc) (TopLevelModals on landing, WebAuthn StrictMode atoms, drawer/modal z-index, `waitForResponse` vs `toPass`, Tamagui `domClick`).
+- Prefer shared fixtures under [apps/web/src/playwright/fixtures/](mdc:apps/web/src/playwright/fixtures/) over duplicating signup/drawer steps in each `*.e2e.test.ts`.
 
 ## Runtime Normalization Baseline
 

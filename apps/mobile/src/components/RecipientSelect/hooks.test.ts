@@ -16,7 +16,6 @@ import {
 import { useRecipients } from 'wallet/src/components/RecipientSearch/hooks'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
-import { Address } from 'viem'
 
 expect.extend({ toIncludeSameMembers })
 
@@ -73,7 +72,10 @@ const validatedAddressRecipient: SearchableRecipient = {
   address: SAMPLE_SEED_ADDRESS_1,
 }
 
-const watchedAddresses: Address[] = [SAMPLE_SEED_ADDRESS_1 as Address, SAMPLE_SEED_ADDRESS_2 as Address]
+const watchedAddresses: Address[] = [
+  SAMPLE_SEED_ADDRESS_1 as Address,
+  SAMPLE_SEED_ADDRESS_2 as Address,
+]
 
 const searchSectionResult = {
   title: 'Search results',
@@ -137,7 +139,9 @@ describe(useRecipients, () => {
 
       expect(result.current).toEqual(
         expect.objectContaining({
-          sections: expect.not.arrayContaining([expect.objectContaining({ title: 'Search results' })]),
+          sections: expect.not.arrayContaining([
+            expect.objectContaining({ title: 'Search results' }),
+          ]),
         }),
       )
     })
@@ -218,9 +222,18 @@ describe(useRecipients, () => {
         preloadedState: getPreloadedState({
           transactions: {
             [activeAccount.address]: {
-              [UniverseChainId.Base as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
-              [UniverseChainId.Mainnet as UniverseChainId]: [sendTxDetailsConfirmed, sendTxDetailsFailed],
-              [UniverseChainId.Bnb as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
+              [UniverseChainId.Base as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
+              [UniverseChainId.Mainnet as UniverseChainId]: [
+                sendTxDetailsConfirmed,
+                sendTxDetailsFailed,
+              ],
+              [UniverseChainId.Bnb as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
             },
           },
         }),
@@ -251,7 +264,11 @@ describe(useRecipients, () => {
         preloadedState: getPreloadedState({
           transactions: {
             [activeAccount.address]: {
-              [sendTxDetailsPending.chainId]: [sendTxDetailsPending, sendTxDetailsFailed, sendTxDetailsConfirmed],
+              [sendTxDetailsPending.chainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsFailed,
+                sendTxDetailsConfirmed,
+              ],
             },
           },
         }),
@@ -270,9 +287,18 @@ describe(useRecipients, () => {
         preloadedState: getPreloadedState({
           transactions: {
             [activeAccount.address]: {
-              [UniverseChainId.Base as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
-              [UniverseChainId.Mainnet as UniverseChainId]: [sendTxDetailsConfirmed, sendTxDetailsFailed],
-              [UniverseChainId.Bnb as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
+              [UniverseChainId.Base as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
+              [UniverseChainId.Mainnet as UniverseChainId]: [
+                sendTxDetailsConfirmed,
+                sendTxDetailsFailed,
+              ],
+              [UniverseChainId.Bnb as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
             },
           },
         }),
@@ -292,7 +318,9 @@ describe(useRecipients, () => {
 
       expect(result.current).toEqual(
         expect.objectContaining({
-          sections: expect.not.arrayContaining([expect.objectContaining({ title: 'Your wallets' })]),
+          sections: expect.not.arrayContaining([
+            expect.objectContaining({ title: 'Your wallets' }),
+          ]),
         }),
       )
     })
@@ -333,7 +361,9 @@ describe(useRecipients, () => {
 
       expect(result.current).toEqual(
         expect.objectContaining({
-          sections: expect.not.arrayContaining([expect.objectContaining({ title: 'Favorite wallets' })]),
+          sections: expect.not.arrayContaining([
+            expect.objectContaining({ title: 'Favorite wallets' }),
+          ]),
         }),
       )
     })
@@ -362,9 +392,18 @@ describe(useRecipients, () => {
           hasInactiveAccounts: true,
           transactions: {
             [activeAccount.address]: {
-              [UniverseChainId.Base as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
-              [UniverseChainId.Mainnet as UniverseChainId]: [sendTxDetailsConfirmed, sendTxDetailsFailed],
-              [UniverseChainId.Bnb as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
+              [UniverseChainId.Base as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
+              [UniverseChainId.Mainnet as UniverseChainId]: [
+                sendTxDetailsConfirmed,
+                sendTxDetailsFailed,
+              ],
+              [UniverseChainId.Bnb as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
             },
           },
         }),
@@ -392,9 +431,18 @@ describe(useRecipients, () => {
           hasInactiveAccounts: true,
           transactions: {
             [activeAccount.address]: {
-              [UniverseChainId.Base as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
-              [UniverseChainId.Mainnet as UniverseChainId]: [sendTxDetailsConfirmed, sendTxDetailsFailed],
-              [UniverseChainId.Bnb as UniverseChainId]: [sendTxDetailsPending, sendTxDetailsConfirmed],
+              [UniverseChainId.Base as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
+              [UniverseChainId.Mainnet as UniverseChainId]: [
+                sendTxDetailsConfirmed,
+                sendTxDetailsFailed,
+              ],
+              [UniverseChainId.Bnb as UniverseChainId]: [
+                sendTxDetailsPending,
+                sendTxDetailsConfirmed,
+              ],
             },
           },
         }),

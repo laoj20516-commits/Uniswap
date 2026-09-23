@@ -8,12 +8,18 @@
 import { configureStore } from '@reduxjs/toolkit'
 import nock from 'nock'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
-import { FOR_GATEWAY_POST_SEGMENT, forApiNockTarget } from 'uniswap/src/features/fiatOnRamp/forApiGatewayPaths'
-import type { FORQuoteResponse, FORServiceProvidersResponse } from 'uniswap/src/features/fiatOnRamp/types'
+import {
+  FOR_GATEWAY_POST_SEGMENT,
+  forApiNockTarget,
+} from 'uniswap/src/features/fiatOnRamp/forApiGatewayPaths'
+import type {
+  FORQuoteResponse,
+  FORServiceProvidersResponse,
+} from 'uniswap/src/features/fiatOnRamp/types'
 import { RampDirection } from 'uniswap/src/features/fiatOnRamp/types'
 
 // Return type is inferred from RTK `configureStore` + `concat(fiatOnRampAggregatorApi.middleware)` (thunk-aware dispatch).
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- explicit `Store` widens dispatch and breaks `store.dispatch(initiate(...))` typing.
+ 
 function makeTestStore() {
   return configureStore({
     reducer: {
@@ -201,9 +207,9 @@ describe('fiatOnRampAggregatorApi', () => {
     expect(result.error).toBeUndefined()
     expect(posted.rampDirection).toBe(RampDirection.ONRAMP)
     expect(result.data?.quotes).toHaveLength(1)
-    expect(
-      Array.isArray(result.data?.quotes?.[0]?.serviceProviderDetails?.paymentMethods),
-    ).toBe(true)
+    expect(Array.isArray(result.data?.quotes?.[0]?.serviceProviderDetails?.paymentMethods)).toBe(
+      true,
+    )
     expect(result.data?.quotes?.[0]?.widgetUrl).toBe('https://gateway.example/widget-from-quote')
   })
 
@@ -240,12 +246,16 @@ describe('fiatOnRampAggregatorApi', () => {
     nock(origin).post(pathname).reply(200, body)
 
     const result = await store.dispatch(
-      fiatOnRampAggregatorApi.endpoints.fiatOnRampAggregatorTransferServiceProviders.initiate(undefined),
+      fiatOnRampAggregatorApi.endpoints.fiatOnRampAggregatorTransferServiceProviders.initiate(
+        undefined,
+      ),
     )
 
     expect(result.error).toBeUndefined()
     expect(result.data?.serviceProviders).toHaveLength(1)
-    expect(result.data?.serviceProviders?.[0]?.widgetUrl).toBe('https://gateway.example/transfer-widget')
+    expect(result.data?.serviceProviders?.[0]?.widgetUrl).toBe(
+      'https://gateway.example/transfer-widget',
+    )
   })
 
   it('should POST WidgetUrl without rampDirection merge', async () => {
@@ -331,15 +341,17 @@ describe('fiatOnRampAggregatorApi', () => {
 
   it('should POST OffRampTransferDetails', async () => {
     const { origin, pathname } = forApiNockTarget(FOR_GATEWAY_POST_SEGMENT.OffRampTransferDetails)
-    nock(origin).post(pathname).reply(200, {
-      chainId: '1',
-      provider: 'p',
-      tokenAddress: '0x1',
-      baseCurrencyCode: 'ETH',
-      baseCurrencyAmount: 1,
-      depositWalletAddress: '0x2',
-      logos: { darkLogo: 'd', lightLogo: 'l', darkFullLogo: 'df', lightFullLogo: 'lf' },
-    })
+    nock(origin)
+      .post(pathname)
+      .reply(200, {
+        chainId: '1',
+        provider: 'p',
+        tokenAddress: '0x1',
+        baseCurrencyCode: 'ETH',
+        baseCurrencyAmount: 1,
+        depositWalletAddress: '0x2',
+        logos: { darkLogo: 'd', lightLogo: 'l', darkFullLogo: 'df', lightFullLogo: 'lf' },
+      })
 
     const result = await store.dispatch(
       fiatOnRampAggregatorApi.endpoints.fiatOnRampAggregatorOffRampTransferDetails.initiate({

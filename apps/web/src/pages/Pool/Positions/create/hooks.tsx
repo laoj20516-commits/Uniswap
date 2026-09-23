@@ -1,7 +1,7 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
-import { Pool as V3Pool } from '@uniswap/v3-sdk'
+import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { DepositInfo, DepositState } from 'components/Liquidity/types'
 import { getPoolFromRest } from 'components/Liquidity/utils'
@@ -44,7 +44,7 @@ import {
   poolEnabledProtocolVersion,
   validateCurrencyInput,
 } from 'pages/Pool/Positions/create/utils'
-import { useMemo } from 'react'
+import { useMemo, useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { parseCurrencyFromURLParameter } from 'state/swap/hooks'
@@ -52,6 +52,7 @@ import { PositionField } from 'types/position'
 import { WRAPPED_NATIVE_CURRENCY, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { useUrlContext } from 'uniswap/src/contexts/UrlContext'
 import { useGetPoolsByTokens } from 'uniswap/src/data/rest/getPools'
+import { recordCreateV4PoolFromRestE2e } from 'pages/Pool/Positions/create/recordCreateV4PoolFromRestE2e'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { useMaxAmountSpend } from 'uniswap/src/features/gas/useMaxAmountSpend'
@@ -146,6 +147,13 @@ export function useDerivedPositionInfo(state: PositionState): CreatePositionInfo
 
     return { v4Pool, v4Price: v4Pool?.token0Price }
   }, [pool, protocolVersion, sortedCurrencies])
+
+  useEffect(() => {
+    if (protocolVersion !== ProtocolVersion.V4) {
+      return
+    }
+    recordCreateV4PoolFromRestE2e({ restPool: pool, sdkPool: v4Pool })
+  }, [pool, protocolVersion, v4Pool])
 
   const isPoolOutOfSync = useIsPoolOutOfSync(v4Price || v3Price)
 
@@ -574,7 +582,7 @@ function getParsedHookAddrParam(params: QueryObject): string | undefined {
   if (!hookAddr || typeof hookAddr !== 'string') {
     return undefined
   }
-  const validAddress = getValidAddress(hookAddr)
+  const validAddress = getValidAddress(hookAddr, true, false)
   return validAddress || undefined
 }
 

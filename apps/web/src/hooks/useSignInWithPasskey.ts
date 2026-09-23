@@ -12,6 +12,7 @@ import {
   signInWithPasskey as signInWithPasskeyAPI,
   signMessagesWithPasskey,
 } from 'uniswap/src/features/passkey/embeddedWallet'
+import { getEmbeddedWalletLocalStubUserMessage } from 'uniswap/src/features/passkey/embeddedWalletStubErrors'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
@@ -178,6 +179,18 @@ export function useSignInWithPasskey({
             'onError',
             'Passkey prompt canceled/timed out; treated as expected user action',
             { createNewWallet, message: error.message },
+          )
+          onError?.(error)
+          return
+        }
+
+        const stubHint = getEmbeddedWalletLocalStubUserMessage(error)
+        if (stubHint) {
+          dispatch(
+            pushNotification({
+              type: AppNotificationType.Error,
+              errorMessage: stubHint,
+            }),
           )
           onError?.(error)
           return

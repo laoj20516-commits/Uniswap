@@ -7,8 +7,14 @@ import { GetRewardsRequest, GetRewardsResponse } from '@uniswap/client-pools/dis
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { poolsFixtureBasenameGetRewards } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
 import { fetchGetRewardsFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
-import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+import {
+  requirePoolsFixtureBasename,
+  usePoolsRestFixtureBranch,
+} from 'uniswap/src/data/rest/restFixtureBranch'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * ConnectRPC GetRewards: fetch pool rewards for wallet and/or chains.
@@ -24,17 +30,15 @@ export function useGetPoolsRewards(
 ): UseQueryResult<GetRewardsResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = poolsFixtureBasenameGetRewards(input)
-  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
-    basename,
-    liveEnabled,
-  )
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } =
+    usePoolsRestFixtureBranch(basename, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'GetRewards', basename],
     queryFn: () => fetchGetRewardsFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
   })
 
@@ -53,8 +57,7 @@ export function useGetPoolsRewards(
     retry: false,
   })
 
-  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
-    GetRewardsResponse,
-    ConnectError
-  >
+  return (
+    useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery
+  ) as UseQueryResult<GetRewardsResponse, ConnectError>
 }

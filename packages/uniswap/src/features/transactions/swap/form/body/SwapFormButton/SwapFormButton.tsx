@@ -1,4 +1,5 @@
 import { Button, Flex, useIsShortMobileDevice } from 'ui/src'
+import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
 import { SwapFormButtonTrace } from 'uniswap/src/features/transactions/swap/form/body/SwapFormButton/SwapFormButtonTrace'
 import { useIsSwapButtonDisabled } from 'uniswap/src/features/transactions/swap/form/body/SwapFormButton/hooks/useIsSwapButtonDisabled'
 import { useIsTradeIndicative } from 'uniswap/src/features/transactions/swap/form/body/SwapFormButton/hooks/useIsTradeIndicative'
@@ -24,23 +25,29 @@ export function SwapFormButton({ tokenColor }: { tokenColor?: string }): JSX.Ele
 
   return (
     <Flex alignItems="center" gap={isShortMobileDevice ? '$spacing8' : '$spacing16'}>
-      <SwapFormButtonTrace>
-        <Flex row alignSelf="stretch">
+      <Flex row alignSelf="stretch">
+        <SwapFormButtonTrace>
           <Button
+            {...coalesceTestIdProps({
+              testID: TestID.ReviewSwap,
+              'data-testid': TestID.ReviewSwap,
+            })}
             variant={buttonVariant}
             emphasis={buttonEmphasis}
             loading={!!indicative}
             isDisabled={disabled}
             backgroundColor={buttonBackgroundColor}
             size={isShortMobileDevice ? 'small' : 'large'}
-            testID={TestID.ReviewSwap}
-            animation="simple"
             onPress={handleOnReviewPress}
           >
-            {buttonTextColor ? <Button.Text color={buttonTextColor}>{buttonText}</Button.Text> : buttonText}
+            {buttonTextColor ? (
+              <Button.Text color={buttonTextColor}>{buttonText}</Button.Text>
+            ) : (
+              buttonText
+            )}
           </Button>
-        </Flex>
-      </SwapFormButtonTrace>
+        </SwapFormButtonTrace>
+      </Flex>
     </Flex>
   )
 }

@@ -8,14 +8,18 @@ describe('useHasValueChanged', () => {
   })
 
   it('should return true when value changes', () => {
-    const { result, rerender } = renderHook(({ value }) => useHasValueChanged(value), { initialProps: { value: 0 } })
+    const { result, rerender } = renderHook(({ value }) => useHasValueChanged(value), {
+      initialProps: { value: 0 },
+    })
 
     rerender({ value: 1 })
     expect(result.current).toBe(true)
   })
 
   it('should return false when value remains the same', () => {
-    const { result, rerender } = renderHook(({ value }) => useHasValueChanged(value), { initialProps: { value: 0 } })
+    const { result, rerender } = renderHook(({ value }) => useHasValueChanged(value), {
+      initialProps: { value: 0 },
+    })
 
     rerender({ value: 0 })
     expect(result.current).toBe(false)

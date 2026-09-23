@@ -32,17 +32,28 @@ yarn workspace backend print:rpc-urls --ref
 
 与前端 **`apps/web/src/constants/rpcProxy.ts`** 中 **Interface → Default → …** 的桶顺序不同属正常：后端列表还包含 **`RPC_URL_*` / Anvil / `RPC_LOCAL_NODE_URL`** 等。
 
-## 3. routing-api 式令牌 → Interface `RPC_URL_*`
+## 3. Interface 官方本地/生产（与 Express 一致）
 
-若部署里已有 **`QUICKNODE_137=name,token`** 等（见 **`packages/routing-api/lib/config/rpcProviderProdConfig.json`**），可生成可粘贴的 **`RPC_URL_*`**（**不**经过 Express）：
+本地与生产同一套键，**不要**走 routing-api 的 `INFURA_137` / `generateProviderUrl`：
+
+1. **`INFURA_KEY`** + 完整 **`MAINNET_RPC_URL` / `RPC_URL_1` / `RPC_URL_<chainId>`**（与 `chainInfo` Interface 桶一致）
+2. 和/或 **`QUICKNODE_ENDPOINT_NAME` + `QUICKNODE_ENDPOINT_TOKEN`**（与 `getQuicknodeEndpointUrl` / Anvil `buildQuickNodeForkUrl` 一致）
+
+```bash
+yarn workspace backend print:rpc-urls --ref
+```
+
+## 4. （可选）routing-api 式令牌 → 粘贴用 `RPC_URL_*`
+
+仅当部署里**已有** **`QUICKNODE_137=name,token`** 等（见 **`rpcProviderProdConfig.json`**）时，一次性打印可粘贴 HTTPS（**不**进 Express）：
 
 ```bash
 yarn workspace backend print:rpc-routing-style
 ```
 
-实现复用 **`backend/scripts/lib/routingApiGenerateProviderUrl.ts`**（与 **`packages/routing-api/lib/rpc/utils.ts`** `generateProviderUrl` 同步）；routing-api 增 case 时请同步该文件。
+实现复用 **`backend/scripts/lib/routingApiGenerateProviderUrl.ts`**；routing-api 增 case 时请同步该文件。
 
-## 4. 相关文档
+## 5. 相关文档
 
 - [RPC_ENV_KEYS_REFERENCE.md](./RPC_ENV_KEYS_REFERENCE.md)
 - [RPC_API_SOURCES.md](./RPC_API_SOURCES.md)

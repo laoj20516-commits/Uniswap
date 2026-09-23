@@ -84,23 +84,35 @@ function getWarningFlags({
   }
 
   if (tokenProtectionWarning === TokenProtectionWarning.MaliciousImpersonator) {
-    flags.push(<WarningFlag key="impersonator-warning">{t('token.safety.warning.impersonator')}</WarningFlag>)
+    flags.push(
+      <WarningFlag key="impersonator-warning">
+        {t('token.safety.warning.impersonator')}
+      </WarningFlag>,
+    )
   }
 
   if (tokenProtectionWarning === TokenProtectionWarning.MaliciousGeneral) {
     flags.push(
-      <WarningFlag key="malicious-general-warning">{t('token.safety.warning.flaggedAsMalicious')}</WarningFlag>,
+      <WarningFlag key="malicious-general-warning">
+        {t('token.safety.warning.flaggedAsMalicious')}
+      </WarningFlag>,
     )
   }
 
   if (tokenProtectionWarning === TokenProtectionWarning.PotentialHoneypot) {
     flags.push(
-      <WarningFlag key="potential-honeypot-warning">{t('token.safety.warning.flaggedAsSuspicious')}</WarningFlag>,
+      <WarningFlag key="potential-honeypot-warning">
+        {t('token.safety.warning.flaggedAsSuspicious')}
+      </WarningFlag>,
     )
   }
 
   if (currencyInfo.safetyInfo?.tokenList === TokenList.NonDefault) {
-    flags.push(<WarningFlag key="exchange-warning">{t('token.safety.warning.notListedOnExchanges')}</WarningFlag>)
+    flags.push(
+      <WarningFlag key="exchange-warning">
+        {t('token.safety.warning.notListedOnExchanges')}
+      </WarningFlag>,
+    )
   }
 
   return flags

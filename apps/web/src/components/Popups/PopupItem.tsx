@@ -30,11 +30,15 @@ export function PopupItem({
 
   const { chainId } = useAccount()
   const supportedChainId = useSupportedChainId(chainId)
+  const contentChainId = content.type === PopupType.Transaction ? content.chainId : undefined
+  const supportedContentChainId = useSupportedChainId(contentChainId)
 
   switch (content.type) {
     case PopupType.Transaction: {
-      return supportedChainId ? (
-        <TransactionPopupContent hash={content.hash} chainId={supportedChainId} onClose={onClose} />
+      // Prefer the tx's chain from popup content; fall back to wallet chain (legacy callers).
+      const txChainId = supportedContentChainId ?? supportedChainId
+      return txChainId ? (
+        <TransactionPopupContent hash={content.hash} chainId={txChainId} onClose={onClose} />
       ) : null
     }
     case PopupType.Order: {

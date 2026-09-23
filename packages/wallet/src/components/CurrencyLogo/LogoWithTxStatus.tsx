@@ -1,4 +1,4 @@
-/* eslint-disable complexity */
+ 
 import React, { useEffect } from 'react'
 import { StyleSheet } from 'react-native'
 import type { IconProps } from 'ui/src'
@@ -126,17 +126,31 @@ export function LogoWithTxStatus(props: LogoWithTxStatusProps): JSX.Element {
         break
     }
     if (Icon) {
-      icon = <Icon color={color?.val ?? ''} fill={fill?.val ?? ''} size={statusSize} testID="status-icon" />
+      icon = (
+        <Icon
+          color={color?.val ?? ''}
+          fill={fill?.val ?? ''}
+          size={statusSize}
+          testID="status-icon"
+        />
+      )
       // If logo is missing, we render the icon instead
       if (!logo) {
-        icon = <Icon color={color?.val ?? ''} fill={fill?.val ?? ''} size={size} testID="status-icon" />
+        icon = (
+          <Icon color={color?.val ?? ''} fill={fill?.val ?? ''} size={size} testID="status-icon" />
+        )
       }
     }
   }
 
   useEffect(() => {
     if (!icon) {
-      getLogger().warn('statusIcon', 'GenerateStatusIcon', 'Could not find icon for transaction type:', txType)
+      getLogger().warn(
+        'statusIcon',
+        'GenerateStatusIcon',
+        'Could not find icon for transaction type:',
+        txType,
+      )
     }
   }, [icon, txType])
 
@@ -171,11 +185,15 @@ export function DappLogoWithTxStatus({
   const getStatusIcon = (): JSX.Element | undefined => {
     switch (event) {
       case WalletConnectEvent.NetworkChanged:
-        return chainId ? <TransactionSummaryNetworkLogo chainId={chainId} size={statusSize} /> : undefined
+        return chainId ? (
+          <TransactionSummaryNetworkLogo chainId={chainId} size={statusSize} />
+        ) : undefined
       case WalletConnectEvent.TransactionConfirmed:
         return <Approve color={green} fill={fill} size={statusSize} testID="icon-approve" />
       case WalletConnectEvent.TransactionFailed:
-        return <AlertTriangleFilled color={yellow} fill={fill} size={statusSize} testID="icon-alert" />
+        return (
+          <AlertTriangleFilled color={yellow} fill={fill} size={statusSize} testID="icon-alert" />
+        )
       default:
         return undefined
     }

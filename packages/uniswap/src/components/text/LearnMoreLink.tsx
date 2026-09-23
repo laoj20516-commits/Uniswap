@@ -36,11 +36,20 @@ export const LearnMoreLink = ({
   }
 
   return isMobileApp ? (
-    <Text color={textColor} variant={textVariant} textAlign={centered ? 'center' : undefined} onPress={handleOnPress}>
+    <Text
+      color={textColor}
+      variant={textVariant}
+      textAlign={centered ? 'center' : undefined}
+      onPress={handleOnPress}
+    >
       {t('common.button.learn')}
     </Text>
   ) : (
-    <TouchableArea display={display} style={{ textAlign: centered ? 'center' : 'left' }} onPress={handleOnPress}>
+    <TouchableArea
+      display={display}
+      style={{ textAlign: centered ? 'center' : 'left' }}
+      onPress={handleOnPress}
+    >
       <Text color={textColor} variant={textVariant} hoverStyle={hoverStyle}>
         {t('common.button.learn')}
       </Text>

@@ -11,7 +11,9 @@ export function getEventHandlers(child, consumedProps, triggers, eventName, elem
     for (const event of triggers) {
         eventHandlers[event] = (eventHandlerArgs) => {
             const props = child.props;
-            const pressHandler = typeof props.onPress === 'function' ? props.onPress : undefined;
+            const pressHandler = typeof props.onPress === 'function'
+                ? props.onPress
+                : undefined;
             const domHandler = typeof props[event] === 'function' ? props[event] : undefined;
             // Web Trace uses onClick; Tamagui / RN-web typically expose onPress only.
             const originalHandler = domHandler ?? (isWeb && event === 'onClick' ? pressHandler : undefined);

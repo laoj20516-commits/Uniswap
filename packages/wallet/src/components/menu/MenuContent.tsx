@@ -10,7 +10,11 @@ type MenuContentProps = {
   items: MenuContentItem[]
 }
 
-export function MenuContent({ items, onClose, ...rest }: MenuContentProps & FlexProps): JSX.Element {
+export function MenuContent({
+  items,
+  onClose,
+  ...rest
+}: MenuContentProps & FlexProps): JSX.Element {
   const isDarkMode = useIsDarkMode()
 
   const handleOnPress = useCallback(
@@ -52,15 +56,34 @@ export function MenuContent({ items, onClose, ...rest }: MenuContentProps & Flex
             onPress={(e) => handleOnPress(e, onPress)}
             {...touchableProps}
           >
-            <Flex key={index} centered row gap={iconTextGap} justifyContent="space-between" p="$spacing8">
+            <Flex
+              key={index}
+              centered
+              row
+              gap={iconTextGap}
+              justifyContent="space-between"
+              p="$spacing8"
+            >
               {iconPlacement === 'left' && Icon && (
-                <Icon color={destructive ? '$statusCritical' : '$neutral2'} size="$icon.20" {...iconProps} />
+                <Icon
+                  color={destructive ? '$statusCritical' : '$neutral2'}
+                  size="$icon.20"
+                  {...iconProps}
+                />
               )}
-              <Text variant="body2" {...(destructive ? { color: '$statusCritical' } : {})} {...textProps}>
+              <Text
+                variant="body2"
+                {...(destructive ? { color: '$statusCritical' } : {})}
+                {...textProps}
+              >
                 {label}
               </Text>
               {iconPlacement === 'right' && Icon && (
-                <Icon color={destructive ? '$statusCritical' : '$neutral2'} size="$icon.20" {...iconProps} />
+                <Icon
+                  color={destructive ? '$statusCritical' : '$neutral2'}
+                  size="$icon.20"
+                  {...iconProps}
+                />
               )}
             </Flex>
           </TouchableArea>

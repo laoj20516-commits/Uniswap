@@ -47,17 +47,20 @@ export function useLastBalancesReporter(): void {
       .map((a) => a.address)
   }, [accounts])
 
-  const { balances: signerAccountBalances, totalBalance: signerAccountsTotalBalance } = useAccountBalances({
-    addresses: signerAccountAddresses,
-    fetchPolicy: 'cache-first',
-  })
+  const { balances: signerAccountBalances, totalBalance: signerAccountsTotalBalance } =
+    useAccountBalances({
+      addresses: signerAccountAddresses,
+      fetchPolicy: 'cache-first',
+    })
 
   const { gqlChains } = useEnabledChains()
   const valueModifiers = usePortfolioValueModifiers(account?.address)
 
   const portfolioBalancesQuery = usePortfolioBalancesQuery({
     fetchPolicy: 'cache-only',
-    variables: account?.address ? { ownerAddress: account.address, chains: gqlChains, valueModifiers } : undefined,
+    variables: account?.address
+      ? { ownerAddress: account.address, chains: gqlChains, valueModifiers }
+      : undefined,
     skip: !account?.address,
   })
   const totalBalancesUsdPerChain = useTotalBalancesUsdPerChain(portfolioBalancesQuery)
@@ -66,9 +69,9 @@ export function useLastBalancesReporter(): void {
     if (!walletIsFunded && signerAccountsTotalBalance) {
       // Only trigger the first time a funded wallet is detected
       dispatch(recordWalletFunded())
-      sendAppsFlyerEvent(MobileAppsFlyerEvents.WalletFunded, { sumOfFunds: signerAccountsTotalBalance }).catch(
-        (error) => getLogger().debug('hooks', 'useLastBalancesReporter', error),
-      )
+      sendAppsFlyerEvent(MobileAppsFlyerEvents.WalletFunded, {
+        sumOfFunds: signerAccountsTotalBalance,
+      }).catch((error) => getLogger().debug('hooks', 'useLastBalancesReporter', error))
     }
   }, [dispatch, signerAccountsTotalBalance, walletIsFunded])
 

@@ -1,11 +1,11 @@
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { UNI } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { getTestSelector } from '../utils'
+import { getTestSelector, TestID, searchbarTokenRowTestId } from '../utils'
 
 const UNI_ADDRESS = UNI[UniverseChainId.Mainnet].address.toLowerCase()
 
-describe('Universal search bar', () => {
+describe.skip('Universal search bar (migrated → src/pages/UniversalSearch.e2e.test.ts)', () => {
   function openSearch() {
     // can't just type "/" because on mobile it doesn't respond to that
     return cy.get('[data-cy="nav-search-container"] [data-cy="nav-search-icon"]').first().click()
@@ -24,7 +24,7 @@ describe('Universal search bar', () => {
     openSearch()
     getSearchBar().clear().type('uni')
 
-    cy.get(getTestSelector(`searchbar-token-row-ETHEREUM-${UNI_ADDRESS}`))
+    cy.get(getTestSelector(searchbarTokenRowTestId("ETHEREUM", UNI_ADDRESS)))
       .should('contain.text', 'Uniswap')
       .and('contain.text', 'UNI')
       .and('contain.text', '$')
@@ -36,9 +36,9 @@ describe('Universal search bar', () => {
     )
 
     openSearch()
-    cy.get(getTestSelector('searchbar-dropdown'))
-      .contains(getTestSelector('searchbar-dropdown'), 'Recent searches')
-      .find(getTestSelector(`searchbar-token-row-ETHEREUM-${UNI_ADDRESS}`))
+    cy.get(getTestSelector(TestID.SearchbarDropdown))
+      .contains(getTestSelector(TestID.SearchbarDropdown), 'Recent searches')
+      .find(getTestSelector(searchbarTokenRowTestId("ETHEREUM", UNI_ADDRESS)))
       .should('exist')
   })
 
@@ -46,16 +46,16 @@ describe('Universal search bar', () => {
     // Seed recent results with UNI.
     openSearch()
     getSearchBar().type('uni')
-    cy.get(getTestSelector(`searchbar-token-row-ETHEREUM-${UNI_ADDRESS}`))
+    cy.get(getTestSelector(searchbarTokenRowTestId("ETHEREUM", UNI_ADDRESS)))
     getSearchBar().clear().type('{esc}')
 
     // Search a different token by name.
     openSearch()
     getSearchBar().type('eth')
-    cy.get(getTestSelector(`searchbar-token-row-ETHEREUM-${NATIVE_CHAIN_ID}`))
+    cy.get(getTestSelector(searchbarTokenRowTestId("ETHEREUM", NATIVE_CHAIN_ID)))
 
     // Validate that we go to the searched/selected result.
-    cy.get(getTestSelector(`searchbar-token-row-ETHEREUM-${NATIVE_CHAIN_ID}`)).click()
+    cy.get(getTestSelector(searchbarTokenRowTestId("ETHEREUM", NATIVE_CHAIN_ID))).click()
     cy.url().should('contain', `/explore/tokens/ethereum/${NATIVE_CHAIN_ID}`)
   })
 })

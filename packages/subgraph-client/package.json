@@ -14,7 +14,9 @@
   "scripts": {
     "codegen": "graphql-codegen --config codegen.ts",
     "fetch-introspection": "node scripts/fetchSubgraphIntrospection.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src codegen.ts --ext .ts --max-warnings=0 --report-unused-disable-directives",
+    "lint:fix": "eslint src codegen.ts --ext .ts --fix --max-warnings=0 --report-unused-disable-directives"
   },
   "dependencies": {
     "graphql": "16.11.0",
@@ -24,6 +26,9 @@
     "@graphql-codegen/cli": "5.0.7",
     "@graphql-codegen/typescript": "4.1.6",
     "@graphql-codegen/typescript-operations": "4.6.1",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.0",
     "typescript": "5.9.3"
   },
   "license": "GPL-3.0-or-later"

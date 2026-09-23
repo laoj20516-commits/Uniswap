@@ -35,6 +35,9 @@ import { mockSharedPersistQueryClientProvider } from 'uniswap/src/test/mocks/moc
 
 jest.mock('react-native-localize', () => mockRNLocalize)
 jest.mock('uniswap/src/features/language/LocalizationContext', () => mockLocalizationContext({}))
-jest.mock('uniswap/src/data/apiClients/SharedPersistQueryClientProvider', () => mockSharedPersistQueryClientProvider)
+jest.mock(
+  'uniswap/src/data/apiClients/SharedPersistQueryClientProvider',
+  () => mockSharedPersistQueryClientProvider,
+)
 
 // Real `uniswap/.../sdk/statsig` only — do not replace with a factory mock (breaks `new StatsigClient`, gate checks).

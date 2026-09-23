@@ -9,10 +9,17 @@ import { useClaimUnitag } from 'uniswap/src/features/unitags/hooks/useClaimUnita
 import { UnitagClaimSource } from 'uniswap/src/features/unitags/types'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExtensionScreens } from 'uniswap/src/types/screens/extension'
-import { MobileScreens, OnboardingScreens, UnitagEntryPoint } from 'uniswap/src/types/screens/mobile'
+import {
+  MobileScreens,
+  OnboardingScreens,
+  UnitagEntryPoint,
+} from 'uniswap/src/types/screens/mobile'
 import { isMobileApp } from 'utilities/src/platform'
 import { useAvatarSelectionHandler } from 'wallet/src/features/unitags/AvatarSelection'
-import { ChoosePhotoOptionsModal, ChoosePhotoOptionsProps } from 'wallet/src/features/unitags/ChoosePhotoOptionsModal'
+import {
+  ChoosePhotoOptionsModal,
+  ChoosePhotoOptionsProps,
+} from 'wallet/src/features/unitags/ChoosePhotoOptionsModal'
 import { UnitagProfilePicture } from 'wallet/src/features/unitags/UnitagProfilePicture'
 import { useWalletSigners } from 'wallet/src/features/wallet/context'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
@@ -126,13 +133,19 @@ export function UnitagChooseProfilePicContent({
             right={-spacing.spacing2}
             testID={TestID.Edit}
           >
-            <Flex backgroundColor={isDarkMode ? '$neutral3' : '$neutral2'} borderRadius="$roundedFull" p={8}>
+            <Flex
+              backgroundColor={isDarkMode ? '$neutral3' : '$neutral2'}
+              borderRadius="$roundedFull"
+              p={8}
+            >
               <Pen color={isDarkMode ? '$neutral1' : '$surface1'} size="$icon.16" />
             </Flex>
           </Flex>
         </TouchableArea>
         <Flex row>
-          {isMobileApp && <UnitagName animateText textProps={{ fontSize: unitagFontSize }} name={unitag} />}
+          {isMobileApp && (
+            <UnitagName animateText textProps={{ fontSize: unitagFontSize }} name={unitag} />
+          )}
         </Flex>
         {!!claimError && (
           <Text color="$statusCritical" variant="body2">
@@ -168,9 +181,28 @@ export function UnitagChooseProfilePicContent({
   )
 }
 
-function ProfilePicture({ address, imageUri }: { address: Maybe<Address>; imageUri?: string }): JSX.Element {
+function ProfilePicture({
+  address,
+  imageUri,
+}: {
+  address: Maybe<Address>
+  imageUri?: string
+}): JSX.Element {
   if (address) {
-    return <UnitagProfilePicture address={address} size={imageSizes.image100} unitagAvatarUri={imageUri} />
+    return (
+      <UnitagProfilePicture
+        address={address}
+        size={imageSizes.image100}
+        unitagAvatarUri={imageUri}
+      />
+    )
   }
-  return <Flex borderRadius="$roundedFull" height={imageSizes.image100} overflow="hidden" width={imageSizes.image100} />
+  return (
+    <Flex
+      borderRadius="$roundedFull"
+      height={imageSizes.image100}
+      overflow="hidden"
+      width={imageSizes.image100}
+    />
+  )
 }

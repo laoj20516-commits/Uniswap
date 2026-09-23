@@ -12,6 +12,7 @@ import { transitions } from 'theme/styles'
 import { Flex, Separator, Text, TouchableArea } from 'ui/src'
 import { BackArrow } from 'ui/src/components/icons/BackArrow'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export function OtherWalletsModal() {
   const showMoonpayText = useShowMoonpayText()
@@ -27,7 +28,7 @@ export function OtherWalletsModal() {
       pb="$spacing20"
       flex={1}
       gap="$gap16"
-      data-testid="other-wallet-modal"
+      data-testid={TestID.OtherWalletModal}
     >
       <ConnectionErrorView />
       <Flex row alignItems="center" width="100%">
@@ -57,7 +58,7 @@ export function OtherWalletsModal() {
             overflow="hidden"
             width="100%"
             transition={`${transitions.duration.fast} ${transitions.timing.inOut}`}
-            data-testid="option-grid"
+            data-testid={TestID.OptionGrid}
           >
             {/* If uniswap mobile was the last used connector it will be show on the primary window */}
             {recentConnectorId !== CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID && (

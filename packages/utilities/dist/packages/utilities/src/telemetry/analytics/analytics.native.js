@@ -1,4 +1,4 @@
-import { Identify, flush, getUserId, identify, init, setDeviceId, track } from '@amplitude/analytics-react-native';
+import { Identify, flush, getUserId, identify, init, setDeviceId, track, } from '@amplitude/analytics-react-native';
 import { ANONYMOUS_DEVICE_ID } from '@uniswap/analytics';
 import { AMPLITUDE_NATIVE_TRACKING_OPTIONS, AMPLITUDE_SHARED_TRACKING_OPTIONS, ANONYMOUS_EVENT_NAMES, DUMMY_KEY, } from 'utilities/src/telemetry/analytics/constants';
 import { generateAnalyticsLoggers } from 'utilities/src/telemetry/analytics/logging';

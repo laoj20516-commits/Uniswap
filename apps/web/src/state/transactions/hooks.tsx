@@ -4,7 +4,12 @@ import { Token } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useAppDispatch, useAppSelector } from 'state/hooks'
-import { addTransaction, cancelTransaction, removeTransaction } from 'state/transactions/reducer'
+import {
+  addTransaction,
+  cancelTransaction,
+  LocalWebTransactionState,
+  removeTransaction,
+} from 'state/transactions/reducer'
 import {
   getWebTransactionType,
   PendingTransactionDetails,
@@ -15,6 +20,27 @@ import {
 import { isConfirmedTx, isPendingTx } from 'state/transactions/utils'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { usePrevious } from 'utilities/src/react/hooks'
+
+/**
+ * Production hardening: UniswapX / quote `swapper` casing can differ from wagmi checksummed
+ * `account.address`. ActivityPopup `useTransaction` must still resolve the local tx bucket.
+ */
+function findAccountTransactions(
+  state: LocalWebTransactionState,
+  address: string,
+): LocalWebTransactionState[string] | undefined {
+  const direct = state[address]
+  if (direct) {
+    return direct
+  }
+  const normalized = address.toLowerCase()
+  for (const [account, byChain] of Object.entries(state)) {
+    if (account.toLowerCase() === normalized) {
+      return byChain
+    }
+  }
+  return undefined
+}
 
 // helper that can take a ethers library transaction response and add it to the list of transactions
 export function useTransactionAdder(): (
@@ -31,13 +57,14 @@ export function useTransactionAdder(): (
         return
       }
 
-      const { hash, nonce } = response
+      const { hash, nonce, chainId: responseChainId } = response
       if (!hash) {
         throw Error('No transaction hash found.')
       }
-      const chainId = (Number.isFinite((info as unknown as { chainId?: number }).chainId)
-        ? (info as unknown as { chainId: number }).chainId
-        : account.chainId) as UniverseChainId
+      // Prefer the submitted response chain (ethers `TransactionResponse.chainId`); fall back to wallet chain.
+      const chainId = (
+        Number.isFinite(responseChainId) ? responseChainId : account.chainId
+      ) as UniverseChainId
       dispatch(addTransaction({ hash, from: account.address, info, chainId, nonce, deadline }))
     },
     [account.address, account.chainId, account.status, dispatch],
@@ -96,7 +123,7 @@ export function useMultichainTransactions(): [TransactionDetails, UniverseChainI
     if (account.status !== 'connected' || !account.address) {
       return []
     }
-    const byAccount = state[account.address]
+    const byAccount = findAccountTransactions(state, account.address)
     if (!byAccount) {
       return []
     }
@@ -115,21 +142,80 @@ function useAllTransactions(): { [txHash: string]: TransactionDetails } {
   const account = useAccount()
   const state = useAppSelector((state) => state.localWebTransactions)
 
-  if (account.status !== 'connected' || !account.address || !account.chainId) {
-    return {}
-  }
-  const byAccount = state[account.address]
-  return byAccount?.[account.chainId] ?? {}
+  return useMemo(() => {
+    if (account.status !== 'connected' || !account.address || !account.chainId) {
+      return {}
+    }
+    const byAccount = findAccountTransactions(state, account.address)
+    return byAccount?.[account.chainId] ?? {}
+  }, [account.address, account.chainId, account.status, state])
 }
 
-export function useTransaction(transactionHash?: string): TransactionDetails | undefined {
-  const allTransactions = useAllTransactions()
-
-  if (!transactionHash) {
+function findTransactionByHash(
+  byHash: { [txHash: string]: TransactionDetails } | undefined,
+  transactionHash: string,
+): TransactionDetails | undefined {
+  if (!byHash) {
     return undefined
   }
+  const direct = byHash[transactionHash]
+  if (direct) {
+    return direct
+  }
+  const lower = transactionHash.toLowerCase()
+  if (byHash[lower]) {
+    return byHash[lower]
+  }
+  const matchKey = Object.keys(byHash).find((key) => key.toLowerCase() === lower)
+  return matchKey ? byHash[matchKey] : undefined
+}
 
-  return allTransactions[transactionHash]
+/**
+ * Looks up a local tx by hash. Prefer `chainId` when known (ActivityPopup must not depend on the
+ * wallet's *current* chain alone — users may switch chains before Confirmed toast mounts).
+ */
+export function useTransaction(
+  transactionHash?: string,
+  chainId?: UniverseChainId,
+): TransactionDetails | undefined {
+  const account = useAccount()
+  const state = useAppSelector((state) => state.localWebTransactions)
+  const currentChainTransactions = useAllTransactions()
+
+  return useMemo(() => {
+    if (!transactionHash) {
+      return undefined
+    }
+    if (account.status !== 'connected' || !account.address) {
+      return findTransactionByHash(currentChainTransactions, transactionHash)
+    }
+    const byAccount = findAccountTransactions(state, account.address)
+    if (!byAccount) {
+      return findTransactionByHash(currentChainTransactions, transactionHash)
+    }
+    const preferredChainId = chainId ?? account.chainId
+    if (preferredChainId !== undefined) {
+      const onPreferred = findTransactionByHash(byAccount[preferredChainId], transactionHash)
+      if (onPreferred) {
+        return onPreferred
+      }
+    }
+    for (const id of ALL_CHAIN_IDS) {
+      const found = findTransactionByHash(byAccount[id], transactionHash)
+      if (found) {
+        return found
+      }
+    }
+    return undefined
+  }, [
+    account.address,
+    account.chainId,
+    account.status,
+    chainId,
+    currentChainTransactions,
+    state,
+    transactionHash,
+  ])
 }
 
 export function useIsTransactionPending(transactionHash?: string): boolean {

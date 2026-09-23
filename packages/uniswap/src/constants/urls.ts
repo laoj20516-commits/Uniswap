@@ -20,28 +20,45 @@ const isDevOrBeta = isPlaywrightEnv() ? false : isDevEnv() || isBetaEnv()
 /**
  * Statsig 代理 URL（与 `statsigBaseConfig.networkConfig.api` 一致，供 Statsig JS SDK 使用）。
  *
- * - **优先** `config.statsigProxyUrlOverride`：`STATSIG_PROXY_URL_OVERRIDE` 或（默认）由
- *   `resolveBackendAffixedPath('/v1/statsig-proxy')` 从 `REACT_APP_BACKEND_BASE_URL` / `BACKEND_BASE_URL` 派生。
- *   Wallet / 真机：把 backend base 设为开发机 `http://<LAN-IP>:4000`，即可得到 `http://<LAN-IP>:4000/v1/statsig-proxy`
- *   （无 setupProxy，与 Web 同源相对路径不同，见 `.env.defaults` Statsig 节、`apps/web/src/setupProxy.js`）。
- * - **Web** 且 override 为空、interface dev/playwright：同源 `/v1/statsig-proxy` → setupProxy → backend。
+ * - **Playwright**（`isPlaywrightEnv()`）：强制同源 `/v1/statsig-proxy`，不走 `.env.defaults` 的 `/api/gating` 生产网关。
+ * - 其次 `config.statsigProxyUrlOverride`（`STATSIG_PROXY_URL_OVERRIDE` / `REACT_APP_*`）。
+ * - **Web dev**（override 为空）：同源 `/v1/statsig-proxy` → setupProxy → backend。
  * - 否则：Cloudflare gating 上的 statsig-proxy。
  */
 function resolveStatsigProxyUrl(): string {
   if (config.statsigDisabled) {
     return ''
   }
-  if (config.statsigProxyUrlOverride) {
-    return config.statsigProxyUrlOverride
+  // Playwright runs in browser after init script sets __playwright__binding__; bypass
+  // .env.defaults `/api/gating` (production gateway) so Statsig bootstraps from local backend.
+  if (isInterface && isPlaywrightEnv()) {
+    return '/v1/statsig-proxy'
   }
-  if (isInterface && (isDevEnv() || isPlaywrightEnv())) {
+  const override = config.statsigProxyUrlOverride
+  if (override) {
+    return affixBackendBaseForExtensionRelativeUrl(override)
+  }
+  if (isInterface && isDevEnv()) {
     return '/v1/statsig-proxy'
   }
   return `${getCloudflareApiBaseUrl(TrafficFlows.Gating)}/v1/statsig-proxy`
 }
 
+/** chrome-extension:// has no CRA setupProxy — relative `/v1/...` becomes extension-origin 404. */
+function affixBackendBaseForExtensionRelativeUrl(url: string): string {
+  if (!isExtension || !url.startsWith('/')) {
+    return url
+  }
+  const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
+  if (base && base !== '/') {
+    return `${base.replace(/\/$/, '')}${url}`
+  }
+  return url
+}
+
 export const UNISWAP_WEB_HOSTNAME = 'app.uniswap.org'
-const EMBEDDED_WALLET_HOSTNAME = isPlaywrightEnv() || isDevEnv() ? 'staging.ew.unihq.org' : UNISWAP_WEB_HOSTNAME
+const EMBEDDED_WALLET_HOSTNAME =
+  isPlaywrightEnv() || isDevEnv() ? 'staging.ew.unihq.org' : UNISWAP_WEB_HOSTNAME
 
 export const UNISWAP_WEB_URL = `https://${UNISWAP_WEB_HOSTNAME}`
 export const UNISWAP_APP_URL = 'https://uniswap.org/app'
@@ -114,7 +131,8 @@ export const uniswapUrls = {
 
   // Download links
   appStoreDownloadUrl: 'https://apps.apple.com/us/app/uniswap-crypto-nft-wallet/id6443944476',
-  playStoreDownloadUrl: 'https://play.google.com/store/apps/details?id=com.uniswap.mobile&pcampaignid=web_share',
+  playStoreDownloadUrl:
+    'https://play.google.com/store/apps/details?id=com.uniswap.mobile&pcampaignid=web_share',
 
   // Core API Urls
   apiOrigin: 'https://api.uniswap.org',
@@ -125,15 +143,20 @@ export const uniswapUrls = {
     `${getCloudflareApiBaseUrl(TrafficFlows.GraphQL)}${DEFAULT_GRAPHQL_HTTP_MOUNT_PATH}`,
 
   // Proxies
-  amplitudeProxyUrl:
-    config.amplitudeProxyUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Metrics)}/v1/amplitude-proxy`,
+  amplitudeProxyUrl: affixBackendBaseForExtensionRelativeUrl(
+    config.amplitudeProxyUrlOverride ||
+      `${getCloudflareApiBaseUrl(TrafficFlows.Metrics)}/v1/amplitude-proxy`,
+  ),
   statsigProxyUrl: resolveStatsigProxyUrl(),
 
   // Feature service URL's
-  unitagsApiUrl: config.unitagsApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Unitags)}/v2/unitags`,
+  unitagsApiUrl:
+    config.unitagsApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Unitags)}/v2/unitags`,
   scantasticApiUrl:
-    config.scantasticApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Scantastic)}/v2/scantastic`,
-  forApiUrl: config.forApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.FOR)}/v2/FOR.v1.FORService`,
+    config.scantasticApiUrlOverride ||
+    `${getCloudflareApiBaseUrl(TrafficFlows.Scantastic)}/v2/scantastic`,
+  forApiUrl:
+    config.forApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.FOR)}/v2/FOR.v1.FORService`,
   tradingApiUrl: config.tradingApiUrlOverride || getCloudflareApiBaseUrl(TrafficFlows.TradingApi),
 
   // Merkl Docs for LP Incentives
@@ -172,6 +195,7 @@ export const uniswapUrls = {
       encode7702: `${tradingApiVersionPrefix}/wallet/encode_7702`,
     },
     swap7702: `${tradingApiVersionPrefix}/swap_7702`,
+    permissions: `${tradingApiVersionPrefix}/permissions`,
   },
 
   // App and Redirect URL's

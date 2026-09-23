@@ -16,7 +16,6 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
 import type { FinalizedTransactionStatus, NFTSummaryInfo } from 'uniswap/src/features/transactions/types/transactionDetailsEnums'
 import { DappInfo, EthTransaction } from 'uniswap/src/types/walletConnect'
-import { Address } from 'viem'
 
 export type {
   TransactionListQueryActivityItem,

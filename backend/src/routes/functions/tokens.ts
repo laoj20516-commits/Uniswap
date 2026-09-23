@@ -23,8 +23,10 @@ router.get(`/${TOKEN_DATA_PATH}/:chain/:address`, async (req, res) => {
   const { chain, address } = parsed.data
   try {
     const requestUrl = buildRequestUrl(req)
-    const data = await queryTokenWeb(chain, address || 'NATIVE', requestUrl)
-    const html = await fetchIndexHtml()
+    const [data, html] = await Promise.all([
+      queryTokenWeb(chain, address || 'NATIVE', requestUrl),
+      fetchIndexHtml(),
+    ])
     if (data) {
       const meta = buildMetaTags(data, requestUrl)
       const injected = injectMetaIntoHtml(html, meta)

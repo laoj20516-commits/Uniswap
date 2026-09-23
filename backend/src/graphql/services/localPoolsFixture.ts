@@ -28,7 +28,7 @@ function readAllPools(): LocalPoolDataSource[] {
     )
   }
   const raw = fs.readFileSync(p, 'utf8')
-  const parsed = JSON.parse(raw) as unknown
+  const parsed = JSON.parse(raw)
   if (!Array.isArray(parsed)) {
     throw new Error(`[localPoolsFixture] ${FIXTURE_RELATIVE} must be a JSON array of pool objects.`)
   }

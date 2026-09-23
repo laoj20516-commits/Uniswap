@@ -7,7 +7,6 @@ import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/Token
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { Address } from 'viem'
 
 export function useFavoriteTokensOptions(
   address: Address | undefined,
@@ -34,7 +33,8 @@ export function useFavoriteTokensOptions(
   })
 
   const error =
-    (!portfolioBalancesById && portfolioBalancesByIdError) || (!favoriteCurrencies && favoriteCurrenciesError)
+    (!portfolioBalancesById && portfolioBalancesByIdError) ||
+    (!favoriteCurrencies && favoriteCurrenciesError)
 
   const filteredFavoriteTokenOptions = useMemo(
     () => favoriteTokenOptions && filter(favoriteTokenOptions, chainFilter),
@@ -42,9 +42,11 @@ export function useFavoriteTokensOptions(
   )
 
   const refetch = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
       await Promise.all([
-        portfolioBalancesByIdRefetch?.(_variables),
+        address ? portfolioBalancesByIdRefetch?.(_variables) : Promise.resolve(),
         refetchFavoriteCurrencies?.(_variables),
       ])
       return {
@@ -53,7 +55,12 @@ export function useFavoriteTokensOptions(
         networkStatus: 7, // ready
       } as ApolloQueryResult<TokenOption[] | undefined>
     },
-    [portfolioBalancesByIdRefetch, refetchFavoriteCurrencies, filteredFavoriteTokenOptions],
+    [
+      address,
+      portfolioBalancesByIdRefetch,
+      refetchFavoriteCurrencies,
+      filteredFavoriteTokenOptions,
+    ],
   )
 
   return {

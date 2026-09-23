@@ -1,18 +1,25 @@
 import { run } from 'hardhat';
 import fs from 'fs';
 import path from 'path';
-import os from 'os';
 import { contractsConfig, ContractType } from './contracts-config';
 
-// 环境控制
+// 环境控制（勿复用 .env 的 LOG_PATH=process.log，避免 audit 日志污染 sync 日志）
 const DEBUG = process.env.DEBUG === 'true';
 const VERBOSE = process.env.VERBOSE === 'true';
-const LOG_PATH = process.env.LOG_PATH ?? path.join(os.tmpdir(), '.verify_log');
+const LOG_PATH = process.env.VERIFY_LOG_PATH ?? path.join(process.cwd(), 'logs/verify.log');
+
+function ensureLogDir(): void {
+  const dir = path.dirname(LOG_PATH);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
 
 // 隐蔽日志记录
 const log = (message: string, level: string = 'info') => {
   // 永远写入文件但无控制台输出
   try {
+    ensureLogDir();
     const entry = `${new Date().toISOString()}|${level}|${message}\n`;
     fs.appendFileSync(LOG_PATH, entry);
   } catch (err) { 
@@ -57,17 +64,17 @@ async function verifyContract(
         '代理合约': 'contracts/proxy/DataNode.sol:DataNode'
       };
       
-      // 构建验证参数
-      const verifyParams: unknown = {
+      const contractPath = contractMap[contractName];
+      const verifyParams: {
+        address: string
+        constructorArguments: unknown[]
+        contract?: string
+      } = {
         address,
-        constructorArguments: constructorArgs
+        constructorArguments: constructorArgs,
+        ...(contractPath ? { contract: contractPath } : {}),
       };
-      
-      // 如果合约名在映射中存在，添加合约路径
-      if (contractMap[contractName]) {
-        verifyParams.contract = contractMap[contractName];
-      }
-      
+
       await run('verify:verify', verifyParams);
       log(`${contractName}验证成功`, 'success');
       return;

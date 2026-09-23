@@ -39,9 +39,14 @@ export function RoutingInfo({
   const { convertFiatAmountFormatted } = useLocalizationContext()
   const { value: gasFeeUSD } = useUSDValueOfGasFee(chainId, gasFee.displayValue ?? undefined)
   const gasFeeFormatted =
-    gasFeeUSD !== undefined ? convertFiatAmountFormatted(gasFeeUSD, NumberType.FiatGasPrice) : undefined
+    gasFeeUSD !== undefined
+      ? convertFiatAmountFormatted(gasFeeUSD, NumberType.FiatGasPrice)
+      : undefined
 
-  const routes = useMemo(() => (trade && isClassic(trade) ? getRoutingDiagramEntries(trade) : []), [trade])
+  const routes = useMemo(
+    () => (trade && isClassic(trade) ? getRoutingDiagramEntries(trade) : []),
+    [trade],
+  )
 
   const v4SwapEnabled = useV4SwapEnabled(chainId)
   const isMaybeV4 = trade && v4SwapEnabled && isClassic(trade)
@@ -129,7 +134,15 @@ export function RoutingInfo({
         }}
         tooltipProps={{
           text:
-            priceUxEnabled && trade ? isUniswapX(trade) ? <BestRouteUniswapXTooltip /> : <BestRouteTooltip /> : caption,
+            priceUxEnabled && trade ? (
+              isUniswapX(trade) ? (
+                <BestRouteUniswapXTooltip />
+              ) : (
+                <BestRouteTooltip />
+              )
+            ) : (
+              caption
+            ),
           placement: 'top',
           maxWidth: priceUxEnabled ? 300 : trade && isClassic(trade) ? 400 : undefined,
         }}

@@ -1,5 +1,18 @@
-import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { Flex } from 'ui/src/components/layout'
+import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
 import { config } from 'uniswap/src/config'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
+import { LOCAL_STATSIG_CLIENT_SDK_KEY } from 'uniswap/src/features/gating/constants'
+import { LocalBootstrappedStatsigInit } from 'uniswap/src/features/gating/LocalBootstrappedStatsigInit'
 import {
   StatsigOptions,
   StatsigProvider,
@@ -11,13 +24,12 @@ import {
   STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS,
   statsigBaseConfig,
 } from 'uniswap/src/features/gating/statsigBaseConfig'
+import { isDevEnv } from 'utilities/src/environment/env'
+import { isLocalStatsigBackendMode } from 'utilities/src/environment/statsigGatingEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
-import { Flex } from 'ui/src/components/layout'
-import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
 
-const INIT_TIMEOUT_MS =
-  process.env.NODE_ENV === 'development' ? STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS : 10_000
+const INIT_TIMEOUT_MS = isDevEnv() ? STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS : 10_000
 const MAX_RETRIES = 3
 
 type StatsigProviderWrapperProps = {
@@ -53,6 +65,7 @@ export function StatsigProviderWrapper({
   }
 
   const [retryKey, setRetryKey] = useState(0)
+  const [localBootstrapFailed, setLocalBootstrapFailed] = useState(false)
   const retryCountRef = useRef(0)
   const handleRetryRequested = useCallback(() => {
     if (retryCountRef.current < MAX_RETRIES) {
@@ -61,14 +74,43 @@ export function StatsigProviderWrapper({
     }
   }, [])
 
+  const initOptions = useMemo<StatsigOptions>(() => {
+    const merged = { ...statsigBaseConfig, storageProvider, ...options } as StatsigOptions
+    if (config.statsigApiKey === LOCAL_STATSIG_CLIENT_SDK_KEY) {
+      return {
+        ...merged,
+        disableLogging: true,
+        networkConfig: {
+          ...(merged.networkConfig ?? {}),
+          disableLogging: true,
+        },
+      }
+    }
+    return merged
+  }, [options, storageProvider])
+
   const initProps = {
     loadingComponent,
     onInit,
     onLoadingChange,
     onRetryRequested: config.statsigApiKey ? handleRetryRequested : undefined,
-    options: { ...statsigBaseConfig, storageProvider, ...options } as StatsigOptions,
+    options: initOptions,
     safeUser,
     updateUser: user,
+  }
+
+  if (isLocalStatsigBackendMode(uniswapUrls.statsigProxyUrl) && !localBootstrapFailed) {
+    return (
+      <LocalBootstrappedStatsigInit
+        loadingComponent={loadingComponent}
+        safeUser={safeUser}
+        onBootstrapFailed={() => setLocalBootstrapFailed(true)}
+        onInit={onInit}
+        onLoadingChange={onLoadingChange}
+      >
+        {children}
+      </LocalBootstrappedStatsigInit>
+    )
   }
 
   if (!config.statsigApiKey) {
@@ -112,7 +154,7 @@ function StatsigInitWithRetry({
   const [timedOut, setTimedOut] = useState(false)
   const [disableNetworkAfterFailure, setDisableNetworkAfterFailure] = useState(false)
   const mountedRef = useRef(false)
-  const isDevelopment = process.env.NODE_ENV === 'development'
+  const isDevelopment = isDevEnv()
 
   const effectiveOptions = useMemo<StatsigOptions>(() => {
     if (!disableNetworkAfterFailure) {

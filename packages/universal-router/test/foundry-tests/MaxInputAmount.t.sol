@@ -17,14 +17,7 @@ contract MaxInputAmountTest is Test {
         MaxInputAmount.set(value3);
         assertEq(MaxInputAmount.get(), value3);
 
-        MaxInputAmount.clear();
-        assertEq(MaxInputAmount.get(), 0);
-    }
-
-    function test_clear() public {
-        MaxInputAmount.set(123);
-        assertEq(MaxInputAmount.get(), 123);
-        MaxInputAmount.clear();
+        MaxInputAmount.set(0);
         assertEq(MaxInputAmount.get(), 0);
     }
 

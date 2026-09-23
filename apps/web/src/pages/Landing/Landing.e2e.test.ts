@@ -1,10 +1,15 @@
 import { expect, test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
+import {
+  E2E_IN_APP_REDIRECT_TIMEOUT_MS,
+  LANDING_E2E_PAGE_TIMEOUT_MS,
+} from 'playwright/fixtures/e2eTimeouts'
+import { addBlockedPathsMeta } from 'playwright/utils/blockedPaths'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+
 const MOBILE_VIEWPORT = { width: 375, height: 667 }
-const UNCONNECTED_USER_PARAM = '?eagerlyConnect=false' // Query param to prevent automatic wallet connection
-const FORCE_INTRO_PARAM = '?intro=true' // Query param to force the intro screen to be displayed
 /** Intro must be forced or the app routes away from `/` before landing testids appear. */
-const LANDING_UNCONNECTED = `/${UNCONNECTED_USER_PARAM}&${FORCE_INTRO_PARAM.slice(1)}`
+const LANDING_UNCONNECTED = withEagerlyConnectDisabled('/?intro=true')
 
 test.describe('Landing Page', () => {
   test.afterEach(async ({ page }) => {
@@ -13,23 +18,23 @@ test.describe('Landing Page', () => {
 
   test('shows landing page when no user state exists', async ({ page }) => {
     await page.goto(LANDING_UNCONNECTED)
-    await expect(page.getByTestId(TestID.LandingPage)).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByTestId(TestID.LandingPage)).toBeVisible({ timeout: LANDING_E2E_PAGE_TIMEOUT_MS })
   })
 
   test('shows landing page when intro is forced', async ({ page }) => {
-    await page.goto(`/${FORCE_INTRO_PARAM}&${UNCONNECTED_USER_PARAM.slice(1)}`)
-    await expect(page.getByTestId(TestID.LandingPage)).toBeVisible({ timeout: 20_000 })
+    await page.goto(LANDING_UNCONNECTED)
+    await expect(page.getByTestId(TestID.LandingPage)).toBeVisible({ timeout: LANDING_E2E_PAGE_TIMEOUT_MS })
   })
 
   test('allows navigation to pool', async ({ page }) => {
-    await page.goto(`/swap${UNCONNECTED_USER_PARAM}`)
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await page.getByRole('link', { name: 'Pool' }).click()
     await expect(page).toHaveURL('/positions')
   })
 
   test('allows navigation to pool on mobile', async ({ page }) => {
     await page.setViewportSize(MOBILE_VIEWPORT)
-    await page.goto(`/swap${UNCONNECTED_USER_PARAM}`)
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await page.getByTestId(TestID.NavCompanyMenu).click()
     await expect(page.getByTestId(TestID.CompanyMenuMobileDrawer)).toBeVisible()
     await page.getByRole('link', { name: 'Pool' }).click()
@@ -37,31 +42,10 @@ test.describe('Landing Page', () => {
   })
 
   test('does not render landing page when / path is blocked', async ({ page }) => {
-    await page.route(
-      (url) => {
-        try {
-          const u = new URL(url)
-          return u.pathname === '/' && u.search === ''
-        } catch {
-          return false
-        }
-      },
-      async (route) => {
-        try {
-          const response = await route.fetch()
-          const body = (await response.text()).replace(
-            '</head>',
-            `<meta property="x:blocked-paths" content="/,/buy"></head>`,
-          )
-          await route.fulfill({ status: response.status(), headers: response.headers(), body })
-        } catch {
-          await route.abort().catch(() => undefined)
-        }
-      },
-    )
-
+    // Inject meta before document bootstrap (same contract as WalletDropdown / production HTML meta).
+    await addBlockedPathsMeta(page, '/,/buy')
     await page.goto('/', { waitUntil: 'commit' })
-    await expect(page).toHaveURL(/\/swap(\?|$)/, { timeout: 25_000 })
+    await expect(page).toHaveURL(/\/swap(\?|$)/, { timeout: E2E_IN_APP_REDIRECT_TIMEOUT_MS })
     await expect(page.getByTestId(TestID.LandingPage)).not.toBeVisible()
     await expect(page.getByTestId(TestID.BuyFiatButton)).not.toBeVisible()
   })
@@ -109,13 +93,15 @@ test.describe('Landing Page', () => {
       },
     )
 
-    await page.goto(`/swap${UNCONNECTED_USER_PARAM}`)
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await page.getByText('Read more', { exact: false }).first().click()
-    await expect(page.getByText('Disclaimer for UK residents')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Disclaimer for UK residents')).toBeVisible({
+      timeout: LANDING_E2E_PAGE_TIMEOUT_MS,
+    })
   })
 
   test('does not render UK compliance banner in US', async ({ page }) => {
-    await page.goto(`/swap${UNCONNECTED_USER_PARAM}`)
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await expect(page.getByTestId(TestID.UKDisclaimer)).not.toBeVisible()
   })
 })

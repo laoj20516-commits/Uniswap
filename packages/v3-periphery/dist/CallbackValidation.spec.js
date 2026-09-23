@@ -473,10 +473,13 @@ var completeFixture = async () => {
 var completeFixture_default = completeFixture;
 
 // test/shared/expect.ts
-var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // test/shared/constants.ts
 var import_ethers3 = require("ethers");

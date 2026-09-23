@@ -13,6 +13,7 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export const StatWrapper = styled.div`
   color: ${({ theme }) => theme.neutral2};
@@ -105,7 +106,7 @@ export default function StatsSection(props: StatsSectionProps) {
 
   if (hasStats) {
     return (
-      <StatsWrapper data-testid="token-details-stats">
+      <StatsWrapper data-testid={TestID.TokenDetailsStats}>
         <Header>
           <Trans i18nKey="common.stats" />
         </Header>

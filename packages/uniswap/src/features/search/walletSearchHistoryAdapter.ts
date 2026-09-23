@@ -2,7 +2,6 @@
  * Single place for search history wallet conversion: WalletOption (list/display) ↔ WalletSearchResult (stored).
  * WEB-6283: We persist only type + address; ensName/unitag are hydrated at read time.
  */
-import { Address } from 'viem'
 import {
   OnchainItemListOptionType,
   WalletByAddressOption,
@@ -40,7 +39,7 @@ export function walletSearchResultsToWalletOptions(
   return walletSearchResults.map((r): WalletOption => {
     const address = r.address
     const key = address.toLowerCase()
-    const ensName = (ensMap[key] ?? (r as ENSAddressSearchResult).ensName) ?? ''
+    const ensName = ensMap[key] ?? (r as ENSAddressSearchResult).ensName ?? ''
     const unitag = unitagMap[key]?.username ?? (r as UnitagSearchResult).unitag ?? ''
     if (r.type === SearchResultType.ENSAddress) {
       return { type: OnchainItemListOptionType.ENSAddress, address, ensName }

@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { PropsWithChildren, useMemo, useState } from 'react'
 import { FlexAlignType, LayoutChangeEvent, Platform } from 'react-native'
 import { useDispatch } from 'react-redux'
@@ -10,7 +9,7 @@ import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { sanitizeAddressText } from 'uniswap/src/utils/addresses'
@@ -41,7 +40,13 @@ type AddressDisplayProps = {
   showIconBorder?: boolean
   includeUnitagSuffix?: boolean
   horizontalGap?: SpaceTokens
-  notificationsBadgeContainer?: ({ children, address }: { children: JSX.Element; address: string }) => JSX.Element
+  notificationsBadgeContainer?: ({
+    children,
+    address,
+  }: {
+    children: JSX.Element
+    address: string
+  }) => JSX.Element
   gapBetweenLines?: SpaceTokens
   showViewOnlyBadge?: boolean
 
@@ -60,7 +65,10 @@ type CopyButtonWrapperProps = {
   backgroundColor?: string
 }
 
-function CopyButtonWrapper({ children, onPress }: PropsWithChildren<CopyButtonWrapperProps>): JSX.Element {
+function CopyButtonWrapper({
+  children,
+  onPress,
+}: PropsWithChildren<CopyButtonWrapperProps>): JSX.Element {
   if (onPress) {
     return (
       <TouchableArea hitSlop={16} testID={TestID.Copy} onPress={onPress}>
@@ -109,10 +117,10 @@ export function AddressDisplay({
   const trackLayoutForForcedWidth = !disableForcedWidth && Platform.OS === 'web'
 
   const resolvedDisplayNameTextAlign =
-    displayNameTextAlign ??
-    (centered ? 'center' : trackLayoutForForcedWidth ? 'left' : undefined)
+    displayNameTextAlign ?? (centered ? 'center' : trackLayoutForForcedWidth ? 'left' : undefined)
 
-  const showAddressAsSubtitle = !hideAddressInSubtitle && displayName?.type !== DisplayNameType.Address
+  const showAddressAsSubtitle =
+    !hideAddressInSubtitle && displayName?.type !== DisplayNameType.Address
 
   const onPressCopyAddress = async (): Promise<void> => {
     if (!address) {
@@ -163,9 +171,13 @@ export function AddressDisplay({
       }
     >
       {showAccountIcon &&
-        (notificationsBadgeContainer ? notificationsBadgeContainer({ children: icon, address }) : icon)}
+        (notificationsBadgeContainer
+          ? notificationsBadgeContainer({ children: icon, address })
+          : icon)}
       <Flex flexShrink={1} gap={gapBetweenLines}>
-        <CopyButtonWrapper onPress={showCopy && !showAddressAsSubtitle ? onPressCopyAddress : undefined}>
+        <CopyButtonWrapper
+          onPress={showCopy && !showAddressAsSubtitle ? onPressCopyAddress : undefined}
+        >
           <Flex row centered={centered} gap="$spacing12">
             <DisplayNameText
               disableForcedWidth={disableForcedWidth}
@@ -220,7 +232,12 @@ const AddressSubtitle = ({
   onPressCopyAddress,
 }: { captionSize: number; onPressCopyAddress: () => Promise<void> } & Pick<
   AddressDisplayProps,
-  'address' | 'captionTextColor' | 'captionVariant' | 'centered' | 'showCopy' | 'showCopyWrapperButton'
+  | 'address'
+  | 'captionTextColor'
+  | 'captionVariant'
+  | 'centered'
+  | 'showCopy'
+  | 'showCopyWrapperButton'
 >): JSX.Element => (
   <CopyButtonWrapper onPress={showCopy ? onPressCopyAddress : undefined}>
     <Flex

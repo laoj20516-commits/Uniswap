@@ -34,7 +34,10 @@ export type TransactionModalContextState = {
   openWalletRestoreModal?: () => void
   walletNeedsRestore?: boolean
   onClose: () => void
-  onCurrencyChange?: (selected: { inputCurrency?: Currency; outputCurrency?: Currency }, isBridgePair?: boolean) => void
+  onCurrencyChange?: (
+    selected: { inputCurrency?: Currency; outputCurrency?: Currency },
+    isBridgePair?: boolean,
+  ) => void
   renderBiometricsIcon?: (({ color }: BiometricsIconProps) => JSX.Element) | null
   authTrigger?: AuthTrigger
   screen: TransactionScreen
@@ -42,7 +45,9 @@ export type TransactionModalContextState = {
   swapRedirectCallback?: SwapRedirectFn
 }
 
-export const TransactionModalContext = createContext<TransactionModalContextState | undefined>(undefined)
+export const TransactionModalContext = createContext<TransactionModalContextState | undefined>(
+  undefined,
+)
 
 export function TransactionModalContextProvider({
   children,
@@ -84,14 +89,18 @@ export function TransactionModalContextProvider({
     ],
   )
 
-  return <TransactionModalContext.Provider value={state}>{children}</TransactionModalContext.Provider>
+  return (
+    <TransactionModalContext.Provider value={state}>{children}</TransactionModalContext.Provider>
+  )
 }
 
 export const useTransactionModalContext = (): TransactionModalContextState => {
   const context = useContext(TransactionModalContext)
 
   if (context === undefined) {
-    throw new Error('`useTransactionModalContext` must be used inside of `TransactionModalContextProvider`')
+    throw new Error(
+      '`useTransactionModalContext` must be used inside of `TransactionModalContextProvider`',
+    )
   }
 
   return context

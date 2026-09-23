@@ -1,27 +1,17 @@
-import 'polyfill-object.fromentries'
-
-import { ResizeObserver } from '@juggle/resize-observer'
-import flat from 'array.prototype.flat'
-import flatMap from 'array.prototype.flatmap'
 import { Buffer } from 'buffer'
+import { isNodeDevelopmentEnv } from 'utilities/src/environment/nodeProcessEnv'
 
-flat.shim()
-flatMap.shim()
-
-// Window.Buffer type is now defined in types/global.d.ts
-//
-// SSR / Node / Jest `testEnvironment: "node"` / tooling may import this module without a browser `window`.
-// Only patch globals when `window` exists (browser or jsdom).
-if (typeof window !== 'undefined') {
-  if (!window.__DEV__) {
-    window.__DEV__ = process.env.NODE_ENV === 'development'
+declare global {
+  interface Window {
+    Buffer: typeof Buffer
   }
+}
 
-  if (!window.Buffer) {
-    window.Buffer = Buffer
-  }
+if (!window.__DEV__) {
+  // Same NODE_ENV gate as interface `isDevEnv()`, via the light env helper (no platform split).
+  window.__DEV__ = isNodeDevelopmentEnv()
+}
 
-  if (!window.ResizeObserver) {
-    window.ResizeObserver = ResizeObserver
-  }
+if (!window.Buffer) {
+  window.Buffer = Buffer
 }

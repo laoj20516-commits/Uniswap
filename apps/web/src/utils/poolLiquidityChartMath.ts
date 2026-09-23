@@ -3,7 +3,7 @@
  * Avoid `value &&` guards on ticks — tick 0 and tickCurrent 0 are valid.
  */
 
-import { FeeAmount, TICK_SPACINGS } from '@uniswap/v3-sdk'
+import { FeeAmount, TICK_SPACINGS } from '@laotl5342/v3-sdk'
 
 function toFiniteTick(tick: number | string | null | undefined): number | undefined {
   if (tick == null) {

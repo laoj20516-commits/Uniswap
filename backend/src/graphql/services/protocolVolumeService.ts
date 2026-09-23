@@ -5,12 +5,17 @@
  * with caching and aggregation by duration.
  */
 
-import { getLogger } from '../../utils/logger.js'
-import { getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
-import { createChainApolloClient, getChainId, isValidChainId } from '../client.js'
-import { retryWithBackoff } from '../utils/retry.js'
-import { GET_V2_PROTOCOL_VOLUME_QUERY, GET_V3_PROTOCOL_VOLUME_QUERY, GET_V4_PROTOCOL_VOLUME_QUERY } from '../queries/protocolQueries.js'
 import { loadProtocolStatsConfig } from '../../services/config/protocolStatsConfig.js'
+import { getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
+import { getLogger } from '../../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../../utils/shouldScheduleModuleCleanup.js'
+import { createChainApolloClient, getChainId, isValidChainId } from '../client.js'
+import {
+  GET_V2_PROTOCOL_VOLUME_QUERY,
+  GET_V3_PROTOCOL_VOLUME_QUERY,
+  GET_V4_PROTOCOL_VOLUME_QUERY,
+} from '../queries/protocolQueries.js'
+import { retryWithBackoff } from '../utils/retry.js'
 // Import types and enums from frontend generated types for consistency
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
@@ -23,19 +28,19 @@ import {
 } from '../../types/graphql.js'
 // Import subgraph query result types from graphql/types.ts
 // These are types for subgraph queries, not frontend GraphQL API types
+import type { ApolloQueryResult } from '@apollo/client'
+import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
+import type { Amount, LocalPoolDataSource } from '../../types/dataSource.types.js'
 import type {
-  V2ProtocolDayData,
-  V3ProtocolDayData,
-  V4ProtocolDayData,
   GetV2ProtocolVolumeQuery,
   GetV3ProtocolVolumeQuery,
   GetV4ProtocolVolumeQuery,
+  V2ProtocolDayData,
+  V3ProtocolDayData,
+  V4ProtocolDayData,
 } from '../types.js'
-import type { ApolloQueryResult } from '@apollo/client'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync, msToSeconds } from '../utils/CacheTTL.js'
-import type { LocalPoolDataSource, Amount } from '../../types/dataSource.types.js'
-import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 /**
  * Helper function to check if an error is a network/subgraph error
  * These errors are expected in fallback scenarios and should not be logged as errors
@@ -56,7 +61,9 @@ function isNetworkError(error: unknown): boolean {
  * Timeout errors should not be retried as they indicate the subgraph is too slow or unavailable
  */
 function isTimeoutError(error: unknown): boolean {
-  if (!error) {return false}
+  if (!error) {
+    return false
+  }
   const errorMessage = error instanceof Error ? error.message : String(error)
   return (
     errorMessage.includes('timeout') ||
@@ -77,7 +84,7 @@ function isTimeoutError(error: unknown): boolean {
 async function fetchProtocolVolumeFromLocalData(
   chain: Chain,
   version: ProtocolVersion,
-  duration: HistoryDuration
+  duration: HistoryDuration,
 ): Promise<Array<{ timestamp: number; value: number; currency: Currency }>> {
   try {
     const { getLocalPoolsByChainId } = await import('./localDataService.js')
@@ -104,8 +111,20 @@ async function fetchProtocolVolumeFromLocalData(
     let totalVolume = 0
     for (const pool of filteredPools) {
       // ✅ Helper function to extract volume value from various formats
-      const extractVolumeValue = (volumeField: string | number | { value: string | number; currency?: string } | null | undefined): number | null => {
-        if (!volumeField || volumeField === null || volumeField === undefined || volumeField === '') {
+      const extractVolumeValue = (
+        volumeField:
+          | string
+          | number
+          | { value: string | number; currency?: string }
+          | null
+          | undefined,
+      ): number | null => {
+        if (
+          !volumeField ||
+          volumeField === null ||
+          volumeField === undefined ||
+          volumeField === ''
+        ) {
           return null
         }
 
@@ -158,14 +177,17 @@ async function fetchProtocolVolumeFromLocalData(
         if (clampedVolume < volumeValue) {
           // Only log in verbose mode to reduce log noise
           if (process.env.VERBOSE_LOGS === 'true') {
-            getLogger().debug('ProtocolVolume: Pool volume value exceeds MAX_SAFE_VOLUME_VALUE, clamping', {
-              chain,
-              version,
-              poolId: (pool as LocalPoolDataSource).id || 'unknown',
-              originalVolume: volumeValue,
-              clampedVolume,
-              maxSafeValue: config.maxSafeVolumeValue,
-            })
+            getLogger().debug(
+              'ProtocolVolume: Pool volume value exceeds MAX_SAFE_VOLUME_VALUE, clamping',
+              {
+                chain,
+                version,
+                poolId: (pool as LocalPoolDataSource).id || 'unknown',
+                originalVolume: volumeValue,
+                clampedVolume,
+                maxSafeValue: config.maxSafeVolumeValue,
+              },
+            )
           }
         }
         totalVolume += clampedVolume
@@ -183,14 +205,17 @@ async function fetchProtocolVolumeFromLocalData(
     if (totalVolume > maxSafeVolumeValue) {
       // Only log in verbose mode to reduce log noise
       if (process.env.VERBOSE_LOGS === 'true') {
-        getLogger().debug('ProtocolVolume: Total aggregated volume exceeds MAX_SAFE_VOLUME_VALUE, clamping', {
-          chain,
-          version,
-          duration,
-          originalTotalVolume: totalVolume,
-          maxSafeValue: maxSafeVolumeValue,
-          note: 'This ensures frontend can properly render the volume data',
-        })
+        getLogger().debug(
+          'ProtocolVolume: Total aggregated volume exceeds MAX_SAFE_VOLUME_VALUE, clamping',
+          {
+            chain,
+            version,
+            duration,
+            originalTotalVolume: totalVolume,
+            maxSafeValue: maxSafeVolumeValue,
+            note: 'This ensures frontend can properly render the volume data',
+          },
+        )
       }
     }
 
@@ -200,24 +225,43 @@ async function fetchProtocolVolumeFromLocalData(
     const now = getCurrentUnixTimestamp() // Current timestamp in seconds
     const chainId = getChainId(chain)
 
-    getLogger().debug(`ProtocolVolume: Fetched aggregated volume ${totalVolume} from local pools for ${chain} (chainId: ${chainId}) ${version} over ${duration} (${filteredPools.length} pools)`)
+    getLogger().debug(
+      `ProtocolVolume: Fetched aggregated volume ${totalVolume} from local pools for ${chain} (chainId: ${chainId}) ${version} over ${duration} (${filteredPools.length} pools)`,
+    )
 
     // Return a single data point with current timestamp
     // For historical charts, this provides at least some data
     // Use clamped volume to ensure frontend compatibility
-    return [{
-      timestamp: now,
-      value: totalVolume,
-      currency: CurrencyEnum.Usd,
-    }]
+    return [
+      {
+        timestamp: now,
+        value: totalVolume,
+        currency: CurrencyEnum.Usd,
+      },
+    ]
   } catch (localError) {
-    getLogger().debug(`ProtocolVolume: Local data source fallback failed: ${localError instanceof Error ? localError.message : String(localError)}`)
+    getLogger().debug(
+      `ProtocolVolume: Local data source fallback failed: ${
+        localError instanceof Error ? localError.message : String(localError)
+      }`,
+    )
     return []
   }
 }
 
 // Cache configuration
-const VOLUME_CACHE_TTL_MS = getCurrentTimestamp() + msToSeconds(getTTLByKeySync(CacheKeys.protocolVolume({ chain: ChainEnum.Ethereum, version: ProtocolVersionEnum.V2, duration: HistoryDurationEnum.Day, currency: CurrencyEnum.Usd }))) // 10 minutes
+const VOLUME_CACHE_TTL_MS =
+  getCurrentTimestamp() +
+  msToSeconds(
+    getTTLByKeySync(
+      CacheKeys.protocolVolume({
+        chain: ChainEnum.Ethereum,
+        version: ProtocolVersionEnum.V2,
+        duration: HistoryDurationEnum.Day,
+        currency: CurrencyEnum.Usd,
+      }),
+    ),
+  ) // 10 minutes
 const volumeCache = new Map<
   string,
   { data: Array<{ timestamp: number; value: number; currency: Currency }>; timestamp: number }
@@ -232,7 +276,7 @@ export async function getHistoricalProtocolVolume(
   version: ProtocolVersion,
   duration: HistoryDuration,
   currency: Currency = CurrencyEnum.Usd,
-  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions,
 ): Promise<Array<{ timestamp: number; value: number; currency: Currency }>> {
   try {
     const chainId = getChainId(chain)
@@ -242,7 +286,9 @@ export async function getHistoricalProtocolVolume(
 
     // Validate chain ID before proceeding
     if (!isValidChainId(chainId, chain)) {
-      getLogger().warn(`ProtocolVolume: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`)
+      getLogger().warn(
+        `ProtocolVolume: Invalid chain ID ${chainId} for chain ${chain}, cannot fetch volume`,
+      )
       return []
     }
 
@@ -258,7 +304,9 @@ export async function getHistoricalProtocolVolume(
     // Priority: Try local data source first to avoid subgraph timeouts
     const localVolumeData = await fetchProtocolVolumeFromLocalData(chain, version, duration)
     if (localVolumeData.length > 0) {
-      getLogger().debug(`ProtocolVolume: Using local data source (priority) for ${chain} (chainId: ${chainId}) ${version} over ${duration} (${localVolumeData.length} data points)`)
+      getLogger().debug(
+        `ProtocolVolume: Using local data source (priority) for ${chain} (chainId: ${chainId}) ${version} over ${duration} (${localVolumeData.length} data points)`,
+      )
       volumeCache.set(cacheKey, {
         data: localVolumeData,
         timestamp: getCurrentTimestamp(),
@@ -267,16 +315,23 @@ export async function getHistoricalProtocolVolume(
     }
 
     // Fallback: Try subgraph if local data is not available
-    getLogger().debug(`ProtocolVolume: No local data available, trying subgraph for ${chain} (chainId: ${chainId}) ${version} over ${duration}`)
+    getLogger().debug(
+      `ProtocolVolume: No local data available, trying subgraph for ${chain} (chainId: ${chainId}) ${version} over ${duration}`,
+    )
 
     // Calculate days based on duration
     const days = Math.ceil(
-      duration === HistoryDurationEnum.FiveMinute || duration === HistoryDurationEnum.Hour ? 1 :
-      duration === HistoryDurationEnum.Day ? 1 :
-      duration === HistoryDurationEnum.Week ? 7 :
-      duration === HistoryDurationEnum.Month ? 30 :
-      duration === HistoryDurationEnum.Year ? 365 :
-      365 // MAX
+      duration === HistoryDurationEnum.FiveMinute || duration === HistoryDurationEnum.Hour
+        ? 1
+        : duration === HistoryDurationEnum.Day
+        ? 1
+        : duration === HistoryDurationEnum.Week
+        ? 7
+        : duration === HistoryDurationEnum.Month
+        ? 30
+        : duration === HistoryDurationEnum.Year
+        ? 365
+        : 365, // MAX
     )
 
     // Use chain-specific Apollo Client with protocol version
@@ -284,19 +339,24 @@ export async function getHistoricalProtocolVolume(
 
     // Type the result based on protocol version
     // Each protocol version has its own query and result type for better type safety
-    let result: ApolloQueryResult<GetV2ProtocolVolumeQuery | GetV3ProtocolVolumeQuery | GetV4ProtocolVolumeQuery>
+    let result: ApolloQueryResult<
+      GetV2ProtocolVolumeQuery | GetV3ProtocolVolumeQuery | GetV4ProtocolVolumeQuery
+    >
 
     // Select the appropriate query based on protocol version
-    const query = version === ProtocolVersionEnum.V2
-      ? GET_V2_PROTOCOL_VOLUME_QUERY
-      : version === ProtocolVersionEnum.V3
-      ? GET_V3_PROTOCOL_VOLUME_QUERY
-      : GET_V4_PROTOCOL_VOLUME_QUERY
+    const query =
+      version === ProtocolVersionEnum.V2
+        ? GET_V2_PROTOCOL_VOLUME_QUERY
+        : version === ProtocolVersionEnum.V3
+        ? GET_V3_PROTOCOL_VOLUME_QUERY
+        : GET_V4_PROTOCOL_VOLUME_QUERY
 
     try {
       result = await retryWithBackoff(
         () =>
-          chainClient.query<GetV2ProtocolVolumeQuery | GetV3ProtocolVolumeQuery | GetV4ProtocolVolumeQuery>({
+          chainClient.query<
+            GetV2ProtocolVolumeQuery | GetV3ProtocolVolumeQuery | GetV4ProtocolVolumeQuery
+          >({
             query,
             variables: { days },
             fetchPolicy: 'network-only',
@@ -321,22 +381,37 @@ export async function getHistoricalProtocolVolume(
               error: error instanceof Error ? error.message : String(error),
             })
           },
-        }
+        },
       )
     } catch (error) {
       // If it's a timeout error, skip retries and go directly to local data source
       if (isTimeoutError(error)) {
-        getLogger().debug(`ProtocolVolume: Subgraph timeout for ${chain} (chainId: ${chainId}) ${version} over ${duration}, skipping retries and trying local data source`)
+        getLogger().debug(
+          `ProtocolVolume: Subgraph timeout for ${chain} (chainId: ${chainId}) ${version} over ${duration}, skipping retries and trying local data source`,
+        )
       } else if (isNetworkError(error)) {
-        getLogger().debug(`ProtocolVolume: Subgraph network error for ${chain} (chainId: ${chainId}) ${version} over ${duration}: ${error instanceof Error ? error.message : String(error)}, trying local data source`)
+        getLogger().debug(
+          `ProtocolVolume: Subgraph network error for ${chain} (chainId: ${chainId}) ${version} over ${duration}: ${
+            error instanceof Error ? error.message : String(error)
+          }, trying local data source`,
+        )
       } else {
-        getLogger().error(`ProtocolVolume: Subgraph query failed for ${chain} (chainId: ${chainId}) ${version} over ${duration}:`, error)
+        getLogger().error(
+          `ProtocolVolume: Subgraph query failed for ${chain} (chainId: ${chainId}) ${version} over ${duration}:`,
+          error,
+        )
       }
 
       // Try local data source as fallback (already tried above, but retry in case of error)
-      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(chain, version, duration)
+      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(
+        chain,
+        version,
+        duration,
+      )
       if (fallbackLocalVolumeData.length > 0) {
-        getLogger().debug(`ProtocolVolume: Using local data source (fallback after subgraph error) for ${chain} (chainId: ${chainId}) ${version} over ${duration}`)
+        getLogger().debug(
+          `ProtocolVolume: Using local data source (fallback after subgraph error) for ${chain} (chainId: ${chainId}) ${version} over ${duration}`,
+        )
         volumeCache.set(cacheKey, {
           data: fallbackLocalVolumeData,
           timestamp: getCurrentTimestamp(),
@@ -350,10 +425,18 @@ export async function getHistoricalProtocolVolume(
     // V2, V3, and V4 all use uniswapDayDatas field
     // Add null check for result.data to prevent "Cannot read properties of undefined" error
     if (!result || !result.data) {
-      getLogger().warn(`ProtocolVolume: Subgraph query returned no data for ${chain} (chainId: ${chainId}) ${version} over ${duration}, trying local data source`)
-      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(chain, version, duration)
+      getLogger().warn(
+        `ProtocolVolume: Subgraph query returned no data for ${chain} (chainId: ${chainId}) ${version} over ${duration}, trying local data source`,
+      )
+      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(
+        chain,
+        version,
+        duration,
+      )
       if (fallbackLocalVolumeData.length > 0) {
-        getLogger().debug(`ProtocolVolume: Using local data source (fallback after empty subgraph response) for ${chain} (chainId: ${chainId}) ${version} over ${duration}`)
+        getLogger().debug(
+          `ProtocolVolume: Using local data source (fallback after empty subgraph response) for ${chain} (chainId: ${chainId}) ${version} over ${duration}`,
+        )
         volumeCache.set(cacheKey, {
           data: fallbackLocalVolumeData,
           timestamp: getCurrentTimestamp(),
@@ -370,10 +453,16 @@ export async function getHistoricalProtocolVolume(
       []
 
     if (dayDatas.length === 0) {
-      getLogger().debug(`ProtocolVolume: No volume data from subgraph for ${chain} (chainId: ${chainId}) ${version} over ${duration}, trying local data source`)
+      getLogger().debug(
+        `ProtocolVolume: No volume data from subgraph for ${chain} (chainId: ${chainId}) ${version} over ${duration}, trying local data source`,
+      )
 
       // Try local data source as fallback (already tried above, but retry in case subgraph returned empty)
-      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(chain, version, duration)
+      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(
+        chain,
+        version,
+        duration,
+      )
       if (fallbackLocalVolumeData.length > 0) {
         // Cache the local data result
         volumeCache.set(cacheKey, {
@@ -394,11 +483,12 @@ export async function getHistoricalProtocolVolume(
       .reverse()
       .map((dayData: V2ProtocolDayData | V3ProtocolDayData | V4ProtocolDayData) => {
         // V2 has dailyVolumeUSD, V3/V4 have volumeUSD
-        const volumeUSD = 'dailyVolumeUSD' in dayData
-          ? dayData.dailyVolumeUSD
-          : 'volumeUSD' in dayData
-          ? dayData.volumeUSD
-          : null
+        const volumeUSD =
+          'dailyVolumeUSD' in dayData
+            ? dayData.dailyVolumeUSD
+            : 'volumeUSD' in dayData
+            ? dayData.volumeUSD
+            : null
         if (volumeUSD === null) {
           return null
         }
@@ -412,16 +502,19 @@ export async function getHistoricalProtocolVolume(
         if (clampedValue < value) {
           // Only log in verbose mode to reduce log noise
           if (process.env.VERBOSE_LOGS === 'true') {
-            getLogger().debug('ProtocolVolume: Subgraph volume value exceeds MAX_SAFE_VOLUME_VALUE, clamping', {
-              chain,
-              chainId,
-              version,
-              duration,
-              timestamp: dayData.date * 86400,
-              originalValue: value,
-              clampedValue,
-              maxSafeValue: config.maxSafeVolumeValue,
-            })
+            getLogger().debug(
+              'ProtocolVolume: Subgraph volume value exceeds MAX_SAFE_VOLUME_VALUE, clamping',
+              {
+                chain,
+                chainId,
+                version,
+                duration,
+                timestamp: dayData.date * 86400,
+                originalValue: value,
+                clampedValue,
+                maxSafeValue: config.maxSafeVolumeValue,
+              },
+            )
           }
         }
         return {
@@ -430,7 +523,9 @@ export async function getHistoricalProtocolVolume(
           currency,
         }
       })
-      .filter((item): item is { timestamp: number; value: number; currency: Currency } => item !== null) // Filter out null values with type guard
+      .filter(
+        (item): item is { timestamp: number; value: number; currency: Currency } => item !== null,
+      ) // Filter out null values with type guard
 
     // Cache the result
     volumeCache.set(cacheKey, {
@@ -438,7 +533,9 @@ export async function getHistoricalProtocolVolume(
       timestamp: getCurrentTimestamp(),
     })
 
-    getLogger().debug(`ProtocolVolume: Fetched ${volumeData.length} data points for ${chain} (chainId: ${chainId}) ${version} over ${duration}`)
+    getLogger().debug(
+      `ProtocolVolume: Fetched ${volumeData.length} data points for ${chain} (chainId: ${chainId}) ${version} over ${duration}`,
+    )
     return volumeData
   } catch (error) {
     const chainId = getChainId(chain)
@@ -446,10 +543,18 @@ export async function getHistoricalProtocolVolume(
     // Check if it's a network/subgraph error (expected in some cases)
     if (isNetworkError(error)) {
       // Network errors are expected fallback scenarios, log as debug
-      getLogger().debug(`ProtocolVolume: Subgraph network error for ${chain} (chainId: ${chainId}) ${version} over ${duration}: ${error instanceof Error ? error.message : String(error)}, trying local data source`)
+      getLogger().debug(
+        `ProtocolVolume: Subgraph network error for ${chain} (chainId: ${chainId}) ${version} over ${duration}: ${
+          error instanceof Error ? error.message : String(error)
+        }, trying local data source`,
+      )
 
       // Try local data source as fallback
-      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(chain, version, duration)
+      const fallbackLocalVolumeData = await fetchProtocolVolumeFromLocalData(
+        chain,
+        version,
+        duration,
+      )
       if (fallbackLocalVolumeData.length > 0) {
         const cacheKey = `protocol_volume_${chain}_${version}_${duration}_${currency}`
         // Cache the local data result
@@ -461,7 +566,10 @@ export async function getHistoricalProtocolVolume(
       }
     } else {
       // Non-network errors are actual problems, log as error
-      getLogger().error(`ProtocolVolume: Error fetching volume for ${chain} (chainId: ${chainId}) ${version} over ${duration}:`, error)
+      getLogger().error(
+        `ProtocolVolume: Error fetching volume for ${chain} (chainId: ${chainId}) ${version} over ${duration}:`,
+        error,
+      )
     }
 
     return []
@@ -484,7 +592,9 @@ export function cleanupVolumeCache(): void {
 let cleanupManagerInitialized = false
 export async function initializeProtocolVolumeCleanup(): Promise<void> {
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
-    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import('../utils/CacheCleanupManager.js')
+    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import(
+      '../utils/CacheCleanupManager.js'
+    )
 
     // 注册 Protocol Volume 清理策略
     // TTL: 30分钟（PROTOCOL_VOLUME），前端轮询: 1-5分钟
@@ -501,9 +611,9 @@ export async function initializeProtocolVolumeCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-setTimeout(async () => {
-  await initializeProtocolVolumeCleanup()
-}, 2000)
-
-
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
+  setTimeout(async () => {
+    await initializeProtocolVolumeCleanup()
+  }, 2000)
+}

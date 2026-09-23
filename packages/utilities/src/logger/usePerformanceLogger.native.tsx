@@ -30,7 +30,9 @@ export function usePerformanceLogger(eventName: string, dependencyList: Dependen
       // It's been difficult to get named fields while also making this hook
       // take in a DependencyList. For now we just record the values as
       // an unnamed list in favor of keeping the DependencyList as is.
-      const triggers = dependencyList.map((dep) => (typeof dep === 'string' ? dep.slice(0, 100) : dep))
+      const triggers = dependencyList.map((dep) =>
+        typeof dep === 'string' ? dep.slice(0, 100) : dep,
+      )
 
       // wait for the next frame to ensure the state change that triggers a re-render has fired
       requestAnimationFrame(async () => {

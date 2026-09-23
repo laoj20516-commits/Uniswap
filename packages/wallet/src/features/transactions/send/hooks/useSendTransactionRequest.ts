@@ -10,16 +10,21 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import type { Address } from 'viem'
 import { currencyAddress, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { ContractManager } from 'wallet/src/features/contracts/ContractManager'
-import { SendCurrencyParams, SendNFTParams, SendTokenParams } from 'wallet/src/features/transactions/send/types'
+import {
+  SendCurrencyParams,
+  SendNFTParams,
+  SendTokenParams,
+} from 'wallet/src/features/transactions/send/types'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { useContractManager, useProvider } from 'wallet/src/features/wallet/context'
 import { useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
 
-export function useSendTransactionRequest(derivedSendInfo: DerivedSendInfo): providers.TransactionRequest | undefined {
+export function useSendTransactionRequest(
+  derivedSendInfo: DerivedSendInfo,
+): providers.TransactionRequest | undefined {
   const { defaultChainId } = useEnabledChains()
   const account = useActiveAccountWithThrow()
   const chainId = toSupportedChainId(derivedSendInfo.chainId)
@@ -63,11 +68,16 @@ async function getSendTransaction(
 }
 
 // eslint-disable-next-line consistent-return
-function getSendParams(account: Account, derivedSendInfo: DerivedSendInfo): SendTokenParams | undefined {
-  const { currencyAmounts, currencyTypes, chainId, recipient, currencyInInfo, nftIn } = derivedSendInfo
+function getSendParams(
+  account: Account,
+  derivedSendInfo: DerivedSendInfo,
+): SendTokenParams | undefined {
+  const { currencyAmounts, currencyTypes, chainId, recipient, currencyInInfo, nftIn } =
+    derivedSendInfo
   const tokenAddress = currencyInInfo
     ? currencyAddress(currencyInInfo.currency)
-    : (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)?.nftContract?.address
+    : (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)
+        ?.nftContract?.address
   const amount = currencyAmounts[CurrencyField.INPUT]?.quotient.toString()
   const assetType = currencyTypes[CurrencyField.INPUT]
 
@@ -115,8 +125,17 @@ async function getErc721SendRequest(
   contractManager: ContractManager,
 ): Promise<providers.TransactionRequest> {
   const { chainId, account, toAddress, tokenAddress, tokenId } = params
-  const erc721Contract = contractManager.getOrCreateContract<Erc721>(chainId, tokenAddress, provider, ERC721_ABI)
-  const baseRequest = await erc721Contract.populateTransaction.transferFrom(account.address, toAddress, tokenId)
+  const erc721Contract = contractManager.getOrCreateContract<Erc721>(
+    chainId,
+    tokenAddress,
+    provider,
+    ERC721_ABI,
+  )
+  const baseRequest = await erc721Contract.populateTransaction.transferFrom(
+    account.address,
+    toAddress,
+    tokenId,
+  )
 
   return {
     ...baseRequest,
@@ -131,7 +150,12 @@ async function getErc1155SendRequest(
   contractManager: ContractManager,
 ): Promise<providers.TransactionRequest> {
   const { chainId, account, toAddress, tokenAddress, tokenId } = params
-  const erc1155Contract = contractManager.getOrCreateContract<Erc1155>(chainId, tokenAddress, provider, ERC1155_ABI)
+  const erc1155Contract = contractManager.getOrCreateContract<Erc1155>(
+    chainId,
+    tokenAddress,
+    provider,
+    ERC1155_ABI,
+  )
 
   // TODO: [MOB-242] handle `non ERC1155 Receiver implement` error
   const baseRequest = await erc1155Contract.populateTransaction.safeTransferFrom(
@@ -165,9 +189,18 @@ export async function getTokenSendRequest(
   contractManager: ContractManager,
 ): Promise<providers.TransactionRequest> {
   const { account, toAddress, chainId, tokenAddress, amountInWei } = params
-  const tokenContract = contractManager.getOrCreateContract<Erc20>(chainId, tokenAddress, provider, ERC20_ABI)
-  const transactionRequest = await tokenContract.populateTransaction.transfer(toAddress, amountInWei, {
-    from: account.address,
-  })
+  const tokenContract = contractManager.getOrCreateContract<Erc20>(
+    chainId,
+    tokenAddress,
+    provider,
+    ERC20_ABI,
+  )
+  const transactionRequest = await tokenContract.populateTransaction.transfer(
+    toAddress,
+    amountInWei,
+    {
+      from: account.address,
+    },
+  )
   return { ...transactionRequest, chainId }
 }

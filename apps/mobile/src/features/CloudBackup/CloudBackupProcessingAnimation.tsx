@@ -16,7 +16,10 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { promiseMinDelay } from 'utilities/src/time/timing'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
-import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
+import {
+  EditAccountAction,
+  editAccountActions,
+} from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { BackupType } from 'wallet/src/features/wallet/accounts/types'
 import { hasBackup } from 'wallet/src/features/wallet/accounts/utils'
 import { useSignerAccount } from 'wallet/src/features/wallet/hooks'
@@ -64,7 +67,7 @@ export function CloudBackupProcessingAnimation({
       doneProcessing()
       // Show success state for 1s before navigating
       const timer = setTimeout(onBackupComplete, ONE_SECOND_MS)
-      return () => clearTimeout(timer)
+      return (): void => clearTimeout(timer)
     }
     return undefined
   }, [account, onBackupComplete])
@@ -104,7 +107,16 @@ export function CloudBackupProcessingAnimation({
         ],
       )
     }
-  }, [accountAddress, activeAccount, addBackupMethod, dispatch, mnemonicId, onErrorPress, password, t])
+  }, [
+    accountAddress,
+    activeAccount,
+    addBackupMethod,
+    dispatch,
+    mnemonicId,
+    onErrorPress,
+    password,
+    t,
+  ])
 
   /**
    * Delays cloud backup to avoid android oauth consent screen blocking navigation transition

@@ -2917,10 +2917,13 @@ var require_bn = __commonJS({
 var import_hardhat = require("hardhat");
 
 // test/shared/expect.ts
-var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // ../../node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
 var import_bn = __toESM(require_bn());
@@ -3581,23 +3584,40 @@ function expectSnapshot(value) {
   return (0, import_chai2.expect)(value);
 }
 __name(expectSnapshot, "expectSnapshot");
+function gasUsedToNumber(gasUsed) {
+  return typeof gasUsed === "bigint" ? Number(gasUsed) : gasUsed.toNumber();
+}
+__name(gasUsedToNumber, "gasUsedToNumber");
 async function snapshotGasCost(x) {
   const unpromised = await x;
   if (Array.isArray(unpromised)) {
     const unpromisedDeep = await Promise.all(unpromised.map(async (p) => await p));
     const waited = await Promise.all(unpromisedDeep.map(async (p) => p.wait()));
     expectSnapshot({
-      gasUsed: waited.reduce((m, v) => m + v.gasUsed.toNumber(), 0),
+      gasUsed: waited.reduce((m, v) => m + gasUsedToNumber(v.gasUsed), 0),
       calldataByteLength: unpromisedDeep.reduce((m, v) => m + v.data.length / 2 - 1, 0)
     }).toMatchSnapshot();
-  } else if (typeof unpromised === "number") {
-    expectSnapshot(unpromised).toMatchSnapshot();
-  } else if ("wait" in unpromised) {
-    const waited = await unpromised.wait();
-    expectSnapshot({
-      gasUsed: waited.gasUsed.toNumber(),
-      calldataByteLength: unpromised.data.length / 2 - 1
-    }).toMatchSnapshot();
+  } else if (typeof unpromised === "number" || typeof unpromised === "bigint") {
+    expectSnapshot(Number(unpromised)).toMatchSnapshot();
+  } else if (typeof unpromised === "object" && unpromised !== null && ("deployTransaction" in unpromised || "deploymentTransaction" in unpromised)) {
+    const contract = unpromised;
+    const tx = contract.deploymentTransaction?.() ?? contract.deployTransaction?.();
+    if (tx) {
+      const receipt = await tx.wait();
+      expectSnapshot(gasUsedToNumber(receipt.gasUsed)).toMatchSnapshot();
+    }
+  } else if (typeof unpromised === "object" && unpromised !== null && "wait" in unpromised) {
+    const tx = unpromised;
+    const waited = await tx.wait();
+    const gasUsed = gasUsedToNumber(waited.gasUsed);
+    if (typeof tx.data === "string") {
+      expectSnapshot({
+        gasUsed,
+        calldataByteLength: tx.data.length / 2 - 1
+      }).toMatchSnapshot();
+    } else {
+      expectSnapshot(gasUsed).toMatchSnapshot();
+    }
   } else if (BigNumber.isBigNumber(unpromised)) {
     expectSnapshot(unpromised.toNumber()).toMatchSnapshot();
   }

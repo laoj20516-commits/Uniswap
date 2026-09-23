@@ -21,7 +21,8 @@
 ### B. 入口注入层（Runtime Injection）
 
 - 位置：各运行入口脚本与构建配置（如 `apps/web/package.json`、`.storybook/main.ts`、测试启动脚本、backend 启动脚本）。
-- **CRA / craco（Node 配置进程）**：`apps/web/cracoNodeEnv.cjs` 在 **不** 引用 `utilities` / 浏览器 `readReactAppEnvVar` 的前提下，合并根 `.env.defaults` 与 `process.env`（`createCracoNodeEnvContext` → `getEnvValue`），供 `craco.config.cjs` 的 DefinePlugin 与 `REACT_APP_GIT_COMMIT_HASH` 等注入使用。
+- **CRA / craco（Node 配置进程）**：`apps/web/cracoNodeEnv.cjs` 在 **不** 引用 `utilities` / 浏览器 `readReactAppEnvVar` 的前提下，合并根 `.env.defaults` 与 `process.env`（`createCracoNodeEnvContext` → `getEnvValue`），经 **`applyReactAppEnvDefinePluginContract`**（`buildReactAppEnvProcessEnvPatch` + `buildRuntimeReactAppEnvDefineValue` + DefinePlugin）注入。
+- **Storybook**：`.storybook/main.ts` **必须**调用同一 `applyReactAppEnvDefinePluginContract`（在 `cracoWebpack.configure` 之后可幂等再跑一遍）。禁止并行的 `buildStorybookClientEnv` / 手写 `JSON.stringify` 覆盖 `__RUNTIME_REACT_APP_ENV__`（曾过滤空字符串、并混入 `NODE_ENV` / `PUBLIC_URL` / `STORYBOOK`，与访问层 `REACT_APP_*` 契约不一致）。`__DEV__` 可单独 DefinePlugin，不属于 runtime env 对象。
 - 职责：把 Source 层变量注入到“当前进程/构建产物”。
 - 判定标准：如果页面运行时报“变量未定义”，优先检查这一层。
 
@@ -29,9 +30,11 @@
 
 - 位置：`packages/utilities/src/environment/*`。
 - **`REACT_APP_*` 统一运行时装入口（推荐 import）**：`packages/utilities/src/environment/reactAppRuntimeEnv.ts`  
-  导出 `readReactAppEnvVar`、`readReactAppEnvVarRequired`（兼容 Storybook `__RUNTIME_REACT_APP_ENV__` 与 Jest `process.env`）。
+  导出 `readReactAppEnvVar`、`readReactAppEnvVarRequired`。
+- **浏览器动态键读取契约**：`readReactAppEnvVar(key)` 优先读编译期注入的 `__RUNTIME_REACT_APP_ENV__`，再读 `process.env[key]`。  
+  webpack/`DefinePlugin` **不会**重写计算属性 `process.env[key]`，且 `process/browser` 的 `env` 为空，因此 **CRA/craco 与 Storybook 共用** `apps/web/cracoNodeEnv.cjs` 的 **`buildRuntimeReactAppEnvDefineValue`**（经 `applyReactAppEnvDefinePluginContract`）作为 **唯一** DefinePlugin 对象字面量来源。对象仅含 `REACT_APP_*`（及构建约定的 `REACT_APP_GIT_COMMIT_HASH` 等），不含 `NODE_ENV` / `STORYBOOK` / `PUBLIC_URL`。Jest 无该常量时走 `process.env`。
 - 其它按场景封装：`getUniswapGatewayDnsUrl`（`gateway.ts`）等。
-- 规则：业务代码不要直接散落读取 `process.env.REACT_APP_*`，应优先走上述访问层 API；`DOMAIN` 等非 `REACT_APP_` 前缀变量可继续按需读 `process.env`（Storybook 注入对象仅覆盖 `REACT_APP_*`）。
+- 规则：业务代码不要直接散落读取 `process.env.REACT_APP_*`，应优先走上述访问层 API；`DOMAIN` 等非 `REACT_APP_` 前缀变量可继续按需读 `process.env`。
 
 ### D. 业务配置聚合层（Feature/App Config）
 

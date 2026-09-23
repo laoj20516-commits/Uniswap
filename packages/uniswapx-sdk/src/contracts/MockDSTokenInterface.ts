@@ -20,7 +20,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export interface MockDSTokenInterfaceInterface extends utils.Interface {
   functions: {

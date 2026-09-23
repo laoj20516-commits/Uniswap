@@ -5,11 +5,17 @@ import { ActivityIndicator, Image, Platform, StyleSheet } from 'react-native'
 import { useDispatch } from 'react-redux'
 import { OnboardingStackParamList } from 'src/app/navigation/types'
 import { BiometricAuthWarningModal } from 'src/components/Settings/BiometricAuthWarningModal'
-import { BiometricAuthenticationStatus, tryLocalAuthenticate } from 'src/features/biometrics/biometrics-utils'
+import {
+  BiometricAuthenticationStatus,
+  tryLocalAuthenticate,
+} from 'src/features/biometrics/biometrics-utils'
 import { biometricAuthenticationSuccessful } from 'src/features/biometrics/biometricsSaga'
 import { useBiometricsAlert } from 'src/features/biometrics/useBiometricsAlert'
 import { useDeviceSupportsBiometricAuth } from 'src/features/biometrics/useDeviceSupportsBiometricAuth'
-import { checkOsBiometricAuthEnabled, useBiometricName } from 'src/features/biometricsSettings/hooks'
+import {
+  checkOsBiometricAuthEnabled,
+  useBiometricName,
+} from 'src/features/biometricsSettings/hooks'
 import { setRequiredForTransactions } from 'src/features/biometricsSettings/slice'
 import { OnboardingScreen } from 'src/features/onboarding/OnboardingScreen'
 import { useCompleteOnboardingCallback } from 'src/features/onboarding/hooks'
@@ -79,8 +85,15 @@ export function SecuritySetupScreen({ route: { params } }: Props): JSX.Element {
         onConfirm={onPressNext}
       />
       {isLoadingAccount && (
-        <Flex centered mt="$spacing60" position="absolute" pt="$spacing36" width="100%" zIndex={100}>
-          <ActivityIndicator color={colors.white!.val} />
+        <Flex
+          centered
+          mt="$spacing60"
+          position="absolute"
+          pt="$spacing36"
+          width="100%"
+          zIndex={100}
+        >
+          <ActivityIndicator color={colors.white.val} />
         </Flex>
       )}
       <OnboardingScreen

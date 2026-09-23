@@ -1,7 +1,10 @@
 import { waitFor } from '@testing-library/react-native'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { SUPPORTED_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { ETH_CURRENCY_INFO, ethCurrencyInfo } from 'uniswap/src/test/fixtures/wallet/currencies'
 import { createFixture, randomChoice, randomEnumValue } from 'uniswap/src/test/utils'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
@@ -94,7 +97,9 @@ describe(LogoWithTxStatus, () => {
       })
 
       it('does not show network logo if chainId is not specified', () => {
-        const { queryByTestId } = render(<LogoWithTxStatus {...currencyLogoProps({ chainId: null })} />)
+        const { queryByTestId } = render(
+          <LogoWithTxStatus {...currencyLogoProps({ chainId: null })} />,
+        )
 
         expect(queryByTestId('network-logo')).toBeFalsy()
       })
@@ -132,7 +137,10 @@ describe(LogoWithTxStatus, () => {
       for (const txType of transactionWithIcons) {
         it(`shows icon for ${txType}`, () => {
           const { queryByTestId } = render(
-            <LogoWithTxStatus {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })} txType={txType} />,
+            <LogoWithTxStatus
+              {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })}
+              txType={txType}
+            />,
           )
 
           expect(queryByTestId('status-icon')).toBeTruthy()
@@ -158,7 +166,10 @@ describe(LogoWithTxStatus, () => {
           const loggerWarnSpy = mockLoggerWarnSpy()
 
           const { queryByTestId } = render(
-            <LogoWithTxStatus {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })} txType={txType} />,
+            <LogoWithTxStatus
+              {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })}
+              txType={txType}
+            />,
           )
 
           expect(queryByTestId('status-icon')).toBeFalsy()
@@ -303,7 +314,9 @@ describe(DappLogoWithWCBadge, () => {
     })
 
     it('renders wallet connect logo if chain is Mainnet', () => {
-      const { queryByTestId } = render(<DappLogoWithWCBadge {...props} chainId={UniverseChainId.Mainnet} />)
+      const { queryByTestId } = render(
+        <DappLogoWithWCBadge {...props} chainId={UniverseChainId.Mainnet} />,
+      )
 
       expect(queryByTestId('network-logo')).toBeFalsy()
       expect(queryByTestId('wallet-connect-logo')).toBeTruthy()

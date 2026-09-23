@@ -6,7 +6,10 @@ import { useSelectedColorScheme } from 'wallet/src/features/appearance/hooks'
 // without <NavigationProvider>
 // this exported Provider is useful for tests
 
-export function TamaguiProvider({ children, ...rest }: Omit<TamaguiProviderProps, 'config'>): JSX.Element {
+export function TamaguiProvider({
+  children,
+  ...rest
+}: Omit<TamaguiProviderProps, 'config'>): JSX.Element {
   // because we don't always want to wrap all of redux for visual tests, make it default to false if in test mode
   // this should be done better but release needs hotfix so for now it works
   const userSelectedColorScheme = useSelectedColorScheme()

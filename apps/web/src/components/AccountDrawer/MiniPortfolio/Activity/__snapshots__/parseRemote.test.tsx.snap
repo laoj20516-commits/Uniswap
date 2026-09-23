@@ -151,7 +151,7 @@ exports[`parseRemote parseRemoteActivities should parse expired UniswapX order 1
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "someUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -173,7 +173,7 @@ exports[`parseRemote parseRemoteActivities should parse expired UniswapX order 1
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "someUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -186,8 +186,8 @@ exports[`parseRemote parseRemoteActivities should parse expired UniswapX order 1
   "from": "someOfferer",
   "hash": "someHash",
   "logos": [
-    "someUrl",
-    "someUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   ],
   "offchainOrderDetails": {
     "addedTime": 10000,
@@ -237,7 +237,7 @@ exports[`parseRemote parseRemoteActivities should parse filledUniswapX order 1`]
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "someUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -259,7 +259,7 @@ exports[`parseRemote parseRemoteActivities should parse filledUniswapX order 1`]
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "someUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -272,8 +272,8 @@ exports[`parseRemote parseRemoteActivities should parse filledUniswapX order 1`]
   "from": "someOfferer",
   "hash": "someHash",
   "logos": [
-    "someUrl",
-    "someUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   ],
   "offchainOrderDetails": {
     "addedTime": 10000,
@@ -323,7 +323,7 @@ exports[`parseRemote parseRemoteActivities should parse moonpay purchase 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -383,7 +383,7 @@ exports[`parseRemote parseRemoteActivities should parse receive 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -397,7 +397,7 @@ exports[`parseRemote parseRemoteActivities should parse receive 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   ],
   "nonce": 12345,
   "otherAccount": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
@@ -416,7 +416,8 @@ exports[`parseRemote parseRemoteActivities should parse remove liquidity 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
   ],
   "nonce": 12345,
   "status": "CONFIRMED",
@@ -444,7 +445,7 @@ exports[`parseRemote parseRemoteActivities should parse send 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -458,7 +459,7 @@ exports[`parseRemote parseRemoteActivities should parse send 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
   ],
   "nonce": 12345,
   "otherAccount": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
@@ -487,7 +488,7 @@ exports[`parseRemote parseRemoteActivities should parse swap 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -509,7 +510,7 @@ exports[`parseRemote parseRemoteActivities should parse swap 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -523,7 +524,8 @@ exports[`parseRemote parseRemoteActivities should parse swap 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   ],
   "nonce": 12345,
   "status": "CONFIRMED",
@@ -551,7 +553,7 @@ exports[`parseRemote parseRemoteActivities should parse swap order 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -573,7 +575,7 @@ exports[`parseRemote parseRemoteActivities should parse swap order 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -587,7 +589,8 @@ exports[`parseRemote parseRemoteActivities should parse swap order 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   ],
   "nonce": 12345,
   "offchainOrderDetails": {
@@ -636,7 +639,7 @@ exports[`parseRemote parseRemoteActivities should parse token approval 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "logoUrl",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -650,7 +653,7 @@ exports[`parseRemote parseRemoteActivities should parse token approval 1`] = `
   "hash": "someHash",
   "isSpam": false,
   "logos": [
-    "logoUrl",
+    "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
   ],
   "nonce": 12345,
   "status": "CONFIRMED",

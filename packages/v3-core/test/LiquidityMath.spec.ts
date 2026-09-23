@@ -1,8 +1,8 @@
-import { expect } from './shared/expect'
+﻿import { expect } from './shared/expect'
 import { LiquidityMathTest } from '../typechain/test/LiquidityMathTest'
 import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 const { BigNumber } = ethers
 

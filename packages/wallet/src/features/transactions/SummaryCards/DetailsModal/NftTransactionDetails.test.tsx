@@ -69,7 +69,11 @@ describe('NftTransactionDetails Component', () => {
     const onClose = jest.fn()
 
     const tree = render(
-      <NftTransactionDetails transactionDetails={mockTransaction} typeInfo={nftTypeInfo} onClose={onClose} />,
+      <NftTransactionDetails
+        transactionDetails={mockTransaction}
+        typeInfo={nftTypeInfo}
+        onClose={onClose}
+      />,
       {
         preloadedState,
       },

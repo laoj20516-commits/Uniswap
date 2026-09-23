@@ -12,4 +12,8 @@ describe('#snapshotGasCost', () => {
   it('works for a number', async () => {
     await snapshotGasCost(100)
   })
+
+  it('works for a bigint', async () => {
+    await snapshotGasCost(100n)
+  })
 })

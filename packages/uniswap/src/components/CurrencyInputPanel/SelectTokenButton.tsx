@@ -1,6 +1,14 @@
 import { ComponentProps, memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flex, Text, TouchableArea, getContrastPassingTextColor, getHoverCssFilter, isWeb, useIsDarkMode } from 'ui/src'
+import {
+  Flex,
+  Text,
+  TouchableArea,
+  getContrastPassingTextColor,
+  getHoverCssFilter,
+  isWeb,
+  useIsDarkMode,
+} from 'ui/src'
 import { PRESS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { iconSizes, spacing, validColor } from 'ui/src/theme'
@@ -28,7 +36,9 @@ export const SelectTokenButton = memo(function _SelectTokenButton({
   const validTokenColor = validColor(tokenColor)
   const hoverStyle: { backgroundColor: ComponentProps<typeof Flex>['backgroundColor'] } = useMemo(
     () => ({
-      backgroundColor: selectedCurrencyInfo ? '$surface1Hovered' : validTokenColor ?? '$accent1Hovered',
+      backgroundColor: selectedCurrencyInfo
+        ? '$surface1Hovered'
+        : validTokenColor ?? '$accent1Hovered',
       filter: validTokenColor ? getHoverCssFilter({ isDarkMode }) : undefined,
     }),
     [selectedCurrencyInfo, validTokenColor, isDarkMode],
@@ -50,8 +60,8 @@ export const SelectTokenButton = memo(function _SelectTokenButton({
   const textColor = selectedCurrencyInfo
     ? '$neutral1'
     : tokenColor
-      ? getContrastPassingTextColor(tokenColor) ?? '$white'
-      : '$white'
+    ? getContrastPassingTextColor(tokenColor) ?? '$white'
+    : '$white'
   const chevronColor = selectedCurrencyInfo ? '$neutral2' : textColor
 
   return (
@@ -81,7 +91,12 @@ export const SelectTokenButton = memo(function _SelectTokenButton({
             : t('tokens.selector.button.choose')}
         </Text>
         {!isCompact && (
-          <RotatableChevron color={chevronColor} direction="down" height="$spacing24" mx={-spacing.spacing2} />
+          <RotatableChevron
+            color={chevronColor}
+            direction="down"
+            height="$spacing24"
+            mx={-spacing.spacing2}
+          />
         )}
       </Flex>
     </TouchableArea>

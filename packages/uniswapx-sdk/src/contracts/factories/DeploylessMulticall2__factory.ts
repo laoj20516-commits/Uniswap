@@ -7,7 +7,7 @@ import { Contract, Signer, utils } from "ethers";
 import type {
   DeploylessMulticall2,
   DeploylessMulticall2Interface,
-} from "../DeploylessMulticall2.js";
+} from "../DeploylessMulticall2";
 
 const _abi = [
   {

@@ -11,8 +11,8 @@ type PortfolioNftBalances = NonNullable<NonNullable<NftsQuery['portfolios']>[0]>
 type NftBalanceNode = PortfolioNftBalances extends NftBalanceConnection
   ? NonNullable<PortfolioNftBalances>['edges'][number]['node']
   : PortfolioNftBalances extends Array<infer E>
-    ? E
-    : never
+  ? E
+  : never
 
 export type GQLNftAsset = NonNullable<NftBalanceNode>['ownedAsset']
 

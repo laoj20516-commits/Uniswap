@@ -1,0 +1,56 @@
+{
+  "data": {
+    "searchTokens": [
+      {
+        "id": "VG9rZW46RVRIRVJFVU1fbnVsbA==",
+        "chain": "ETHEREUM",
+        "address": null,
+        "decimals": 18,
+        "symbol": "ETH",
+        "name": "Ethereum",
+        "standard": "NATIVE",
+        "__typename": "Token",
+        "project": {
+          "id": "VG9rZW5Qcm9qZWN0OkVUSEVSRVVNX251bGxfRXRoZXJldW0=",
+          "isSpam": false,
+          "logoUrl": "https://token-icons.s3.amazonaws.com/eth.png",
+          "name": "Ethereum",
+          "safetyLevel": "VERIFIED",
+          "__typename": "TokenProject",
+          "logo": {
+            "id": "SW1hZ2U6ZXRo",
+            "url": "https://token-icons.s3.amazonaws.com/eth.png",
+            "__typename": "Image"
+          }
+        },
+        "feeData": {
+          "buyFeeBps": null,
+          "sellFeeBps": null,
+          "__typename": "FeeData"
+        },
+        "protectionInfo": null,
+        "market": {
+          "id": "VG9rZW5NYXJrZXQ6RVRIX01BVElORU5FVA==",
+          "price": {
+            "id": "QW1vdW50OjMwMDBfVVNE",
+            "value": 3000.0,
+            "currency": "USD",
+            "__typename": "Amount"
+          },
+          "pricePercentChange": {
+            "id": "QW1vdW50OjEuNV9VU0Q=",
+            "value": 1.5,
+            "__typename": "Amount"
+          },
+          "volume24H": {
+            "id": "QW1vdW50OjEwMDAwX1VTR",
+            "value": 1000000000.0,
+            "currency": "USD",
+            "__typename": "Amount"
+          },
+          "__typename": "TokenMarket"
+        }
+      }
+    ]
+  }
+}

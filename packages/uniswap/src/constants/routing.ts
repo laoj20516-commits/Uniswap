@@ -20,11 +20,13 @@ import {
   USDC_BSC,
   USDC_CELO,
   USDC_MAINNET,
+  USDC_MONAD,
+  AUSD_MONAD,
   USDC_OPTIMISM,
   USDC_POLYGON,
   USDC_SEPOLIA,
-  USDC_SONEIUM,
   USDC_SOLANA,
+  USDC_SONEIUM,
   USDC_UNICHAIN,
   USDC_UNICHAIN_SEPOLIA,
   USDC_WORLD_CHAIN,
@@ -34,7 +36,6 @@ import {
   USDT_ARBITRUM_ONE,
   USDT_AVALANCHE,
   USDT_BSC,
-  USDT_MONAD_TESTNET,
   USDT_OPTIMISM,
   USDT_POLYGON,
   WBTC,
@@ -98,16 +99,24 @@ const COMMON_BASES_FALLBACK: ChainCurrencyList = {
     WRAPPED_NATIVE_CURRENCY[UniverseChainId.Blast] as Token,
   ].map(buildPartialCurrencyInfo),
 
-  [UniverseChainId.Bnb]: [nativeOnChain(UniverseChainId.Bnb), DAI_BSC, USDC_BSC, USDT_BSC, ETH_BSC, BUSD_BSC].map(
+  [UniverseChainId.Bnb]: [
+    nativeOnChain(UniverseChainId.Bnb),
+    DAI_BSC,
+    USDC_BSC,
+    USDT_BSC,
+    ETH_BSC,
+    BUSD_BSC,
+  ].map(buildPartialCurrencyInfo),
+
+  [UniverseChainId.Celo]: [nativeOnChain(UniverseChainId.Celo), USDC_CELO].map(
     buildPartialCurrencyInfo,
   ),
 
-  [UniverseChainId.Celo]: [nativeOnChain(UniverseChainId.Celo), USDC_CELO].map(buildPartialCurrencyInfo),
-
-  [UniverseChainId.MonadTestnet]: [
-    nativeOnChain(UniverseChainId.MonadTestnet),
-    WRAPPED_NATIVE_CURRENCY[UniverseChainId.MonadTestnet] as Token,
-    USDT_MONAD_TESTNET,
+  [UniverseChainId.Monad]: [
+    nativeOnChain(UniverseChainId.Monad),
+    WRAPPED_NATIVE_CURRENCY[UniverseChainId.Monad] as Token,
+    USDC_MONAD,
+    AUSD_MONAD,
   ].map(buildPartialCurrencyInfo),
 
   [UniverseChainId.Optimism]: [
@@ -190,7 +199,11 @@ export function getCommonBasesForChain(chainId: number): readonly CurrencyInfo[]
   return COMMON_BASES_FALLBACK[chainId]
 }
 
-export function getCommonBase(chainId?: number, isNative?: boolean, address?: string): CurrencyInfo | undefined {
+export function getCommonBase(
+  chainId?: number,
+  isNative?: boolean,
+  address?: string,
+): CurrencyInfo | undefined {
   if (!chainId) {
     return undefined
   }
@@ -217,7 +230,10 @@ function getNativeLogoURI(chainId: UniverseChainId = UniverseChainId.Mainnet): I
   return getChainInfo(chainId).nativeCurrency.logo ?? (ETH_LOGO as ImageSourcePropType)
 }
 
-function getTokenLogoURI(chainId: UniverseChainId, address: string): ImageSourcePropType | string | undefined {
+function getTokenLogoURI(
+  chainId: UniverseChainId,
+  address: string,
+): ImageSourcePropType | string | undefined {
   const chainInfo = getChainInfo(chainId)
   const networkName = chainInfo?.assetRepoNetworkName
 

@@ -1,7 +1,11 @@
 import { Text, styled, type TextProps, type VariantSpreadExtras } from 'tamagui'
 import { variantEmphasisHash } from 'ui/src/components/buttons/Button/components/CustomButtonText/variantEmphasisHash'
 import { buttonStyledContext, lineHeights } from 'ui/src/components/buttons/Button/constants'
-import type { ButtonEmphasis, ButtonVariant, ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
+import type {
+  ButtonEmphasis,
+  ButtonVariant,
+  ButtonVariantProps,
+} from 'ui/src/components/buttons/Button/types'
 import { getMaybeHexOrRGBColor } from 'ui/src/components/buttons/Button/utils/getMaybeHexOrRGBColor'
 import { getContrastPassingTextColor } from 'ui/src/utils/colors'
 

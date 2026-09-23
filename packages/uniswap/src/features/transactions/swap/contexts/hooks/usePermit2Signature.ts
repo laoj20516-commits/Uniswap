@@ -14,7 +14,13 @@ export type PermitSignatureInfo = {
 }
 
 // Used to sign permit messages where we already have the domain, types, and values.
-export function usePermit2SignatureWithData({ permitData, skip }: { permitData: Maybe<Permit>; skip?: boolean }): {
+export function usePermit2SignatureWithData({
+  permitData,
+  skip,
+}: {
+  permitData: Maybe<Permit>
+  skip?: boolean
+}): {
   isLoading: boolean
   signature: string | undefined
 } {

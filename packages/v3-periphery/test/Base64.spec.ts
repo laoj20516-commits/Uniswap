@@ -4,6 +4,7 @@ import { expect } from './shared/expect'
 import { Base64Test } from '../typechain'
 import { randomBytes } from 'crypto'
 import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
+import { eip7825GasOverrides } from './shared/eip7825'
 
 function stringToHex(str: string): string {
   return `0x${Buffer.from(str, 'utf8').toString('hex')}`
@@ -52,10 +53,11 @@ describe('Base64', () => {
         str = 'a'.repeat(24 * 1024)
       })
       it('correctness', async () => {
-        expect(await base64.encode(stringToHex(str))).to.eq(base64Encode(str))
+        // Large calldata: ethers estimateGas can exceed EIP-7825 (2^24); pin the protocol cap.
+        expect(await base64.encode(stringToHex(str), eip7825GasOverrides)).to.eq(base64Encode(str))
       })
       it('gas cost', async () => {
-        await snapshotGasCost(base64.getGasCostOfEncode(stringToHex(str)))
+        await snapshotGasCost(base64.getGasCostOfEncode(stringToHex(str), eip7825GasOverrides))
       })
     })
 

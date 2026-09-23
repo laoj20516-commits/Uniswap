@@ -3,10 +3,15 @@ import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 const mockUseTheme = jest.fn(() => ({ darkMode: false }))
 
-jest.mock('lib/styled-components', () => ({
-  ...jest.requireActual<typeof import('lib/styled-components')>('lib/styled-components'),
-  useTheme: () => mockUseTheme(),
-}))
+jest.mock('lib/styled-components', () => {
+  const actual = jest.requireActual<typeof import('lib/styled-components')>('lib/styled-components')
+  return {
+    __esModule: true,
+    ...actual,
+    default: actual.default,
+    useTheme: () => mockUseTheme(),
+  }
+})
 
 describe('WalletOneLinkQR', () => {
   beforeEach(() => {

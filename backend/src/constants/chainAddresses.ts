@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Chain Address Constants
  *
  * ✅ 后端与 SDK 类型对齐：本文件中的 chainId、原生/包装地址与 packages/sdk-core/src/entities/types.ts 的
@@ -120,7 +120,7 @@
  * - Avalanche: USDC_AVALANCHE, USDT_AVALANCHE, WETH_AVALANCHE, DAI_AVALANCHE
  * - Celo: USDC_CELO, CUSD_CELO, CELO_CELO, PORTAL_ETH_CELO
  * - Zora: USDC_ZORA | World Chain: USDC_WORLD_CHAIN | ZkSync: USDC_ZKSYNC | Solana: USDC_SOLANA
- * - 测试网: USDT_MONAD_TESTNET, USDC_SEPOLIA, USDC_UNICHAIN, USDC_UNICHAIN_SEPOLIA, USDC_SONEIUM
+ * - 测试网/扩展: USDC_MONAD, AUSD_MONAD, USDC_SEPOLIA, USDC_UNICHAIN, USDC_UNICHAIN_SEPOLIA, USDC_SONEIUM
  * 链对应的原生货币：NATIVE_CURRENCY_BY_CHAIN[chain] / getNativeCurrencyByChain(chain)，symbol 与 chainInfo.nativeCurrency 一致（ETH/POL/BNB/AVAX/CELO/SOL/MON 等）。
  * WRAPPED_NATIVE_CURRENCY: chainId → WETH/WPOL/WBNB/WAVAX/WSOL 等，与 chainInfo.wrappedNativeCurrency 一致；Polygon 为 WPOL。
  *
@@ -168,14 +168,12 @@
  * - **WRAPPED_NATIVE_CURRENCY_ADDRESSES** / **getWrappedNativeAddressByChain**：包装原生代币（WETH/WPOL/WBNB 等）
  *
  * @note Special Chain IDs:
- * - chainId 143: Wormhole 桥接代币虚拟链（非实际区块链）
- *   此 chainId 用于表示通过 Wormhole 桥接的代币（如 SOL Wormhole、USDC、USDT、WBTC、WETH），
- *   这些代币通过 Wormhole 从其他链（主要是 Solana 和以太坊）桥接，但使用虚拟 chainId 143 来表示。
- *   此虚拟链不在 CHAIN_ID_TO_CHAIN 映射中，不支持本地数据查询，应被排除或特殊处理。
+ * - chainId 143: Monad 主网（与前端 UniverseChainId.Monad / sdk-core ChainId.MONAD 对齐）
+ *   USDC 等可通过 Wormhole 从以太坊桥接至 Monad，但 143 本身是真实链，不是虚拟链占位。
  */
 
-import type { Chain } from '../types/chain.js'
 import { config } from '../config/env.js'
+import type { Chain } from '../types/chain.js'
 import { Chain as ChainEnum } from '../types/chain.js'
 // ✅ 延迟导入 NetworkLayer 以避免循环依赖
 // Lazy import NetworkLayer to avoid circular dependency
@@ -185,30 +183,30 @@ import type { NetworkLayer as NetworkLayerType } from '../types/chainInfo.types.
 import { ChainId, getNativeSymbolForChainId } from '../types/tradingApi.js'
 import { getLogger } from '../utils/logger.js'
 // ✅ 与 packages/sdk-core/src/entities/types.ts 接口对齐：后端链/地址定义与 ICurrency、IToken、INativeCurrency 一致
-import type { ICurrency, IToken, INativeCurrency } from '@laotl5342/sdk-core'
+import type { ICurrency, INativeCurrency, IToken } from '@laotl5342/sdk-core'
 import { WETH9 } from '@laotl5342/sdk-core'
 import {
-  BRIDGED_BASE,
   BRIDGE_L2_CHAIN_IDS,
+  BRIDGED_BASE,
   BRIDGED_BASE_ADDRESSES_BY_CHAIN_ID as BRIDGED_BASE_ADDRESSES_BY_CHAIN_ID_SERVER,
   getBridgedBaseAddressesFlat,
   getBridgeTokenAddressByChainId as getBridgeTokenAddressByChainIdServer,
   getBridgeTokenAddressesFlat,
 } from './bridgeLookup.js'
+import { STABLECOIN_DECIMALS_BY_KEY, STABLECOIN_KEYS, TokenKey } from './tokenKeys.js'
 import {
   ALL_CHAIN_IDS as ALL_CHAIN_IDS_UNIVERSE,
   SUPPORTED_CHAIN_IDS as SUPPORTED_CHAIN_IDS_UNIVERSE,
   SUPPORTED_TESTNET_CHAIN_IDS as SUPPORTED_TESTNET_CHAIN_IDS_UNIVERSE,
 } from './universeChains.js'
-import { TokenKey, STABLECOIN_KEYS } from './tokenKeys.js'
 
 // Re-export ChainId 供 quoteServiceConfig 等仅从 chainAddresses 统一获取链 ID
 export { ChainId }
 /** 桥接 L2 链 ID 列表（来自 bridgeLookup），供 chainInfoService 等使用 */
-export { BRIDGED_BASE, BRIDGE_L2_CHAIN_IDS }
+export { BRIDGE_L2_CHAIN_IDS, BRIDGED_BASE }
 
 /** 从 SDK 复用的货币/代币类型，供后端与 SDK 一致地处理链与地址 */
-export type { ICurrency, IToken, INativeCurrency }
+export type { ICurrency, INativeCurrency, IToken }
 
 /**
  * 安全表示「可能未知/未传」的参数：T | null | undefined
@@ -271,21 +269,118 @@ export interface Weth9TokenInfo {
  * 仅包含 SDK weth9.ts 中已定义的 chainId；其余链仍用 WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID 等回退。
  */
 export const WETH9_BY_CHAIN_ID: Record<number, Weth9TokenInfo> = {
-  [1]: { chainId: 1, address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [3]: { chainId: 3, address: '0xc778417e063141139fce010982780140aa0cd5ab', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [4]: { chainId: 4, address: '0xc778417e063141139fce010982780140aa0cd5ab', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [5]: { chainId: 5, address: '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [42]: { chainId: 42, address: '0xd0a1e359811322d97991e03f863a0c30c2cf029c', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [10]: { chainId: 10, address: '0x4200000000000000000000000000000000000006', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [69]: { chainId: 69, address: '0x4200000000000000000000000000000000000006', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [11155420]: { chainId: 11155420, address: '0x4200000000000000000000000000000000000006', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [42161]: { chainId: 42161, address: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [421611]: { chainId: 421611, address: '0xb47e6a5f8b33b3f17603c83a0535a9dcd7e32681', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [421614]: { chainId: 421614, address: '0x980b62da83eff3d4576c647993b0c1d7faf17c73', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [8453]: { chainId: 8453, address: '0x4200000000000000000000000000000000000006', decimals: 18, symbol: 'WETH', name: 'Wrapped Ether' },
-  [56]: { chainId: 56, address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, symbol: 'WBNB', name: 'Wrapped BNB' },
-  [137]: { chainId: 137, address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, symbol: 'WPOL', name: 'Wrapped POL' }, // Frontend: chainInfo[Polygon].wrappedNativeCurrency
-  [43114]: { chainId: 43114, address: '0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7', decimals: 18, symbol: 'WAVAX', name: 'Wrapped AVAX' },
+  [1]: {
+    chainId: 1,
+    address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [3]: {
+    chainId: 3,
+    address: '0xc778417e063141139fce010982780140aa0cd5ab',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [4]: {
+    chainId: 4,
+    address: '0xc778417e063141139fce010982780140aa0cd5ab',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [5]: {
+    chainId: 5,
+    address: '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [42]: {
+    chainId: 42,
+    address: '0xd0a1e359811322d97991e03f863a0c30c2cf029c',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [10]: {
+    chainId: 10,
+    address: '0x4200000000000000000000000000000000000006',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [69]: {
+    chainId: 69,
+    address: '0x4200000000000000000000000000000000000006',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [11155420]: {
+    chainId: 11155420,
+    address: '0x4200000000000000000000000000000000000006',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [42161]: {
+    chainId: 42161,
+    address: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [421611]: {
+    chainId: 421611,
+    address: '0xb47e6a5f8b33b3f17603c83a0535a9dcd7e32681',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [421614]: {
+    chainId: 421614,
+    address: '0x980b62da83eff3d4576c647993b0c1d7faf17c73',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [59144]: {
+    chainId: 59144,
+    address: '0xe5d7c2a44ffddf6b295a15c148655daa0b8b5dd8',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [8453]: {
+    chainId: 8453,
+    address: '0x4200000000000000000000000000000000000006',
+    decimals: 18,
+    symbol: 'WETH',
+    name: 'Wrapped Ether',
+  },
+  [56]: {
+    chainId: 56,
+    address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+    decimals: 18,
+    symbol: 'WBNB',
+    name: 'Wrapped BNB',
+  },
+  [137]: {
+    chainId: 137,
+    address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270',
+    decimals: 18,
+    symbol: 'WPOL',
+    name: 'Wrapped POL',
+  }, // Frontend: chainInfo[Polygon].wrappedNativeCurrency
+  [43114]: {
+    chainId: 43114,
+    address: '0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7',
+    decimals: 18,
+    symbol: 'WAVAX',
+    name: 'Wrapped AVAX',
+  },
 }
 
 // ✅ 延迟获取 NetworkLayer 枚举值
@@ -324,7 +419,7 @@ export enum NativeCurrencyName {
  * | Blast               | 81457  | DEFAULT_NATIVE_ADDRESS |
  * | Bnb                 | 56     | 0xb8c77482... (BNB)     |
  * | Celo                | 42220  | 0x471EcE37... (CELO)   |
- * | MonadTestnet        | 10143  | DEFAULT_NATIVE_ADDRESS |
+ * | Monad               | 143    | DEFAULT_NATIVE_ADDRESS |
  * | Optimism            | 10     | DEFAULT_NATIVE_ADDRESS |
  * | Polygon             | 137    | 0x000...1010 (POL)      |
  * | Sepolia             | 11155111 | DEFAULT_NATIVE_ADDRESS |
@@ -338,10 +433,10 @@ export enum NativeCurrencyName {
  */
 export const NATIVE_ADDRESSES: Partial<Record<Chain, string>> = {
   [ChainEnum.Polygon]: '0x0000000000000000000000000000000000001010', // chainInfo[Polygon].nativeCurrency.address (POL)
-  [ChainEnum.Celo]: '0x471ece3750da237f93b8e339c536989b8978a438',     // chainInfo[Celo].nativeCurrency.address (CELO)
-  [ChainEnum.Bnb]: '0xb8c77482e45f1f44de1745f52c74426c631bdd52',     // chainInfo[Bnb].nativeCurrency.address (BNB)
+  [ChainEnum.Celo]: '0x471ece3750da237f93b8e339c536989b8978a438', // chainInfo[Celo].nativeCurrency.address (CELO)
+  [ChainEnum.Bnb]: '0xb8c77482e45f1f44de1745f52c74426c631bdd52', // chainInfo[Bnb].nativeCurrency.address (BNB)
   // Solana: Base58 格式，与前端 chainInfo[Solana].nativeCurrency.address 一致
-  [ChainEnum.Solana]: 'So11111111111111111111111111111111111111112',  // chainInfo[Solana].nativeCurrency.address (SOL/WSOL)
+  [ChainEnum.Solana]: 'So11111111111111111111111111111111111111112', // chainInfo[Solana].nativeCurrency.address (SOL/WSOL)
 } as const
 
 /** 原生代币占位地址（展示用）。前端 token 查询原生时传 null，不传此值。 */
@@ -411,7 +506,7 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESSES: Partial<Record<Chain, string>> =
   // Mainnet Chains（与 chainInfo.ts wrappedNativeCurrency.address 一一对应）
   // ============================================================================
 
-  [MAINNET_CHAIN]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',     // Frontend: chainInfo[Mainnet].wrappedNativeCurrency.address (WETH)
+  [MAINNET_CHAIN]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // Frontend: chainInfo[Mainnet].wrappedNativeCurrency.address (WETH)
   [ChainEnum.Arbitrum]: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', // Frontend: chainInfo[ArbitrumOne].wrappedNativeCurrency.address (WETH)
 
   // ✅ Avalanche - matches frontend: WRAPPED_NATIVE_CURRENCY[UniverseChainId.Avalanche]
@@ -484,16 +579,16 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESSES: Partial<Record<Chain, string>> =
   // Frontend: '0x4200000000000000000000000000000000000006'
   [ChainEnum.BaseSepolia]: '0x4200000000000000000000000000000000000006', // WETH (Base Sepolia)
 
-  // ✅ Monad Testnet - matches frontend: WRAPPED_NATIVE_CURRENCY[UniverseChainId.MonadTestnet]
-  // Frontend: '0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701'
-  [ChainEnum.MonadTestnet]: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // WMON (Monad Testnet)
+  // ✅ Monad mainnet - matches frontend: WRAPPED_NATIVE_CURRENCY[UniverseChainId.Monad]
+  // Frontend: '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A'
+  [ChainEnum.Monad]: '0x3bd359c1119da7da1d913d1c4d2b7c461115433a', // WMON (Monad)
 
   // ✅ Unichain Sepolia（GraphQL ASTROCHAIN_SEPOLIA，chainId 1301）— 与 chainInfo[UnichainSepolia] 一致
   [ChainEnum.AstrochainSepolia]: '0x4200000000000000000000000000000000000006', // WETH
 
-  // 前端 GqlChainId 排除的链，后端仍支持（Trading API / Wormhole）
+  // 前端 GqlChainId 排除的链，后端仍支持（Trading API / legacy fallbacks）
   [ChainEnum.EthereumGoerli]: '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6', // WETH (Goerli)
-  [ChainEnum.UnknownChain]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // Wormhole 虚拟链占位用主网 WETH
+  [ChainEnum.UnknownChain]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // UnknownChain 占位用主网 WETH
 } as const
 
 /**
@@ -523,15 +618,18 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID: Record<number, string>
   81457: '0x4300000000000000000000000000000000000004', // Blast WETH
   7777777: '0x4200000000000000000000000000000000000006', // Zora WETH
   101: 'So11111111111111111111111111111111111111112', // Solana WSOL
-  // Testnets / 扩展链（与 sdk-core：1301=UNICHAIN_SEPOLIA，10143=MONAD_TESTNET，196=XLAYER）
+  // Testnets / 扩展链（与 sdk-core：1301=UNICHAIN_SEPOLIA，143=MONAD，196=XLAYER）
   196: '0x4200000000000000000000000000000000000006', // X Layer (XLAYER) WETH
   1301: '0x4200000000000000000000000000000000000006', // Unichain Sepolia (UNICHAIN_SEPOLIA) WETH
-  10143: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // Monad Testnet WMON
+  143: '0x3bd359c1119da7da1d913d1c4d2b7c461115433a', // Monad WMON
+  10143: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // Monad Testnet WMON (sdk-core)
   84532: '0x4200000000000000000000000000000000000006', // Base Sepolia
   11155111: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14', // Ethereum Sepolia
   421614: '0x4200000000000000000000000000000000000006', // Arbitrum Sepolia
   5: '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6', // Ethereum Goerli
-  143: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // UnknownChain (Wormhole 虚拟链占位)
+  4326: '0x4200000000000000000000000000000000000006', // MegaETH WETH (OP Stack predeploy)
+  59144: '0xe5d7c2a44ffddf6b295a15c148655daa0b8b5dd8', // Linea WETH (sdk-core / official cross-chain)
+  4217: '0x4200000000000000000000000000000000000006', // Tempo WETH (OP Stack predeploy)
 } as const
 
 /**
@@ -545,6 +643,7 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
   130: 'WETH',
   137: 'WPOL', // Frontend: chainInfo[Polygon].wrappedNativeCurrency.symbol
   196: 'WETH',
+  143: 'WMON',
   10143: 'WMON',
   324: 'WETH',
   480: 'WETH',
@@ -559,8 +658,10 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
   11155111: 'WETH',
   421614: 'WETH',
   5: 'WETH',
-  143: 'WETH',
   1301: 'WETH',
+  4326: 'WETH', // MegaETH
+  59144: 'WETH', // Linea
+  4217: 'WETH', // Tempo
   101: 'WSOL', // Solana wrapped SOL
 }
 
@@ -570,8 +671,11 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
  */
 export function getWrappedNativeTokenInfoForRoute(chainId: number): WrappedNativeTokenInfo {
   const weth9 = WETH9_BY_CHAIN_ID[chainId]
-  if (weth9) {return { address: weth9.address, symbol: weth9.symbol, decimals: weth9.decimals }}
-  const address = WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID[chainId] ?? DEFAULT_WRAPPED_NATIVE_ADDRESS
+  if (weth9) {
+    return { address: weth9.address, symbol: weth9.symbol, decimals: weth9.decimals }
+  }
+  const address =
+    WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID[chainId] ?? DEFAULT_WRAPPED_NATIVE_ADDRESS
   const symbol = WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID[chainId] ?? 'WETH'
   const decimals = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]?.decimals ?? 18
   return { address, symbol, decimals }
@@ -609,33 +713,40 @@ export function getWeth9ForChainId(chainId: number): Weth9TokenInfo | null {
  * | 7777777   | ETH    | Zora ETH          | 18       |
  * | 101       | SOL    | Solana            | 9        |
  * | 1301      | ETH    | Unichain Sepolia ETH | 18    |
- * | 10143     | MON    | Monad Testnet     | 18       |
+ * | 143       | MON    | Monad               | 18       |
  * | 11155111  | ETH    | Ethereum          | 18       |
  */
-export const NATIVE_CURRENCY_BY_CHAIN_ID: Record<number, { symbol: string; name: string; decimals: number }> = {
-  [MAINNET_CHAIN_ID]: { symbol: NativeCurrencyName.ETHER, name: 'Ethereum', decimals: 18 },       // chainInfo[Mainnet].nativeCurrency
-  10: { symbol: NativeCurrencyName.ETHER, name: 'Optimistic ETH', decimals: 18 },                   // chainInfo[Optimism]
-  56: { symbol: NativeCurrencyName.BNB, name: 'Binance Coin', decimals: 18 },                       // chainInfo[Bnb]
-  130: { symbol: NativeCurrencyName.ETHER, name: 'Unichain ETH', decimals: 18 },                    // chainInfo[Unichain]
-  137: { symbol: 'POL', name: 'Polygon POL', decimals: 18 },                                       // chainInfo[Polygon]
-  196: { symbol: NativeCurrencyName.ETHER, name: 'X Layer ETH', decimals: 18 },                     // sdk-core ChainId.XLAYER（勿与 Unichain Sepolia 混淆）
-  324: { symbol: NativeCurrencyName.ETHER, name: 'ZKsync ETH', decimals: 18 },                     // chainInfo[Zksync]
-  480: { symbol: NativeCurrencyName.ETHER, name: 'World Chain ETH', decimals: 18 },                // chainInfo[WorldChain]
-  1868: { symbol: NativeCurrencyName.ETHER, name: 'Soneium ETH', decimals: 18 },                    // chainInfo[Soneium]
-  42161: { symbol: NativeCurrencyName.ETHER, name: 'Arbitrum ETH', decimals: 18 },                  // chainInfo[ArbitrumOne]
-  43114: { symbol: NativeCurrencyName.AVAX, name: 'AVAX', decimals: 18 },                           // chainInfo[Avalanche]
-  42220: { symbol: NativeCurrencyName.CELO, name: 'Celo', decimals: 18 },                          // chainInfo[Celo]
-  8453: { symbol: NativeCurrencyName.ETHER, name: 'Base ETH', decimals: 18 },                      // chainInfo[Base]
-  81457: { symbol: NativeCurrencyName.ETHER, name: 'Blast ETH', decimals: 18 },                    // chainInfo[Blast]
-  7777777: { symbol: NativeCurrencyName.ETHER, name: 'Zora ETH', decimals: 18 },                   // chainInfo[Zora]
-  101: { symbol: NativeCurrencyName.SOL, name: 'Solana', decimals: 9 },                           // chainInfo[Solana]
-  1301: { symbol: NativeCurrencyName.ETHER, name: 'Unichain Sepolia ETH', decimals: 18 },            // chainInfo[UnichainSepolia]（UNICHAIN_SEPOLIA）
-  10143: { symbol: 'MON', name: 'Monad', decimals: 18 },                                           // chainInfo[MonadTestnet]（MONAD_TESTNET）
-  84532: { symbol: NativeCurrencyName.ETHER, name: 'Base Sepolia ETH', decimals: 18 },             // 后端支持，无 chainInfo 主键
-  11155111: { symbol: NativeCurrencyName.ETHER, name: 'Ethereum', decimals: 18 },                  // chainInfo[Sepolia]
-  5: { symbol: NativeCurrencyName.ETHER, name: 'Goerli Ether', decimals: 18 },                       // 后端支持（已废弃）
-  143: { symbol: NativeCurrencyName.ETHER, name: 'Ether', decimals: 18 },                           // UnknownChain / Wormhole 虚拟链
-  421614: { symbol: NativeCurrencyName.ETHER, name: 'Arbitrum Sepolia ETH', decimals: 18 },         // 后端支持
+export const NATIVE_CURRENCY_BY_CHAIN_ID: Record<
+  number,
+  { symbol: string; name: string; decimals: number }
+> = {
+  [MAINNET_CHAIN_ID]: { symbol: NativeCurrencyName.ETHER, name: 'Ethereum', decimals: 18 }, // chainInfo[Mainnet].nativeCurrency
+  10: { symbol: NativeCurrencyName.ETHER, name: 'Optimistic ETH', decimals: 18 }, // chainInfo[Optimism]
+  56: { symbol: NativeCurrencyName.BNB, name: 'Binance Coin', decimals: 18 }, // chainInfo[Bnb]
+  130: { symbol: NativeCurrencyName.ETHER, name: 'Unichain ETH', decimals: 18 }, // chainInfo[Unichain]
+  137: { symbol: 'POL', name: 'Polygon POL', decimals: 18 }, // chainInfo[Polygon]
+  196: { symbol: NativeCurrencyName.ETHER, name: 'X Layer ETH', decimals: 18 }, // sdk-core ChainId.XLAYER（勿与 Unichain Sepolia 混淆）
+  324: { symbol: NativeCurrencyName.ETHER, name: 'ZKsync ETH', decimals: 18 }, // chainInfo[Zksync]
+  480: { symbol: NativeCurrencyName.ETHER, name: 'World Chain ETH', decimals: 18 }, // chainInfo[WorldChain]
+  1868: { symbol: NativeCurrencyName.ETHER, name: 'Soneium ETH', decimals: 18 }, // chainInfo[Soneium]
+  42161: { symbol: NativeCurrencyName.ETHER, name: 'Arbitrum ETH', decimals: 18 }, // chainInfo[ArbitrumOne]
+  43114: { symbol: NativeCurrencyName.AVAX, name: 'AVAX', decimals: 18 }, // chainInfo[Avalanche]
+  42220: { symbol: NativeCurrencyName.CELO, name: 'Celo', decimals: 18 }, // chainInfo[Celo]
+  8453: { symbol: NativeCurrencyName.ETHER, name: 'Base ETH', decimals: 18 }, // chainInfo[Base]
+  81457: { symbol: NativeCurrencyName.ETHER, name: 'Blast ETH', decimals: 18 }, // chainInfo[Blast]
+  7777777: { symbol: NativeCurrencyName.ETHER, name: 'Zora ETH', decimals: 18 }, // chainInfo[Zora]
+  101: { symbol: NativeCurrencyName.SOL, name: 'Solana', decimals: 9 }, // chainInfo[Solana]
+  1301: { symbol: NativeCurrencyName.ETHER, name: 'Unichain Sepolia ETH', decimals: 18 }, // chainInfo[UnichainSepolia]（UNICHAIN_SEPOLIA）
+  143: { symbol: 'MON', name: 'Monad', decimals: 18 }, // chainInfo[Monad]（MONAD）
+  10143: { symbol: 'MON', name: 'Monad', decimals: 18 }, // sdk-core MONAD_TESTNET（legacy）
+  84532: { symbol: NativeCurrencyName.ETHER, name: 'Base Sepolia ETH', decimals: 18 }, // 后端支持，无 chainInfo 主键
+  11155111: { symbol: NativeCurrencyName.ETHER, name: 'Ethereum', decimals: 18 }, // chainInfo[Sepolia]
+  5: { symbol: NativeCurrencyName.ETHER, name: 'Goerli Ether', decimals: 18 }, // 后端支持（已废弃）
+  421614: { symbol: NativeCurrencyName.ETHER, name: 'Arbitrum Sepolia ETH', decimals: 18 }, // 后端支持
+  59144: { symbol: NativeCurrencyName.ETHER, name: 'Linea ETH', decimals: 18 },
+  4326: { symbol: NativeCurrencyName.ETHER, name: 'MegaETH ETH', decimals: 18 },
+  4217: { symbol: NativeCurrencyName.ETHER, name: 'Tempo ETH', decimals: 18 },
+  44787: { symbol: NativeCurrencyName.CELO, name: 'Celo Alfajores', decimals: 18 },
 }
 
 /**
@@ -665,20 +776,13 @@ export const NATIVE_TOKEN_PLACEHOLDER = NATIVE_CHAIN_ID
 export const UNKNOWN_TOKEN_SYMBOL = 'UNKNOWN' as const
 
 /**
- * Uniswap delegation address
- * Used for wallet delegation functionality
+ * Uniswap EIP-7702 delegation implementation address (designator target).
  *
- * ✅ Matches frontend definition: packages/uniswap/src/constants/addresses.ts
- * - Frontend: `UNISWAP_DELEGATION_ADDRESS: Address = '0x227380efd3392EC33cf148Ade5e0a89D33121814'`
- * - Backend: Loaded from config (backend/src/config/env.ts)
- *   - ENV: UNISWAP_DELEGATION_ADDRESS
- *   - Default: '0x227380efd3392EC33cf148Ade5e0a89D33121814' (matches frontend exactly)
- *
- * @note The address format matches the frontend's checksummed address (EIP-55 format)
- * @note Joi validation ensures the address is always a valid 0x-prefixed 40-character hex string
+ * Official Calibur v1.0.0 — https://developers.uniswap.org/docs/protocols/smart-wallet/deployments
+ * Value from `UNISWAP_DELEGATION_ADDRESS` env; `walletCheckDelegationService` returns it as
+ * `latestDelegationAddress`.
  */
-export const UNISWAP_DELEGATION_ADDRESS: string =
-  config.security.uniswapDelegationAddress ?? '0x227380efd3392EC33cf148Ade5e0a89D33121814'
+export const UNISWAP_DELEGATION_ADDRESS: string = config.security.uniswapDelegationAddress
 
 /**
  * 支持的链 ID 列表（与前端 UniverseChainId / SUPPORTED_CHAIN_IDS 完全一致）
@@ -686,12 +790,14 @@ export const UNISWAP_DELEGATION_ADDRESS: string =
  * 🎯 Source of truth: 主网顺序来自 @laotl5342/sdk-core SUPPORTED_MAINNET_CHAIN_IDS_ORDER；backend/src/constants/universeChains.ts 引用并 re-export，与前端 types.ts / chainInfo.ts 同步。
  *    增删链或改顺序时只需更新 token-list-bridge-utils，再同步本文件 CHAIN_ID_TO_CHAIN / mapGraphqlChainToTradingApiChainId。
  */
-export const SUPPORTED_CHAIN_IDS: readonly ChainId[] = SUPPORTED_CHAIN_IDS_UNIVERSE as readonly ChainId[]
+export const SUPPORTED_CHAIN_IDS: readonly ChainId[] =
+  SUPPORTED_CHAIN_IDS_UNIVERSE as readonly ChainId[]
 
 /**
  * 支持的测试网链 ID（与前端 SUPPORTED_TESTNET_CHAIN_IDS 一致，来自 token-list-bridge-utils）
  */
-export const SUPPORTED_TESTNET_CHAIN_IDS: readonly ChainId[] = SUPPORTED_TESTNET_CHAIN_IDS_UNIVERSE as readonly ChainId[]
+export const SUPPORTED_TESTNET_CHAIN_IDS: readonly ChainId[] =
+  SUPPORTED_TESTNET_CHAIN_IDS_UNIVERSE as readonly ChainId[]
 
 /**
  * 主网 + 测试网（与前端 ALL_CHAIN_IDS 一致，来自 token-list-bridge-utils）
@@ -708,7 +814,9 @@ export const ALL_CHAIN_IDS: readonly ChainId[] = ALL_CHAIN_IDS_UNIVERSE as reado
  * @returns 若在 ALL_CHAIN_IDS 中则 true，并收窄类型为 ChainId
  */
 export function isUniverseChainId(chainId?: number | ChainId | null): chainId is ChainId {
-  if (chainId == null || (typeof chainId === 'number' && Number.isNaN(chainId))) {return false}
+  if (chainId == null || (typeof chainId === 'number' && Number.isNaN(chainId))) {
+    return false
+  }
   const id = typeof chainId === 'number' ? chainId : (chainId as unknown as number)
   return (ALL_CHAIN_IDS as readonly number[]).includes(id)
 }
@@ -744,17 +852,78 @@ export const CHAIN_ID_TO_CHAIN: Readonly<Record<number, Chain>> = {
   [ChainId._11155111]: ChainEnum.EthereumSepolia,
   [ChainId._196]: ChainEnum.XLayer,
   [ChainId._1301]: ChainEnum.AstrochainSepolia,
-  [ChainId._10143]: ChainEnum.MonadTestnet,
-  // 前端 GqlChainId 排除的链，后端仍支持（Trading API / Wormhole 等）
-  // Frontend GqlChainId excludes these; backend still supports them (Trading API, Wormhole, etc.)
+  [ChainId._143]: ChainEnum.Monad,
+  // Legacy Monad testnet (sdk-core MONAD_TESTNET); GraphQL 无独立枚举 → UNKNOWN_CHAIN
+  [ChainId._10143]: ChainEnum.UnknownChain,
+  // 前端 GqlChainId 排除的链，后端仍支持（Trading API / legacy fallbacks）
+  // Frontend GqlChainId excludes these; backend still supports them (Trading API, etc.)
   5: ChainEnum.EthereumGoerli, // Goerli (deprecated; no ChainId._5 in frontend)
-  [ChainId._143]: ChainEnum.UnknownChain, // Wormhole 桥接代币虚拟链
   421614: ChainEnum.ArbitrumSepolia, // Arbitrum Sepolia (no ChainId._421614 in frontend)
   [ChainId._84532]: ChainEnum.BaseSepolia,
+  // Trading API / routing-api / quote 扩展链（GraphQL 无独立 Chain 枚举 → UNKNOWN_CHAIN）
+  [ChainId._59144]: ChainEnum.UnknownChain, // Linea
+  [ChainId._4326]: ChainEnum.UnknownChain, // MegaETH
+  [ChainId._4217]: ChainEnum.UnknownChain, // Tempo
+  44787: ChainEnum.UnknownChain, // Celo Alfajores (routing-api testnet)
+  // 历史 tokenlist / 子图常见但不在前端 Universe 的链
+  420: ChainEnum.UnknownChain, // Optimism Goerli
+  80001: ChainEnum.UnknownChain, // Polygon Mumbai
+  84531: ChainEnum.UnknownChain, // Base Goerli
+  100: ChainEnum.UnknownChain, // Gnosis
+  1284: ChainEnum.UnknownChain, // Moonbeam
+  30: ChainEnum.UnknownChain, // Rootstock
+  534352: ChainEnum.UnknownChain, // Scroll
+  5000: ChainEnum.UnknownChain, // Mantle
+  59141: ChainEnum.UnknownChain, // Linea Goerli
+  // Deprecated Ethereum testnets (legacy tokenlist.json)
+  3: ChainEnum.UnknownChain, // Ropsten
+  4: ChainEnum.UnknownChain, // Rinkeby
+  42: ChainEnum.UnknownChain, // Kovan
 } as const
 
 const CHAIN_ID_TO_CHAIN_MAP = new Map<number, Chain>(
-  Object.entries(CHAIN_ID_TO_CHAIN).map(([id, chain]) => [Number(id), chain as Chain])
+  Object.entries(CHAIN_ID_TO_CHAIN).map(([id, chain]) => [Number(id), chain as Chain]),
+)
+
+/**
+ * Inbound-only chainId aliases (token lists, legacy JSON). Not used for Chain → chainId reverse
+ * mapping so canonical sdk-core ids (e.g. Solana 101) stay aligned with SUPPORTED_MAINNET_CHAIN_IDS_ORDER.
+ */
+const CHAIN_ID_ALIASES: Readonly<Record<number, Chain>> = {
+  501000101: ChainEnum.Solana, // Uniswap default token list Solana id → canonical 101
+}
+
+/**
+ * Extension / quote-supported chainId → human label when GraphQL chain is UNKNOWN_CHAIN.
+ * Aligned with officialCrossChainEthBridging CHAIN_LABELS + sdk-core extension chains.
+ */
+export const CHAIN_ID_DISPLAY_LABEL: Readonly<Record<number, string>> = {
+  143: 'Monad',
+  10143: 'Monad Testnet',
+  59144: 'Linea',
+  4326: 'MegaETH',
+  4217: 'Tempo',
+  44787: 'Celo Alfajores',
+  420: 'Optimism Goerli',
+  80001: 'Polygon Mumbai',
+  84531: 'Base Goerli',
+  100: 'Gnosis',
+  1284: 'Moonbeam',
+  30: 'Rootstock',
+  534352: 'Scroll',
+  5000: 'Mantle',
+  59141: 'Linea Goerli',
+  501000101: 'Solana',
+  3: 'Ropsten',
+  4: 'Rinkeby',
+  42: 'Kovan',
+}
+
+/** All chainIds with a backend Chain mapping (Universe + Trading API extensions + legacy tokenlist). */
+export const BACKEND_KNOWN_CHAIN_IDS: readonly number[] = Object.freeze(
+  [
+    ...new Set([...CHAIN_ID_TO_CHAIN_MAP.keys(), ...Object.keys(CHAIN_ID_ALIASES).map(Number)]),
+  ].sort((a, b) => a - b),
 )
 
 /**
@@ -768,7 +937,7 @@ export const CURRENCY_SYMBOL_TO_DEFAULT_CHAIN: Partial<Record<string, Chain>> = 
   CONVERT_DEFAULT_CHAIN_IDS.flatMap((chainId) => {
     const chain = getChainFromChainId(chainId)
     return chain ? [[getNativeSymbolForChainId(chainId), chain] as const] : []
-  })
+  }),
 ) as Partial<Record<string, Chain>>
 
 /**
@@ -777,11 +946,11 @@ export const CURRENCY_SYMBOL_TO_DEFAULT_CHAIN: Partial<Record<string, Chain>> = 
  * graphql/client.ts 直接使用本映射并再导出，保证全项目一致。
  */
 export const CHAIN_TO_CHAIN_ID: Readonly<Record<Chain, number>> = Object.fromEntries(
-  Object.entries(CHAIN_ID_TO_CHAIN).map(([id, c]) => [c, Number(id)])
+  Object.entries(CHAIN_ID_TO_CHAIN).map(([id, c]) => [c, Number(id)]),
 ) as Readonly<Record<Chain, number>>
 
 const CHAIN_TO_CHAIN_ID_MAP = new Map<Chain, number>(
-  Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, number]>
+  Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, number]>,
 )
 
 /**
@@ -825,7 +994,9 @@ export function mapBackendChainIdToFrontendChainId(backendChainId: number): numb
  */
 export function getChainAddressInfo(chain: Chain): ChainAddressInfo | null {
   const chainId = CHAIN_TO_CHAIN_ID_MAP.get(chain)
-  if (chainId === undefined) {return null}
+  if (chainId === undefined) {
+    return null
+  }
   const nativeAddress = getNativeAddress(chain)
   const wrappedAddress = getWrappedNativeAddressByChain(chain)
   const display = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]
@@ -867,10 +1038,14 @@ export function tokenEquals(
   chainId1: number,
   address1: string,
   chainId2: number,
-  address2: string
+  address2: string,
 ): boolean {
-  if (chainId1 !== chainId2) {return false}
-  if (!address1 || !address2) {return address1 === address2}
+  if (chainId1 !== chainId2) {
+    return false
+  }
+  if (!address1 || !address2) {
+    return address1 === address2
+  }
   return address1.toLowerCase() === address2.toLowerCase()
 }
 
@@ -884,9 +1059,11 @@ export function tokenSortsBefore(
   chainId1: number,
   address1: string,
   chainId2: number,
-  address2: string
+  address2: string,
 ): boolean {
-  if (chainId1 !== chainId2) {return false}
+  if (chainId1 !== chainId2) {
+    return false
+  }
   const a1 = (address1 ?? '').toLowerCase()
   const a2 = (address2 ?? '').toLowerCase()
   return a1 < a2
@@ -912,7 +1089,11 @@ export const SUPPORTED_CHAINS_FOR_LOCAL_DATA: readonly Chain[] = (
  * 从 chainId 解析为 Chain 枚举（以本文件 CHAIN_ID_TO_CHAIN 为唯一数据源，不引用其他文件）
  */
 export function getChainFromChainId(chainId: number): Chain | null {
-  return CHAIN_ID_TO_CHAIN_MAP.get(chainId) ?? null
+  const primary = CHAIN_ID_TO_CHAIN_MAP.get(chainId)
+  if (primary != null) {
+    return primary
+  }
+  return CHAIN_ID_ALIASES[chainId] ?? null
 }
 
 /**
@@ -940,8 +1121,11 @@ export function getChainsForLocalPoolGeneration(includeTestnets = true): Chain[]
 export const BRIDGED_BASE_ADDRESSES_CONST = BRIDGED_BASE
 
 /** 按 ChainId 分组，数据来自 token-list-bridge-utils（chainId 与 ChainId 枚举值一致） */
-export const BRIDGED_BASE_ADDRESSES_BY_CHAIN: Readonly<Partial<Record<ChainId, readonly string[]>>> =
-  BRIDGED_BASE_ADDRESSES_BY_CHAIN_ID_SERVER as Readonly<Partial<Record<ChainId, readonly string[]>>>
+export const BRIDGED_BASE_ADDRESSES_BY_CHAIN: Readonly<
+  Partial<Record<ChainId, readonly string[]>>
+> = BRIDGED_BASE_ADDRESSES_BY_CHAIN_ID_SERVER as Readonly<
+  Partial<Record<ChainId, readonly string[]>>
+>
 
 /** 18 条链（UniverseChainId 去重后的 ALL_CHAIN_IDS），与 BRIDGED_BASE_ADDRESSES_BY_CHAIN 的 key 一致 */
 export const UNIVERSE_CHAIN_IDS_18: readonly ChainId[] = [...new Set(ALL_CHAIN_IDS)]
@@ -962,7 +1146,9 @@ export { getBridgedBaseAddressesFlat }
  * @returns true if address is in BRIDGED_BASE_ADDRESSES_BY_CHAIN (case-insensitive)
  */
 export function isBridgedBaseAddress(address: Maybe<string>): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
   const lower = address.toLowerCase()
   return getBridgedBaseAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }
@@ -1025,7 +1211,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.LDO]: '0x5a98fcbea516cf06857215779fd812ca3bef1b32',
     [TokenKey.NMR]: '0x1776e1f26f98b1a5df9cd347953a26dd3cb46671',
     [TokenKey.MNW]: '0xd3e4ba569045546d09cf021ecc5dfe42b1d7f6e4',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native (chainInfo.nativeCurrency)
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native (chainInfo.nativeCurrency)
     [TokenKey.WETH]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1036,7 +1222,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.DAI_ARBITRUM_ONE]: '0xda10009cbd5d07dd0cecc66161fc93d7c9000da1',
     [TokenKey.WBTC_ARBITRUM_ONE]: '0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f',
     [TokenKey.ARB]: '0x912ce59144191c1204e64559fe8253a0e49e6548',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1044,7 +1230,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
   [ChainEnum.Base]: {
     [TokenKey.USDC_BASE]: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
     [TokenKey.WBTC_BASE]: '0x77852614a2ff43da832c536f847df0dafd627708',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1056,7 +1242,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.WBTC_OPTIMISM]: '0x68f180fcce6836688e9084f035309e29bf0a2095',
     [TokenKey.OP]: '0x4200000000000000000000000000000000000042',
     [TokenKey.UNI]: '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1067,7 +1253,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.DAI_POLYGON]: '0x8f3cf7ad23cd3cadbd9735aff958023239c6a063',
     [TokenKey.WBTC_POLYGON]: '0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6',
     [TokenKey.WETH_POLYGON]: '0x7ceb23fd6bc0add59e62ac25578270cff1b9f619',
-    [TokenKey.POL]: '0x0000000000000000000000000000000000001010',   // native (chainInfo.nativeCurrency.address)
+    [TokenKey.POL]: '0x0000000000000000000000000000000000001010', // native (chainInfo.nativeCurrency.address)
     [TokenKey.WPOL]: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1079,7 +1265,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.ETH_BSC]: '0x2170ed0880ac9a755fd29b2688956bd959f933f8',
     [TokenKey.BUSD_BSC]: '0xe9e7cea3dedca5984780bafc599bd69add087d56',
     [TokenKey.DAI_BSC]: '0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3',
-    [TokenKey.BNB]: '0xb8c77482e45f1f44de1745f52c74426c631bdd52',   // native
+    [TokenKey.BNB]: '0xb8c77482e45f1f44de1745f52c74426c631bdd52', // native
     [TokenKey.WBNB]: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1089,7 +1275,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
     [TokenKey.USDT_AVALANCHE]: '0x9702230a8ea53601f5cd2dc00fdb913d4df4a8c7',
     [TokenKey.WETH_AVALANCHE]: '0x49d5c2bdffac6ce2bfdb6640f4f80f226bc10bab',
     [TokenKey.DAI_AVALANCHE]: '0xd586e7f844cea2f87f50152665bcbc2c279d8d70',
-    [TokenKey.AVAX]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.AVAX]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WAVAX]: '0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1105,49 +1291,49 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
   // tokens.ts: USDC_ZKSYNC + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Zksync]: {
     [TokenKey.USDC_ZKSYNC]: '0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x5aea5775959fbc2557cc8789bc1bf90a239d9a91', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_ZORA + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Zora]: {
     [TokenKey.USDC_ZORA]: '0xcccccccc7021b32ebb4e8c08314bd62f7c653ec4',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_WORLD_CHAIN + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Worldchain]: {
     [TokenKey.USDC_WORLD_CHAIN]: '0x79a02482a880bce3f13e09da970dc34db4cd24d1',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_SONEIUM + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Soneium]: {
     [TokenKey.USDC_SONEIUM]: '0xba9986d2381edf1da03b0b9c1f8b00dc4aacc369',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_UNICHAIN + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Unichain]: {
     [TokenKey.USDC_UNICHAIN]: '0x078d782b760474a361dda0af3839290b0ef57ad6',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_SOLANA + native (SOL) + WRAPPED_NATIVE_CURRENCY (WSOL)（Base58）
   [ChainEnum.Solana]: {
     [TokenKey.USDC_SOLANA]: 'EPjFWdd5AufqSSqeM2q8j6S1hF5GkR4p6P4wLhM7PthU',
-    [TokenKey.SOL]: 'So11111111111111111111111111111111111111112',   // native（与 getNativeAddress(Solana) 一致，Base58）
+    [TokenKey.SOL]: 'So11111111111111111111111111111111111111112', // native（与 getNativeAddress(Solana) 一致，Base58）
     [TokenKey.WSOL]: 'So11111111111111111111111111111111111111112', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDB_BLAST + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.Blast]: {
     [TokenKey.USDB_BLAST]: '0x4300000000000000000000000000000000000003',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4300000000000000000000000000000000000004', // WRAPPED_NATIVE_CURRENCY
   },
 
@@ -1155,33 +1341,34 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
   [ChainEnum.EthereumSepolia]: {
     [TokenKey.USDC_SEPOLIA]: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238',
     [TokenKey.UNI]: '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14', // WRAPPED_NATIVE_CURRENCY
   },
 
-  // tokens.ts: USDT_MONAD_TESTNET + native (MON) + WRAPPED_NATIVE_CURRENCY (WMON)
-  [ChainEnum.MonadTestnet]: {
-    [TokenKey.USDT_MONAD_TESTNET]: '0xfbc2d240a5ed44231aca3a9e9066bc4b33f01149',
-    [TokenKey.MON]: DEFAULT_NATIVE_ADDRESS,   // native
-    [TokenKey.WMON]: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // WRAPPED_NATIVE_CURRENCY
+  // tokens.ts: USDC_MONAD, AUSD_MONAD + native (MON) + WRAPPED_NATIVE_CURRENCY (WMON)
+  [ChainEnum.Monad]: {
+    [TokenKey.USDC_MONAD]: '0x754704bc059f8c67012fed69bc8a327a5aafb603',
+    [TokenKey.AUSD_MONAD]: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a',
+    [TokenKey.MON]: DEFAULT_NATIVE_ADDRESS, // native
+    [TokenKey.WMON]: '0x3bd359c1119da7da1d913d1c4d2b7c461115433a', // WRAPPED_NATIVE_CURRENCY
   },
 
   // tokens.ts: USDC_UNICHAIN_SEPOLIA + native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.AstrochainSepolia]: {
     [TokenKey.USDC_UNICHAIN_SEPOLIA]: '0x31d0220469e10c4e71834a79b1f276d740d3768f',
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // Base Sepolia: native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.BaseSepolia]: {
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 
   // Arbitrum Sepolia: native (ETH) + WRAPPED_NATIVE_CURRENCY (WETH)
   [ChainEnum.ArbitrumSepolia]: {
-    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS,   // native
+    [TokenKey.ETH]: DEFAULT_NATIVE_ADDRESS, // native
     [TokenKey.WETH]: '0x4200000000000000000000000000000000000006', // WRAPPED_NATIVE_CURRENCY
   },
 } as const
@@ -1190,7 +1377,9 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
 export const STABLECOIN_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = (() => {
   const result: Partial<Record<Chain, Record<string, string>>> = {}
   for (const [chain, tokens] of Object.entries(ERC20_ADDRESSES)) {
-    if (!tokens || typeof tokens !== 'object') {continue}
+    if (!tokens || typeof tokens !== 'object') {
+      continue
+    }
     const filtered: Record<string, string> = {}
     for (const [key, addr] of Object.entries(tokens)) {
       if (STABLECOIN_KEYS.has(key) && addr && typeof addr === 'string') {
@@ -1400,20 +1589,33 @@ export function getErc20AddressByChain(chain: Chain, symbol: string): string | u
   if (chainName) {
     if (chain === ChainEnum.Bnb && (symbolUpper === 'DAI' || symbolUpper === 'BUSD')) {
       const fullName = `${symbolUpper}_BSC`
-      if (chainErc20[fullName]) {return chainErc20[fullName]}
+      if (chainErc20[fullName]) {
+        return chainErc20[fullName]
+      }
     }
     if (chain === ChainEnum.Celo && symbolUpper === 'CUSD') {
-      if (chainErc20[TokenKey.CUSD_CELO]) {return chainErc20[TokenKey.CUSD_CELO]}
+      if (chainErc20[TokenKey.CUSD_CELO]) {
+        return chainErc20[TokenKey.CUSD_CELO]
+      }
     }
     if (chain === ChainEnum.Blast && symbolUpper === 'USDB') {
-      if (chainErc20[TokenKey.USDB_BLAST]) {return chainErc20[TokenKey.USDB_BLAST]}
+      if (chainErc20[TokenKey.USDB_BLAST]) {
+        return chainErc20[TokenKey.USDB_BLAST]
+      }
     }
-    if (chain === ChainEnum.Arbitrum && (symbolUpper === 'USDT' || symbolUpper === 'DAI' || symbolUpper === 'WBTC')) {
+    if (
+      chain === ChainEnum.Arbitrum &&
+      (symbolUpper === 'USDT' || symbolUpper === 'DAI' || symbolUpper === 'WBTC')
+    ) {
       const fullName = `${symbolUpper}_ARBITRUM_ONE`
-      if (chainErc20[fullName]) {return chainErc20[fullName]}
+      if (chainErc20[fullName]) {
+        return chainErc20[fullName]
+      }
     }
     const fullName = `${symbolUpper}_${chainName}`
-    if (chainErc20[fullName]) {return chainErc20[fullName]}
+    if (chainErc20[fullName]) {
+      return chainErc20[fullName]
+    }
   }
 
   return undefined
@@ -1429,10 +1631,14 @@ export function getErc20AddressByChain(chain: Chain, symbol: string): string | u
  */
 export function getErc20SymbolByChainAndAddress(chain: Chain, address: string): string | undefined {
   const chainErc20 = ERC20_ADDRESSES[chain]
-  if (!chainErc20 || typeof address !== 'string') {return undefined}
+  if (!chainErc20 || typeof address !== 'string') {
+    return undefined
+  }
   const lower = address.toLowerCase()
   for (const [symbol, addr] of Object.entries(chainErc20)) {
-    if (addr?.toLowerCase() === lower) {return symbol}
+    if (addr?.toLowerCase() === lower) {
+      return symbol
+    }
   }
   return undefined
 }
@@ -1466,10 +1672,19 @@ export { getBridgeTokenAddressesFlat }
  * Get bridge token address by chain and token type
  * 数据来自 @laotl5342/token-list-bridge-utils，后端必须与其一致。
  */
-export function getBridgeTokenAddressByChainTypeSafe(chain: Chain | ChainId, tokenType: string): string | undefined {
+export function getBridgeTokenAddressByChainTypeSafe(
+  chain: Chain | ChainId,
+  tokenType: string,
+): string | undefined {
   const chainIdNum: number | undefined =
-    typeof chain === 'number' ? (Number.isInteger(chain) ? chain : undefined) : CHAIN_TO_CHAIN_ID_BRIDGE[chain as Chain]
-  if (chainIdNum === undefined) {return undefined}
+    typeof chain === 'number'
+      ? Number.isInteger(chain)
+        ? chain
+        : undefined
+      : CHAIN_TO_CHAIN_ID_BRIDGE[chain as Chain]
+  if (chainIdNum === undefined) {
+    return undefined
+  }
   return getBridgeTokenAddressByChainIdServer(chainIdNum, tokenType)
 }
 
@@ -1481,7 +1696,9 @@ export function getBridgeTokenAddressByChainTypeSafe(chain: Chain | ChainId, tok
  * @returns true 当且仅当地址在 getBridgeTokenAddressesFlat() 中（忽略大小写）
  */
 export function isBridgeTokenAddress(address: Maybe<string>): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
   const lower = address.toLowerCase()
   return getBridgeTokenAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }
@@ -1521,7 +1738,7 @@ function getChainNameForStablecoin(chain: Chain): string | undefined {
     [ChainEnum.Blast]: 'BLAST',
     [ChainEnum.EthereumSepolia]: 'SEPOLIA',
     [ChainEnum.AstrochainSepolia]: 'UNICHAIN_SEPOLIA',
-    [ChainEnum.MonadTestnet]: 'MONAD_TESTNET',
+    [ChainEnum.Monad]: 'monad',
     [ChainEnum.XLayer]: 'XLAYER',
   }
   return chainNameMap[chain]
@@ -1554,9 +1771,17 @@ export function getWrappedNativeAddressByChainIdSync(chainId: number): string {
  * @param chainId - 链 ID
  * @returns 该链原生币的 symbol/name/decimals，未知链返回 ETH 默认值
  */
-export function getNativeDisplayByChainId(chainId: number): { symbol: string; name: string; decimals: number } {
+export function getNativeDisplayByChainId(chainId: number): {
+  symbol: string
+  name: string
+  decimals: number
+} {
   return (
-    NATIVE_CURRENCY_BY_CHAIN_ID[chainId] ?? { symbol: NativeCurrencyName.ETHER, name: 'Ether', decimals: 18 }
+    NATIVE_CURRENCY_BY_CHAIN_ID[chainId] ?? {
+      symbol: NativeCurrencyName.ETHER,
+      name: 'Ether',
+      decimals: 18,
+    }
   )
 }
 
@@ -1570,15 +1795,21 @@ export function getNativeDisplayByChainId(chainId: number): { symbol: string; na
 export async function getWrappedNativeAddressByChainId(chainId: number): Promise<string> {
   try {
     const { CHAIN_TO_CHAIN_ID } = await import('../graphql/client.js')
-    const chain = Object.entries(CHAIN_TO_CHAIN_ID).find(([, id]) => id === chainId)?.[0] as Chain | undefined
+    const chain = Object.entries(CHAIN_TO_CHAIN_ID).find(([, id]) => id === chainId)?.[0] as
+      | Chain
+      | undefined
     if (chain) {
       return getWrappedNativeAddressByChain(chain)
     }
   } catch (error) {
-    getLogger().debug('chainAddresses.ts:getWrappedNativeAddressByChainId', 'Failed to get wrapped native address by chain ID', {
-      chainId,
-      error: error instanceof Error ? error.message : String(error),
-    })
+    getLogger().debug(
+      'chainAddresses.ts:getWrappedNativeAddressByChainId',
+      'Failed to get wrapped native address by chain ID',
+      {
+        chainId,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    )
   }
   return getWrappedNativeAddressByChainIdSync(chainId)
 }
@@ -1609,9 +1840,10 @@ export function getNativeAndWrappedAddressesForPoolMatching(chainId: number): {
   const chain = getChainFromChainId(chainId)
   const nativeAddress = (chain ? getNativeAddress(chain) : DEFAULT_NATIVE_ADDRESS).toLowerCase()
   const weth9Token = WETH9[chainId]
-  const wrappedAddress = (weth9Token
-    ? weth9Token.address
-    : chain
+  const wrappedAddress = (
+    weth9Token
+      ? weth9Token.address
+      : chain
       ? getWrappedNativeAddressByChain(chain)
       : getWrappedNativeAddressByChainIdSync(chainId)
   ).toLowerCase()
@@ -1627,7 +1859,9 @@ export function getNativeAndWrappedAddressesForPoolMatching(chainId: number): {
  */
 export function getFrontendNativeAddressByChainId(chainId: number): string {
   const chain = getChainFromChainId(chainId)
-  if (!chain) {return DEFAULT_NATIVE_ADDRESS}
+  if (!chain) {
+    return DEFAULT_NATIVE_ADDRESS
+  }
   const info = getChainAddressInfo(chain)
   return info?.nativeAddress ?? getNativeAddress(chain)
 }
@@ -1658,14 +1892,20 @@ export const NATIVE_CURRENCY_BY_CHAIN: Partial<Record<Chain, NativeCurrencyInfo>
  * 按 Chain 取该链原生货币（symbol、name、address）
  * 与 chainInfo.nativeCurrency、NATIVE_CURRENCY_BY_CHAIN 一致。
  */
-export function getNativeCurrencyByChain(chain: Chain): { symbol: string; name: string; address: string } | undefined {
+export function getNativeCurrencyByChain(
+  chain: Chain,
+): { symbol: string; name: string; address: string } | undefined {
   const cached = NATIVE_CURRENCY_BY_CHAIN[chain]
-  if (cached) {return cached}
+  if (cached) {
+    return cached
+  }
   try {
     const chainId = getChainId(chain)
     const info = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]
     const address = getNativeAddress(chain)
-    if (info && address) {return { symbol: info.symbol, name: info.name, address }}
+    if (info && address) {
+      return { symbol: info.symbol, name: info.name, address }
+    }
   } catch {
     // ignore
   }
@@ -1765,7 +2005,7 @@ function getChainNetworkLayerMap(): Partial<Record<Chain, NetworkLayerType>> {
       [ChainEnum.ArbitrumSepolia]: NetworkLayer.L2,
       [ChainEnum.BaseSepolia]: NetworkLayer.L2,
       [ChainEnum.AstrochainSepolia]: NetworkLayer.L2,
-      [ChainEnum.MonadTestnet]: NetworkLayer.L1,
+      [ChainEnum.Monad]: NetworkLayer.L1,
     } as const
   }
   return CHAIN_NETWORK_LAYER
@@ -1878,7 +2118,7 @@ export function getChainNetworkLayer(chain: Chain): NetworkLayerType | undefined
  */
 export function mapAddressToChainByNetworkLayer(
   address: string,
-  requestedChain: Chain
+  requestedChain: Chain,
 ): Chain | null {
   if (!address) {
     return null
@@ -1895,7 +2135,9 @@ export function mapAddressToChainByNetworkLayer(
     if (possibleChains && possibleChains.length > 0) {
       // ✅ 优先返回 L2 链（如果地址属于 L2 链）
       // Prefer returning L2 chains (if address belongs to L2 chains)
-      const l2Chains = possibleChains.filter((chain) => getChainNetworkLayer(chain) === NetworkLayer.L2)
+      const l2Chains = possibleChains.filter(
+        (chain) => getChainNetworkLayer(chain) === NetworkLayer.L2,
+      )
       if (l2Chains.length > 0) {
         // ✅ 返回第一个 L2 链（可以根据需要调整优先级）
         // Return first L2 chain (can adjust priority as needed)
@@ -1921,7 +2163,9 @@ export function mapAddressToChainByNetworkLayer(
 
       // ✅ 否则返回第一个匹配的 L2 链
       // Otherwise return first matching L2 chain
-      const l2Chains = possibleChains.filter((chain) => getChainNetworkLayer(chain) === NetworkLayer.L2)
+      const l2Chains = possibleChains.filter(
+        (chain) => getChainNetworkLayer(chain) === NetworkLayer.L2,
+      )
       if (l2Chains.length > 0) {
         return l2Chains[0]
       }
@@ -1972,5 +2216,63 @@ export function isUnknownTokenSymbol(symbol: Maybe<string>): boolean {
   if (!symbol) {
     return false
   }
-  return symbol === UNKNOWN_TOKEN_SYMBOL || symbol.toLowerCase() === UNKNOWN_TOKEN_SYMBOL.toLowerCase()
+  return (
+    symbol === UNKNOWN_TOKEN_SYMBOL || symbol.toLowerCase() === UNKNOWN_TOKEN_SYMBOL.toLowerCase()
+  )
+}
+
+/** Whether `address` is the frontend swapper/recipient placeholder when wallet is not connected. */
+export function isUnconnectedSwapAddress(address: Maybe<string>): boolean {
+  if (!address || typeof address !== 'string') {
+    return false
+  }
+  return address.toLowerCase() === UNCONNECTED_ADDRESS.toLowerCase()
+}
+
+/** Quote / integration probes use low `from` addresses that cannot pass mainnet `eth_estimateGas`. */
+export function isQuoteProbeSwapperAddress(address: Maybe<string>): boolean {
+  if (!address || typeof address !== 'string') {
+    return false
+  }
+  if (isUnconnectedSwapAddress(address)) {
+    return true
+  }
+  const lower = address.trim().toLowerCase()
+  if (!/^0x[0-9a-f]{40}$/.test(lower)) {
+    return false
+  }
+  return /^0x0{30,}[0-9a-f]{1,10}$/.test(lower)
+}
+
+const KNOWN_NON_STABLE_DECIMALS_BY_KEY: Readonly<Record<string, number>> = {
+  [TokenKey.WBTC]: 8,
+  [TokenKey.WBTC_ARBITRUM_ONE]: 8,
+  [TokenKey.WBTC_BASE]: 8,
+  [TokenKey.WBTC_OPTIMISM]: 8,
+  [TokenKey.WBTC_POLYGON]: 8,
+}
+
+/**
+ * Known ERC-20 decimals for stablecoins and select tokens (WBTC, etc.), aligned with packages/uniswap tokens.ts.
+ * Returns undefined when the address is not in the registry.
+ */
+export function getKnownTokenDecimalsByChain(chain: Chain, address: string): number | undefined {
+  if (!address || typeof address !== 'string') {
+    return undefined
+  }
+  const stableKey = getStablecoinSymbolByChain(chain, address)
+  if (stableKey && stableKey in STABLECOIN_DECIMALS_BY_KEY) {
+    return STABLECOIN_DECIMALS_BY_KEY[stableKey as keyof typeof STABLECOIN_DECIMALS_BY_KEY]
+  }
+  const erc20Key = getErc20SymbolByChainAndAddress(chain, address)
+  if (!erc20Key) {
+    return undefined
+  }
+  if (erc20Key in KNOWN_NON_STABLE_DECIMALS_BY_KEY) {
+    return KNOWN_NON_STABLE_DECIMALS_BY_KEY[erc20Key]
+  }
+  if (erc20Key in STABLECOIN_DECIMALS_BY_KEY) {
+    return STABLECOIN_DECIMALS_BY_KEY[erc20Key as keyof typeof STABLECOIN_DECIMALS_BY_KEY]
+  }
+  return undefined
 }

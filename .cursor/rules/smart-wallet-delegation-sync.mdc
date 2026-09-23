@@ -1,0 +1,52 @@
+---
+description: EIP-7702 smart wallet delegation sync — backend check_delegation is the single source of truth for Redux delegation state.
+alwaysApply: true
+---
+# Smart Wallet Delegation Sync (EIP-7702)
+
+## Source of truth
+
+**Backend Trading API `check_delegation`** (`backend/src/routes/tradingApi/services/walletCheckDelegationService.ts`) is the authoritative on-chain delegation probe. It uses server-side RPC (`eth_getCode`) and `parseEip7702DelegateFromCode` (aligned with `isDelegatedEOA` in `packages/uniswap`).
+
+Clients must **not** run a second parallel browser-side `getCode` loop to sync or clear Redux `delegation.delegations`.
+
+## Architecture (correct)
+
+```
+Wallet connect / refresh
+  └─ POST check_delegation (backend eth_getCode) → buildDelegationUpdatesFromCheckApi → Redux
+```
+
+## Anti-patterns (do not reintroduce)
+
+- After `check_delegation`, looping all `EIP7702_SUPPORTED_CHAIN_IDS` with `delegationService.getIsAddressDelegated` (wagmi `getCode` via rpc-proxy) and **clearing** Redux when that read fails or returns empty.
+- Frontend-only guards such as “do not clear if API already said delegated” — that patches symptoms; fix backend + client consumption instead.
+- Treating RPC failure as `isWalletDelegatedToUniswap: false`.
+
+## Backend contract
+
+In `walletCheckDelegationService`:
+
+- **`eth_getCode` succeeds** — parse EIP-7702 designator (`0xef0100 || impl`); return `isWalletDelegatedToUniswap` and `currentDelegationAddress` when the impl matches `UNISWAP_DELEGATION_ADDRESS`.
+- **`eth_getCode` fails (RPC unavailable)** — return lookup status **`unavailable`** and **omit that chain** from `delegationDetails`. Never emit a definitive “not delegated” for that chain.
+- Optional delegation registry (when configured) takes precedence over `eth_getCode`.
+
+Reference tests: `backend/src/routes/tradingApi/services/walletCheckDelegationService.test.ts`.
+
+## Frontend contract
+
+- **`useSyncWalletDelegationForAddress`** — call `fetchDelegationStateUpdates` → `checkWalletDelegation` only; apply via `applyDelegationUpdates`.
+- **`refreshDelegation`** (web + wallet enable/revoke flows) — same API path, not client `getCode`.
+- **`buildDelegationUpdatesFromCheckApi`** — chains **missing** from the API response produce **no Redux update** (preserve existing state). Only explicit `isWalletDelegatedToUniswap: false` in the response clears a chain.
+
+Shared helpers: `packages/uniswap/src/features/smartWallet/delegation/applyCheckDelegationResponse.ts`.
+
+## When client `getCode` is still allowed
+
+`DelegationService.getIsAddressDelegated` remains valid for **local mismatch detection**, swap routing hints, and extension parsing — **not** for overwriting Redux delegation state after `check_delegation` on wallet connect.
+
+## Test expectations
+
+- Backend: RPC failure omits chain (empty chain map entry), not `isWalletDelegatedToUniswap: false`.
+- Frontend: `buildDelegationUpdatesFromCheckApi` returns `[]` when the wallet’s chain map is empty or a chain is omitted.
+- E2E: stub `check_delegation` for delegation UI; do not rely on a duplicate client `getCode` sync to hide callouts.

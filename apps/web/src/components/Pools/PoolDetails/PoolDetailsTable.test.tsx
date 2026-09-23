@@ -22,6 +22,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import type { Connector } from 'wagmi'
 
 jest.mock('hooks/useAccount', () => ({
@@ -132,7 +133,7 @@ describe('PoolDetailsTableTab', () => {
     expect(screen.getByText('Transactions')).toBeInTheDocument()
     expect(screen.queryByText(/^Positions/)).not.toBeInTheDocument()
 
-    const table = await waitFor(() => screen.getByTestId('pool-details-transactions-table'))
+    const table = await waitFor(() => screen.getByTestId(TestID.PoolDetailsTransactionsTable))
     // eslint-disable-next-line security/detect-non-literal-regexp -- token symbol from fixture
     expect(await within(table).findByText(new RegExp(`Buy\\s+${validBEPoolToken0.symbol}`, 'i'))).toBeInTheDocument()
   })

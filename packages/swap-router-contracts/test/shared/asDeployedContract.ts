@@ -1,4 +1,4 @@
-import type { BaseContract } from 'ethers'
+﻿import type { BaseContract } from 'ethers'
 
 /**
  * Hardhat `getContractFactory(...).deploy()` is typed as {@link BaseContract}, which does not

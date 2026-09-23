@@ -6,7 +6,10 @@ export function useSelectAccounts(initialAccounts: AddressWithBalanceAndName[] =
   selectedAddresses: string[]
   toggleAddressSelection: (address: string) => void
 } {
-  const initialSelectedAddresses = useMemo(() => initialAccounts.map((account) => account.address), [initialAccounts])
+  const initialSelectedAddresses = useMemo(
+    () => initialAccounts.map((account) => account.address),
+    [initialAccounts],
+  )
   const [selectedAddresses, setSelectedAddresses] = useState(initialSelectedAddresses)
 
   const toggleAddressSelection = (address: string): void => {
@@ -15,7 +18,9 @@ export function useSelectAccounts(initialAccounts: AddressWithBalanceAndName[] =
       return
     }
     if (selectedAddresses.includes(address)) {
-      setSelectedAddresses(selectedAddresses.filter((selectedAddress) => selectedAddress !== address))
+      setSelectedAddresses(
+        selectedAddresses.filter((selectedAddress) => selectedAddress !== address),
+      )
     } else {
       setSelectedAddresses([...selectedAddresses, address])
     }

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable max-lines */
 import { USDC } from 'uniswap/src/constants/tokens'
 import { RankingType } from 'uniswap/src/data/types'
@@ -7,9 +6,25 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { Language } from 'uniswap/src/features/language/constants'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { Account } from 'wallet/src/features/wallet/accounts/types'
+import {
+  applyWalletMigration,
+  migrationAccounts,
+  type LegacyMigrationAccount,
+  type WalletMigrationFn,
+  type WalletMigrationState,
+} from 'wallet/src/state/walletMigrationTypes'
 
-export function testActivatePendingAccounts(migration: (state: any) => any, prevSchema: any): void {
+function applyMigration(
+  migration: WalletMigrationFn,
+  state: WalletMigrationState,
+): WalletMigrationState {
+  return applyWalletMigration(migration, state)
+}
+
+export function testActivatePendingAccounts(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
   // all accounts active
   const SchemaAllActive = {
     ...prevSchema,
@@ -74,12 +89,12 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           timeImportedMs: 6,
           pushNotificationsEnabled: true,
         },
-      } as Record<string, Account>,
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
-  const SchemaAllActiveMigrated = migration(SchemaAllActive)
+  const SchemaAllActiveMigrated = applyMigration(migration, SchemaAllActive)
 
-  expect(Object.keys(SchemaAllActiveMigrated.wallet.accounts)).toIncludeSameMembers([
+  expect(Object.keys(migrationAccounts(SchemaAllActiveMigrated))).toIncludeSameMembers([
     '0xTest0',
     '0xTest1',
     '0xTest2',
@@ -87,10 +102,10 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
     '0xTest4',
     '0xTest5',
   ])
-  Object.values(SchemaAllActiveMigrated.wallet.accounts).forEach((acc: any) => {
+  Object.values(migrationAccounts(SchemaAllActiveMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaAllActiveMigrated.wallet.activeAccountAddress).toBe('0xTest0')
+  expect(SchemaAllActiveMigrated.wallet?.activeAccountAddress).toBe('0xTest0')
 
   // no active address and no accounts
   const SchemaNoAccounts = {
@@ -100,13 +115,13 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
       accounts: {},
     },
   }
-  const SchemaNoAccountsMigrated = migration(SchemaNoAccounts)
+  const SchemaNoAccountsMigrated = applyMigration(migration, SchemaNoAccounts)
 
-  expect(Object.keys(SchemaNoAccountsMigrated.wallet.accounts)).toHaveLength(0)
-  Object.values(SchemaNoAccountsMigrated.wallet.accounts).forEach((acc: any) => {
+  expect(Object.keys(migrationAccounts(SchemaNoAccountsMigrated))).toHaveLength(0)
+  Object.values(migrationAccounts(SchemaNoAccountsMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaNoAccountsMigrated.wallet.activeAccountAddress).toBeNull()
+  expect(SchemaNoAccountsMigrated.wallet?.activeAccountAddress).toBeNull()
 
   // active address and no accounts
   const SchemaNoAccountsAndActiveAddress = {
@@ -117,13 +132,16 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
       accounts: {},
     },
   }
-  const SchemaNoAccountsAndActiveAddressMigrated = migration(SchemaNoAccountsAndActiveAddress)
+  const SchemaNoAccountsAndActiveAddressMigrated = applyMigration(
+    migration,
+    SchemaNoAccountsAndActiveAddress,
+  )
 
-  expect(Object.keys(SchemaNoAccountsAndActiveAddressMigrated.wallet.accounts)).toHaveLength(0)
-  Object.values(SchemaNoAccountsAndActiveAddressMigrated.wallet.accounts).forEach((acc: any) => {
+  expect(Object.keys(migrationAccounts(SchemaNoAccountsAndActiveAddressMigrated))).toHaveLength(0)
+  Object.values(migrationAccounts(SchemaNoAccountsAndActiveAddressMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaNoAccountsAndActiveAddressMigrated.wallet.activeAccountAddress).toBeNull()
+  expect(SchemaNoAccountsAndActiveAddressMigrated.wallet?.activeAccountAddress).toBeNull()
 
   // no active address and some accounts
   const SchemaNoActiveAddress = {
@@ -187,21 +205,21 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           timeImportedMs: 6,
           pushNotificationsEnabled: true,
         },
-      } as Record<string, Account>,
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
 
-  const SchemaNoActiveAddressMigrated = migration(SchemaNoActiveAddress)
+  const SchemaNoActiveAddressMigrated = applyMigration(migration, SchemaNoActiveAddress)
 
-  expect(Object.keys(SchemaNoActiveAddressMigrated.wallet.accounts)).toIncludeSameMembers([
+  expect(Object.keys(migrationAccounts(SchemaNoActiveAddressMigrated))).toIncludeSameMembers([
     '0xTest0',
     '0xTest3',
     '0xTest4',
   ])
-  Object.values(SchemaNoActiveAddressMigrated.wallet.accounts).forEach((acc: any) => {
+  Object.values(migrationAccounts(SchemaNoActiveAddressMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaNoActiveAddressMigrated.wallet.activeAccountAddress).toBeDefined()
+  expect(SchemaNoActiveAddressMigrated.wallet?.activeAccountAddress).toBeDefined()
 
   // only view-only accounts
   const SchemaOnlyViewOnly = {
@@ -233,21 +251,21 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           timeImportedMs: 5,
           pushNotificationsEnabled: true,
         },
-      } as Record<string, Account>,
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
 
-  const SchemaOnlyViewOnlyMigrated = migration(SchemaOnlyViewOnly)
+  const SchemaOnlyViewOnlyMigrated = applyMigration(migration, SchemaOnlyViewOnly)
 
-  expect(Object.keys(SchemaOnlyViewOnlyMigrated.wallet.accounts)).toIncludeSameMembers([
+  expect(Object.keys(migrationAccounts(SchemaOnlyViewOnlyMigrated))).toIncludeSameMembers([
     '0xTest3',
     '0xTest4',
     '0xTest5',
   ])
-  Object.values(SchemaOnlyViewOnlyMigrated.wallet.accounts).forEach((acc: any) => {
+  Object.values(migrationAccounts(SchemaOnlyViewOnlyMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaOnlyViewOnlyMigrated.wallet.activeAccountAddress).toBe('0xTest3')
+  expect(SchemaOnlyViewOnlyMigrated.wallet?.activeAccountAddress).toBe('0xTest3')
 
   // mixed accounts with a view-only active account address
   const SchemaMixedWithActiveViewOnly = {
@@ -310,22 +328,22 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           timeImportedMs: 6,
           pushNotificationsEnabled: true,
         },
-      } as Record<string, Account>,
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
 
-  const SchemaMixedWithActiveViewOnlyMigrated = migration(SchemaMixedWithActiveViewOnly)
+  const SchemaMixedWithActiveViewOnlyMigrated = applyMigration(
+    migration,
+    SchemaMixedWithActiveViewOnly,
+  )
 
-  expect(Object.keys(SchemaMixedWithActiveViewOnlyMigrated.wallet.accounts)).toIncludeSameMembers([
-    '0xTest0',
-    '0xTest3',
-    '0xTest4',
-    '0xTest5',
-  ])
-  Object.values(SchemaMixedWithActiveViewOnlyMigrated.wallet.accounts).forEach((acc: any) => {
+  expect(
+    Object.keys(migrationAccounts(SchemaMixedWithActiveViewOnlyMigrated)),
+  ).toIncludeSameMembers(['0xTest0', '0xTest3', '0xTest4', '0xTest5'])
+  Object.values(migrationAccounts(SchemaMixedWithActiveViewOnlyMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(SchemaMixedWithActiveViewOnlyMigrated.wallet.activeAccountAddress).toBe('0xTest3')
+  expect(SchemaMixedWithActiveViewOnlyMigrated.wallet?.activeAccountAddress).toBe('0xTest3')
 
   // mixed accounts with a signer active account address and 7 pending accounts
   const Schema7PendingAccounts = {
@@ -342,6 +360,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: false,
           derivationIndex: 0,
           timeImportedMs: 1,
+          pushNotificationsEnabled: true,
         },
         '0xTest1': {
           type: AccountType.SignerMnemonic,
@@ -351,6 +370,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 1,
           timeImportedMs: 2,
+          pushNotificationsEnabled: true,
         },
         '0xTest2': {
           type: AccountType.SignerMnemonic,
@@ -360,6 +380,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 2,
           timeImportedMs: 3,
+          pushNotificationsEnabled: true,
         },
         '0xTest3': {
           type: AccountType.SignerMnemonic,
@@ -369,6 +390,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 3,
           timeImportedMs: 4,
+          pushNotificationsEnabled: true,
         },
         '0xTest4': {
           type: AccountType.SignerMnemonic,
@@ -378,6 +400,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 4,
           timeImportedMs: 5,
+          pushNotificationsEnabled: true,
         },
         '0xTest5': {
           type: AccountType.SignerMnemonic,
@@ -387,6 +410,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 5,
           timeImportedMs: 6,
+          pushNotificationsEnabled: true,
         },
         '0xTest6': {
           type: AccountType.SignerMnemonic,
@@ -396,6 +420,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 6,
           timeImportedMs: 7,
+          pushNotificationsEnabled: true,
         },
         '0xTest7': {
           type: AccountType.SignerMnemonic,
@@ -405,14 +430,15 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 7,
           timeImportedMs: 8,
+          pushNotificationsEnabled: true,
         },
-      },
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
 
-  const Schema7PendingAccountsMigrated = migration(Schema7PendingAccounts)
+  const Schema7PendingAccountsMigrated = applyMigration(migration, Schema7PendingAccounts)
 
-  expect(Object.keys(Schema7PendingAccountsMigrated.wallet.accounts)).toIncludeSameMembers([
+  expect(Object.keys(migrationAccounts(Schema7PendingAccountsMigrated))).toIncludeSameMembers([
     '0xTest0',
     '0xTest1',
     '0xTest2',
@@ -421,10 +447,10 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
     '0xTest6',
     '0xTest7',
   ])
-  Object.values(Schema7PendingAccountsMigrated.wallet.accounts).forEach((acc: any) => {
+  Object.values(migrationAccounts(Schema7PendingAccountsMigrated)).forEach((acc) => {
     expect(acc.pending).toBeUndefined()
   })
-  expect(Schema7PendingAccountsMigrated.wallet.activeAccountAddress).toBe('0xTest0')
+  expect(Schema7PendingAccountsMigrated.wallet?.activeAccountAddress).toBe('0xTest0')
 
   // mixed accounts with a signer active account address and 8 pending accounts
   // + active account address account deleted
@@ -442,6 +468,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 0,
           timeImportedMs: 1,
+          pushNotificationsEnabled: true,
         },
         '0xTest1': {
           type: AccountType.SignerMnemonic,
@@ -451,6 +478,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: false,
           derivationIndex: 1,
           timeImportedMs: 2,
+          pushNotificationsEnabled: true,
         },
         '0xTest2': {
           type: AccountType.SignerMnemonic,
@@ -460,6 +488,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 2,
           timeImportedMs: 3,
+          pushNotificationsEnabled: true,
         },
         '0xTest3': {
           type: AccountType.SignerMnemonic,
@@ -469,6 +498,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 3,
           timeImportedMs: 4,
+          pushNotificationsEnabled: true,
         },
         '0xTest4': {
           type: AccountType.SignerMnemonic,
@@ -478,6 +508,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 4,
           timeImportedMs: 5,
+          pushNotificationsEnabled: true,
         },
         '0xTest5': {
           type: AccountType.SignerMnemonic,
@@ -487,6 +518,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 5,
           timeImportedMs: 6,
+          pushNotificationsEnabled: true,
         },
         '0xTest6': {
           type: AccountType.SignerMnemonic,
@@ -496,6 +528,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 6,
           timeImportedMs: 7,
+          pushNotificationsEnabled: true,
         },
         '0xTest7': {
           type: AccountType.SignerMnemonic,
@@ -505,6 +538,7 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 7,
           timeImportedMs: 8,
+          pushNotificationsEnabled: true,
         },
         '0xTest8': {
           type: AccountType.SignerMnemonic,
@@ -514,16 +548,20 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
           pending: true,
           derivationIndex: 8,
           timeImportedMs: 9,
+          pushNotificationsEnabled: true,
         },
-      },
+      } as Record<string, LegacyMigrationAccount>,
     },
   }
 
-  const Schema8PendingAccountsActiveAddressInTheMiddleMigrated = migration(
+  const Schema8PendingAccountsActiveAddressInTheMiddleMigrated = applyMigration(
+    migration,
     Schema8PendingAccountsActiveAddressInTheMiddle,
   )
 
-  expect(Object.keys(Schema8PendingAccountsActiveAddressInTheMiddleMigrated.wallet.accounts)).toIncludeSameMembers([
+  expect(
+    Object.keys(migrationAccounts(Schema8PendingAccountsActiveAddressInTheMiddleMigrated)),
+  ).toIncludeSameMembers([
     '0xTest0',
     '0xTest1',
     '0xTest2',
@@ -533,46 +571,68 @@ export function testActivatePendingAccounts(migration: (state: any) => any, prev
     '0xTest7',
     '0xTest8',
   ])
-  Object.values(Schema8PendingAccountsActiveAddressInTheMiddleMigrated.wallet.accounts).forEach((acc: any) => {
-    expect(acc.pending).toBeUndefined()
-  })
-  expect(Schema8PendingAccountsActiveAddressInTheMiddleMigrated.wallet.activeAccountAddress).toBe('0xTest5')
+  Object.values(migrationAccounts(Schema8PendingAccountsActiveAddressInTheMiddleMigrated)).forEach(
+    (acc) => {
+      expect(acc.pending).toBeUndefined()
+    },
+  )
+  expect(Schema8PendingAccountsActiveAddressInTheMiddleMigrated.wallet?.activeAccountAddress).toBe(
+    '0xTest5',
+  )
 }
 
-export function testAddedHapticSetting(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
-  expect(result.appearanceSettings.hapticsEnabled).toEqual(true)
+export function testAddedHapticSetting(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
+  expect(result.appearanceSettings?.hapticsEnabled).toEqual(true)
 }
 
-export function testMovedUserSettings(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
-  expect(result.wallet.settings.hideSpamTokens).toEqual(undefined)
-  expect(result.wallet.settings.hideSmallBalances).toEqual(undefined)
-  expect(result.wallet.settings.nftViewType).toEqual(undefined)
-  expect(result.userSettings.hideSpamTokens).toEqual(true)
-  expect(result.userSettings.hideSmallBalances).toEqual(true)
+export function testMovedUserSettings(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
+  expect(result.wallet?.settings?.hideSpamTokens).toEqual(undefined)
+  expect(result.wallet?.settings?.hideSmallBalances).toEqual(undefined)
+  expect(result.wallet?.settings?.nftViewType).toEqual(undefined)
+  expect(result.userSettings?.hideSpamTokens).toEqual(true)
+  expect(result.userSettings?.hideSmallBalances).toEqual(true)
 }
 
-export function testRemoveHoldToSwap(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testRemoveHoldToSwap(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
 
-  expect(result.behaviorHistory.hasViewedReviewScreen).toBe(undefined)
-  expect(result.behaviorHistory.hasSubmittedHoldToSwap).toBe(undefined)
+  expect(result.behaviorHistory?.hasViewedReviewScreen).toBe(undefined)
+  expect(result.behaviorHistory?.hasSubmittedHoldToSwap).toBe(undefined)
 }
 
-export function testAddCreatedOnboardingRedesignAccount(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testAddCreatedOnboardingRedesignAccount(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
 
-  expect(result.behaviorHistory.createdOnboardingRedesignAccount).toBe(false)
+  expect(result.behaviorHistory?.createdOnboardingRedesignAccount).toBe(false)
 }
 
-export function testRemoveCreatedOnboardingRedesignAccount(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testRemoveCreatedOnboardingRedesignAccount(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
 
-  expect(result.behaviorHistory.createdOnboardingRedesignAccount).toBe(undefined)
+  expect(result.behaviorHistory?.createdOnboardingRedesignAccount).toBe(undefined)
 }
 
-export function testMovedTokenWarnings(migration: (state: any) => any, prevSchema: any): void {
+export function testMovedTokenWarnings(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
   const prevSchemaWithWarnings = {
     ...prevSchema,
     tokens: {
@@ -581,9 +641,9 @@ export function testMovedTokenWarnings(migration: (state: any) => any, prevSchem
       },
     },
   }
-  const result = migration(prevSchemaWithWarnings)
-  expect(result.tokens.dismissedWarningTokens).toEqual(undefined)
-  expect(result.tokens.dismissedTokenWarnings).toMatchObject({
+  const result = applyMigration(migration, prevSchemaWithWarnings)
+  expect(result.tokens?.dismissedWarningTokens).toEqual(undefined)
+  expect(result.tokens?.dismissedTokenWarnings).toMatchObject({
     [UniverseChainId.Mainnet]: {
       [USDC.address]: {
         chainId: UniverseChainId.Mainnet,
@@ -593,24 +653,36 @@ export function testMovedTokenWarnings(migration: (state: any) => any, prevSchem
   })
 }
 
-export function testMovedLanguageSetting(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testMovedLanguageSetting(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
   expect(result.languageSettings).toEqual(undefined)
-  expect(result.userSettings.currentLanguage).toEqual(Language.English)
+  expect(result.userSettings?.currentLanguage).toEqual(Language.English)
 }
 
-export function testMovedCurrencySetting(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testMovedCurrencySetting(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
   expect(result.fiatCurrencySettings).toEqual(undefined)
-  expect(result.userSettings.currentCurrency).toEqual(FiatCurrency.UnitedStatesDollar)
+  expect(result.userSettings?.currentCurrency).toEqual(FiatCurrency.UnitedStatesDollar)
 }
 
-export function testUpdateExploreOrderByType(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
-  expect(result.wallet.settings.tokensOrderBy).toEqual(RankingType.Volume)
+export function testUpdateExploreOrderByType(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
+  expect(result.wallet?.settings?.tokensOrderBy).toEqual(RankingType.Volume)
 }
 
-export function testUnchecksumDismissedTokenWarningKeys(migration: (state: any) => any, prevSchema: any): void {
+export function testUnchecksumDismissedTokenWarningKeys(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
   const prevSchemaWithWarnings = {
     ...prevSchema,
     tokens: {
@@ -635,50 +707,67 @@ export function testUnchecksumDismissedTokenWarningKeys(migration: (state: any) 
     },
   }
 
-  const result = migration(prevSchemaWithWarnings)
+  const result = applyMigration(migration, prevSchemaWithWarnings)
 
   // Verify addresses are converted to lowercase
-  expect(result.tokens.dismissedTokenWarnings['1']).toHaveProperty('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
-  expect(result.tokens.dismissedTokenWarnings['1']).toHaveProperty('0x6b175474e89094c44da98b954eedeac495271d0f')
-  expect(result.tokens.dismissedTokenWarnings['137']).toHaveProperty('0x2791bca1f2de4661ed88a30c99a7a9449aa84174')
+  expect(result.tokens?.dismissedTokenWarnings?.['1']).toHaveProperty(
+    '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+  )
+  expect(result.tokens?.dismissedTokenWarnings?.['1']).toHaveProperty(
+    '0x6b175474e89094c44da98b954eedeac495271d0f',
+  )
+  expect(result.tokens?.dismissedTokenWarnings?.['137']).toHaveProperty(
+    '0x2791bca1f2de4661ed88a30c99a7a9449aa84174',
+  )
 
   // Verify the rest of the data structure is maintained
-  expect(result.tokens.dismissedTokenWarnings['1']['0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).toEqual({
+  expect(
+    result.tokens?.dismissedTokenWarnings?.['1']?.['0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'],
+  ).toEqual({
     address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     chainId: 1,
   })
 }
 
-export function testDeleteWelcomeWalletCard(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
-  expect(result.behaviorHistory.hasViewedWelcomeWalletCard).toBe(undefined)
+export function testDeleteWelcomeWalletCard(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
+  expect(result.behaviorHistory?.hasViewedWelcomeWalletCard).toBe(undefined)
 }
 
-export function testMoveTokenAndNFTVisibility(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
-  expect(result.visibility.positions).toEqual({})
-  expect(result.visibility.tokens).toEqual(prevSchema.favorites.tokensVisibility)
-  expect(result.visibility.nfts).toEqual(prevSchema.favorites.nftsVisibility)
-  expect(result.favorites.tokensVisibility).toBeUndefined()
-  expect(result.favorites.nftsVisibility).toBeUndefined()
+export function testMoveTokenAndNFTVisibility(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
+  expect(result.visibility?.positions).toEqual({})
+  expect(result.visibility?.tokens).toEqual(prevSchema.favorites?.tokensVisibility)
+  expect(result.visibility?.nfts).toEqual(prevSchema.favorites?.nftsVisibility)
+  expect(result.favorites?.tokensVisibility).toBeUndefined()
+  expect(result.favorites?.nftsVisibility).toBeUndefined()
 }
 
-export function testAddBatchedTransactions(migration: (state: any) => any, prevSchema: any): void {
-  const result = migration(prevSchema)
+export function testAddBatchedTransactions(
+  migration: WalletMigrationFn,
+  prevSchema: WalletMigrationState,
+): void {
+  const result = applyMigration(migration, prevSchema)
   expect(result.batchedTransactions).toBeDefined()
   expect(result.batchedTransactions).toEqual({})
 }
 
-export function testBackfillBatchedTransactionAtomic(migration: (state: any) => any): void {
-  const prev = {
+export function testBackfillBatchedTransactionAtomic(migration: WalletMigrationFn): void {
+  const prev: WalletMigrationState = {
     batchedTransactions: {
       '0xa': { txHashes: ['0x1'], requestId: 'r1', chainId: 1 },
       '0xb': { txHashes: ['0x1', '0x2'], requestId: 'r2', chainId: 1 },
       '0xc': { txHashes: ['0x1'], requestId: 'r3', chainId: 1, atomic: false },
     },
   }
-  const result = migration(prev)
-  expect(result.batchedTransactions['0xa'].atomic).toBe(true)
-  expect(result.batchedTransactions['0xb'].atomic).toBe(false)
-  expect(result.batchedTransactions['0xc'].atomic).toBe(false)
+  const result = applyMigration(migration, prev)
+  expect(result.batchedTransactions?.['0xa']?.atomic).toBe(true)
+  expect(result.batchedTransactions?.['0xb']?.atomic).toBe(false)
+  expect(result.batchedTransactions?.['0xc']?.atomic).toBe(false)
 }

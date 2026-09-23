@@ -12,15 +12,21 @@ import i18n from 'uniswap/src/i18n'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 import { SharedWalletProvider } from 'wallet/src/providers/SharedWalletProvider'
 
+/**
+ * Provider order: Redux + Tamagui (via SharedWalletProvider) wrap Statsig so
+ * Statsig’s default Tamagui loading UI has ThemeState, matching apps/web
+ * (Tamagui outside Statsig). Statsig used to wrap SharedWalletProvider and threw
+ * “No parent?” during local bootstrap.
+ */
 export function BaseAppContainer({
   children,
   appName,
 }: PropsWithChildren<{ appName: DatadogAppNameTag }>): JSX.Element {
   return (
     <Trace>
-      <ExtensionStatsigProvider appName={appName}>
-        <I18nextProvider i18n={i18n}>
-          <SharedWalletProvider reduxStore={getReduxStore()}>
+      <I18nextProvider i18n={i18n}>
+        <SharedWalletProvider reduxStore={getReduxStore()}>
+          <ExtensionStatsigProvider appName={appName}>
             <ErrorBoundary>
               <GraphqlProvider>
                 <BlankUrlProvider>
@@ -31,9 +37,9 @@ export function BaseAppContainer({
                 </BlankUrlProvider>
               </GraphqlProvider>
             </ErrorBoundary>
-          </SharedWalletProvider>
-        </I18nextProvider>
-      </ExtensionStatsigProvider>
+          </ExtensionStatsigProvider>
+        </SharedWalletProvider>
+      </I18nextProvider>
     </Trace>
   )
 }

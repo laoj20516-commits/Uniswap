@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Static-call `NFTDescriptor` on Hardhat and compare with `@laotl5342/v3-sdk`
  * (`fixedPointToDecimalStringLikeNftDescriptor` / `tickToDecimalStringLikeNftDescriptor`).
  *
@@ -9,10 +9,11 @@
  * `baseUrl` in `packages/v3-periphery/tsconfig.json`).
  * Run `turbo run @laotl5342/v3-periphery#test` so `@laotl5342/v3-sdk#build` runs first.
  */
+import { deployNFTDescriptorLibrary } from './shared/deployNFTDescriptor'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber } from 'ethers'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 import JSBI from 'jsbi'
 import {
   fixedPointToDecimalStringLikeNftDescriptor,
@@ -31,8 +32,7 @@ describe('NFTDescriptor ↔ @laotl5342/v3-sdk parity (Hardhat staticcall)', () =
   const nftDescriptorFixture: Fixture<{
     nftDescriptor: NFTDescriptorTest
   }> = async () => {
-    const nftDescriptorLibraryFactory = await ethers.getContractFactory('NFTDescriptor')
-    const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy()
+    const nftDescriptorLibrary = await deployNFTDescriptorLibrary()
 
     const NFTDescriptorFactory = await ethers.getContractFactory('NFTDescriptorTest', {
       libraries: {

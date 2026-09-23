@@ -2,6 +2,7 @@
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
+import { isBrowserDomAvailable } from 'utilities/src/environment'
 
 export async function fetchApiKey(): Promise<string | null> {
   // 优先从React环境变量读取
@@ -9,9 +10,12 @@ export async function fetchApiKey(): Promise<string | null> {
   if (fromEnv) {
     return fromEnv
   }
-  // 浏览器端尝试window注入
-  if (typeof window !== 'undefined' && (window as any).REACT_APP_API_KEY) {
-    return (window as any).REACT_APP_API_KEY
+  // 浏览器端尝试 window 注入
+  if (isBrowserDomAvailable()) {
+    const fromWindow = (window as Window & { REACT_APP_API_KEY?: string }).REACT_APP_API_KEY
+    if (fromWindow) {
+      return fromWindow
+    }
   }
   // 后端显式引导（须设置 PERMIT2_PUBLISH_API_KEY=true）；优先于 401 泄露旧逻辑
   try {

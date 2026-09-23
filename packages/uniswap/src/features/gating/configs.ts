@@ -27,16 +27,23 @@ export enum DynamicConfigs {
   BlockedNftCollections = 'blocked_nft_collections',
   ExternallyConnectableExtension = 'externally_connectable_extension',
   LPConfig = 'lp_config',
+  /** EIP-7702 delegates that reject raw Permit2 ECDSA (mismatch toast allowlist). */
+  Permit2MismatchDelegates = 'permit2_mismatch_delegates',
 }
 
 // Config values go here for easy access
+
+export {
+  DEFAULT_QUICK_SELECT_EXCLUDED_TOKENS,
+  normalizeQuickSelectExcludedTokens,
+} from 'uniswap/src/features/gating/quickSelectExcludedTokens'
 
 // Shared
 export enum SwapConfigKey {
   AverageL1BlockTimeMs = 'averageL1BlockTimeMs',
   AverageL2BlockTimeMs = 'averageL2BlockTimeMs',
   TradingApiSwapRequestMs = 'tradingApiSwapRequestMs',
-  MonadTestnetPollingIntervalMs = 'monadTestnetPollingIntervalMs',
+  MonadPollingIntervalMs = 'monadPollingIntervalMs',
 
   MinAutoSlippageToleranceL2 = 'minAutoSlippageToleranceL2',
 
@@ -172,6 +179,10 @@ export enum LPConfigKey {
   V4SlippageOverride = 'v4SlippageOverride',
 }
 
+export enum Permit2MismatchDelegatesConfigKey {
+  DelegateAddresses = 'delegateAddresses',
+}
+
 export type DynamicConfigKeys = {
   // Shared
   [DynamicConfigs.Swap]: SwapConfigKey
@@ -193,6 +204,7 @@ export type DynamicConfigKeys = {
   [DynamicConfigs.BlockedNftCollections]: BlockedNftCollectionsConfigKey
   [DynamicConfigs.ExternallyConnectableExtension]: ExternallyConnectableExtensionConfigKey
   [DynamicConfigs.LPConfig]: LPConfigKey
+  [DynamicConfigs.Permit2MismatchDelegates]: Permit2MismatchDelegatesConfigKey
 }
 
 // This type must match the format in statsig dynamic config for uwulink

@@ -12,29 +12,54 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
-import { getLogger } from '../../utils/logger.js'
-import { safeToNumber } from '../../services/math-helpers/index.js'
-import type { Chain } from '../../types/chain.js'
-import type { PoolInfo, V2PairFromSubgraph } from '../../services/quoteService.types.js'
-import { fetchPoolsFromSubgraph } from './poolService.subgraph.js'
-import type { LocalPoolDataSource } from '../../types/dataSource.types.js'
-import { loadPoolServiceConfig } from './config/poolServiceConfig.js'
+import { resolveV2V3PoolContractAddress } from '../../config/resolvePoolContractAddress.js'
 import {
+  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
   getChainId,
-  getWrappedNativeAddressByChain,
   getNativeAddress,
-  DEFAULT_NATIVE_ADDRESS,
+  getWrappedNativeAddressByChain,
 } from '../../constants/chainAddresses.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { AddressValidator } from '../utils/validation.js'
-import { buildQuotePoolInfo, buildQuoteV2PairOutput } from './quotePoolOutputBuilders.js'
-import { getLocalPoolsForTokenPair } from './localDataService.js'
+import { safeToNumber } from '../../services/math-helpers/index.js'
 import {
-  isValidSqrtPriceX96,
   deriveSqrtPriceX96FromToken0Price,
   deriveSqrtPriceX96FromToken1Price,
+  isValidSqrtPriceX96,
 } from '../../services/quoteService.calculations.js'
+import type { PoolInfo, V2PairFromSubgraph } from '../../services/quoteService.types.js'
+import { getGraphPoolCacheTTLMs } from '../../services/routeCacheTTL.js'
+import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
+import type { Chain } from '../../types/chain.js'
+import type { LocalPoolDataSource } from '../../types/dataSource.types.js'
+import { getLogger } from '../../utils/logger.js'
+import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
+import { AddressValidator } from '../utils/validation.js'
+import { loadPoolServiceConfig } from './config/poolServiceConfig.js'
+import { getLocalPoolsForTokenPair } from './localDataService.js'
+import { fetchPoolsFromSubgraph } from './poolService.subgraph.js'
+import { buildQuotePoolInfo, buildQuoteV2PairOutput } from './quotePoolOutputBuilders.js'
+
+function resolveLocalPoolContractAddress(
+  chainId: number,
+  localPool: LocalPool,
+): string | undefined {
+  if (localPool.address && /^0x[a-fA-F0-9]{40}$/.test(localPool.address.trim())) {
+    return localPool.address.trim().toLowerCase()
+  }
+  if (localPool.id) {
+    const fromId = resolveV2V3PoolContractAddress(chainId, localPool.id)
+    if (fromId) {
+      return fromId
+    }
+  }
+  if ('poolId' in localPool && localPool.poolId) {
+    const fromPoolId = resolveV2V3PoolContractAddress(chainId, String(localPool.poolId))
+    if (fromPoolId) {
+      return fromPoolId
+    }
+  }
+  return undefined
+}
 
 /** 开启时在 fetchPoolsFromLocalData / transform / poolMatches 路径打日志，便于定位 quote 直连池未命中原因（仅调试用，与前端约定无关） */
 const DEBUG_QUOTE_POOL =
@@ -44,6 +69,24 @@ function quoteDebugLog(message: string, data?: Record<string, unknown>): void {
   if (DEBUG_QUOTE_POOL) {
     getLogger().warn('poolService', 'quote-debug', message, data ?? {})
   }
+}
+
+type LocalPairPoolCacheEntry = {
+  loadedAt: number
+  data: { v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }
+}
+
+/** Pair-level cache for fetchPoolsFromLocalData (aligned with quoteService.multihop graphPoolCache TTL). */
+const localPairPoolCache = new Map<string, LocalPairPoolCacheEntry>()
+
+export function clearLocalPairPoolCache(): void {
+  localPairPoolCache.clear()
+}
+
+function localPairPoolCacheKey(chainId: number, tokenIn: string, tokenOut: string): string {
+  const a = tokenIn.toLowerCase()
+  const b = tokenOut.toLowerCase()
+  return a < b ? `${chainId}:${a}:${b}` : `${chainId}:${b}:${a}`
 }
 
 /**
@@ -56,7 +99,7 @@ interface LocalPoolToken {
   name?: string
   decimals?: number | string
   priceUSD?: string | number
-  reserve?: string | number  // V2 specific field
+  reserve?: string | number // V2 specific field
 }
 
 interface LocalPool {
@@ -73,24 +116,31 @@ interface LocalPool {
   tick?: string | number
   token0Price?: string | number
   token1Price?: string | number
-  totalValueLockedUSD?: string | number | { value: number; currency: string }  // 兼容 Amount 类型
-  tvlUSD?: string | number | { value: number; currency: string }  // 兼容 Amount 类型
+  totalValueLockedUSD?: string | number | { value: number; currency: string } // 兼容 Amount 类型
+  tvlUSD?: string | number | { value: number; currency: string } // 兼容 Amount 类型
   protocolVersion?: string
   version?: string
   protocol?: string
   // V2 specific fields
   reserve0?: string | number
   reserve1?: string | number
-  reserveUSD?: string | number | { value: number; currency: string }  // 兼容 Amount 类型
+  reserveUSD?: string | number | { value: number; currency: string } // 兼容 Amount 类型
   totalSupply?: string | number
 }
 
 /**
  * ✅ 将 LocalPoolDataSource 转换为 LocalPool（处理 Amount 类型）
  */
-function normalizeLocalPool(pool: LocalPoolDataSource, context?: Record<string, unknown>): LocalPool {
-  const normalizeAmount = (amount: string | number | { value: string | number; currency?: string } | undefined): string | number | undefined => {
-    if (!amount) {return undefined}
+function normalizeLocalPool(
+  pool: LocalPoolDataSource,
+  context?: Record<string, unknown>,
+): LocalPool {
+  const normalizeAmount = (
+    amount: string | number | { value: string | number; currency?: string } | undefined,
+  ): string | number | undefined => {
+    if (!amount) {
+      return undefined
+    }
     if (typeof amount === 'object' && 'value' in amount) {
       return typeof amount.value === 'number' ? amount.value : String(amount.value)
     }
@@ -129,7 +179,7 @@ function poolMatchesRequest(
   tokenIn: string,
   tokenOut: string,
   poolToken0: string,
-  poolToken1: string
+  poolToken1: string,
 ): { match: boolean; isToken0First: boolean; token0Id: string; token1Id: string } {
   const lowerTokenIn = tokenIn.toLowerCase()
   const lowerTokenOut = tokenOut.toLowerCase()
@@ -152,15 +202,27 @@ function poolMatchesRequest(
   const isNativePool1 = poolCur1 !== null && isNativeCurrency(poolCur1)
   // 请求 native(DEFAULT_NATIVE_ADDRESS) 匹配池子里的 WETH；请求 WETH 也要匹配池子里的 native
   const tokenInMatches0 =
-    poolToken0 === lowerTokenIn || (isNativeIn && poolToken0 === wrapped) || (lowerTokenIn === wrapped && isNativePool0)
+    poolToken0 === lowerTokenIn ||
+    (isNativeIn && poolToken0 === wrapped) ||
+    (lowerTokenIn === wrapped && isNativePool0)
   const tokenInMatches1 =
-    poolToken1 === lowerTokenIn || (isNativeIn && poolToken1 === wrapped) || (lowerTokenIn === wrapped && isNativePool1)
+    poolToken1 === lowerTokenIn ||
+    (isNativeIn && poolToken1 === wrapped) ||
+    (lowerTokenIn === wrapped && isNativePool1)
   const tokenOutMatches0 =
-    poolToken0 === lowerTokenOut || (isNativeOut && poolToken0 === wrapped) || (lowerTokenOut === wrapped && isNativePool0)
+    poolToken0 === lowerTokenOut ||
+    (isNativeOut && poolToken0 === wrapped) ||
+    (lowerTokenOut === wrapped && isNativePool0)
   const tokenOutMatches1 =
-    poolToken1 === lowerTokenOut || (isNativeOut && poolToken1 === wrapped) || (lowerTokenOut === wrapped && isNativePool1)
-  if (tokenInMatches0 && tokenOutMatches1) {return { match: true, isToken0First: true, token0Id: tokenIn, token1Id: tokenOut }}
-  if (tokenInMatches1 && tokenOutMatches0) {return { match: true, isToken0First: false, token0Id: tokenOut, token1Id: tokenIn }}
+    poolToken1 === lowerTokenOut ||
+    (isNativeOut && poolToken1 === wrapped) ||
+    (lowerTokenOut === wrapped && isNativePool1)
+  if (tokenInMatches0 && tokenOutMatches1) {
+    return { match: true, isToken0First: true, token0Id: tokenIn, token1Id: tokenOut }
+  }
+  if (tokenInMatches1 && tokenOutMatches0) {
+    return { match: true, isToken0First: false, token0Id: tokenOut, token1Id: tokenIn }
+  }
   quoteDebugLog('poolMatchesRequest: no match', {
     tokenIn: lowerTokenIn,
     tokenOut: lowerTokenOut,
@@ -179,10 +241,18 @@ function poolMatchesRequest(
 }
 
 /** 从 unifiedDataSource 的 number / { value } 中取出数值字符串，与 quoteService.multihop 一致 */
-function extractNumericValue(value: string | number | { value: string | number } | undefined): string {
-  if (value === null || value === undefined || value === '') {return '0'}
-  if (typeof value === 'number') {return value.toString()}
-  if (typeof value === 'string') {return value}
+function extractNumericValue(
+  value: string | number | { value: string | number } | undefined,
+): string {
+  if (value === null || value === undefined || value === '') {
+    return '0'
+  }
+  if (typeof value === 'number') {
+    return value.toString()
+  }
+  if (typeof value === 'string') {
+    return value
+  }
   if (typeof value === 'object' && value !== null && 'value' in value) {
     return extractNumericValue((value as { value: string | number }).value)
   }
@@ -191,15 +261,23 @@ function extractNumericValue(value: string | number | { value: string | number }
 
 /** 从池子 token 取地址（与 localDataService.getPoolTokenAddress 一致：优先 address，否则从 id "CHAIN:addr" 解析） */
 function getPoolTokenAddressFromToken(token: LocalPoolToken | undefined): string | null {
-  if (!token) {return null}
+  if (!token) {
+    return null
+  }
   const addr = token.address?.trim()
-  if (addr) {return addr.toLowerCase()}
+  if (addr) {
+    return addr.toLowerCase()
+  }
   const id = token.id?.trim()
   if (id && id.includes(':')) {
     const part = id.split(':')[1]?.trim()
-    if (part) {return part.toLowerCase()}
+    if (part) {
+      return part.toLowerCase()
+    }
   }
-  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {return id.toLowerCase()}
+  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {
+    return id.toLowerCase()
+  }
   return null
 }
 
@@ -214,7 +292,7 @@ function transformLocalPoolToPoolInfo(
   tokenIn: string,
   tokenOut: string,
   chain: Chain,
-  chainIdOpt?: number
+  chainIdOpt?: number,
 ): PoolInfo | null {
   try {
     const poolToken0 = getPoolTokenAddressFromToken(localPool.token0)
@@ -276,24 +354,39 @@ function transformLocalPoolToPoolInfo(
     const resolvedSqrtPrice = ((): string => {
       try {
         const fromPool = extractNumericValue(localPool.sqrtPrice as string | number | undefined)
-        if (isValidSqrtPriceX96(fromPool)) {return fromPool}
+        if (isValidSqrtPriceX96(fromPool)) {
+          return fromPool
+        }
         const fromToken0 = deriveSqrtPriceX96FromToken0Price(rawP0)
-        if (isValidSqrtPriceX96(fromToken0)) {return fromToken0}
+        if (isValidSqrtPriceX96(fromToken0)) {
+          return fromToken0
+        }
         return deriveSqrtPriceX96FromToken1Price(rawP1)
       } catch (sqrtError) {
-        getLogger().debug('poolService', 'transformLocalPoolToPoolInfo', 'sqrtPrice derivation failed', {
-          poolId: localPool.id,
-          error: sqrtError instanceof Error ? sqrtError.message : String(sqrtError),
-        })
+        getLogger().debug(
+          'poolService',
+          'transformLocalPoolToPoolInfo',
+          'sqrtPrice derivation failed',
+          {
+            poolId: localPool.id,
+            error: sqrtError instanceof Error ? sqrtError.message : String(sqrtError),
+          },
+        )
         return '0'
       }
     })()
 
-    const p0USD = Number(extractNumericValue(token0Data.priceUSD as string | number | undefined)) || 0
-    const p1USD = Number(extractNumericValue(token1Data.priceUSD as string | number | undefined)) || 0
+    const p0USD =
+      Number(extractNumericValue(token0Data.priceUSD as string | number | undefined)) || 0
+    const p1USD =
+      Number(extractNumericValue(token1Data.priceUSD as string | number | undefined)) || 0
     let outToken0Price = rawP0
     let outToken1Price = rawP1
-    if ((!outToken0Price || outToken0Price === '0' || parseFloat(outToken0Price) <= 0) && p0USD > 0 && p1USD > 0) {
+    if (
+      (!outToken0Price || outToken0Price === '0' || parseFloat(outToken0Price) <= 0) &&
+      p0USD > 0 &&
+      p1USD > 0
+    ) {
       const ratio = p0USD / p1USD
       outToken0Price = String(ratio)
       outToken1Price = ratio > 0 ? String(1 / ratio) : '0'
@@ -303,16 +396,15 @@ function transformLocalPoolToPoolInfo(
     if (!isValidSqrtPriceX96(finalSqrtPrice) && outToken0Price && parseFloat(outToken0Price) > 0) {
       try {
         const fromDerived = deriveSqrtPriceX96FromToken0Price(outToken0Price)
-        if (isValidSqrtPriceX96(fromDerived)) {finalSqrtPrice = fromDerived}
+        if (isValidSqrtPriceX96(fromDerived)) {
+          finalSqrtPrice = fromDerived
+        }
       } catch {
         // keep finalSqrtPrice as resolvedSqrtPrice
       }
     }
 
-    const poolAddress =
-      localPool.address && /^0x[a-fA-F0-9]{40}$/.test(localPool.address.trim())
-        ? localPool.address.trim().toLowerCase()
-        : undefined
+    const poolAddress = resolveLocalPoolContractAddress(chainId, localPool)
     quoteDebugLog('transformLocalPoolToPoolInfo: returning PoolInfo', {
       poolId: localPool.id,
       poolToken0Addr,
@@ -324,25 +416,40 @@ function transformLocalPoolToPoolInfo(
       poolAddress,
       token0: {
         id: poolToken0Addr,
-        decimals: safeToNumber(extractNumericValue(token0Data.decimals as string | number | undefined), 18),
+        decimals: safeToNumber(
+          extractNumericValue(token0Data.decimals as string | number | undefined),
+          18,
+        ),
         priceUSD: String(p0USD || '0'),
         symbol: token0Data.symbol,
         name: token0Data.name,
       },
       token1: {
         id: poolToken1Addr,
-        decimals: safeToNumber(extractNumericValue(token1Data.decimals as string | number | undefined), 18),
+        decimals: safeToNumber(
+          extractNumericValue(token1Data.decimals as string | number | undefined),
+          18,
+        ),
         priceUSD: String(p1USD || '0'),
         symbol: token1Data.symbol,
         name: token1Data.name,
       },
       feeTier: localPool.feeTier || localPool.fee || '3000',
-      liquidity: String(extractNumericValue(localPool.liquidity as string | number | undefined) || extractNumericValue((localPool as { totalLiquidity?: string | number }).totalLiquidity) || extractNumericValue(localPool.totalValueLockedUSD as string | number | undefined) || '0'),
+      liquidity: String(
+        extractNumericValue(localPool.liquidity as string | number | undefined) ||
+          extractNumericValue((localPool as { totalLiquidity?: string | number }).totalLiquidity) ||
+          extractNumericValue(localPool.totalValueLockedUSD as string | number | undefined) ||
+          '0',
+      ),
       sqrtPrice: finalSqrtPrice,
       tick: String(extractNumericValue(localPool.tick as string | number | undefined) || '0'),
       token0Price: outToken0Price,
       token1Price: outToken1Price,
-      totalValueLockedUSD: String(extractNumericValue(localPool.totalValueLockedUSD as string | number | undefined) || extractNumericValue(localPool.tvlUSD as string | number | undefined) || '0'),
+      totalValueLockedUSD: String(
+        extractNumericValue(localPool.totalValueLockedUSD as string | number | undefined) ||
+          extractNumericValue(localPool.tvlUSD as string | number | undefined) ||
+          '0',
+      ),
     })
   } catch (error) {
     quoteDebugLog('transformLocalPoolToPoolInfo: throw', {
@@ -354,15 +461,20 @@ function transformLocalPoolToPoolInfo(
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
-    getLogger().warn('poolService', 'transformLocalPoolToPoolInfo', 'Error transforming local pool', {
-      poolId: localPool.id,
-      tokenIn,
-      tokenOut,
-      poolToken0: getPoolTokenAddressFromToken(localPool.token0),
-      poolToken1: getPoolTokenAddressFromToken(localPool.token1),
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    })
+    getLogger().warn(
+      'poolService',
+      'transformLocalPoolToPoolInfo',
+      'Error transforming local pool',
+      {
+        poolId: localPool.id,
+        tokenIn,
+        tokenOut,
+        poolToken0: getPoolTokenAddressFromToken(localPool.token0),
+        poolToken1: getPoolTokenAddressFromToken(localPool.token1),
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      },
+    )
     return null
   }
 }
@@ -372,7 +484,9 @@ function transformLocalPoolToPoolInfo(
  */
 function reserveToWeiString(value: string, decimals: number): string {
   const s = value.trim()
-  if (!s || s === '0') {return '0'}
+  if (!s || s === '0') {
+    return '0'
+  }
   try {
     if (s.includes('.')) {
       return parseUnits(s, decimals).toString()
@@ -391,20 +505,37 @@ function reserveToWeiString(value: string, decimals: number): string {
  * Transform local pool data to V2PairFromSubgraph format.
  * Treats native (DEFAULT_NATIVE_ADDRESS) as matching WETH so ETH->USDC requests match WETH-USDC pools.
  */
-function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, tokenOut: string, chain: Chain): V2PairFromSubgraph | null {
+function transformLocalPoolToV2Pair(
+  localPool: LocalPool,
+  tokenIn: string,
+  tokenOut: string,
+  chain: Chain,
+): V2PairFromSubgraph | null {
   try {
     const poolToken0 = localPool.token0?.address?.toLowerCase()
     const poolToken1 = localPool.token1?.address?.toLowerCase()
-    if (!poolToken0 || !poolToken1) {return null}
+    if (!poolToken0 || !poolToken1) {
+      return null
+    }
 
-    const { match, isToken0First, token0Id, token1Id } = poolMatchesRequest(chain, tokenIn, tokenOut, poolToken0, poolToken1)
-    if (!match) {return null}
+    const { match, isToken0First, token0Id, token1Id } = poolMatchesRequest(
+      chain,
+      tokenIn,
+      tokenOut,
+      poolToken0,
+      poolToken1,
+    )
+    if (!match) {
+      return null
+    }
 
     const protocolVersion = localPool.protocolVersion || localPool.version || localPool.protocol
     if (protocolVersion && protocolVersion.toUpperCase() !== 'V2') {
       return null
     }
-    if (!localPool.token0 || !localPool.token1) {return null}
+    if (!localPool.token0 || !localPool.token1) {
+      return null
+    }
 
     const token0 = isToken0First ? localPool.token0 : localPool.token1
     const token1 = isToken0First ? localPool.token1 : localPool.token0
@@ -415,13 +546,22 @@ function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, token
     const rawReserve1 = String(localPool.reserve1 || localPool.token1?.reserve || '0')
 
     const chainId = getChainId(chain)
-    const [id0, id1] = AddressValidator.tokenSortsBefore(chainId, token0Id, chainId, token1Id) ? [token0Id, token1Id] : [token1Id, token0Id]
+    const [id0, id1] = AddressValidator.tokenSortsBefore(chainId, token0Id, chainId, token1Id)
+      ? [token0Id, token1Id]
+      : [token1Id, token0Id]
+    const pairContractAddress = resolveLocalPoolContractAddress(chainId, localPool)
+    const pairId =
+      pairContractAddress != null
+        ? `${chainId}:${pairContractAddress}`
+        : localPool.id || `${id0}-${id1}`
     return buildQuoteV2PairOutput({
-      id: localPool.id || `${id0}-${id1}`,
+      id: pairId,
       chainId,
       reserve0: reserveToWeiString(rawReserve0, dec0),
       reserve1: reserveToWeiString(rawReserve1, dec1),
-      reserveUSD: String(localPool.reserveUSD || localPool.totalValueLockedUSD || localPool.tvlUSD || '0'),
+      reserveUSD: String(
+        localPool.reserveUSD || localPool.totalValueLockedUSD || localPool.tvlUSD || '0',
+      ),
       totalSupply: String(localPool.totalSupply || '0'),
       token0: {
         id: token0Id,
@@ -437,9 +577,14 @@ function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, token
       },
     })
   } catch (error) {
-    getLogger().debug('poolService', 'transformLocalPoolToV2Pair', 'Error transforming local pool to V2 pair', {
-      error: error instanceof Error ? error.message : String(error),
-    })
+    getLogger().debug(
+      'poolService',
+      'transformLocalPoolToV2Pair',
+      'Error transforming local pool to V2 pair',
+      {
+        error: error instanceof Error ? error.message : String(error),
+      },
+    )
     return null
   }
 }
@@ -450,8 +595,16 @@ function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, token
 async function fetchPoolsFromLocalData(
   chainId: number,
   tokenIn: string,
-  tokenOut: string
+  tokenOut: string,
 ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> {
+  const pairCacheKey = localPairPoolCacheKey(chainId, tokenIn, tokenOut)
+  const now = getCurrentTimestamp()
+  const cachedPair = localPairPoolCache.get(pairCacheKey)
+  if (cachedPair && now - cachedPair.loadedAt < getGraphPoolCacheTTLMs()) {
+    quoteDebugLog('fetchPoolsFromLocalData cache HIT', { chainId, tokenIn, tokenOut, pairCacheKey })
+    return cachedPair.data
+  }
+
   try {
     // Use the shared chain resolver so runtime and tests use one mapping path.
     const chain = getChainFromChainId(chainId)
@@ -462,8 +615,12 @@ async function fetchPoolsFromLocalData(
     })
     if (!chain) {
       quoteDebugLog('fetchPoolsFromLocalData: early return (unsupported chainId)', { chainId })
-      getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Unsupported chainId', { chainId })
-      return { v3Pools: [], v2Pools: [] }
+      getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Unsupported chainId', {
+        chainId,
+      })
+      const empty = { v3Pools: [], v2Pools: [] }
+      localPairPoolCache.set(pairCacheKey, { loadedAt: now, data: empty })
+      return empty
     }
 
     const localPools = getLocalPoolsForTokenPair(chainId, tokenIn, tokenOut)
@@ -482,7 +639,9 @@ async function fetchPoolsFromLocalData(
         tokenOut,
         hint: 'Local getLocalPoolsForTokenPair returned empty; multihop may use getLocalPoolsByChainId for this chain',
       })
-      return { v3Pools: [], v2Pools: [] }
+      const empty = { v3Pools: [], v2Pools: [] }
+      localPairPoolCache.set(pairCacheKey, { loadedAt: now, data: empty })
+      return empty
     }
 
     const v3Pools: PoolInfo[] = []
@@ -499,13 +658,13 @@ async function fetchPoolsFromLocalData(
         if (v2Pair) {
           v2Pools.push(v2Pair)
         }
-      } else {
-        // V3 or V4 pool (treat as V3 for now)
+      } else if (protocolVersion && protocolVersion.toUpperCase() === 'V3') {
         const poolInfo = transformLocalPoolToPoolInfo(localPool, tokenIn, tokenOut, chain, chainId)
         if (poolInfo) {
           v3Pools.push(poolInfo)
         }
       }
+      // V4 pools: handled by v4PoolService — no 42-char pool contract for refreshV3PoolStateFromChain.
     }
 
     quoteDebugLog('fetchPoolsFromLocalData after loop', {
@@ -516,23 +675,35 @@ async function fetchPoolsFromLocalData(
       v2PoolsLength: v2Pools.length,
     })
 
-    getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Fetched pools from local data source', {
-      chainId,
-      chain,
-      tokenIn,
-      tokenOut,
-      v3PoolsCount: v3Pools.length,
-      v2PoolsCount: v2Pools.length,
-    })
+    getLogger().debug(
+      'poolService',
+      'fetchPoolsFromLocalData',
+      'Fetched pools from local data source',
+      {
+        chainId,
+        chain,
+        tokenIn,
+        tokenOut,
+        v3PoolsCount: v3Pools.length,
+        v2PoolsCount: v2Pools.length,
+      },
+    )
 
-    return { v3Pools, v2Pools }
+    const result = { v3Pools, v2Pools }
+    localPairPoolCache.set(pairCacheKey, { loadedAt: now, data: result })
+    return result
   } catch (error) {
-    getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Error fetching pools from local data source', {
-      error: error instanceof Error ? error.message : String(error),
-      chainId,
-      tokenIn,
-      tokenOut,
-    })
+    getLogger().debug(
+      'poolService',
+      'fetchPoolsFromLocalData',
+      'Error fetching pools from local data source',
+      {
+        error: error instanceof Error ? error.message : String(error),
+        chainId,
+        tokenIn,
+        tokenOut,
+      },
+    )
     return { v3Pools: [], v2Pools: [] }
   }
 }
@@ -549,7 +720,7 @@ async function fetchPoolsFromLocalData(
 export async function getPoolsFromLocalData(
   chainId: number,
   tokenIn: string,
-  tokenOut: string
+  tokenOut: string,
 ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> {
   return fetchPoolsFromLocalData(chainId, tokenIn, tokenOut)
 }
@@ -571,7 +742,7 @@ export async function getPoolsFromLocalData(
 export async function getPoolsFromSubgraph(
   chainId: number,
   tokenIn: string,
-  tokenOut: string
+  tokenOut: string,
 ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> {
   const config = loadPoolServiceConfig()
   const lowerTokenIn = tokenIn.toLowerCase()
@@ -580,11 +751,16 @@ export async function getPoolsFromSubgraph(
   // 优先级 1: 从本地数据源获取（最快，最可靠）
   if (config.useLocalDataFirst) {
     if (config.enableDetailedLogging) {
-      getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Trying local data source first (priority 1)', {
-        chainId,
-        tokenIn: lowerTokenIn,
-        tokenOut: lowerTokenOut,
-      })
+      getLogger().debug(
+        'poolService',
+        'getPoolsFromSubgraph',
+        'Trying local data source first (priority 1)',
+        {
+          chainId,
+          tokenIn: lowerTokenIn,
+          tokenOut: lowerTokenOut,
+        },
+      )
     }
 
     try {
@@ -592,25 +768,35 @@ export async function getPoolsFromSubgraph(
 
       if (localPools.v3Pools.length > 0 || localPools.v2Pools.length > 0) {
         if (config.enableDetailedLogging) {
-          getLogger().info('poolService', 'getPoolsFromSubgraph', 'Found pools in local data source (priority 1)', {
-            chainId,
-            tokenIn: lowerTokenIn,
-            tokenOut: lowerTokenOut,
-            v3PoolsCount: localPools.v3Pools.length,
-            v2PoolsCount: localPools.v2Pools.length,
-            source: 'local',
-          })
+          getLogger().info(
+            'poolService',
+            'getPoolsFromSubgraph',
+            'Found pools in local data source (priority 1)',
+            {
+              chainId,
+              tokenIn: lowerTokenIn,
+              tokenOut: lowerTokenOut,
+              v3PoolsCount: localPools.v3Pools.length,
+              v2PoolsCount: localPools.v2Pools.length,
+              source: 'local',
+            },
+          )
         }
         return localPools
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Local data source failed or returned no pools, trying subgraph (priority 2)', {
-          error: error instanceof Error ? error.message : String(error),
-          chainId,
-          tokenIn: lowerTokenIn,
-          tokenOut: lowerTokenOut,
-        })
+        getLogger().debug(
+          'poolService',
+          'getPoolsFromSubgraph',
+          'Local data source failed or returned no pools, trying subgraph (priority 2)',
+          {
+            error: error instanceof Error ? error.message : String(error),
+            chainId,
+            tokenIn: lowerTokenIn,
+            tokenOut: lowerTokenOut,
+          },
+        )
       }
     }
   }
@@ -621,11 +807,16 @@ export async function getPoolsFromSubgraph(
   }
 
   if (config.enableDetailedLogging) {
-    getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Local data source returned no pools, trying subgraph as fallback (priority 2)', {
-      chainId,
-      tokenIn: lowerTokenIn,
-      tokenOut: lowerTokenOut,
-    })
+    getLogger().debug(
+      'poolService',
+      'getPoolsFromSubgraph',
+      'Local data source returned no pools, trying subgraph as fallback (priority 2)',
+      {
+        chainId,
+        tokenIn: lowerTokenIn,
+        tokenOut: lowerTokenOut,
+      },
+    )
   }
 
   try {
@@ -633,23 +824,32 @@ export async function getPoolsFromSubgraph(
   } catch (error) {
     const isNetworkErr = isNetworkError(error)
     if (isNetworkErr) {
-      getLogger().error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (network error)', {
-        error: error instanceof Error ? error.message : String(error),
-        chainId,
-        tokenIn: lowerTokenIn,
-        tokenOut: lowerTokenOut,
-        errorType: 'network',
-      })
+      getLogger().error(
+        'poolService',
+        'getPoolsFromSubgraph',
+        'Failed to fetch pools from subgraph (network error)',
+        {
+          error: error instanceof Error ? error.message : String(error),
+          chainId,
+          tokenIn: lowerTokenIn,
+          tokenOut: lowerTokenOut,
+          errorType: 'network',
+        },
+      )
     } else {
-      getLogger().error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (query error)', {
-        error: error instanceof Error ? error.message : String(error),
-        chainId,
-        tokenIn: lowerTokenIn,
-        tokenOut: lowerTokenOut,
-        errorType: 'query',
-      })
+      getLogger().error(
+        'poolService',
+        'getPoolsFromSubgraph',
+        'Failed to fetch pools from subgraph (query error)',
+        {
+          error: error instanceof Error ? error.message : String(error),
+          chainId,
+          tokenIn: lowerTokenIn,
+          tokenOut: lowerTokenOut,
+          errorType: 'query',
+        },
+      )
     }
     return { v3Pools: [], v2Pools: [] }
   }
 }
-

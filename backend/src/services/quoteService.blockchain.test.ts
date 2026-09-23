@@ -15,6 +15,10 @@ jest.mock('./infuraGasService.js', () => ({
   getGasPriceFromInfuraGasApi: jest.fn(),
 }))
 
+jest.mock('../utils/rpcConfig.js', () => ({
+  isLocalRpcPreferred: jest.fn(() => false),
+}))
+
 jest.mock('./config/quoteServiceConfig.js', () => ({
   loadQuoteServiceConfig: jest.fn(),
 }))
@@ -34,13 +38,15 @@ jest.mock('./routeCacheTTL.js', () => ({
 import * as infuraGasService from './infuraGasService.js'
 import * as quoteServiceConfig from './config/quoteServiceConfig.js'
 import * as graphQLcache from '../graphql/utils/graphQLcache.js'
-import { getGasPrice } from './quoteService.blockchain.js'
+import * as rpcConfig from '../utils/rpcConfig.js'
+import { getGasPrice, getTokenInfo } from './quoteService.blockchain.js'
 
 const mockGetGasPriceFromInfuraGasApi = jest.mocked(infuraGasService.getGasPriceFromInfuraGasApi)
 const mockLoadQuoteServiceConfig = jest.mocked(quoteServiceConfig.loadQuoteServiceConfig)
 const mockGetCached = jest.mocked(graphQLcache.getCached)
 const mockSetCached = jest.mocked(graphQLcache.setCached)
 const mockHasCached = jest.mocked(graphQLcache.hasCached)
+const mockIsLocalRpcPreferred = jest.mocked(rpcConfig.isLocalRpcPreferred)
 
 describe('quoteService.blockchain getGasPrice', () => {
   beforeEach(() => {
@@ -50,6 +56,7 @@ describe('quoteService.blockchain getGasPrice', () => {
     mockSetCached.mockReset()
     mockHasCached.mockReset()
     mockHasCached.mockReturnValue(false)
+    mockIsLocalRpcPreferred.mockReturnValue(false)
   })
 
   it('should return value from Infura Gas API when it returns non-zero', async () => {
@@ -61,6 +68,18 @@ describe('quoteService.blockchain getGasPrice', () => {
     expect(result).toBeDefined()
     expect(result.toString()).toBe('25000000000')
     expect(mockGetGasPriceFromInfuraGasApi).toHaveBeenCalledWith(1)
+  })
+
+  it('should skip Infura and use local defaultGasPrices when local RPC is preferred', async () => {
+    mockIsLocalRpcPreferred.mockReturnValue(true)
+    mockGetGasPriceFromInfuraGasApi.mockResolvedValue(BigNumber.from('25000000000'))
+    mockLoadQuoteServiceConfig.mockReturnValue({
+      defaultGasPrices: { 1: '35000000000' },
+    })
+
+    const result = await getGasPrice(1)
+    expect(result.toString()).toBe('35000000000')
+    expect(mockGetGasPriceFromInfuraGasApi).not.toHaveBeenCalled()
   })
 
   it('should fall back to defaultGasPrices when Infura returns null', async () => {
@@ -91,5 +110,22 @@ describe('quoteService.blockchain getGasPrice', () => {
     const result = await getGasPrice(1)
     expect(result.toString()).toBe('10000000000')
     expect(mockGetGasPriceFromInfuraGasApi).not.toHaveBeenCalled()
+  })
+})
+
+describe('quoteService.blockchain getTokenInfo native early return', () => {
+  beforeEach(() => {
+    mockGetCached.mockReset()
+    mockSetCached.mockReset()
+    mockHasCached.mockReset()
+    mockHasCached.mockReturnValue(false)
+  })
+
+  it('should return native display for 0x000… without list/RPC/GraphQL', async () => {
+    const info = await getTokenInfo('0x0000000000000000000000000000000000000000', 1)
+    expect(info.decimals).toBe(18)
+    expect(info.symbol).toBe('ETH')
+    expect(info.name).toBeTruthy()
+    expect(mockSetCached).toHaveBeenCalled()
   })
 })

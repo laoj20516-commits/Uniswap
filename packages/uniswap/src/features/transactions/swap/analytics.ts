@@ -1,24 +1,30 @@
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
-import { Pool as V3Pool } from '@uniswap/v3-sdk'
+import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { useEffect } from 'react'
 import { PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { Address, Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { getChainLabel } from 'uniswap/src/features/chains/utils'
-import { usePortfolioTotalValue } from 'uniswap/src/features/dataApi/balances'
-import { LocalizationContextState, useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
+import { useTotalBalancesUsdForAnalytics } from 'uniswap/src/features/dataApi/balances'
+import {
+  LocalizationContextState,
+  useLocalizationContext,
+} from 'uniswap/src/features/language/LocalizationContext'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { SwapRouting, SwapTradeBaseProperties } from 'uniswap/src/features/telemetry/types'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { getTokenProtectionWarning } from 'uniswap/src/features/tokens/safetyUtils'
 import { TransactionSettingsContextState } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
-import { ClassicTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
-import { SwapEventType, timestampTracker } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
+import { ClassicTrade, Trade, normalizeSlippageTolerance } from 'uniswap/src/features/transactions/swap/types/trade'
+import {
+  SwapEventType,
+  timestampTracker,
+} from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
 import { slippageToleranceToPercent } from 'uniswap/src/features/transactions/swap/utils/format'
 import { getSwapFeeUsd } from 'uniswap/src/features/transactions/swap/utils/getSwapFeeUsd'
 import { isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
@@ -151,10 +157,7 @@ export function useSwapAnalytics(derivedSwapInfo: DerivedSwapInfo): void {
 
   const account = useAccountMeta()
 
-  const { data: portfolioData } = usePortfolioTotalValue({
-    address: account?.address,
-    fetchPolicy: 'cache-first',
-  })
+  const portfolioBalanceUsd = useTotalBalancesUsdForAnalytics(account?.address)
 
   useEffect(() => {
     if (!trade) {
@@ -168,7 +171,7 @@ export function useSwapAnalytics(derivedSwapInfo: DerivedSwapInfo): void {
         trade,
         currencyInAmountUSD: derivedSwapInfo.currencyAmountsUSDValue.input,
         currencyOutAmountUSD: derivedSwapInfo.currencyAmountsUSDValue.output,
-        portfolioBalanceUsd: portfolioData?.balanceUSD,
+        portfolioBalanceUsd,
         trace,
       }),
     )
@@ -212,7 +215,9 @@ export function getBaseTradeAnalyticsProperties({
 
   const classicQuote = getClassicQuoteFromResponse(trade?.quote)
 
-  const finalOutputAmount = feeCurrencyAmount ? trade.outputAmount.subtract(feeCurrencyAmount) : trade.outputAmount
+  const finalOutputAmount = feeCurrencyAmount
+    ? trade.outputAmount.subtract(feeCurrencyAmount)
+    : trade.outputAmount
 
   const slippagePercent = slippageToleranceToPercent(trade.slippageTolerance ?? 0)
 
@@ -224,7 +229,9 @@ export function getBaseTradeAnalyticsProperties({
     token_out_symbol: trade.outputAmount.currency.symbol,
     token_in_address: getCurrencyAddressForAnalytics(trade.inputAmount.currency),
     token_out_address: getCurrencyAddressForAnalytics(trade.outputAmount.currency),
-    price_impact_basis_points: isClassic(trade) ? trade.priceImpact?.multiply(100).toSignificant() : undefined,
+    price_impact_basis_points: isClassic(trade)
+      ? trade.priceImpact?.multiply(100).toSignificant()
+      : undefined,
     chain_id:
       trade.inputAmount.currency.chainId === trade.outputAmount.currency.chainId
         ? trade.inputAmount.currency.chainId
@@ -236,13 +243,21 @@ export function getBaseTradeAnalyticsProperties({
       value: finalOutputAmount,
       type: NumberType.SwapTradeAmount,
     }),
-    token_in_amount_usd: currencyInAmountUSD ? parseFloat(currencyInAmountUSD.toFixed(2)) : undefined,
-    token_out_amount_usd: currencyOutAmountUSD ? parseFloat(currencyOutAmountUSD.toFixed(2)) : undefined,
+    token_in_amount_usd: currencyInAmountUSD
+      ? parseFloat(currencyInAmountUSD.toFixed(2))
+      : undefined,
+    token_out_amount_usd: currencyOutAmountUSD
+      ? parseFloat(currencyOutAmountUSD.toFixed(2))
+      : undefined,
     preset_percentage: presetPercentage,
     preselect_asset: preselectAsset,
     allowed_slippage:
-      trade.slippageTolerance !== undefined ? parseFloat(trade.slippageTolerance.toFixed(2)) : undefined,
-    allowed_slippage_basis_points: trade.slippageTolerance ? trade.slippageTolerance * 100 : undefined,
+      trade.slippageTolerance !== undefined
+        ? parseFloat(normalizeSlippageTolerance(trade.slippageTolerance).toFixed(2))
+        : undefined,
+    allowed_slippage_basis_points: trade.slippageTolerance
+      ? normalizeSlippageTolerance(trade.slippageTolerance) * 100
+      : undefined,
     fee_amount: portionAmount,
     requestId: trade.quote?.requestId,
     ura_request_id: trade.quote?.requestId,
@@ -291,9 +306,12 @@ export function getBaseTradeAnalyticsPropertiesFromSwapInfo({
     ? parseFloat(currencyAmountsUSDValue[CurrencyField.OUTPUT].toFixed(2))
     : undefined
 
-  const slippageTolerance = transactionSettings.customSlippageTolerance ?? transactionSettings.autoSlippageTolerance
+  const slippageTolerance =
+    transactionSettings.customSlippageTolerance ?? transactionSettings.autoSlippageTolerance
 
-  const portionAmount = getClassicQuoteFromResponse(derivedSwapInfo.trade?.trade?.quote)?.portionAmount
+  const portionAmount = getClassicQuoteFromResponse(
+    derivedSwapInfo.trade?.trade?.quote,
+  )?.portionAmount
 
   const feeCurrencyAmount = getCurrencyAmount({
     value: portionAmount,
@@ -302,7 +320,9 @@ export function getBaseTradeAnalyticsPropertiesFromSwapInfo({
   })
 
   const finalOutputAmount =
-    outputCurrencyAmount && feeCurrencyAmount ? outputCurrencyAmount.subtract(feeCurrencyAmount) : outputCurrencyAmount
+    outputCurrencyAmount && feeCurrencyAmount
+      ? outputCurrencyAmount.subtract(feeCurrencyAmount)
+      : outputCurrencyAmount
 
   const trade = derivedSwapInfo.trade.trade
 
@@ -310,8 +330,12 @@ export function getBaseTradeAnalyticsPropertiesFromSwapInfo({
     ...trace,
     token_in_symbol: inputCurrencyAmount?.currency.symbol,
     token_out_symbol: outputCurrencyAmount?.currency.symbol,
-    token_in_address: inputCurrencyAmount ? getCurrencyAddressForAnalytics(inputCurrencyAmount?.currency) : '',
-    token_out_address: outputCurrencyAmount ? getCurrencyAddressForAnalytics(outputCurrencyAmount?.currency) : '',
+    token_in_address: inputCurrencyAmount
+      ? getCurrencyAddressForAnalytics(inputCurrencyAmount?.currency)
+      : '',
+    token_out_address: outputCurrencyAmount
+      ? getCurrencyAddressForAnalytics(outputCurrencyAmount?.currency)
+      : '',
     price_impact_basis_points:
       trade && isClassic(trade) ? trade?.priceImpact?.multiply(100)?.toSignificant() : undefined,
     estimated_network_fee_usd: undefined,
@@ -348,11 +372,21 @@ export function logSwapQuoteFetch({
     const time_to_first_quote_request = hasSetSwapQuote ? undefined : elapsedTime
     const time_to_first_quote_request_since_first_input = hasSetSwapQuote
       ? undefined
-      : timestampTracker.getElapsedTime(SwapEventType.FirstQuoteFetchStarted, SwapEventType.FirstSwapAction)
+      : timestampTracker.getElapsedTime(
+          SwapEventType.FirstQuoteFetchStarted,
+          SwapEventType.FirstSwapAction,
+        )
 
-    performanceMetrics = { time_to_first_quote_request, time_to_first_quote_request_since_first_input }
+    performanceMetrics = {
+      time_to_first_quote_request,
+      time_to_first_quote_request_since_first_input,
+    }
   }
-  sendAnalyticsEvent(SwapEventName.SWAP_QUOTE_FETCH, { chainId, isQuickRoute, ...performanceMetrics })
+  sendAnalyticsEvent(SwapEventName.SWAP_QUOTE_FETCH, {
+    chainId,
+    isQuickRoute,
+    ...performanceMetrics,
+  })
   getLogger().info('analytics', 'logSwapQuoteFetch', SwapEventName.SWAP_QUOTE_FETCH, {
     chainId,
     // we explicitly log it here to show on Datadog dashboard

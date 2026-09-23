@@ -12,8 +12,8 @@ import {
   UnsignedPriorityOrder,
   UnsignedV2DutchOrder,
 } from "../order/index.js";
-import { CosignedV3DutchOrder, UnsignedV3DutchOrder } from "../order/V3DutchOrder.js";
 import type { DutchOutput } from "../order/types.js";
+import { CosignedV3DutchOrder, UnsignedV3DutchOrder } from "../order/V3DutchOrder.js";
 
 import { stripHexPrefix } from "./bytes.js";
 
@@ -37,19 +37,13 @@ abstract class OrderParser {
     // orderInfo is always the first field in the order,
     // but since it is dynamic size it is a pointer in the tail
     const orderInfoOffsetBytes = parseInt(
-      strippedOrder.slice(
-        this.orderInfoOffset,
-        this.orderInfoOffset + SLOT_LENGTH
-      ),
-      16
+      strippedOrder.slice(this.orderInfoOffset, this.orderInfoOffset + SLOT_LENGTH),
+      16,
     );
     // multiply tail offset by 2 to get in terms of hex characters instead of bytes
     // and add one slot to skip the orderinfo size slot
     const reactorAddressOffset = orderInfoOffsetBytes * 2 + SLOT_LENGTH;
-    const reactorAddressSlot = strippedOrder.slice(
-      reactorAddressOffset,
-      reactorAddressOffset + SLOT_LENGTH
-    );
+    const reactorAddressSlot = strippedOrder.slice(reactorAddressOffset, reactorAddressOffset + SLOT_LENGTH);
     // slice off the 0 padding in front of the address
     const reactorAddress = ethers.utils
       .getAddress(reactorAddressSlot.slice(SLOT_LENGTH - ADDRESS_LENGTH))
@@ -67,8 +61,7 @@ abstract class OrderParser {
    * @return OrderType
    */
   getOrderType(order: Order): OrderType {
-    const { orderType } =
-      REVERSE_REACTOR_MAPPING[order.info.reactor.toLowerCase()];
+    const { orderType } = REVERSE_REACTOR_MAPPING[order.info.reactor.toLowerCase()];
     return orderType;
   }
 
@@ -132,17 +125,14 @@ export class UniswapXOrderParser extends OrderParser {
    * @dev Special cases limit orders which are dutch orders with no output decay
    */
   getOrderType(order: Order): OrderType {
-    const { orderType } =
-      REVERSE_REACTOR_MAPPING[order.info.reactor.toLowerCase()];
+    const { orderType } = REVERSE_REACTOR_MAPPING[order.info.reactor.toLowerCase()];
 
     if (orderType == OrderType.Dutch) {
       const input = (order as DutchOrder).info.input;
       const outputs = (order as DutchOrder).info.outputs;
       const isLimit =
         input.startAmount.eq(input.endAmount) &&
-        outputs.every((output: DutchOutput) =>
-          output.startAmount.eq(output.endAmount)
-        );
+        outputs.every((output: DutchOutput) => output.startAmount.eq(output.endAmount));
 
       return isLimit ? OrderType.Limit : OrderType.Dutch;
     }

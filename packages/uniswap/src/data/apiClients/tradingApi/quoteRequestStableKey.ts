@@ -27,7 +27,9 @@ export function stableTradingApiParamsKey(params: Record<string, unknown>): stri
   return JSON.stringify(sortKeysDeep(params))
 }
 
-export function tradingApiParamsKeyOrSkip(params: Record<string, unknown> | undefined | null): string {
+export function tradingApiParamsKeyOrSkip(
+  params: Record<string, unknown> | undefined | null,
+): string {
   if (params == null) {
     return 'SKIP_TRADING_API_REQUEST'
   }

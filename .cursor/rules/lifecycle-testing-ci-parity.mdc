@@ -1,0 +1,36 @@
+---
+description: >-
+  Investigate production/runtime paths first before test-only mitigations; align deferred work with
+  real lifecycle; simulate teardown in tests; treat Jest open handles and console noise as CI signals.
+alwaysApply: true
+---
+# Lifecycle Parity, Deferred Work, and CI Signals
+
+Use this **together with** [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc). It does not replace the testing pyramid; it fixes a common gap: **unit tests pass while production or CI still breaks** because deferred work and teardown are wrong or untested.
+
+## Production / runtime (source of truth)
+
+- **Production path first:** When failures look like Jest timeouts, missing head/DOM, or lifecycle races, **trace the real app first**—render tree order, async gates (e.g. remote config / Statsig loading shells), router vs provider boundaries, and teardown order. Fix product structure or cancellation **before** relying on longer test timeouts, wall-clock sleeps, extra `act()`, or heavier mocks. Example: critical `<head>` tags (e.g. canonical) must not sit **only** under a gate that renders a loading UI until init completes; mount them where routing/context already exists ([indexRoot.tsx](mdc:apps/web/src/indexRoot.tsx) `RouterCanonicalLink` pattern).
+- **Deferred work** (`setTimeout`, `setInterval`, `requestAnimationFrame`, pending `postMessage`, etc.) must have a **clear lifecycle**: cancel or no-op when the host is going away.
+- **Browser-aligned hooks** (e.g. `pagehide`, `beforeunload` where appropriate) should **clear pending timers** so callbacks never run against a torn-down `document` / extension context. Prefer explicit `clearTimeout` / `clearInterval` IDs over hoping teardown order.
+- **Do not “fix” failing tests** only with longer timeouts, stacked `act()`, or fake timers **when the real bug is missing cancellation**—fix the implementation first, then keep tests minimal.
+- Optional **defense in depth** inside the deferred callback (e.g. bail if `document` / `document.documentElement` is gone) is acceptable **after** cancellation is correct; it must not be the only line of defense.
+
+**Reference pattern:** deferred Arc check + `pagehide` cancellation in [injected.ts](mdc:apps/extension/src/contentScript/injected.ts) and [injected.test.ts](mdc:apps/extension/src/contentScript/injected.test.ts) (`load` → schedule, `pagehide` → `clearTimeout`, test dispatches `pagehide`).
+
+## Tests (simulate real lifecycle)
+
+- When code runs on **`load`** or schedules **post-load** work, tests should **simulate leave/ teardown** the same way the browser does (`pagehide` / explicit cleanup), not only advance fake time or sleep wall-clock—unless the goal is explicitly to integration-test the delayed path end-to-end.
+- After changing lifecycle behavior, **extend or add a test** that proves pending work is **cancelled** (no callback after simulated unload), not only that the module `require`s without throw.
+- Watch for **overlapping `act()`** and **global `afterEach` teardown**: often a sign the test is racing the runner; prefer **single `act` boundaries** and **product-side cancellation** over piling async waits.
+
+## CI / runner signals (noise is data)
+
+- **`Force exiting Jest`** / **worker did not exit gracefully** / **`--detectOpenHandles`**: treat as **first-class regressions** when working on related code—find **open timers, sockets, or subscriptions** and fix or cancel them in product or test setup.
+- **`console.error`** during PASS (e.g. React `act` warnings): prefer **eliminating the cause** or tightening CI to fail on them for critical packages, rather than normalizing silent noise.
+- Document any intentional exception (e.g. known flaky suite) in the **smallest** scoped place (package README or workflow comment), not by ignoring global signals by default.
+
+## Scope
+
+- **Especially** [apps/extension](mdc:apps/extension) content scripts, service workers, and any UI that registers window/document listeners.
+- The same mindset applies elsewhere (mobile, web) when **deferred work** ties to **navigation or unmount**—map tests to the **real** teardown event for that platform.

@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "composite": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "skipLibCheck": true,
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@nomiclabs/hardhat-ethers": ["node_modules/@nomiclabs/hardhat-ethers"],
+      "@nomiclabs/hardhat-ethers/*": ["node_modules/@nomiclabs/hardhat-ethers/*"]
+    },
+    "types": ["mocha", "node", "@nomicfoundation/hardhat-chai-matchers"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "test/**/*.json",
+    "typechain/**/*.ts",
+    "artifacts/**/*.json",
+    "hardhat-env.d.ts",
+    "test/hardhat-test-types.d.ts",
+    "hardhat.config.cjs",
+    "hardhat.config.cts"
+  ],
+  "exclude": ["node_modules", "dist", "lib", "out"]
+}

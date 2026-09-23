@@ -1,5 +1,8 @@
 import { SignMessageFunc } from 'uniswap/src/data/utils'
-import { UnitagAvatarUploadCredentials, UnitagGetAvatarUploadUrlResponse } from 'uniswap/src/features/unitags/types'
+import {
+  UnitagAvatarUploadCredentials,
+  UnitagGetAvatarUploadUrlResponse,
+} from 'uniswap/src/features/unitags/types'
 import { PlatformSplitStubError } from 'utilities/src/errors'
 
 export function isLocalFileUri(_imageUri: string): boolean {

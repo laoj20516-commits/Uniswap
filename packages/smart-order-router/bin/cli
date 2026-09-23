@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 
 const path = require("path");
-require("../scripts/load-package-env.cjs")(path.join(__dirname, ".."));
-const project = path.join(__dirname, "../tsconfig.oclif.json");
+const packageRoot = path.join(__dirname, "..");
+// Match hardhat.config.js / jest setup: repo defaults first, then package `.env`.
+require("../scripts/load-monorepo-env.cjs")();
+require("../scripts/load-package-env.cjs")(packageRoot);
+const project = path.join(packageRoot, "tsconfig.oclif.json");
 
 require("ts-node").register({
   project,

@@ -59,6 +59,7 @@ export const {
 } = slice.actions
 
 export const updateLanguage = createAction<Language | null>('language/updateLanguage')
-export const syncAppWithDeviceLanguage = (): ReturnType<typeof updateLanguage> => updateLanguage(null)
+export const syncAppWithDeviceLanguage = (): ReturnType<typeof updateLanguage> =>
+  updateLanguage(null)
 
 export const userSettingsReducer = slice.reducer

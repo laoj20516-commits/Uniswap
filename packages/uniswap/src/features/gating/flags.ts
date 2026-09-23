@@ -14,8 +14,8 @@ export enum FeatureFlags {
   EmbeddedWallet,
   IndicativeSwapQuotes,
   InstantTokenBalanceUpdate,
-  MonadTestnet,
-  MonadTestnetDown,
+  Monad,
+  MonadDown,
   PortionFields,
   SearchRevamp,
   Soneium,
@@ -81,7 +81,7 @@ export const SHARED_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   [FeatureFlags.ForcePermitTransactions, 'force_permit_transactions'],
   [FeatureFlags.IndicativeSwapQuotes, 'indicative-quotes'],
   [FeatureFlags.InstantTokenBalanceUpdate, 'instant-token-balance-update'],
-  [FeatureFlags.MonadTestnet, 'monad_testnet'],
+  [FeatureFlags.Monad, 'monad'],
   [FeatureFlags.PortionFields, 'portion-fields'],
   [FeatureFlags.SearchRevamp, 'search_revamp'],
   [FeatureFlags.ServiceBasedSwapTransactionInfo, 'new_swap_transaction_info_arch'],
@@ -108,7 +108,7 @@ export const WEB_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   [FeatureFlags.GqlTokenLists, 'gql_token_lists'],
   [FeatureFlags.LimitsFees, 'limits_fees'],
   [FeatureFlags.LpIncentives, 'lp_incentives'],
-  [FeatureFlags.MonadTestnetDown, 'monad_down'],
+  [FeatureFlags.MonadDown, 'monad_down'],
   [FeatureFlags.PoolSearch, 'pool_search'],
   [FeatureFlags.PositionPageV2, 'position_page_v2'],
   [FeatureFlags.PriceRangeInputV2, 'price_range_input_v2'],
@@ -124,7 +124,10 @@ export const WALLET_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   [FeatureFlags.BlurredLockScreen, 'blurred_lock_screen'],
   [FeatureFlags.DisableFiatOnRampKorea, 'disable-fiat-onramp-korea'],
   [FeatureFlags.Eip5792Methods, 'eip_5792_methods'],
-  [FeatureFlags.EnableTransactionSpacingForDelegatedAccounts, 'enable_transaction_spacing_for_delegated_accounts'],
+  [
+    FeatureFlags.EnableTransactionSpacingForDelegatedAccounts,
+    'enable_transaction_spacing_for_delegated_accounts',
+  ],
   [FeatureFlags.NotificationOnboardingCard, 'notification_onboarding_card'],
   [FeatureFlags.NotificationPriceAlertsAndroid, 'notification_price_alerts_android'],
   [FeatureFlags.NotificationPriceAlertsIOS, 'notification_price_alerts_ios'],
@@ -153,11 +156,13 @@ export function getFeatureFlagName(flag: FeatureFlags, client?: FeatureFlagClien
     client !== undefined
       ? FEATURE_FLAG_NAMES[client]
       : isInterface
-        ? FEATURE_FLAG_NAMES[FeatureFlagClient.Web]
-        : FEATURE_FLAG_NAMES[FeatureFlagClient.Wallet]
+      ? FEATURE_FLAG_NAMES[FeatureFlagClient.Web]
+      : FEATURE_FLAG_NAMES[FeatureFlagClient.Wallet]
   const name = names.get(flag)
   if (!name) {
-    const err = new Error(`Feature ${FeatureFlags[flag]} does not have a name mapped for this application`)
+    const err = new Error(
+      `Feature ${FeatureFlags[flag]} does not have a name mapped for this application`,
+    )
 
     getLogger().error(err, {
       tags: {

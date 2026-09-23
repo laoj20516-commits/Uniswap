@@ -23,7 +23,9 @@ export function useSendSelectCurrencyEvent({
     ({ position, suggestion_count, currencyInfo }: SelectCurrencyEventProperties): void => {
       sendAnalyticsEvent(UniswapEventName.TokenSelected, {
         name: currencyInfo.currency.name,
-        address: currencyInfo.currency.isToken ? currencyInfo.currency.address : DEFAULT_NATIVE_ADDRESS,
+        address: currencyInfo.currency.isToken
+          ? currencyInfo.currency.address
+          : DEFAULT_NATIVE_ADDRESS,
         chain: currencyInfo.currency.chainId,
         page,
         field: currencyField,

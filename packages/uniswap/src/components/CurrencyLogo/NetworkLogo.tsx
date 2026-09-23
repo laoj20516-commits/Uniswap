@@ -5,6 +5,7 @@ import { ALL_NETWORKS_LOGO } from 'ui/src/assets'
 import { iconSizes, zIndexes } from 'ui/src/theme'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isMobileWeb } from 'utilities/src/platform'
 
 export const SQUIRCLE_BORDER_RADIUS_RATIO = 0.3
@@ -60,13 +61,19 @@ function _NetworkLogo({
   const imageSize = size - borderWidth * 2 // this prevents the border from cutting off the logo
 
   return logo ? (
-    <Flex testID="network-logo" overflow="hidden" style={imageStyle} zIndex={zIndexes.mask}>
+    <Flex testID={TestID.NetworkLogo} overflow="hidden" style={imageStyle} zIndex={zIndexes.mask}>
       <NetworkImage logo={logo} imageSize={imageSize} />
     </Flex>
   ) : null
 }
 
-function NetworkImage({ logo, imageSize }: { logo: ImageSourcePropType; imageSize: number }): JSX.Element {
+function NetworkImage({
+  logo,
+  imageSize,
+}: {
+  logo: ImageSourcePropType
+  imageSize: number
+}): JSX.Element {
   // As of iOS 18.3 network logos are no longer displaying because react-native-web-lite
   // adds z-index: -1 to the image. This is a workaround to display the logos on mobile web.
   return isMobileWeb && typeof logo === 'string' ? (

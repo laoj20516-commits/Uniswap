@@ -20,8 +20,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { getLogger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
-import { MAX_REACT_QUERY_CACHE_TIME_MS } from 'utilities/src/time/time'
-import { Address } from 'viem'
+import { REACT_QUERY_GC_TIME_MS } from 'utilities/src/time/time'
 
 type Maybe<T> = T | undefined
 
@@ -44,7 +43,7 @@ export function useTradingApiSwappableTokensQuery({
     queryFn: params ? swappableTokensQueryFn(params) : skipToken,
     // In order for `getSwappableTokensQueryData` to be more likely to have cached data,
     // we set the `gcTime` to the longest possible time.
-    gcTime: MAX_REACT_QUERY_CACHE_TIME_MS,
+    gcTime: REACT_QUERY_GC_TIME_MS,
     ...rest,
   })
 }
@@ -66,7 +65,9 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
 
   useEffect(() => {
     const prefetchSwappableTokens = async (): Promise<void> => {
-      const tokenIn = input?.address ? getTokenAddressFromChainForTradingApi(input.address, input.chainId) as Address : undefined
+      const tokenIn = input?.address
+        ? (getTokenAddressFromChainForTradingApi(input.address, input.chainId) as Address)
+        : undefined
       const tokenInChainId = toTradingApiSupportedChainId(input?.chainId)
       if (!tokenIn || !tokenInChainId) {
         return
@@ -83,7 +84,7 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
         }),
         // In order for `getSwappableTokensQueryData` to be more likely to have cached data,
         // we set the `gcTime` to the longest possible time.
-        gcTime: MAX_REACT_QUERY_CACHE_TIME_MS,
+        gcTime: REACT_QUERY_GC_TIME_MS,
       })
     }
 

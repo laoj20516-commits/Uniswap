@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Data Validation Utilities
  *
  * Provides validation functions for GraphQL inputs including addresses, chains, and other data types.
@@ -38,52 +38,68 @@
 // Imports & Dependencies
 // ============================================================================
 
-import { getLogger } from '../../utils/logger.js'
-import { getChainId, isValidChainId, isTestnetChain } from '../client.js'
-import type { ContractInput } from '../../types/graphql.inputs.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
+import type { ContractInput } from '../../types/graphql.inputs.js'
+import { getLogger } from '../../utils/logger.js'
+import { getChainId, isTestnetChain, isValidChainId } from '../client.js'
+import { isSporeTokenGlobalId } from './sporeTokenId.js'
 // ✅ 导入 chainInfo 类型和函数，确保使用统一的链信息接口
-import type { UniverseChainInfo, NativeCurrencyInfo, WrappedNativeCurrencyInfo } from '../../types/chainInfo.types.js'
-import { getBackendChainInfo, getBackendChainInfoFromChainId, getNativeCurrencyInfo, getWrappedNativeCurrencyInfo } from '../../types/chainInfo.types.js'
-// ✅ 从统一的常量文件导入地址定义，避免硬编码重复；需要整条链信息时使用 getChainAddressInfo(chain) 与 SDK types 一致
+import type {
+  NativeCurrencyInfo,
+  UniverseChainInfo,
+  WrappedNativeCurrencyInfo,
+} from '../../types/chainInfo.types.js'
 import {
-  NATIVE_ADDRESSES,
+  getBackendChainInfo,
+  getBackendChainInfoFromChainId,
+  getNativeCurrencyInfo,
+  getWrappedNativeCurrencyInfo,
+} from '../../types/chainInfo.types.js'
+// ✅ 从统一的常量文件导入地址定义，避免硬编码重复；需要整条链信息时使用 getChainAddressInfo(chain) 与 SDK types 一致
+import type {
+  ChainAddressInfo,
+  Maybe,
+  Nullable,
+  Weth9TokenInfo,
+} from '../../constants/chainAddresses.js'
+import {
+  BACKEND_KNOWN_CHAIN_IDS,
   DEFAULT_NATIVE_ADDRESS,
-  NATIVE_ADDRESS_FOR_TRADING_API,
-  WRAPPED_NATIVE_CURRENCY_ADDRESSES,
-  SOLANA_WRAPPED_SOL_ADDRESS,
-  NATIVE_CHAIN_ID,
-  NATIVE_TOKEN_PLACEHOLDER,
-  UNISWAP_DELEGATION_ADDRESS,
+  getChainAddressInfo,
+  getChainFromChainId,
+  getErc20AddressByChain,
+  getFrontendNativeAddressByChainId,
+  getNativeAddress,
+  getStablecoinAddressByChain,
+  getWeth9ForChainId,
   getWrappedNativeAddressByChain,
   getWrappedNativeAddressByChainId,
-  getNativeAddress,
-  getFrontendNativeAddressByChainId,
-  getChainAddressInfo,
-  getWeth9ForChainId,
   getWrappedNativeTokenInfoForRoute,
-  nativeCurrencyEquals,
-  tokenEquals,
-  tokenSortsBefore,
-  mapNativePlaceholderToAddress,
-  getStablecoinAddressByChain,
-  getErc20AddressByChain,
-  STABLECOIN_ADDRESSES,
-  NativeCurrencyName,
-  UNKNOWN_TOKEN_SYMBOL,
   isNativePlaceholder,
   isUnknownTokenSymbol,
   mapAddressToChainByNetworkLayer,
-  ALL_CHAIN_IDS,
-  VALID_CHAINS,
+  mapNativePlaceholderToAddress,
+  NATIVE_ADDRESS_FOR_TRADING_API,
+  NATIVE_ADDRESSES,
+  NATIVE_CHAIN_ID,
+  NATIVE_TOKEN_PLACEHOLDER,
+  nativeCurrencyEquals,
+  NativeCurrencyName,
+  SOLANA_WRAPPED_SOL_ADDRESS,
+  STABLECOIN_ADDRESSES,
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
+  tokenEquals,
+  tokenSortsBefore,
+  UNISWAP_DELEGATION_ADDRESS,
+  UNKNOWN_TOKEN_SYMBOL,
+  VALID_CHAINS,
+  WRAPPED_NATIVE_CURRENCY_ADDRESSES,
 } from '../../constants/chainAddresses.js'
-import type { ChainAddressInfo, Weth9TokenInfo, Maybe, Nullable } from '../../constants/chainAddresses.js'
 import { TokenKey } from '../../constants/tokenKeys.js'
+import { REASONABLE_UNIX_TIMESTAMP_BOUNDS } from '../../services/time-helpers/index.js'
 import { validateEVMAddress, validateTokenAddress } from '../../utils/tokenValidation.js'
 import type { GraphQLContext } from '../server.js'
-import { REASONABLE_UNIX_TIMESTAMP_BOUNDS } from '../../services/time-helpers/index.js'
 // ============================================================================
 // Type Definitions
 // ============================================================================
@@ -92,30 +108,24 @@ import { REASONABLE_UNIX_TIMESTAMP_BOUNDS } from '../../services/time-helpers/in
  * Validation Error class for better error handling
  */
 export class ValidationError extends Error {
-  constructor(
-    public field: string,
-    public value: unknown,
-    public reason: string
-  ) {
+  constructor(public field: string, public value: unknown, public reason: string) {
     super(`Validation failed for ${field}: ${reason}`)
-    this.name = ERROR_NAME_VALIDATION_ERROR as unknown as string
+    this.name = ERROR_NAME_VALIDATION_ERROR
   }
 }
+
+/** Canonical error.name values used in ErrorContext and instanceof checks. */
+export const ERROR_NAME_VALIDATION_ERROR = 'ValidationError' as const
+export const ERROR_NAME_UNKNOWN_ERROR = 'Error' as const
 
 /**
  * error name
  */
 export type ErrorName =
-  | 'ValidationError'
-  | 'Error'
+  | typeof ERROR_NAME_VALIDATION_ERROR
+  | typeof ERROR_NAME_UNKNOWN_ERROR
   | string
   | null
-
-/**
- * error name constants
- */
-export const ERROR_NAME_VALIDATION_ERROR: ErrorName = 'ValidationError' as const
-export const ERROR_NAME_UNKNOWN_ERROR: ErrorName = 'Error' as const
 
 /**
  * error type
@@ -124,7 +134,13 @@ export const ERROR_NAME_UNKNOWN_ERROR: ErrorName = 'Error' as const
  * unknown: unknown
  * ValidationError: ValidationError class
  */
-export type ErrorType = 'Error' | 'string' | 'unknown' | 'ValidationError' | typeof ValidationError | typeof Error
+export type ErrorType =
+  | 'Error'
+  | 'string'
+  | 'unknown'
+  | 'ValidationError'
+  | typeof ValidationError
+  | typeof Error
 
 export interface ErrorContext extends Record<string, unknown> {
   /**
@@ -219,9 +235,31 @@ export interface ErrorContext extends Record<string, unknown> {
   /**
    * errorGraphQLContext - Error GraphQL context from request，includes graphQLContextData and other GraphQL context data
    */
-  errorGraphQLContext?: ErrorContext & Omit<GraphQLContext, 'errorGraphQLContext' | 'graphQLContextData' | 'cacheDataSource' | 'body' | 'errorContext' | 'errorGraphQLContext' | 'userId' | 'ipAddress' | 'featureFlags' | 'requestId' | 'chain' | 'userId' | 'ipAddress' | 'featureFlags' | 'requestId' | 'chain' | 'shouldLogDebug' | 'unifiedDataSourceStructure' | 'tokenIndex'> & {
-    graphQLContextData: Record<string, unknown>
-  }
+  errorGraphQLContext?: ErrorContext &
+    Omit<
+      GraphQLContext,
+      | 'errorGraphQLContext'
+      | 'graphQLContextData'
+      | 'cacheDataSource'
+      | 'body'
+      | 'errorContext'
+      | 'errorGraphQLContext'
+      | 'userId'
+      | 'ipAddress'
+      | 'featureFlags'
+      | 'requestId'
+      | 'chain'
+      | 'userId'
+      | 'ipAddress'
+      | 'featureFlags'
+      | 'requestId'
+      | 'chain'
+      | 'shouldLogDebug'
+      | 'unifiedDataSourceStructure'
+      | 'tokenIndex'
+    > & {
+      graphQLContextData: Record<string, unknown>
+    }
 }
 
 /**
@@ -281,30 +319,29 @@ export interface ContractValidationResult {
  * 需要整条链信息时使用 getChainAddressInfo(chain)，与 packages/sdk-core entities/types 一致。
  */
 export {
-  NATIVE_CHAIN_ID,
-  NATIVE_TOKEN_PLACEHOLDER,
-  UNISWAP_DELEGATION_ADDRESS,
-  mapNativePlaceholderToAddress,
-  getNativeAddress,
   getChainAddressInfo,
+  getErc20AddressByChain,
+  getNativeAddress,
+  getStablecoinAddressByChain,
   getWeth9ForChainId,
   getWrappedNativeTokenInfoForRoute,
-  nativeCurrencyEquals,
-  tokenEquals,
-  tokenSortsBefore,
-  getStablecoinAddressByChain,
-  getErc20AddressByChain,
-  STABLECOIN_ADDRESSES,
-  UNKNOWN_TOKEN_SYMBOL,
   isNativePlaceholder,
   isUnknownTokenSymbol,
+  mapNativePlaceholderToAddress,
+  NATIVE_CHAIN_ID,
+  NATIVE_TOKEN_PLACEHOLDER,
+  nativeCurrencyEquals,
+  STABLECOIN_ADDRESSES,
+  tokenEquals,
+  tokenSortsBefore,
+  UNISWAP_DELEGATION_ADDRESS,
+  UNKNOWN_TOKEN_SYMBOL,
 }
 export type { ChainAddressInfo, Weth9TokenInfo }
 
 // ============================================================================
 // Lazy Imports (for circular dependency avoidance)
 // ============================================================================
-
 
 // ============================================================================
 // Constants (from chainAddresses)
@@ -325,12 +362,17 @@ export { SUPPORTED_CHAINS_FOR_LOCAL_DATA }
  * Supports both EVM chains (0x... addresses) and Solana (Base58 addresses)
  */
 export function isNativeTokenAddress(address: Maybe<string>, chain?: Chain): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
 
   // For Solana chain, check if it's wrapped SOL (native SOL representation)
   if (chain === ChainEnum.Solana) {
     // Solana native token is represented by wrapped SOL address
-    return address === SOLANA_WRAPPED_SOL_ADDRESS || address.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()
+    return (
+      address === SOLANA_WRAPPED_SOL_ADDRESS ||
+      address.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()
+    )
   }
 
   // For EVM chains, check standard native token addresses
@@ -367,7 +409,8 @@ export function isNativeTokenAddress(address: Maybe<string>, chain?: Chain): boo
     // Use function to get chain-specific address instead of directly accessing constants
     (chainSpecificAddress && lower === chainSpecificAddress.toLowerCase()) ||
     // Also check Solana wrapped SOL for cross-chain compatibility
-    lower === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase() || address === SOLANA_WRAPPED_SOL_ADDRESS
+    lower === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase() ||
+    address === SOLANA_WRAPPED_SOL_ADDRESS
   )
 }
 
@@ -402,7 +445,10 @@ export function normalizeNativeAddress(chain: Chain, address: Maybe<string>): st
 
   // For Solana, check if it's wrapped SOL (case-sensitive)
   if (chain === ChainEnum.Solana) {
-    if (mappedAddress === SOLANA_WRAPPED_SOL_ADDRESS || mappedAddress.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()) {
+    if (
+      mappedAddress === SOLANA_WRAPPED_SOL_ADDRESS ||
+      mappedAddress.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()
+    ) {
       return SOLANA_WRAPPED_SOL_ADDRESS
     }
     // Not a native token, return as-is (Solana addresses are case-sensitive)
@@ -492,7 +538,7 @@ export function getNativeAddressVariants(chain: Chain): string[] {
     return Array.from(addresses)
   }
 
-  return Array.from(addresses).map(addr => addr.toLowerCase())
+  return Array.from(addresses).map((addr) => addr.toLowerCase())
 }
 
 /**
@@ -580,17 +626,21 @@ export function getPriceFetchAddress(chain: Chain, address: Maybe<string>): Null
  * ```
  */
 export function isStablecoinAddress(address: Maybe<string>, chain: Chain): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
 
   const chainStablecoins = STABLECOIN_ADDRESSES[chain]
-  if (!chainStablecoins) {return false}
+  if (!chainStablecoins) {
+    return false
+  }
 
   const lowerAddress = address.toLowerCase()
 
   // ✅ 遍历所有稳定币地址（支持完整前端名称和简单符号）
   // Check all stablecoin addresses for this chain (supports both full frontend names and simple symbols)
   return Object.values(chainStablecoins).some(
-    (stablecoinAddress) => stablecoinAddress && stablecoinAddress.toLowerCase() === lowerAddress
+    (stablecoinAddress) => stablecoinAddress && stablecoinAddress.toLowerCase() === lowerAddress,
   )
 }
 
@@ -632,7 +682,14 @@ export function getStablecoinAddress(chain: Chain, symbol: string): string | und
  * ✅ 与前端 SwapRouterNativeAssets 一致，另加 SOL（Solana 原生）供 token 查询与展示
  * ✅ 前端 Landing：apps/web/src/pages/Landing/components/cards/WebappCard.tsx 使用 address: 'ETH'（chainId: Mainnet）表示原生 ETH，本常量含 'ETH' 以便 isNativeAssetSymbol/normalizeToken/parseCurrency 识别
  */
-export const SWAP_ROUTER_NATIVE_ASSET_SYMBOLS = ['ETH', 'MATIC', 'BNB', 'AVAX', 'MON', 'SOL'] as const
+export const SWAP_ROUTER_NATIVE_ASSET_SYMBOLS = [
+  'ETH',
+  'MATIC',
+  'BNB',
+  'AVAX',
+  'MON',
+  'SOL',
+] as const
 
 /**
  * Check if a string is a native asset symbol (used by Uniswap Routing API)
@@ -649,8 +706,12 @@ export const SWAP_ROUTER_NATIVE_ASSET_SYMBOLS = ['ETH', 'MATIC', 'BNB', 'AVAX', 
  * ```
  */
 export function isNativeAssetSymbol(symbol: Maybe<string>): boolean {
-  if (!symbol) {return false}
-  return SWAP_ROUTER_NATIVE_ASSET_SYMBOLS.includes(symbol.toUpperCase() as typeof SWAP_ROUTER_NATIVE_ASSET_SYMBOLS[number])
+  if (!symbol) {
+    return false
+  }
+  return SWAP_ROUTER_NATIVE_ASSET_SYMBOLS.includes(
+    symbol.toUpperCase() as (typeof SWAP_ROUTER_NATIVE_ASSET_SYMBOLS)[number],
+  )
 }
 
 /**
@@ -673,7 +734,9 @@ export function isNativeAssetSymbol(symbol: Maybe<string>): boolean {
  * ```
  */
 export function nativeAssetSymbolToAddress(chain: Chain, symbol: string): string | undefined {
-  if (!symbol) {return undefined}
+  if (!symbol) {
+    return undefined
+  }
 
   const upperSymbol = symbol.toUpperCase()
 
@@ -681,16 +744,28 @@ export function nativeAssetSymbolToAddress(chain: Chain, symbol: string): string
   // All chains except BNB Chain and Polygon have ETH as native currency symbol
   const symbolToChainMap: Record<string, Chain[]> = {
     [NativeCurrencyName.ETHER]: [
-      ChainEnum.Ethereum, ChainEnum.Arbitrum, ChainEnum.Optimism, ChainEnum.Base,
-      ChainEnum.Blast, ChainEnum.Zora, ChainEnum.Zksync, ChainEnum.Worldchain,
-      ChainEnum.Soneium, ChainEnum.Unichain, ChainEnum.XLayer, ChainEnum.Avalanche, // Avalanche also uses ETH symbol
-      ChainEnum.EthereumGoerli, ChainEnum.EthereumSepolia, ChainEnum.ArbitrumSepolia,
-      ChainEnum.BaseSepolia, ChainEnum.AstrochainSepolia,
+      ChainEnum.Ethereum,
+      ChainEnum.Arbitrum,
+      ChainEnum.Optimism,
+      ChainEnum.Base,
+      ChainEnum.Blast,
+      ChainEnum.Zora,
+      ChainEnum.Zksync,
+      ChainEnum.Worldchain,
+      ChainEnum.Soneium,
+      ChainEnum.Unichain,
+      ChainEnum.XLayer,
+      ChainEnum.Avalanche, // Avalanche also uses ETH symbol
+      ChainEnum.EthereumGoerli,
+      ChainEnum.EthereumSepolia,
+      ChainEnum.ArbitrumSepolia,
+      ChainEnum.BaseSepolia,
+      ChainEnum.AstrochainSepolia,
     ],
     [NativeCurrencyName.MATIC]: [ChainEnum.Polygon],
     [NativeCurrencyName.BNB]: [ChainEnum.Bnb],
     [NativeCurrencyName.AVAX]: [ChainEnum.Avalanche], // Note: Avalanche can use both ETH and AVAX
-    'MON': [ChainEnum.MonadTestnet],
+    MON: [ChainEnum.Monad],
     [NativeCurrencyName.SOL]: [ChainEnum.Solana],
   }
 
@@ -710,9 +785,15 @@ export function nativeAssetSymbolToAddress(chain: Chain, symbol: string): string
  */
 export function normalizeTokenForCacheKey(token: string, chainId: number): string {
   const chain = validateChainFromChainIdSafe(chainId, 'chainId')
-  if (!chain) {return token.toLowerCase()}
-  if (isNativeTokenAddress(token, chain)) {return getNativeAddress(chain).toLowerCase()}
-  if (isNativeAssetSymbol(token) && nativeAssetSymbolToAddress(chain, token)) {return getNativeAddress(chain).toLowerCase()}
+  if (!chain) {
+    return token.toLowerCase()
+  }
+  if (isNativeTokenAddress(token, chain)) {
+    return getNativeAddress(chain).toLowerCase()
+  }
+  if (isNativeAssetSymbol(token) && nativeAssetSymbolToAddress(chain, token)) {
+    return getNativeAddress(chain).toLowerCase()
+  }
   return token.toLowerCase()
 }
 
@@ -738,7 +819,9 @@ export function normalizeTokenForCacheKey(token: string, chainId: number): strin
  * ```
  */
 export function normalizeTokenAddress(chain: Chain, input: Maybe<string>): string | undefined {
-  if (!input) {return undefined}
+  if (!input) {
+    return undefined
+  }
 
   // ✅ 优先级 1: 检查是否是 Trading API 使用的原生代币地址格式（0x0000...）
   // Priority 1: Check if it's the native token address format used by Trading API (0x0000...)
@@ -779,18 +862,27 @@ export function normalizeTokenAddress(chain: Chain, input: Maybe<string>): strin
 
   // 简单符号回退（向后兼容）：使用 tokenKeys 常量统一键名
   const upperSymbol = input.toUpperCase()
-  const simpleStablecoinSymbols = [TokenKey.USDC, TokenKey.USDT, TokenKey.DAI, 'BUSD', 'USDB', 'CUSD']
+  const simpleStablecoinSymbols = [
+    TokenKey.USDC,
+    TokenKey.USDT,
+    TokenKey.DAI,
+    'BUSD',
+    'USDB',
+    'CUSD',
+  ]
   if (simpleStablecoinSymbols.includes(upperSymbol)) {
     const key =
       upperSymbol === 'CUSD'
         ? TokenKey.CUSD_CELO
         : upperSymbol === 'BUSD'
-          ? TokenKey.BUSD_BSC
-          : upperSymbol === 'USDB'
-            ? TokenKey.USDB_BLAST
-            : (upperSymbol as 'USDC' | 'USDT' | 'DAI')
+        ? TokenKey.BUSD_BSC
+        : upperSymbol === 'USDB'
+        ? TokenKey.USDB_BLAST
+        : (upperSymbol as 'USDC' | 'USDT' | 'DAI')
     const erc20Address = getErc20AddressByChain(chain, key)
-    if (erc20Address) {return erc20Address}
+    if (erc20Address) {
+      return erc20Address
+    }
   }
 
   // ✅ 优先级 4: 规范化常规地址
@@ -823,17 +915,23 @@ export interface ParsedCurrency {
  * 保证数据流一致：不把 "native"/空 当真实地址传入。
  */
 export function isChainOnlyForLookup(address: Maybe<string>): boolean {
-  if (address == null) {return true}
-  if (typeof address !== 'string') {return true}
+  if (address == null) {
+    return true
+  }
+  if (typeof address !== 'string') {
+    return true
+  }
   const t = address.trim()
-  if (t === '') {return true}
+  if (t === '') {
+    return true
+  }
   // 与 isNativePlaceholder / 前端 URL 中 0xeeee… 一致：按「仅 chain」查本地原生，勿当 ERC20 合约键
   return isNativePlaceholder(t)
 }
 
 export function resolveGraphQLTokenAddress(
   chain: Chain,
-  address: Maybe<string>
+  address: Maybe<string>,
 ): { isNative: boolean; addressForLookup: string } {
   // ✅ 与前端 convertTokenAddress / NATIVE_CHAIN_ID 完全一致：空或 'NATIVE' 均视为原生
   // Aligned with frontend convertTokenAddress: empty or 'NATIVE' → native
@@ -844,7 +942,8 @@ export function resolveGraphQLTokenAddress(
   if (isNativePlaceholder(address)) {
     return { isNative: true, addressForLookup: mapNativePlaceholderToAddress(address, chain) }
   }
-  const normalized = normalizeTokenAddress(chain, address) ?? (typeof address === 'string' ? address.trim() : '')
+  const normalized =
+    normalizeTokenAddress(chain, address) ?? (typeof address === 'string' ? address.trim() : '')
   const addressForLookup = normalized || getNativeAddress(chain)
   // 前端 WebappCard 等使用 address: 'ETH'（chainId: Mainnet）表示原生 ETH；符号经 normalizeTokenAddress 收拢为原生地址，此处视为 native
   const isNative =
@@ -854,6 +953,27 @@ export function resolveGraphQLTokenAddress(
     isNative,
     addressForLookup,
   }
+}
+
+/**
+ * GraphQL Token.address response: native → null; ERC-20 → normalized lowercase hex.
+ */
+export function toGraphQLTokenAddressResponse(
+  chain: Chain,
+  address: Maybe<string>,
+  standard?: string,
+): string | null {
+  if (standard === 'NATIVE') {
+    return null
+  }
+  const resolved = resolveGraphQLTokenAddress(chain, address)
+  if (resolved.isNative) {
+    return null
+  }
+  const normalized =
+    normalizeTokenAddress(chain, address ?? '') ??
+    (typeof address === 'string' ? address.trim().toLowerCase() : null)
+  return normalized || null
 }
 
 /**
@@ -879,7 +999,8 @@ export function parseCurrency(chain: Chain, input: Maybe<string>): ParsedCurrenc
     return { isNative: true, address: getNativeAddress(chain) }
   }
   const normalized = normalizeTokenAddress(chain, input)
-  const address = normalized ?? ((typeof input === 'string' ? input.trim() : '') || getNativeAddress(chain))
+  const address =
+    normalized ?? ((typeof input === 'string' ? input.trim() : '') || getNativeAddress(chain))
   const stillNative = isNativeTokenAddress(address, chain)
   return {
     isNative: stillNative,
@@ -912,7 +1033,7 @@ export function parseCurrency(chain: Chain, input: Maybe<string>): ParsedCurrenc
  */
 export function normalizeTokenAddressWithChainMapping(
   chain: Chain,
-  address: Maybe<string>
+  address: Maybe<string>,
 ): { chain: Chain; address: string } | null {
   if (!address) {
     return null
@@ -961,10 +1082,17 @@ export function normalizeTokenAddressWithChainMapping(
  * @returns true if the address is valid, false otherwise
  */
 export function isValidAddress(address: string, chain?: Chain): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
 
   // Check if it's a native token address (supports multiple formats)
-  if (isNativeTokenAddress(normalizeNativeAddress(chain || ChainEnum.Ethereum, address.toLowerCase()), chain || ChainEnum.Ethereum)) {
+  if (
+    isNativeTokenAddress(
+      normalizeNativeAddress(chain || ChainEnum.Ethereum, address.toLowerCase()),
+      chain || ChainEnum.Ethereum,
+    )
+  ) {
     return true
   }
 
@@ -973,7 +1101,10 @@ export function isValidAddress(address: string, chain?: Chain): boolean {
     // Solana addresses are Base58 encoded, typically 32-44 characters
     // Wrapped SOL is a valid address
     // ✅ 使用统一的常量
-    if (address === SOLANA_WRAPPED_SOL_ADDRESS || address.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()) {
+    if (
+      address === SOLANA_WRAPPED_SOL_ADDRESS ||
+      address.toLowerCase() === SOLANA_WRAPPED_SOL_ADDRESS.toLowerCase()
+    ) {
       return true
     }
     // Basic Solana address validation (Base58, 32-44 chars)
@@ -982,7 +1113,9 @@ export function isValidAddress(address: string, chain?: Chain): boolean {
   }
 
   // Check standard Ethereum address format (0x + 40 hex chars)
-  return /^0x[a-fA-F0-9]{40}$/.test(normalizeNativeAddress(chain || ChainEnum.Ethereum, address.toLowerCase()))
+  return /^0x[a-fA-F0-9]{40}$/.test(
+    normalizeNativeAddress(chain || ChainEnum.Ethereum, address.toLowerCase()),
+  )
 }
 
 /**
@@ -1005,7 +1138,12 @@ export function validateAddress(address: string, fieldName = 'address'): string 
     throw new ValidationError(
       fieldName,
       address,
-      error instanceof Error ? error.message : `Invalid address format. Expected 0x followed by 40 hexadecimal characters, got: ${address.substring(0, 20)}...`
+      error instanceof Error
+        ? error.message
+        : `Invalid address format. Expected 0x followed by 40 hexadecimal characters, got: ${address.substring(
+            0,
+            20,
+          )}...`,
     )
   }
 }
@@ -1040,7 +1178,10 @@ export function validateV4PoolId(poolId: string, fieldName = 'poolId'): string {
   throw new ValidationError(
     fieldName,
     poolId,
-    `Invalid V4 pool ID format. Expected 0x followed by 64 or 62 hexadecimal characters, got: ${poolId.substring(0, 20)}... (length: ${trimmed.length})`
+    `Invalid V4 pool ID format. Expected 0x followed by 64 or 62 hexadecimal characters, got: ${poolId.substring(
+      0,
+      20,
+    )}... (length: ${trimmed.length})`,
   )
 }
 
@@ -1049,7 +1190,11 @@ export function validateV4PoolId(poolId: string, fieldName = 'poolId'): string {
  * Uses sdk-core: validateAndParseAddress (EVM), checkValidAddress (Solana Base58)
  * Supports both Ethereum (0x...) and Solana (Base58) addresses
  */
-export async function validateAddressForChain(address: string, chain: Chain, fieldName = 'address'): Promise<string> {
+export async function validateAddressForChain(
+  address: string,
+  chain: Chain,
+  fieldName = 'address',
+): Promise<string> {
   if (!address || typeof address !== 'string') {
     throw new ValidationError(fieldName, address, 'Address must be a non-empty string')
   }
@@ -1062,7 +1207,7 @@ export async function validateAddressForChain(address: string, chain: Chain, fie
       throw new ValidationError(
         fieldName,
         address,
-        error instanceof Error ? error.message : 'Invalid Solana address format'
+        error instanceof Error ? error.message : 'Invalid Solana address format',
       )
     }
   }
@@ -1086,6 +1231,11 @@ export function sanitizeAddress(address: Maybe<string>): Nullable<string> {
   }
 
   const trimmed = address.trim().toLowerCase()
+
+  // Spore / GraphQL Token global ids (base64 or Token:CHAIN:…) are entity ids, not EVM addresses
+  if (isSporeTokenGlobalId(address)) {
+    return null
+  }
 
   // Filter out known non-address strings
   if (trimmed === 'hook' || trimmed === 'hook...') {
@@ -1112,11 +1262,14 @@ export function sanitizeAddress(address: Maybe<string>): Nullable<string> {
   } catch (error) {
     if (error instanceof ValidationError) {
       // Only log if it's not a known non-address pattern
-      const isLikelySolanaAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) && !trimmed.startsWith('0x')
+      const isLikelySolanaAddress =
+        /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) && !trimmed.startsWith('0x')
       const isKnownNonAddress =
         trimmed === 'hook' ||
         trimmed === 'hook...' ||
         isNativePlaceholder(address) ||
+        isSporeTokenGlobalId(address) ||
+        looksLikeCorruptedBase64ContractRef(address) ||
         isLikelySolanaAddress ||
         (trimmed.startsWith('0x') && trimmed.length === 64 && /^0x[a-f0-9]{62}$/.test(trimmed)) ||
         (trimmed.startsWith('0x') && trimmed.length < 10)
@@ -1135,7 +1288,10 @@ export function sanitizeAddress(address: Maybe<string>): Nullable<string> {
  * Supports standard Ethereum addresses (42 chars: 0x + 40 hex) and V4 pool hashes (66 chars: 0x + 64 hex, bytes32)
  * Returns normalized address or null if invalid
  */
-export function sanitizePoolAddress(address: Maybe<string>, protocolVersion?: 'V2' | 'V3' | 'V4'): Nullable<string> {
+export function sanitizePoolAddress(
+  address: Maybe<string>,
+  protocolVersion?: 'V2' | 'V3' | 'V4',
+): Nullable<string> {
   if (!address || typeof address !== 'string') {
     return null
   }
@@ -1211,6 +1367,59 @@ export function normalizeChain(chain: Chain | Maybe<string>): Chain {
 }
 
 /**
+ * Resolve GraphQL Chain from token fields that may store chainId in `chain`
+ * (number `1`, string `"1"`) or only in `chainId`. Returns null when unmapped.
+ */
+/**
+ * Legacy / non-GraphQL chain labels seen in local JSON (tokenlist, historical merges).
+ * Map to sdk-core chainId then CHAIN_ID_TO_CHAIN — never pass these strings to getChainId().
+ */
+const LEGACY_CHAIN_LABEL_TO_CHAIN_ID: Readonly<Record<string, number>> = {
+  // sdk-core ChainId.MONAD_TESTNET; GraphQL has Monad (143) only → UnknownChain via CHAIN_ID_TO_CHAIN[10143]
+  MONAD_TESTNET: 10143,
+}
+
+export function resolveGraphqlChainFromTokenFields(
+  chain: unknown,
+  chainId?: unknown,
+): Chain | null {
+  if (typeof chain === 'number' && Number.isFinite(chain)) {
+    const fromNumericChain = getChainFromChainId(Math.trunc(chain))
+    if (fromNumericChain) {
+      return fromNumericChain
+    }
+  }
+
+  if (typeof chain === 'string' && chain.trim() !== '') {
+    const trimmed = chain.trim()
+    if (/^\d+$/.test(trimmed)) {
+      const fromNumericString = getChainFromChainId(Number.parseInt(trimmed, 10))
+      if (fromNumericString) {
+        return fromNumericString
+      }
+    }
+    const legacyId = LEGACY_CHAIN_LABEL_TO_CHAIN_ID[trimmed.toUpperCase()]
+    if (legacyId != null) {
+      return getChainFromChainId(legacyId)
+    }
+    try {
+      return validateChain(trimmed as Chain, 'chain')
+    } catch {
+      // fall through to chainId
+    }
+  }
+
+  if (chainId != null) {
+    const id = typeof chainId === 'number' ? chainId : Number.parseInt(String(chainId).trim(), 10)
+    if (Number.isFinite(id) && id > 0) {
+      return getChainFromChainId(id)
+    }
+  }
+
+  return null
+}
+
+/**
  * Validate Chain enum value
  * Ensures the chain string matches a valid Chain enum value
  */
@@ -1225,18 +1434,27 @@ export function validateChain(chain: string | Chain, fieldName = 'chain'): Chain
     throw new ValidationError(
       fieldName,
       chain,
-      `Invalid chain. Must be one of: ${VALID_CHAINS.join(', ')}`
+      `Invalid chain. Must be one of: ${VALID_CHAINS.join(', ')}`,
     )
   }
 
-  // Additional validation: check if chain ID is valid
+  // Additional validation: chain must reverse-map in CHAIN_TO_CHAIN_ID (rejects labels like MONAD_TESTNET)
   try {
     const chainId = getChainId(chainUpper)
     if (!isValidChainId(chainId, chainUpper)) {
-      getLogger().warn(`Chain ${chainUpper} has invalid chain ID ${chainId}`, { chain: chainUpper, chainId })
+      getLogger().warn(`Chain ${chainUpper} has invalid chain ID ${chainId}`, {
+        chain: chainUpper,
+        chainId,
+      })
     }
   } catch (error) {
-    getLogger().warn(`Failed to get chain ID for ${chainUpper}:`, error)
+    throw new ValidationError(
+      fieldName,
+      chain,
+      `Chain ${chainUpper} is not mapped in CHAIN_TO_CHAIN_ID: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    )
   }
 
   return chainUpper
@@ -1267,7 +1485,10 @@ export function validateChain(chain: string | Chain, fieldName = 'chain'): Chain
  * const chain = validateChainFromChainId(chainId, 'chainId')
  * ```
  */
-export function validateChainFromChainId(chainId: Maybe<number | string>, fieldName = 'chainId'): Chain {
+export function validateChainFromChainId(
+  chainId: Maybe<number | string>,
+  fieldName = 'chainId',
+): Chain {
   if (chainId === null || chainId === undefined) {
     throw new ValidationError(fieldName, chainId, 'Chain ID is required')
   }
@@ -1276,16 +1497,22 @@ export function validateChainFromChainId(chainId: Maybe<number | string>, fieldN
   const chainIdNumber = typeof chainId === 'string' ? parseInt(chainId, 10) : chainId
 
   if (isNaN(chainIdNumber) || !isFinite(chainIdNumber) || chainIdNumber <= 0) {
-    throw new ValidationError(fieldName, chainId, `Invalid chain ID: must be a positive number, got ${chainId}`)
+    throw new ValidationError(
+      fieldName,
+      chainId,
+      `Invalid chain ID: must be a positive number, got ${chainId}`,
+    )
   }
 
-  // ✅ 使用 getBackendChainInfoFromChainId 来验证链 ID 并获取链信息（含 143→UnknownChain、5→EthereumGoerli，见 chainAddresses CHAIN_ID_TO_CHAIN）
+  // ✅ 使用 getBackendChainInfoFromChainId 来验证链 ID 并获取链信息（含 143→Monad，见 chainAddresses CHAIN_ID_TO_CHAIN）
   const chainInfo = getBackendChainInfoFromChainId(chainIdNumber)
   if (!chainInfo || !chainInfo.chain) {
     throw new ValidationError(
       fieldName,
       chainId,
-      `Unsupported chain ID: ${chainIdNumber}. Supported chain IDs: ${ALL_CHAIN_IDS.join(', ')}`
+      `Unsupported chain ID: ${chainIdNumber}. Supported chain IDs: ${BACKEND_KNOWN_CHAIN_IDS.join(
+        ', ',
+      )}`,
     )
   }
 
@@ -1309,7 +1536,10 @@ export function validateChainFromChainId(chainId: Maybe<number | string>, fieldN
  * }
  * ```
  */
-export function validateChainFromChainIdSafe(chainId: Maybe<number | string>, fieldName = 'chainId'): Chain | null {
+export function validateChainFromChainIdSafe(
+  chainId: Maybe<number | string>,
+  fieldName = 'chainId',
+): Chain | null {
   try {
     return validateChainFromChainId(chainId, fieldName)
   } catch (error) {
@@ -1342,11 +1572,7 @@ export function validatePagination(first: number, maxFirst = 1000, fieldName = '
   }
 
   if (first > maxFirst) {
-    throw new ValidationError(
-      fieldName,
-      first,
-      `First cannot exceed maximum value of ${maxFirst}`
-    )
+    throw new ValidationError(fieldName, first, `First cannot exceed maximum value of ${maxFirst}`)
   }
 
   return Math.floor(first) // Ensure integer
@@ -1370,7 +1596,7 @@ export function validateTimestamp(timestamp: number, fieldName = 'timestamp'): n
     throw new ValidationError(
       fieldName,
       timestamp,
-      `Timestamp out of valid range (must be between ${minTimestamp} and ${maxTimestamp})`
+      `Timestamp out of valid range (must be between ${minTimestamp} and ${maxTimestamp})`,
     )
   }
 
@@ -1381,20 +1607,21 @@ export function validateTimestamp(timestamp: number, fieldName = 'timestamp'): n
  * Validate token address pair (ensure they are different).
  * Returns canonical order token0 < token1 (by address lowercase), consistent with tokenSortsBefore / CacheKeyBuilder.
  */
-export function validateTokenPair(token0: string, token1: string): { token0: string; token1: string } {
+export function validateTokenPair(
+  token0: string,
+  token1: string,
+): { token0: string; token1: string } {
   const normalized0 = validateAddress(token0, 'token0')
   const normalized1 = validateAddress(token1, 'token1')
 
   if (normalized0 === normalized1) {
-    throw new ValidationError(
-      'tokenPair',
-      { token0, token1 },
-      'Token addresses must be different'
-    )
+    throw new ValidationError('tokenPair', { token0, token1 }, 'Token addresses must be different')
   }
 
   const [t0, t1] =
-    normalized0.toLowerCase() < normalized1.toLowerCase() ? [normalized0, normalized1] : [normalized1, normalized0]
+    normalized0.toLowerCase() < normalized1.toLowerCase()
+      ? [normalized0, normalized1]
+      : [normalized1, normalized0]
   return { token0: t0, token1: t1 }
 }
 
@@ -1413,7 +1640,7 @@ export function validateNumericValue(
   fieldName = 'value',
   min?: number,
   max?: number,
-  allowNull = false
+  allowNull = false,
 ): number | null {
   if (value === null || value === undefined) {
     if (allowNull) {
@@ -1441,7 +1668,7 @@ export function validateNumericValue(
  * Validate contract input array
  */
 export function validateContractInputs(
-  contracts: ContractInput[]
+  contracts: ContractInput[],
 ): Array<{ chain: Chain; address: string }> {
   if (!Array.isArray(contracts)) {
     throw new ValidationError('contracts', contracts, 'Contracts must be an array')
@@ -1455,7 +1682,7 @@ export function validateContractInputs(
     throw new ValidationError(
       'contracts',
       contracts.length,
-      'Cannot process more than 1000 contracts at once'
+      'Cannot process more than 1000 contracts at once',
     )
   }
 
@@ -1482,7 +1709,10 @@ export function validateContractInputs(
           getLogger().warn(`Invalid contract at index ${i}: address format does not match chain`, {
             contract,
             chain,
-            hint: chain === ChainEnum.Solana ? 'Solana expects Base58 (32-44 chars)' : 'EVM expects 0x + 40 hex',
+            hint:
+              chain === ChainEnum.Solana
+                ? 'Solana expects Base58 (32-44 chars)'
+                : 'EVM expects 0x + 40 hex',
           })
           continue
         }
@@ -1573,7 +1803,7 @@ export function normalizeAddressForCache(chain: Chain, address: Maybe<string>): 
  * ```
  */
 export function normalizeAddressesBatch(
-  chainAddressPairs: Array<{ chain: Chain; address: Maybe<string> }>
+  chainAddressPairs: Array<{ chain: Chain; address: Maybe<string> }>,
 ): Map<Chain, string> {
   const normalized = new Map<Chain, string>()
 
@@ -1607,7 +1837,7 @@ export function normalizeAddressesBatch(
 export function compareAddresses(
   address1: Maybe<string>,
   address2: Maybe<string>,
-  chain: Chain
+  chain: Chain,
 ): boolean {
   if (!address1 || !address2) {
     return address1 === address2
@@ -1642,11 +1872,13 @@ export function compareAddresses(
 export function addressMatchesAny(
   address: Maybe<string>,
   addresses: Array<Maybe<string>>,
-  chain: Chain
+  chain: Chain,
 ): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
 
-  return addresses.some(addr => compareAddresses(address, addr, chain))
+  return addresses.some((addr) => compareAddresses(address, addr, chain))
 }
 
 /**
@@ -1658,18 +1890,19 @@ export function addressMatchesAny(
  * @param chain - Chain to use for comparison rules
  * @returns Array of unique addresses
  */
-export function deduplicateAddresses(
-  addresses: Array<Maybe<string>>,
-  chain: Chain
-): string[] {
+export function deduplicateAddresses(addresses: Array<Maybe<string>>, chain: Chain): string[] {
   const seen = new Set<string>()
   const result: string[] = []
 
   for (const address of addresses) {
-    if (!address) {continue}
+    if (!address) {
+      continue
+    }
 
     const normalized = normalizeAddressForCache(chain, address)
-    if (!normalized) {continue}
+    if (!normalized) {
+      continue
+    }
 
     const key = isSolanaChain(chain) ? normalized : normalized.toLowerCase()
     if (!seen.has(key)) {
@@ -1689,12 +1922,11 @@ export function deduplicateAddresses(
  * @param chain - Chain to use for validation
  * @returns Array of valid addresses
  */
-export function filterValidAddresses(
-  addresses: Array<Maybe<string>>,
-  chain: Chain
-): string[] {
-  return addresses.filter(address => {
-    if (!address) {return false}
+export function filterValidAddresses(addresses: Array<Maybe<string>>, chain: Chain): string[] {
+  return addresses.filter((address) => {
+    if (!address) {
+      return false
+    }
     return isValidAddress(address, chain)
   }) as string[]
 }
@@ -1716,10 +1948,14 @@ export function filterValidAddresses(
 export function formatAddressDisplay(
   address: Maybe<string>,
   prefixLength = 6,
-  suffixLength = 4
+  suffixLength = 4,
 ): string {
-  if (!address) {return ''}
-  if (address.length <= prefixLength + suffixLength) {return address}
+  if (!address) {
+    return ''
+  }
+  if (address.length <= prefixLength + suffixLength) {
+    return address
+  }
   return `${address.slice(0, prefixLength)}...${address.slice(-suffixLength)}`
 }
 
@@ -1740,7 +1976,9 @@ export function formatAddressDisplay(
  * @returns true if address is zero address (NATIVE_ADDRESS_FOR_TRADING_API format)
  */
 export function isZeroAddress(address: Maybe<string>): boolean {
-  if (!address) {return false}
+  if (!address) {
+    return false
+  }
   const lower = address.toLowerCase()
   // ✅ 只检查 NATIVE_ADDRESS_FOR_TRADING_API，因为这是前端 Trading API 使用的格式
   // Only check NATIVE_ADDRESS_FOR_TRADING_API as this is the format used by frontend Trading API
@@ -1757,11 +1995,13 @@ export function isZeroAddress(address: Maybe<string>): boolean {
  */
 export function normalizeAddressForCacheSafe(
   chain: Chain,
-  address: Maybe<string>
+  address: Maybe<string>,
 ): Nullable<string> {
   try {
     const normalized = normalizeAddressForCache(chain, address)
-    if (!normalized) {return null}
+    if (!normalized) {
+      return null
+    }
 
     // Additional validation
     if (isValidAddress(normalized, chain)) {
@@ -1798,7 +2038,7 @@ export function getAddressVariants(chain: Chain, address: Maybe<string>): string
 
   // If it's a native token, add all native variants
   if (isNativeTokenAddress(address, chain)) {
-    getNativeAddressVariants(chain).forEach(variant => variants.add(variant))
+    getNativeAddressVariants(chain).forEach((variant) => variants.add(variant))
   }
 
   // If it's a stablecoin, add stablecoin address
@@ -1827,9 +2067,15 @@ export function getAddressVariants(chain: Chain, address: Maybe<string>): string
  * @returns True if address is a contract address
  */
 export function isContractAddress(address: Maybe<string>, chain: Chain): boolean {
-  if (!address) {return false}
-  if (isNativeTokenAddress(address, chain)) {return false}
-  if (isZeroAddress(address)) {return false}
+  if (!address) {
+    return false
+  }
+  if (isNativeTokenAddress(address, chain)) {
+    return false
+  }
+  if (isZeroAddress(address)) {
+    return false
+  }
   return isValidAddress(address, chain)
 }
 
@@ -1841,10 +2087,7 @@ export function isContractAddress(address: Maybe<string>, chain: Chain): boolean
  * @param chain - Chain to use for validation
  * @returns Validation result with isValid flag and optional error message
  */
-export function validateAddressSafe(
-  address: Maybe<string>,
-  chain: Chain
-): AddressValidationResult {
+export function validateAddressSafe(address: Maybe<string>, chain: Chain): AddressValidationResult {
   if (!address) {
     return { isValid: false, error: 'Address is required' }
   }
@@ -1878,7 +2121,7 @@ export function validateAddressSafe(
  */
 export function normalizeAddressWithMetadata(
   chain: Chain,
-  address: Maybe<string>
+  address: Maybe<string>,
 ): AddressNormalizationResult | null {
   if (!address) {
     const nativeAddress = getNativeAddress(chain)
@@ -1910,8 +2153,12 @@ export function normalizeAddressWithMetadata(
  * @param tokenId - Token ID in format "chainId:address" or just address
  * @returns Object with chain and address, or null if invalid
  */
-export async function parseTokenId(tokenId: string): Promise<{ chain: Chain; address: string } | null> {
-  if (!tokenId) {return null}
+export async function parseTokenId(
+  tokenId: string,
+): Promise<{ chain: Chain; address: string } | null> {
+  if (!tokenId) {
+    return null
+  }
 
   // Check if it's in format "chainId:address"
   const parts = tokenId.split(':')
@@ -2033,7 +2280,7 @@ export function getChainInfoFromChainId(chainId: number): Partial<UniverseChainI
  * @returns Array of validation results with isValid flag and optional error
  */
 export function validateContractInputsBatch(
-  contracts: ContractInput[]
+  contracts: ContractInput[],
 ): ContractValidationResult[] {
   const results: ContractValidationResult[] = []
 
@@ -2050,9 +2297,10 @@ export function validateContractInputsBatch(
 
     try {
       const chain = validateChain(contract.chain, `contracts[${i}].chain`)
-      const address = !contract.address || contract.address === ''
-        ? getNativeAddress(chain)
-        : validateAddress(contract.address, `contracts[${i}].address`)
+      const address =
+        !contract.address || contract.address === ''
+          ? getNativeAddress(chain)
+          : validateAddress(contract.address, `contracts[${i}].address`)
 
       results.push({
         index: i,
@@ -2082,13 +2330,15 @@ export function validateContractInputsBatch(
  * @returns Map of addresses grouped by chain
  */
 export function groupAddressesByChain(
-  chainAddressPairs: Array<{ chain: Chain; address: Maybe<string> }>
+  chainAddressPairs: Array<{ chain: Chain; address: Maybe<string> }>,
 ): Map<Chain, string[]> {
   const grouped = new Map<Chain, string[]>()
 
   for (const { chain, address } of chainAddressPairs) {
     const normalized = normalizeAddressForCache(chain, address)
-    if (!normalized) {continue}
+    if (!normalized) {
+      continue
+    }
 
     if (!grouped.has(chain)) {
       grouped.set(chain, [])
@@ -2112,12 +2362,11 @@ export function groupAddressesByChain(
  * @param chain - Chain to use for validation
  * @returns True if all addresses are valid
  */
-export function areAllAddressesValid(
-  addresses: Array<Maybe<string>>,
-  chain: Chain
-): boolean {
-  return addresses.every(address => {
-    if (!address) {return false}
+export function areAllAddressesValid(addresses: Array<Maybe<string>>, chain: Chain): boolean {
+  return addresses.every((address) => {
+    if (!address) {
+      return false
+    }
     return isValidAddress(address, chain)
   })
 }
@@ -2132,14 +2381,15 @@ export function areAllAddressesValid(
  */
 export function getInvalidAddresses(
   addresses: Array<Maybe<string>>,
-  chain: Chain
+  chain: Chain,
 ): Array<Maybe<string>> {
-  return addresses.filter(address => {
-    if (!address) {return true}
+  return addresses.filter((address) => {
+    if (!address) {
+      return true
+    }
     return !isValidAddress(address, chain)
   })
 }
-
 
 /**
  * Filter tokens with valid chain+address pairs.
@@ -2147,31 +2397,27 @@ export function getInvalidAddresses(
  * Use at data aggregation points (getLocalTokens, extractTokensFromPools, topTokens, etc.) to prevent invalid tokens from reaching resolvers.
  *
  * @param tokens - Array of token-like objects with chain/chainId and address
- * @param options - { chainIdToChain: (id) => Chain | null } for resolving chain from chainId
  * @returns Filtered array with only valid chain+address pairs
  */
-export function filterTokensWithValidChainAddress<T extends { chain?: Chain; chainId?: number; address?: string; id?: string }>(
-  tokens: T[],
-  chainIdToChain: (chainId: number) => Chain | null
-): T[] {
+export function filterTokensWithValidChainAddress<
+  T extends {
+    chain?: Chain | number | string
+    chainId?: number
+    address?: string | null
+    id?: string
+  },
+>(tokens: T[]): T[] {
   return tokens.filter((token) => {
     const idStr = typeof token.id === 'string' ? token.id : ''
     const addr = token.address ?? (idStr.includes(':') ? idStr.split(':')[1] : undefined)
-    if (!addr) {return false}
+    if (!addr) {
+      return false
+    }
 
-    let chain: Chain | null = null
-    if (token.chain && typeof token.chain === 'string') {
-      try {
-        chain = validateChain(token.chain as Chain, 'chain') as Chain
-      } catch {
-        chain = null
-      }
+    const chain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+    if (!chain) {
+      return false
     }
-    if (!chain && token.chainId != null) {
-      const id = typeof token.chainId === 'number' ? token.chainId : parseInt(String(token.chainId), 10)
-      if (!isNaN(id)) {chain = chainIdToChain(id)}
-    }
-    if (!chain) {return false}
 
     return isValidAddress(addr, chain)
   })
@@ -2182,9 +2428,119 @@ export function filterTokensWithValidChainAddress<T extends { chain?: Chain; cha
  * Use for extractTokensFromPools result and similar structures.
  */
 export function filterTokenPairsWithValidChainAddress(
-  pairs: Array<{ chain: Chain; address: string }>
+  pairs: Array<{ chain: Chain; address: string }>,
 ): Array<{ chain: Chain; address: string }> {
   return pairs.filter((t) => t.chain && t.address && isValidAddress(t.address, t.chain))
+}
+
+/**
+ * Validate that an address format matches the chain (EVM 0x… vs Solana Base58).
+ * Use at GraphQL egress boundaries (tokenProjects nested tokens) to block cross-chain mismatches.
+ */
+export function isTokenAddressValidForChain(chain: Chain, address: string): boolean {
+  if (!address || typeof address !== 'string') {
+    return false
+  }
+  return isValidAddress(address, chain)
+}
+
+/** Base64 blobs that are not Spore `Token:…` ids — often corrupt upstream project token refs. */
+export function looksLikeCorruptedBase64ContractRef(value: string): boolean {
+  const trimmed = value.trim()
+  // Solana Base58 mints use the same alphabet subset but not + / = padding.
+  if (!trimmed.includes('+') && !trimmed.includes('/') && !trimmed.endsWith('=')) {
+    return false
+  }
+  if (isSporeTokenGlobalId(trimmed)) {
+    return false
+  }
+  if (trimmed.length < 16 || trimmed.length > 128) {
+    return false
+  }
+  if (!/^[A-Za-z0-9+/]+=*$/.test(trimmed)) {
+    return false
+  }
+  try {
+    const decoded = Buffer.from(trimmed, 'base64').toString('utf8')
+    return !decoded.startsWith('Token:')
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Validates nested TokenProject.tokens entries before GraphQL resolves Token.* subfields.
+ * Drops Spore global ids, corrupt base64 refs, and cross-chain address format mismatches.
+ */
+export function isValidTokenProjectNestedToken(
+  chain: string | null | undefined,
+  address: string | null | undefined,
+  standard?: string | null,
+): boolean {
+  if (!chain) {
+    return false
+  }
+  if (standard === 'NATIVE') {
+    return true
+  }
+  if (address == null || address === '') {
+    return false
+  }
+  if (isSporeTokenGlobalId(address) || looksLikeCorruptedBase64ContractRef(address)) {
+    return false
+  }
+  const validatedChain: Chain | null = resolveGraphqlChainFromTokenFields(chain)
+  if (!validatedChain) {
+    return false
+  }
+  if (isNativeTokenAddress(address, validatedChain)) {
+    return true
+  }
+  return isTokenAddressValidForChain(validatedChain, address)
+}
+
+type TokenProjectLike = {
+  tokens?: Array<{
+    chain?: string | null
+    address?: string | null
+    standard?: string | null
+  } | null> | null
+}
+
+/**
+ * Drop nested tokenProjects tokens whose address format does not match their chain
+ * (e.g. Solana Base58 listed under ETHEREUM). Prevents frontend `new Token()` crashes.
+ * Preserves null entries for GraphQL [TokenProject] list results.
+ * Official gateway native gas tokens use `address: null` + `standard: NATIVE` — keep those.
+ */
+export function filterTokenProjectsWithValidChainAddress<T extends TokenProjectLike>(
+  projects: ReadonlyArray<T | null>,
+): Array<T | null> {
+  return projects.map((project) => {
+    if (!project?.tokens?.length) {
+      return project
+    }
+    const tokens = project.tokens.filter((token) => {
+      if (!token?.chain) {
+        return false
+      }
+      if (token.standard === 'NATIVE') {
+        return true
+      }
+      if (token.address == null || token.address === '') {
+        return false
+      }
+      const chain = resolveGraphqlChainFromTokenFields(token.chain)
+      if (!chain) {
+        return false
+      }
+      if (isNativeTokenAddress(token.address, chain)) {
+        return true
+      }
+      return isTokenAddressValidForChain(chain, token.address)
+    })
+    return { ...project, tokens } as T
+  })
 }
 
 /**
@@ -2200,7 +2556,7 @@ export function filterTokenPairsWithValidChainAddress(
 export function normalizeAddressStrict(
   chain: Chain,
   address: Maybe<string>,
-  fieldName = 'address'
+  fieldName = 'address',
 ): string {
   const normalized = normalizeAddressForCache(chain, address)
   if (!normalized) {
@@ -2763,4 +3119,3 @@ export const AddressValidator: AddressValidatorInterface & {
  * Allows: import AddressValidator from './validation.js'
  */
 export default AddressValidator
-

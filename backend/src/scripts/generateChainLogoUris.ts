@@ -37,7 +37,7 @@ type TokenList = {
   tokens: TokenListToken[]
 }
 
-function normalizeAddress(addr: string, chainId: number): string {
+function normalizeAddress(addr: string, _chainId: number): string {
   if (!addr || typeof addr !== 'string') {return ''}
   if (addr.startsWith('0x') && addr.length === 42) {
     return addr.toLowerCase()

@@ -23,6 +23,8 @@ export const NPM_ADDRESS_BY_CHAIN_ID: Partial<Record<ChainId | number, string>> 
   [ChainId._42220]: V3_NPM_ETHEREUM,
   [ChainId._11155111]: V3_NPM_ETHEREUM,
   [ChainId._84532]: V3_NPM_ETHEREUM,
+  // Monad — sdk-core MONAD_ADDRESSES.nonfungiblePositionManagerAddress
+  [ChainId._143]: '0x7197E214c0b767cFB76Fb734ab638E2c192F4E53',
 }
 
 export function getNPMAddress(chainId: number): string | null {
@@ -41,6 +43,8 @@ export const V3_MIGRATOR_BY_CHAIN_ID: Partial<Record<ChainId | number, string>> 
   [ChainId._43114]: V3_MIGRATOR,
   [ChainId._324]: V3_MIGRATOR,
   [ChainId._11155111]: V3_MIGRATOR,
+  // Monad — sdk-core MONAD_ADDRESSES.v3MigratorAddress
+  [ChainId._143]: '0x7078c4537c04c2b2e52ddba06074dbdacf23ca15',
 }
 
 export function getV3MigratorAddress(chainId: number): string | null {
@@ -61,6 +65,8 @@ export const V2_ROUTER_BY_CHAIN_ID: Partial<Record<ChainId | number, string>> = 
   [ChainId._42220]: V2_ROUTER,
   [ChainId._11155111]: V2_ROUTER,
   [ChainId._84532]: V2_ROUTER,
+  // Monad — sdk-core V2_ROUTER_ADDRESSES[MONAD]
+  [ChainId._143]: '0x4b2ab38dbf28d31d467aa8993f6c2585981d6804',
 }
 
 export function getV2RouterAddress(chainId: number): string | null {
@@ -82,8 +88,52 @@ const V4_PM_BY_CHAIN: Partial<Record<ChainId | number, string>> = {
   [ChainId._1868]: '0xC585E0f504613b5fBf874F21Af14c65260fB41fA',
   [ChainId._7777777]: '0xf66C7b99e2040f0D9b326B3b7c152E9663543D63',
   [ChainId._1301]: '0xf66C7b99e2040f0D9b326B3b7c152E9663543D63',
+  // Monad — sdk-core MONAD_ADDRESSES.v4PositionManagerAddress
+  [ChainId._143]: '0x5b7eC4a94fF9beDb700fb82aB09d5846972F4016',
 }
 
-export function getV4PositionManagerAddress(chainId: number): string | null {
+/** Official sdk-core `permissionedV4PositionManagerAddress` (mainnet + sepolia). */
+const V4_PERMISSIONED_PM_BY_CHAIN: Partial<Record<ChainId | number, string>> = {
+  [ChainId._1]: '0x63Bd7e5D4EcfAA74d82AE1dE98F476C935a81973',
+  [ChainId._11155111]: '0xf99D553912084c99F6299291b75Fe9B7119Aa1A7',
+}
+
+/** Official sdk-core `permissionedV4HooksAddress` (mainnet + sepolia). */
+const V4_PERMISSIONED_HOOKS_BY_CHAIN: Partial<Record<ChainId | number, string>> = {
+  [ChainId._1]: '0x499a724Ab630549f14C995EC41a8E04fA3fd28c0',
+  [ChainId._11155111]: '0x51247E2291d290d17C08813A175AC86465EdE8c0',
+}
+
+export function getV4PositionManagerAddress(chainId: number, hooks?: string | null): string | null {
+  if (hooks && isPermissionedV4HooksAddress(chainId, hooks)) {
+    return V4_PERMISSIONED_PM_BY_CHAIN[chainId] ?? V4_PM_BY_CHAIN[chainId] ?? null
+  }
   return V4_PM_BY_CHAIN[chainId] ?? null
+}
+
+/** Standard PositionManager plus PermissionedPositionManager when deployed on `chainId`. */
+export function getV4PositionManagerAddresses(chainId: number): string[] {
+  const addresses: string[] = []
+  const standard = V4_PM_BY_CHAIN[chainId]
+  if (standard) {
+    addresses.push(standard)
+  }
+  const permissioned = V4_PERMISSIONED_PM_BY_CHAIN[chainId]
+  if (permissioned && !addresses.some((address) => sameAddress(address, permissioned))) {
+    addresses.push(permissioned)
+  }
+  return addresses
+}
+
+export function getV4PermissionedHooksAddress(chainId: number): string | null {
+  return V4_PERMISSIONED_HOOKS_BY_CHAIN[chainId] ?? null
+}
+
+function sameAddress(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase()
+}
+
+export function isPermissionedV4HooksAddress(chainId: number, hooks: string): boolean {
+  const canonical = V4_PERMISSIONED_HOOKS_BY_CHAIN[chainId]
+  return Boolean(canonical && sameAddress(canonical, hooks))
 }

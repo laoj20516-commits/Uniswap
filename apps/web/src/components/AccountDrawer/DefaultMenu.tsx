@@ -6,6 +6,7 @@ import { UniExtensionPoolsMenu } from 'components/AccountDrawer/MiniPortfolio/Po
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import PasskeyMenu from 'components/AccountDrawer/PasskeyMenu/PasskeyMenu'
 import PortfolioBalanceMenu from 'components/AccountDrawer/PortfolioBalanceMenu'
+import SmartWalletSettingsMenu from 'components/AccountDrawer/SmartWalletSettingsMenu'
 import SettingsMenu from 'components/AccountDrawer/SettingsMenu'
 import { MenuState, miniPortfolioMenuStateAtom } from 'components/AccountDrawer/constants'
 import WalletModal from 'components/WalletModal'
@@ -13,16 +14,23 @@ import { OtherWalletsModal } from 'components/WalletModal/OtherWalletsModal'
 import Column from 'components/deprecated/Column'
 import { useAccount } from 'hooks/useAccount'
 import usePrevious from 'hooks/usePrevious'
-import { useAtom } from 'jotai'
+import { getDefaultStore, useAtom } from 'jotai'
+import { passkeyMenuModalStateAtom } from 'state/passkeyMenuModalState'
+import { passkeyMenuPendingVerifyAtom } from 'state/passkeyMenuPendingVerify'
+import { passkeyMenuVerifyCredentialAtom } from 'state/passkeyMenuVerifyCredential'
 import styled from 'lib/styled-components'
 import { useCallback, useEffect, useMemo } from 'react'
 import { TransitionItem } from 'ui/src/animations'
+import { isWebAuthnCeremonyInProgress } from 'uniswap/src/features/passkey/passkey'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 const DefaultMenuWrap = styled(Column)`
   width: 100%;
   height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 `
 
 function DefaultMenu() {
@@ -43,6 +51,7 @@ function DefaultMenu() {
   const closeLimitsMenu = useCallback(() => setMenu(MenuState.DEFAULT), [setMenu])
   const { isOpen: drawerOpen } = useAccountDrawer()
   const openPasskeySettings = useCallback(() => setMenu(MenuState.PASSKEYS), [setMenu])
+  const openSmartWalletSettings = useCallback(() => setMenu(MenuState.SMART_WALLET_SETTINGS), [setMenu])
 
   const prevMenu = usePrevious(menu)
 
@@ -57,6 +66,7 @@ function DefaultMenu() {
       [MenuState.PORTFOLIO_BALANCE]: 2,
       [MenuState.LIMITS]: 2,
       [MenuState.PASSKEYS]: 2,
+      [MenuState.SMART_WALLET_SETTINGS]: 2,
     } as const
 
     if (!prevMenu || prevMenu === menu) {
@@ -70,9 +80,14 @@ function DefaultMenu() {
 
   useEffect(() => {
     if (!drawerOpen && menu !== MenuState.DEFAULT) {
+      if (isWebAuthnCeremonyInProgress()) {
+        return undefined
+      }
       // wait for the drawer to close before resetting the menu
       const timer = setTimeout(() => {
-        closeSettings()
+        if (!isWebAuthnCeremonyInProgress()) {
+          closeSettings()
+        }
       }, 250)
       return () => clearTimeout(timer)
     }
@@ -85,6 +100,16 @@ function DefaultMenu() {
     } // menu is closed, don't log
 
     sendAnalyticsEvent(InterfaceEventNameLocal.PortfolioMenuOpened, { name: menu })
+  }, [menu])
+
+  useEffect(() => {
+    if (menu === MenuState.PASSKEYS || isWebAuthnCeremonyInProgress()) {
+      return
+    }
+    const store = getDefaultStore()
+    store.set(passkeyMenuModalStateAtom, undefined)
+    store.set(passkeyMenuPendingVerifyAtom, undefined)
+    store.set(passkeyMenuVerifyCredentialAtom, undefined)
   }, [menu])
 
   // eslint-disable-next-line consistent-return
@@ -106,8 +131,12 @@ function DefaultMenu() {
             openLocalCurrencySettings={openLocalCurrencySettings}
             openPasskeySettings={openPasskeySettings}
             openPortfolioBalanceSettings={openPortfolioBalanceSettings}
+            openSmartWalletSettings={openSmartWalletSettings}
           />
         )
+
+      case MenuState.SMART_WALLET_SETTINGS:
+        return <SmartWalletSettingsMenu onClose={openSettings} />
 
       case MenuState.LANGUAGE_SETTINGS:
         return <LanguageMenu onClose={openSettings} />
@@ -124,7 +153,9 @@ function DefaultMenu() {
           <UniExtensionPoolsMenu account={account.address} onClose={closeLimitsMenu} />
         ) : null
       case MenuState.PASSKEYS:
-        return <PasskeyMenu onClose={openSettings} />
+        return null
+      default:
+        return null
     }
   }, [
     account.address,
@@ -136,13 +167,19 @@ function DefaultMenu() {
     openPortfolioBalanceSettings,
     openPasskeySettings,
     openSettings,
+    openSmartWalletSettings,
   ])
 
   return (
     <DefaultMenuWrap>
-      <TransitionItem animationType={animationDirection} animation="100ms" childKey={menu}>
-        {SubMenu}
-      </TransitionItem>
+      {menu === MenuState.PASSKEYS ? (
+        // WebAuthn list/add flows need a stable mount; AnimatePresence exit/enter was unmounting mid-ceremony.
+        <PasskeyMenu onClose={openSettings} />
+      ) : (
+        <TransitionItem animationType={animationDirection} animation="100ms" childKey={menu}>
+          {SubMenu}
+        </TransitionItem>
+      )}
     </DefaultMenuWrap>
   )
 }

@@ -22,7 +22,11 @@ import { WebKeyring } from 'wallet/src/features/wallet/Keyring/Keyring.web'
 
 describe('Keyring HD derivation perf (real ethers / scure-bip32)', () => {
   type WebKeyringWithPrivate = WebKeyring & {
-    generateAddressesForMnemonic: (mnemonic: string, start: number, stop: number) => Promise<string[]>
+    generateAddressesForMnemonic: (
+      mnemonic: string,
+      start: number,
+      stop: number,
+    ) => Promise<string[]>
   }
 
   it('should time generateAddressesForMnemonic indices 0..10 (no storage, no crypto mock)', async () => {

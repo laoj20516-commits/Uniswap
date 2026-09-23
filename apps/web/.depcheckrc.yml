@@ -15,12 +15,14 @@ ignores:
   # Build / webpack / craco / react-scripts
   - '@babel/preset-env'
   - case-sensitive-paths-webpack-plugin
+  - craco
   - cross-env
   - esbuild
   - esbuild-loader
   - esbuild-register
   - eslint-plugin-import
   - http-proxy-middleware
+  - jiti
   - mini-css-extract-plugin
   - postcss
   - react-refresh
@@ -33,9 +35,13 @@ ignores:
   - workbox-strategies
 
   # Jest / SWC
+  - '@jest/globals'
   - '@swc/core'
   - '@swc/jest'
   - '@swc/plugin-styled-components'
+  - jest-fetch-mock
+  - jestTextEncoderPolyfill
+  - pretty-format
 
   # Storybook
   - '@chromatic-com/storybook'
@@ -56,6 +62,8 @@ ignores:
 
   # Declared but only used from config / CI / scripts depcheck does not scan
   - '@tamagui/polyfill-dev'
+  - '@tamagui/react-native-svg'
+  - '@tamagui/web'
   - '@types/compression'
   - '@types/cors'
   - '@types/express'
@@ -63,11 +71,15 @@ ignores:
   - '@types/testing-library__cypress'
   - '@uniswap/analytics-events'
   - dotenv-cli
+  - expo-blur
+  - express
   - madge
   - postinstall-postinstall
   - process
   - react-native-web
   - start-server-and-test
+  - supertest
+  - tamagui
   - tamagui-loader
   - wrangler
 
@@ -75,15 +87,24 @@ ignores:
   - '@walletconnect/ethereum-provider'
   - '@web3-react/eip1193'
   - '@web3-react/empty'
+  - '@wagmi/connectors'
 
   # i18n
   - '@crowdin/cli'
 
   # Testing libs
   - '@testing-library/dom'
+  - '@testing-library/react-hooks'
 
   # Polyfills / shims
   - buffer
+
+  # Protobuf / Connect / Statsig (often transitive or test-only imports)
+  - '@bufbuild/protobuf'
+  - '@connectrpc/connect'
+  - '@statsig/client-core'
+  - '@uniswap/client-embeddedwallet'
+  - '@miniflare/html-rewriter'
 
   # apps/web src/ path roots (baseUrl) — not npm package names
   - analytics
@@ -94,23 +115,36 @@ ignores:
   - constants
   - contexts
   - dev
+  - entryRedirects
   - featureFlags
   - global.css
   - hooks
   - i18n
+  - indexEntryPreamble
+  - indexRoot
   - lib
   - locales
   - nft
   - pages
+  - playwright
   - polyfills
+  - routing-api-hooks-allowlist
   - rpc
   - setupEnv
   - setupRive
+  - setupTests.core
+  - setupTests.failOnConsolePolicy
+  - setupTests.wagmiConnectorsStub
   - shared-cloud
   - sideEffects
+  - sideEffects.statsigLocalProxyRewrite
+  - sideEffects.walletConnectDevRejectionFilter
+  - sideEffects.walletConnectPulseRewrite
+  - sideEffects.walletConnectUpstreamRewrite
   - state
   - stories
   - tamagui.config
+  - test-fixtures
   - test-utils
   - theme
   - tracing
@@ -120,6 +154,7 @@ ignores:
   # Workspace packages
   - ui
   - utilities
+  - uniswap
 
   # Used in code but provided transitively / not listed as direct deps
   - axios

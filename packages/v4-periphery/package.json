@@ -15,8 +15,14 @@
     "provenance": true
   },
   "repository": "Uniswap/v4-periphery.git",
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0"
+  },
   "scripts": {
     "build": "node scripts/forge-build.js",
-    "test": "node scripts/forge-test.js"
+    "test": "node scripts/forge-test.js",
+    "lint": "eslint scripts --ext .js",
+    "lint:fix": "eslint scripts --ext .js --fix"
   }
 }

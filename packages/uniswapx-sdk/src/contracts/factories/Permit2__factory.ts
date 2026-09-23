@@ -3,7 +3,7 @@
 /* eslint-disable */
 import type { Provider, TransactionRequest } from "@ethersproject/providers";
 import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
-import type { Permit2, Permit2Interface } from "../Permit2.js";
+import type { Permit2, Permit2Interface } from "../Permit2";
 
 const _abi = [
   {

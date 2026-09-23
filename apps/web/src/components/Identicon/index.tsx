@@ -5,7 +5,10 @@ import styled from 'lib/styled-components'
 import { fadeInAnimation } from 'theme/components/FadePresence'
 import { Unicon } from 'ui/src'
 import { useENSAvatar } from 'uniswap/src/features/ens/api'
+import { isLocalAnvilForkEnabled } from 'uniswap/src/features/providers/localAnvilRpc'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import { isPlaywrightEnv } from 'utilities/src/environment/env'
 
 export enum IdenticonType {
   LOADING = 'loading',
@@ -15,7 +18,12 @@ export enum IdenticonType {
 }
 
 export function useIdenticonType(account?: string) {
-  const { unitag, loading: unitagLoading } = useUnitagByAddress(account as `0x${string}` | undefined)
+  // Unitags HTTP can flake under Playwright; keep that skip. ENS avatar must still hit
+  // browser → `/api/rpc` → Anvil-first (same path as useENSName) — do not gate on Anvil.
+  const skipUnitagLookup = isPlaywrightEnv() || isLocalAnvilForkEnabled()
+  const { unitag, loading: unitagLoading } = useUnitagByAddress(
+    skipUnitagLookup ? undefined : (account as `0x${string}` | undefined),
+  )
   const { data: avatar, isLoading: ensAvatarLoading } = useENSAvatar(account)
 
   if (!account) {
@@ -50,7 +58,7 @@ export default function Identicon({ account, size }: { account?: string; size: n
 
   switch (identiconType) {
     case IdenticonType.LOADING:
-      return <LoaderV3 size={size + 'px'} data-testid="IdenticonLoader" />
+      return <LoaderV3 size={size + 'px'} data-testid={TestID.IdenticonLoader} />
     case IdenticonType.UNITAG_PROFILE_PICTURE:
       return (
         <FadeInContainer>

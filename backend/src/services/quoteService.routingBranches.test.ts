@@ -55,29 +55,34 @@ describe('quoteService routing branch behavior', () => {
     else {process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER = oldForce}
   })
 
-  it('falls back unsupported routingType to CLASSIC path (warn log emitted)', async () => {
+  it('falls back unsupported routingType to CLASSIC on same-chain', async () => {
     try {
       await generateQuote({
         tokenIn: '0x1111111111111111111111111111111111111111',
-        tokenInChainId: 1,
+        tokenInChainId: 999999,
         tokenOut: '0x2222222222222222222222222222222222222222',
-        tokenOutChainId: 10,
+        tokenOutChainId: 999999,
         amount: '1',
         type: 'EXACT_INPUT',
         configs: [{ routingType: 'UNSUPPORTED_ROUTING' as any }],
       } as any)
-    } catch (e) {
-      expect(String(e)).toContain('Cross-chain swaps are only supported for BRIDGE routing')
+    } catch {
+      // Unsupported chain fails after routing alignment; warn must still fire.
     }
 
-    expect(mockWarn).toHaveBeenCalled()
     expect(mockWarn).toHaveBeenCalledWith(
       'quoteService',
       'generateQuote',
       'Unsupported routing type, falling back to CLASSIC',
-      expect.any(Object),
+      expect.objectContaining({
+        requestedType: 'UNSUPPORTED_ROUTING',
+        fallbackRoutingType: 'CLASSIC',
+      }),
     )
   })
+
+  // Cross-chain CLASSIC→BRIDGE + WRAP/UNWRAP response.routing closed loop:
+  // resolveCrossChainQuoteRouting.test.ts (uraQuoteResponseRouting / alignInvalidWrapUnwrapToClassic).
 
   it('aligns limit_market_price to LIMIT_ORDER when configs include LIMIT_ORDER', async () => {
     try {

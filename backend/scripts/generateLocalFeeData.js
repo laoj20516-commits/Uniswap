@@ -37,16 +37,15 @@
  */
 
 import fs from 'fs'
-import { getLogger } from '../src/utils/logger.js'
-import {
-  isNativeTokenAddress,
-  getFrontendNativeAddress,
-  validateChainFromChainIdSafe,
-  isSupportedChainForLocalData
-} from '../src/graphql/utils/validation.js'
 import { isTestnetChainId } from '../src/graphql/client.js'
+import {
+  getFrontendNativeAddress,
+  isNativeTokenAddress,
+  isSupportedChainForLocalData,
+  validateChainFromChainIdSafe,
+} from '../src/graphql/utils/validation.js'
 import { Chain } from '../src/types/graphql.js'
-
+import { getLogger } from '../src/utils/logger.js'
 
 // ✅ 使用统一的数据源文件路径配置（从 consolidateDataSource.ts 导入）
 // 确保与系统其他部分使用相同的文件路径定义
@@ -80,8 +79,8 @@ const LOCAL_FEEDATA_PATH = DATA_SOURCE_FILES.feeData
  * - 421614: Arbitrum Sepolia (测试网)
  * - 84532: Base Sepolia (测试网)
  * - 1320: Astrochain Sepolia (测试网)
- * - 41500: Monad Testnet (测试网)
- * - 143: 未知链
+ * - 10143: Monad Testnet (legacy)
+ * - 143: Monad mainnet
  */
 const KNOWN_CHAIN_NAMES = {
   // 已废弃的测试网
@@ -95,12 +94,9 @@ const KNOWN_CHAIN_NAMES = {
   421614: 'Arbitrum Sepolia (测试网)',
   84532: 'Base Sepolia (测试网)',
   1320: 'Astrochain Sepolia (测试网)',
-  41500: 'Monad Testnet (测试网)',
-  // 其他已知链（未在 CHAIN_ID_TO_CHAIN 中定义）
-  // chainId 143: Wormhole 桥接代币的虚拟链（非实际区块链）
-  // 包含 SOL Wormhole、USDC、USDT、WBTC、WETH 等桥接代币
-  // 这些代币通过 Wormhole 从以太坊主网桥接，但使用虚拟 chainId 143 表示
-  143: 'Wormhole 桥接代币虚拟链 (chainId: 143) - 非实际区块链',
+  10143: 'Monad Testnet (测试网)',
+  // 主网 / 特殊
+  143: 'Monad',
   97: 'BNB Testnet (测试网)',
   43113: 'Avalanche Fuji (测试网)',
   44787: 'Celo Alfajores (测试网)',
@@ -196,7 +192,7 @@ function extractTokensFromTokenList() {
     const data = JSON.parse(content)
 
     // tokenlist.json 可能是 { tokens: [...] } 或直接是数组
-    const tokens = Array.isArray(data) ? data : (data.tokens || [])
+    const tokens = Array.isArray(data) ? data : data.tokens || []
 
     if (!Array.isArray(tokens) || tokens.length === 0) {
       getLogger().warn('tokenlist.json 中没有找到代币数组，跳过')
@@ -235,20 +231,40 @@ function validateFeeData(feeData) {
 
   // FeeData 字段验证（可选字段，但类型必须正确）
   // sellFeeBps 和 buyFeeBps 应该是 string | null
-  if (feeData.sellFeeBps !== null && feeData.sellFeeBps !== undefined && typeof feeData.sellFeeBps !== 'string') {
+  if (
+    feeData.sellFeeBps !== null &&
+    feeData.sellFeeBps !== undefined &&
+    typeof feeData.sellFeeBps !== 'string'
+  ) {
     return false
   }
-  if (feeData.buyFeeBps !== null && feeData.buyFeeBps !== undefined && typeof feeData.buyFeeBps !== 'string') {
+  if (
+    feeData.buyFeeBps !== null &&
+    feeData.buyFeeBps !== undefined &&
+    typeof feeData.buyFeeBps !== 'string'
+  ) {
     return false
   }
   // feeTakenOnTransfer, externalTransferFailed, sellReverted 应该是 boolean | null
-  if (feeData.feeTakenOnTransfer !== null && feeData.feeTakenOnTransfer !== undefined && typeof feeData.feeTakenOnTransfer !== 'boolean') {
+  if (
+    feeData.feeTakenOnTransfer !== null &&
+    feeData.feeTakenOnTransfer !== undefined &&
+    typeof feeData.feeTakenOnTransfer !== 'boolean'
+  ) {
     return false
   }
-  if (feeData.externalTransferFailed !== null && feeData.externalTransferFailed !== undefined && typeof feeData.externalTransferFailed !== 'boolean') {
+  if (
+    feeData.externalTransferFailed !== null &&
+    feeData.externalTransferFailed !== undefined &&
+    typeof feeData.externalTransferFailed !== 'boolean'
+  ) {
     return false
   }
-  if (feeData.sellReverted !== null && feeData.sellReverted !== undefined && typeof feeData.sellReverted !== 'boolean') {
+  if (
+    feeData.sellReverted !== null &&
+    feeData.sellReverted !== undefined &&
+    typeof feeData.sellReverted !== 'boolean'
+  ) {
     return false
   }
 
@@ -315,12 +331,10 @@ function tokenToFeeData(token, source = 'localTokens') {
     // 构建 id（使用规范化后的地址）
     const id = token.id || `${chainId}:${normalizedAddress}`
 
-    // 提取 feeData（如果存在）
-    // 优先从 token.feeData，其次从 token.project.tokens[0].feeData，最后从 token.fee
-    const feeData = token.feeData ||
-                    (token.project?.tokens?.[0]?.feeData) ||
-                    token.fee ||
-                    {}
+    // 提取 feeData / protectionInfo（Blockaid enrich 写入 localFeeData / localTokens）
+    const feeData = token.feeData || token.project?.tokens?.[0]?.feeData || token.fee || {}
+    const protectionInfo =
+      token.protectionInfo || token.project?.tokens?.[0]?.protectionInfo || undefined
 
     // 构建 FeeData 对象
     // 确保所有字段都包含，以匹配 FeeData 接口定义
@@ -329,27 +343,32 @@ function tokenToFeeData(token, source = 'localTokens') {
       chainId,
       address: normalizedAddress,
       id,
-    // 如果原始数据中没有费用信息，设置为 null（而不是 undefined），以匹配接口定义
-    // 接口定义：sellFeeBps?: string | null
-    sellFeeBps: feeData.sellFeeBps !== undefined && feeData.sellFeeBps !== null && feeData.sellFeeBps !== ''
-      ? String(feeData.sellFeeBps)
-      : null,
-    buyFeeBps: feeData.buyFeeBps !== undefined && feeData.buyFeeBps !== null && feeData.buyFeeBps !== ''
-      ? String(feeData.buyFeeBps)
-      : null,
-    // 接口定义：feeTakenOnTransfer?: boolean | null
-    // 如果原始数据中没有值，设置为 null（而不是 false），以匹配接口定义和 feeDataService.ts 的处理逻辑
-    feeTakenOnTransfer: feeData.feeTakenOnTransfer !== undefined ? feeData.feeTakenOnTransfer : null,
-    // 接口定义：externalTransferFailed?: boolean | null
-    externalTransferFailed: feeData.externalTransferFailed !== undefined ? feeData.externalTransferFailed : null,
-    // 接口定义：sellReverted?: boolean | null
-    sellReverted: feeData.sellReverted !== undefined ? feeData.sellReverted : null,
-    // 接口定义：__typename?: typeof GraphQLTypename.FeeData
-    // 注意：GraphQL Schema (server/src/graphql/schema.ts:431) 定义 FeeData 类型
-    // 实际 JSON 文件中可能使用 "FeeDataStructure"，但类型定义应使用 GraphQLTypename.FeeData
-    __typename: 'FeeData', // 对应 GraphQLTypename.FeeData
-    _source: source, // 用于调试，生成后可以删除
-  }
+      // 如果原始数据中没有费用信息，设置为 null（而不是 undefined），以匹配接口定义
+      // 接口定义：sellFeeBps?: string | null
+      sellFeeBps:
+        feeData.sellFeeBps !== undefined && feeData.sellFeeBps !== null && feeData.sellFeeBps !== ''
+          ? String(feeData.sellFeeBps)
+          : null,
+      buyFeeBps:
+        feeData.buyFeeBps !== undefined && feeData.buyFeeBps !== null && feeData.buyFeeBps !== ''
+          ? String(feeData.buyFeeBps)
+          : null,
+      // 接口定义：feeTakenOnTransfer?: boolean | null
+      // 如果原始数据中没有值，设置为 null（而不是 false），以匹配接口定义和 feeDataService.ts 的处理逻辑
+      feeTakenOnTransfer:
+        feeData.feeTakenOnTransfer !== undefined ? feeData.feeTakenOnTransfer : null,
+      // 接口定义：externalTransferFailed?: boolean | null
+      externalTransferFailed:
+        feeData.externalTransferFailed !== undefined ? feeData.externalTransferFailed : null,
+      // 接口定义：sellReverted?: boolean | null
+      sellReverted: feeData.sellReverted !== undefined ? feeData.sellReverted : null,
+      // 接口定义：__typename?: typeof GraphQLTypename.FeeData
+      // 注意：GraphQL Schema (server/src/graphql/schema.ts:431) 定义 FeeData 类型
+      // 实际 JSON 文件中可能使用 "FeeDataStructure"，但类型定义应使用 GraphQLTypename.FeeData
+      __typename: 'FeeData', // 对应 GraphQLTypename.FeeData
+      ...(protectionInfo ? { protectionInfo } : {}),
+      _source: source, // 用于调试，生成后可以删除
+    }
 
     // 验证生成的 FeeData
     if (!validateFeeData(feeDataEntry)) {
@@ -420,36 +439,44 @@ function generateLocalFeeData(onlyWithFees = false) {
     }
   }
 
-  getLogger().info(`从 tokenlist.json 补充了 ${addedFromTokenList} 个 FeeData 条目（跳过 ${skippedFromTokenList} 个重复项）`)
+  getLogger().info(
+    `从 tokenlist.json 补充了 ${addedFromTokenList} 个 FeeData 条目（跳过 ${skippedFromTokenList} 个重复项）`,
+  )
 
   // 3. 转换为数组并过滤（如果只生成有费用的代币）
-  let feeDataArray = Array.from(feeDataMap.values())
-    .map(({ _source, ...rest }) => {
-      // 移除 _source 字段，确保所有必需字段都存在
-      const cleaned = { ...rest }
-      // 确保所有 FeeData 接口字段都存在（即使为 null）
-      // 与 GraphQL Schema (schema.ts:431) 和 LocalFeeDataSource 类型定义保持一致
-      if (!('sellFeeBps' in cleaned)) cleaned.sellFeeBps = null
-      if (!('buyFeeBps' in cleaned)) cleaned.buyFeeBps = null
-      // 注意：根据 schema.ts，这些字段是 Boolean 类型（可以是 null）
-      // 如果字段不存在，应设置为 null 而不是 false，以匹配类型定义
-      if (!('feeTakenOnTransfer' in cleaned)) cleaned.feeTakenOnTransfer = null
-      if (!('externalTransferFailed' in cleaned)) cleaned.externalTransferFailed = null
-      if (!('sellReverted' in cleaned)) cleaned.sellReverted = null
-      if (!('__typename' in cleaned)) cleaned.__typename = 'FeeData'
-      return cleaned
-    })
+  let feeDataArray = Array.from(feeDataMap.values()).map((entry) => {
+    // 移除 _source 字段，确保所有必需字段都存在
+    const cleaned = { ...entry }
+    delete cleaned._source
+    // 确保所有 FeeData 接口字段都存在（即使为 null）
+    // 与 GraphQL Schema (schema.ts:431) 和 LocalFeeDataSource 类型定义保持一致
+    if (!('sellFeeBps' in cleaned)) cleaned.sellFeeBps = null
+    if (!('buyFeeBps' in cleaned)) cleaned.buyFeeBps = null
+    // 注意：根据 schema.ts，这些字段是 Boolean 类型（可以是 null）
+    // 如果字段不存在，应设置为 null 而不是 false，以匹配类型定义
+    if (!('feeTakenOnTransfer' in cleaned)) cleaned.feeTakenOnTransfer = null
+    if (!('externalTransferFailed' in cleaned)) cleaned.externalTransferFailed = null
+    if (!('sellReverted' in cleaned)) cleaned.sellReverted = null
+    if (!('__typename' in cleaned)) cleaned.__typename = 'FeeData'
+    return cleaned
+  })
 
   // 如果只生成有费用的代币，过滤掉费用为 0 或 null 的
   if (onlyWithFees) {
     const beforeFilter = feeDataArray.length
-    feeDataArray = feeDataArray.filter(
-      (fd) => {
-        const hasSellFee = fd.sellFeeBps !== null && fd.sellFeeBps !== undefined && fd.sellFeeBps !== '0' && fd.sellFeeBps !== ''
-        const hasBuyFee = fd.buyFeeBps !== null && fd.buyFeeBps !== undefined && fd.buyFeeBps !== '0' && fd.buyFeeBps !== ''
-        return hasSellFee || hasBuyFee
-      }
-    )
+    feeDataArray = feeDataArray.filter((fd) => {
+      const hasSellFee =
+        fd.sellFeeBps !== null &&
+        fd.sellFeeBps !== undefined &&
+        fd.sellFeeBps !== '0' &&
+        fd.sellFeeBps !== ''
+      const hasBuyFee =
+        fd.buyFeeBps !== null &&
+        fd.buyFeeBps !== undefined &&
+        fd.buyFeeBps !== '0' &&
+        fd.buyFeeBps !== ''
+      return hasSellFee || hasBuyFee
+    })
     getLogger().info(`过滤后保留 ${feeDataArray.length} 个有费用的代币（过滤前: ${beforeFilter}）`)
   }
 
@@ -464,11 +491,7 @@ function generateLocalFeeData(onlyWithFees = false) {
 
   // 4. 写入文件
   try {
-    fs.writeFileSync(
-      LOCAL_FEEDATA_PATH,
-      JSON.stringify(feeDataArray, null, 2),
-      'utf-8'
-    )
+    fs.writeFileSync(LOCAL_FEEDATA_PATH, JSON.stringify(feeDataArray, null, 2), 'utf-8')
 
     getLogger().info('成功生成 localFeeData.json')
     getLogger().info('\n=== 统计信息 ===')
@@ -477,13 +500,19 @@ function generateLocalFeeData(onlyWithFees = false) {
     getLogger().info(`来自 tokenlist.json: ${addedFromTokenList}`)
 
     // 统计有非零费用的代币
-    const withFees = feeDataArray.filter(
-      (fd) => {
-        const hasSellFee = fd.sellFeeBps !== null && fd.sellFeeBps !== undefined && fd.sellFeeBps !== '0' && fd.sellFeeBps !== ''
-        const hasBuyFee = fd.buyFeeBps !== null && fd.buyFeeBps !== undefined && fd.buyFeeBps !== '0' && fd.buyFeeBps !== ''
-        return hasSellFee || hasBuyFee
-      }
-    )
+    const withFees = feeDataArray.filter((fd) => {
+      const hasSellFee =
+        fd.sellFeeBps !== null &&
+        fd.sellFeeBps !== undefined &&
+        fd.sellFeeBps !== '0' &&
+        fd.sellFeeBps !== ''
+      const hasBuyFee =
+        fd.buyFeeBps !== null &&
+        fd.buyFeeBps !== undefined &&
+        fd.buyFeeBps !== '0' &&
+        fd.buyFeeBps !== ''
+      return hasSellFee || hasBuyFee
+    })
     getLogger().info(`有费用设置的代币: ${withFees.length}`)
     getLogger().info(`无费用设置的代币: ${feeDataArray.length - withFees.length}`)
 

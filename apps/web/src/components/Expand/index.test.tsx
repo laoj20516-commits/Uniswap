@@ -15,7 +15,9 @@ describe('Expand', () => {
         Body
       </Expand>,
     )
-    expect(screen.queryByText('Body')).not.toBeVisible()
+    const bodyElement = screen.getByText('Body')
+    expect(bodyElement).toBeInTheDocument()
+    expect(bodyElement.parentElement?.offsetHeight).toBe(0)
   })
 
   it('renders children when open', async () => {

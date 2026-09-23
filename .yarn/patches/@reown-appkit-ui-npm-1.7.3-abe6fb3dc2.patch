@@ -1,3 +1,22 @@
+diff --git a/dist/esm/src/composites/wui-qr-code/index.js b/dist/esm/src/composites/wui-qr-code/index.js
+index 406413d6e890f815f4e0fb2b4cc99a0e33d642ab..4875130346f20347b444f9297a371a2f84846fed 100644
+--- a/dist/esm/src/composites/wui-qr-code/index.js
++++ b/dist/esm/src/composites/wui-qr-code/index.js
+@@ -34,7 +34,13 @@ let WuiQrCode = class WuiQrCode extends LitElement {
+         return html `${this.templateVisual()} ${this.templateSvg()}`;
+     }
+     templateSvg() {
+-        const size = this.theme === 'light' ? this.size : this.size - 16 * 2;
++        // Upstream uses size-32 in dark theme; when parent measured width is 0, size is negative and
++        // browsers reject SVG width/height/rx/r. Clamp until layout is ready (scaffold-ui retries).
++        const rawSize = this.theme === 'light' ? this.size : this.size - 16 * 2;
++        const size = typeof rawSize === 'number' && Number.isFinite(rawSize) ? Math.max(0, rawSize) : 0;
++        if (size <= 0) {
++            return svg ``;
++        }
+         return svg `
+       <svg height=${size} width=${size}>
+         ${QrCodeUtil.generate({
 diff --git a/dist/esm/src/utils/ThemeUtil.js b/dist/esm/src/utils/ThemeUtil.js
 index 2f0d2369c6ddba4a27ec0ed52b9a51a094fb81b6..4e448b79256b702dffb8c1c45ca73e8404759702 100644
 --- a/dist/esm/src/utils/ThemeUtil.js

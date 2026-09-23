@@ -19,7 +19,9 @@ const DIRECTION_TO_DEGREE: Record<Direction, `${number}deg`> = {
 }
 
 export function _Arrow({ size = 24, color = '#000000', direction = 'e' }: Props): JSX.Element {
-  return <ArrowDown color={color} rotateZ={DIRECTION_TO_DEGREE[direction]} size={size} strokeWidth={2} />
+  return (
+    <ArrowDown color={color} rotateZ={DIRECTION_TO_DEGREE[direction]} size={size} strokeWidth={2} />
+  )
 }
 
 export const Arrow = memo(_Arrow)

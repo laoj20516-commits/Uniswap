@@ -1,0 +1,65 @@
+{
+  "requestId": "e2e-cross-chain-swappable",
+  "tokens": [
+    {
+      "chainId": 1,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "decimals": 18,
+      "project": {
+        "logo": { "url": "https://didcmo2jyrnku.cloudfront.net/assets/eth.png" },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false
+      }
+    },
+    {
+      "chainId": 10,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Optimism ETH",
+      "decimals": 18,
+      "project": {
+        "logo": { "url": "https://didcmo2jyrnku.cloudfront.net/assets/eth.png" },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false
+      }
+    },
+    {
+      "chainId": 42161,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Arbitrum ETH",
+      "decimals": 18,
+      "project": {
+        "logo": { "url": "https://didcmo2jyrnku.cloudfront.net/assets/eth.png" },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false
+      }
+    },
+    {
+      "chainId": 8453,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Base ETH",
+      "decimals": 18,
+      "project": {
+        "logo": { "url": "https://didcmo2jyrnku.cloudfront.net/assets/eth.png" },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false
+      }
+    },
+    {
+      "chainId": 130,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Unichain ETH",
+      "decimals": 18,
+      "project": {
+        "logo": { "url": "https://didcmo2jyrnku.cloudfront.net/assets/eth.png" },
+        "safetyLevel": "VERIFIED",
+        "isSpam": false
+      }
+    }
+  ]
+}

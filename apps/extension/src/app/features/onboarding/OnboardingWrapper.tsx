@@ -24,12 +24,13 @@ export function OnboardingWrapper(): JSX.Element {
   }, [dispatch])
 
   useEffect(() => {
-    return onboardingMessageChannel.addMessageListener(OnboardingMessageType.HighlightOnboardingTab, (_message) => {
-      // When the onboarding tab regains focus, we do a quick background change to bring attention to it.
-      // Otherwise, the user might not notice that the tab is now active, specially if the tab is on a different monitor.
-      setIsHighlighted(true)
-      setTimeout(() => setIsHighlighted(false), 200)
-    })
+    return onboardingMessageChannel.addMessageListener(
+      OnboardingMessageType.HighlightOnboardingTab,
+      (_message) => {
+        setIsHighlighted(true)
+        setTimeout(() => setIsHighlighted(false), 200)
+      },
+    )
   }, [])
 
   return (
@@ -44,7 +45,6 @@ export function OnboardingWrapper(): JSX.Element {
         minHeight="100vh"
         width="100%"
       >
-        {/* TODO: Update this to use the new background asset with varying blur level */}
         {!isHighlighted && (
           <Image
             height="100%"

@@ -1,6 +1,6 @@
-import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import {
   SearchResultType,
   extractDomain,
@@ -23,9 +23,12 @@ describe('extractDomain', () => {
     ${'test.uni.eth'}       | ${SearchResultType.Unitag}     | ${'.uni.eth'}
     ${'test.something.eth'} | ${SearchResultType.ENSAddress} | ${'.something.eth'}
     ${'test.cb.id'}         | ${SearchResultType.ENSAddress} | ${'.cb.id'}
-  `('walletName=$walletName type=$type should return expected=$expected', ({ walletName, type, expected }) => {
-    expect(extractDomain(walletName, type)).toEqual(expected)
-  })
+  `(
+    'walletName=$walletName type=$type should return expected=$expected',
+    ({ walletName, type, expected }) => {
+      expect(extractDomain(walletName, type)).toEqual(expected)
+    },
+  )
 })
 
 describe('search result type guards', () => {

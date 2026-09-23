@@ -19,13 +19,14 @@ import { Settings } from 'components/Icons/Settings'
 import StatusIcon from 'components/Identicon/StatusIcon'
 import { ReceiveCryptoModal } from 'components/ReceiveCryptoModal'
 import DelegationMismatchModal from 'components/delegation/DelegationMismatchModal'
+import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
 import { useDisconnect } from 'hooks/useDisconnect'
 import { useIsUniExtensionConnected } from 'hooks/useIsUniExtensionConnected'
 import { useModalState } from 'hooks/useModalState'
 import { useSignOutWithPasskey } from 'hooks/useSignOutWithPasskey'
 import { useAtom } from 'jotai'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
@@ -43,7 +44,6 @@ import { RelativeChange } from 'uniswap/src/components/RelativeChange/RelativeCh
 import { TestnetModeBanner } from 'uniswap/src/components/banners/TestnetModeBanner'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { usePortfolioTotalValue } from 'uniswap/src/features/dataApi/balances'
 import { useENSName } from 'uniswap/src/features/ens/api'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { useAppFiatCurrency, useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
@@ -119,8 +119,23 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
   const openCEXTransferModal = useEvent(() => setModalState(ModalState.CEX_TRANSFER))
   const openReceiveCryptoModal = useEvent(() => setModalState(ModalState.DEFAULT))
 
-  const { data, networkStatus, loading } = usePortfolioTotalValue({ address: account })
+  // Share AdaptiveTokenBalancesProvider with Web3Status hover prefetch (Cypress: fetch on hover, not on connect;
+  // open drawer must not issue a second PortfolioBalances when cache is warm).
+  const tokenBalancesQuery = useTokenBalancesQuery({ cacheOnly: !accountDrawer.isOpen })
+  const data = useMemo(() => {
+    const portfolio = tokenBalancesQuery.data?.portfolios?.[0]
+    if (!portfolio) {
+      return undefined
+    }
+    return {
+      balanceUSD: portfolio.tokensTotalDenominatedValue?.value,
+      percentChange: portfolio.tokensTotalDenominatedValueChange?.percentage?.value,
+      absoluteChangeUSD: portfolio.tokensTotalDenominatedValueChange?.absolute?.value,
+    }
+  }, [tokenBalancesQuery.data])
   const { percentChange, absoluteChangeUSD, balanceUSD } = data || {}
+  const loading = Boolean(tokenBalancesQuery.loading)
+  const networkStatus = tokenBalancesQuery.networkStatus ?? NetworkStatus.ready
 
   const isLoading = loading && !data
   const isWarmLoading = !!data && networkStatus === NetworkStatus.loading
@@ -130,8 +145,19 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
   const { convertFiatAmountFormatted } = useLocalizationContext()
   const totalFormattedValue = convertFiatAmountFormatted(balanceUSD, NumberType.PortfolioBalance)
 
-  // denominated portfolio balance on testnet is always 0
-  const isPortfolioZero = !isTestnetModeEnabled && balanceUSD === 0
+  // denominated portfolio balance on testnet is always 0.
+  // Empty-wallet CTAs only after Adaptive PortfolioBalances has settled with USD === 0
+  // (upstream useIsPortfolioZero). Never-fetched (`data` unset) or in-flight `isLoading`
+  // must not look empty — otherwise opening the drawer flashes EmptyWallet before
+  // subscribe/fetch. Do not treat `undefined` as zero (missing total ≠ empty wallet).
+  const isPortfolioZero =
+    !isTestnetModeEnabled &&
+    !isLoading &&
+    tokenBalancesQuery.data != null &&
+    balanceUSD === 0
+  // Mount portfolio body only while open so closed-drawer hover can warm Adaptive cache without
+  // TokensTab/MiniPortfolio in the tree (TokensTab is cacheOnly; this header owns subscribe).
+  const showPortfolioBody = accountDrawer.isOpen
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false)
 
   const isDelegationMismatch = useHasAccountMismatchOnAnyChain()
@@ -156,16 +182,22 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
   // -----------------------------------------------------------------
   return (
     <>
-      <Flex flex={1} px="$padding16" py={isUniExtensionConnected ? '$spacing16' : '$spacing20'}>
+      {/* minHeight={0}: allow flex child to shrink so TokensTab AutoSizer gets a bounded viewport */}
+      <Flex
+        flex={1}
+        minHeight={0}
+        px="$padding16"
+        py={isUniExtensionConnected ? '$spacing16' : '$spacing20'}
+      >
         <TestnetModeBanner mt={isUniExtensionConnected ? -16 : -20} mx={-24} mb="$spacing16" />
 
         {/* header buttons */}
-        <Flex row justifyContent="space-between" alignItems="flex-start" mb="$spacing8">
+        <Flex row justifyContent="space-between" alignItems="flex-start" mb="$spacing8" flexShrink={0}>
           <StatusIcon size={48} />
           <Flex row gap="$spacing8">
             <IconButton
               hideHorizontal={showDisconnectConfirm}
-              data-testid="wallet-settings"
+              data-testid={TestID.WalletSettings}
               onClick={openSettings}
               Icon={Settings}
             />
@@ -175,7 +207,7 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
               properties={{ connector_id: connectedAccount.connector?.id }}
             >
               <IconWithConfirmTextButton
-                data-testid="wallet-disconnect"
+                data-testid={TestID.WalletDisconnect}
                 onConfirm={handleDisconnect}
                 onShowConfirm={setShowDisconnectConfirm}
                 Icon={Power}
@@ -187,7 +219,7 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
         </Flex>
 
         {/* address + ENS/unitag */}
-        <Flex gap="$spacing4">
+        <Flex gap="$spacing4" data-testid={TestID.AccountDrawerStatus} flexShrink={0}>
           <Text variant="subheading1" color="$neutral1">
             <AddressDisplay enableCopyAddress={!showAddress} address={account} />
           </Text>
@@ -200,9 +232,9 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
           )}
         </Flex>
 
-        {/* portfolio section */}
-        <Flex flex={1} mt="$spacing16">
-          <Flex gap="$spacing4" mb="$spacing16" data-testid="portfolio-total-balance">
+        {/* portfolio section — flex column so MiniPortfolio fills remaining drawer height */}
+        <Flex flex={1} minHeight={0} mt="$spacing16">
+          <Flex gap="$spacing4" mb="$spacing16" data-testid="portfolio-total-balance" flexShrink={0}>
             <AnimatedNumber
               balance={balanceUSD}
               isRightToLeft={isRightToLeft}
@@ -236,15 +268,16 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
             <ExtensionDeeplinks account={account} />
           ) : (
             <>
-              {isPortfolioZero ? (
+              {!showPortfolioBody ? null : isPortfolioZero ? (
                 <EmptyWallet
                   handleBuyCryptoClick={handleBuyCryptoClick}
                   handleReceiveCryptoClick={openAddressQRModal}
                   handleCEXTransferClick={openCEXTransferModal}
+                  shouldShowBuyFiatButton={shouldShowBuyFiatButton}
                 />
               ) : (
-                <>
-                  <Flex row gap="$gap8">
+                <Flex flex={1} minHeight={0} gap="$gap8">
+                  <Flex row gap="$gap8" flexShrink={0}>
                     {shouldShowBuyFiatButton && (
                       <ActionTile
                         dataTestId={TestID.WalletBuyCrypto}
@@ -260,8 +293,10 @@ export default function AuthenticatedHeader({ account, openSettings }: Authentic
                       onClick={openReceiveCryptoModal}
                     />
                   </Flex>
-                  <MiniPortfolio account={account} />
-                </>
+                  <Flex flex={1} minHeight={0}>
+                    <MiniPortfolio account={account} />
+                  </Flex>
+                </Flex>
               )}
 
               {isUnclaimed && (

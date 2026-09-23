@@ -27,10 +27,38 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
 import { getLogger } from 'utilities/src/logger/logger'
+import type { E2eJsonObject } from 'utilities/src/e2e/types'
 
-const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
+/** Per-request so loopback absolute URLs coerce to same-origin `/api` under CSP. */
+function routingApiQuoteUrl(): string {
+  return `${getUniswapGatewayDnsUrl()}/quote`
+}
 
 const protocols: Protocol[] = [Protocol.V2, Protocol.V3, Protocol.MIXED]
+
+/** JSON-serializable quote args for E2E trace spans (`TraceContext.data`). */
+function buildQuoteTraceE2eData(args: GetQuoteArgs): E2eJsonObject {
+  return {
+    tokenInAddress: args.tokenInAddress,
+    tokenInChainId: args.tokenInChainId,
+    tokenInDecimals: args.tokenInDecimals,
+    tokenOutAddress: args.tokenOutAddress,
+    tokenOutChainId: args.tokenOutChainId,
+    tokenOutDecimals: args.tokenOutDecimals,
+    amount: args.amount,
+    routerPreference: args.routerPreference,
+    tradeType: args.tradeType,
+    needsWrapIfUniswapX: args.needsWrapIfUniswapX,
+    uniswapXForceSyntheticQuotes: args.uniswapXForceSyntheticQuotes,
+    sendPortionEnabled: args.sendPortionEnabled,
+    routingType: args.routingType,
+    ...(args.tokenInSymbol !== undefined ? { tokenInSymbol: args.tokenInSymbol } : {}),
+    ...(args.tokenOutSymbol !== undefined ? { tokenOutSymbol: args.tokenOutSymbol } : {}),
+    ...(args.account !== undefined ? { account: args.account } : {}),
+    ...(args.protocolPreferences !== undefined ? { protocolPreferences: args.protocolPreferences } : {}),
+    ...(args.quoteIntent !== undefined ? { quoteIntent: args.quoteIntent } : {}),
+  } satisfies E2eJsonObject
+}
 
 function resolveQuoteIntent(args: GetQuoteArgs): QuoteIntent {
   if (args.quoteIntent !== undefined) {
@@ -190,7 +218,7 @@ export const routingApi = createApi({
   endpoints: (build) => ({
     getQuote: build.query<TradeResult, GetQuoteArgs>({
       queryFn(args, _api, _extraOptions, fetch) {
-        return trace({ name: 'Quote', op: 'quote', data: { ...args } }, async (trace) => {
+        return trace({ name: 'Quote', op: 'quote', data: buildQuoteTraceE2eData(args) }, async (trace) => {
           logSwapQuoteFetch({
             chainId: args.tokenInChainId,
             isUSDQuote: args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE,
@@ -207,6 +235,7 @@ export const routingApi = createApi({
 
           // 构建 Unified Routing API 请求体
           // 参考: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
+          const isUSDQuote = args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE
           const requestBody = {
             tokenInChainId,
             tokenIn,
@@ -216,6 +245,7 @@ export const routingApi = createApi({
             sendPortionEnabled,
             type: isExactInput(tradeType) ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
             intent: resolveQuoteIntent(args),
+            isUSDQuote,
             configs: getRoutingAPIConfig(args), // 路由配置数组，告诉后端需要哪些类型的报价
             useUniswapX: args.routerPreference === RouterPreference.X,
             swapper: args.account,
@@ -223,10 +253,12 @@ export const routingApi = createApi({
 
           try {
             return trace.child({ name: 'Quote on server', op: 'quote.server' }, async () => {
+              // Pass a plain object — fetchBaseQuery JSON-stringifies when Content-Type is JSON
+              // (RTK fetchBaseQuery contract). Do not pre-stringify.
               const response = await fetch({
                 method: 'POST',
-                url: `${UNISWAP_GATEWAY_DNS_URL}/quote`,
-                body: JSON.stringify(requestBody),
+                url: routingApiQuoteUrl(),
+                body: requestBody,
                 headers: {
                   'Content-Type': 'application/json',
                   'x-request-source': 'uniswap-web',

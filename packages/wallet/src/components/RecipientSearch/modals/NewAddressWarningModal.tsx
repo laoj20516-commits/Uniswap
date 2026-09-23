@@ -28,9 +28,22 @@ type NewAddressWarningModalProps = {
  * @param leftText Label text on left
  * @param rightChild Dynamic child on the right side
  */
-const LeftRightText = ({ leftText, rightChild }: { leftText: string; rightChild: ReactNode }): JSX.Element => {
+const LeftRightText = ({
+  leftText,
+  rightChild,
+}: {
+  leftText: string
+  rightChild: ReactNode
+}): JSX.Element => {
   return (
-    <Flex row flexGrow={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" px="$spacing16">
+    <Flex
+      row
+      flexGrow={1}
+      alignItems="center"
+      justifyContent="space-between"
+      flexWrap="wrap"
+      px="$spacing16"
+    >
       <Text color="$neutral2" fontWeight="bold" variant="body3" pr="$spacing8">
         {leftText}
       </Text>
@@ -47,7 +60,11 @@ const LeftRightText = ({ leftText, rightChild }: { leftText: string; rightChild:
  * @param onAcknowledge Callback when the user has confirmed they want to proceed
  * @param onConfirm Callback when the user does not want to proceed with the transaction for new address
  */
-export function NewAddressWarningModal({ address, onAcknowledge, onClose }: NewAddressWarningModalProps): JSX.Element {
+export function NewAddressWarningModal({
+  address,
+  onAcknowledge,
+  onClose,
+}: NewAddressWarningModalProps): JSX.Element {
   const { t } = useTranslation()
 
   const validated = getValidAddress(address)

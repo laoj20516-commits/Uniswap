@@ -1,6 +1,5 @@
 import { TradeType } from '@uniswap/sdk-core'
 import { expectSaga } from 'redux-saga-test-plan'
-import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -18,8 +17,8 @@ import {
   UnknownTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { finalizedTransactionAction } from 'uniswap/src/test/fixtures'
-import type { Address } from 'viem'
 import { pushTransactionNotification } from 'wallet/src/features/notifications/notificationWatcherSaga'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
 
 const finalizedTxAction = finalizedTransactionAction()
@@ -27,7 +26,9 @@ const account = signerMnemonicAccount()
 
 const txId = 'uuid-4'
 
-export const createFinalizedTxAction = (typeInfo: TransactionTypeInfo): ReturnType<typeof finalizeTransaction> => ({
+export const createFinalizedTxAction = (
+  typeInfo: TransactionTypeInfo,
+): ReturnType<typeof finalizeTransaction> => ({
   payload: {
     ...finalizedTxAction.payload,
     typeInfo,
@@ -53,33 +54,34 @@ describe(pushTransactionNotification, () => {
     const finalizedApproveAction = createFinalizedTxAction(approveTypeInfo)
     const { chainId, from } = finalizedApproveAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedApproveAction)
-      .withState({
-        transactions: {
-          [from]: {
-            [chainId]: {
-              uuid1: { typeInfo: TransactionType.Approve, addedTime: Date.now() },
-              uuid2: { typeInfo: TransactionType.Swap, addedTime: Date.now() + 3000 },
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedApproveAction)
+        .withState({
+          transactions: {
+            [from]: {
+              [chainId]: {
+                uuid1: { typeInfo: TransactionType.Approve, addedTime: Date.now() },
+                uuid2: { typeInfo: TransactionType.Swap, addedTime: Date.now() + 3000 },
+              },
             },
           },
-        },
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Approve,
-          tokenAddress: approveTypeInfo.tokenAddress,
-          spender: approveTypeInfo.spender,
-          txId,
-        }),
-      )
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Approve,
+            tokenAddress: approveTypeInfo.tokenAddress,
+            spender: approveTypeInfo.spender,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -92,8 +94,8 @@ describe(pushTransactionNotification, () => {
     const finalizedApproveAction = createFinalizedTxAction(approveTypeInfo)
     const { chainId, from } = finalizedApproveAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedApproveAction)
-      .withState({
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedApproveAction).withState({
         transactions: {
           [from]: {
             [chainId]: {
@@ -106,7 +108,7 @@ describe(pushTransactionNotification, () => {
         wallet: {
           activeAccountAddress: account.address,
         },
-      })
+      }),
     )
   })
 
@@ -123,28 +125,29 @@ describe(pushTransactionNotification, () => {
     const finalizedSwapAction = createFinalizedTxAction(swapTypeInfo)
     const { chainId, from } = finalizedSwapAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSwapAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Swap,
-          inputCurrencyId: swapTypeInfo.inputCurrencyId,
-          outputCurrencyId: swapTypeInfo.outputCurrencyId,
-          inputCurrencyAmountRaw: swapTypeInfo.expectedInputCurrencyAmountRaw,
-          outputCurrencyAmountRaw: swapTypeInfo.outputCurrencyAmountRaw,
-          tradeType: swapTypeInfo.tradeType,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedSwapAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Swap,
+            inputCurrencyId: swapTypeInfo.inputCurrencyId,
+            outputCurrencyId: swapTypeInfo.outputCurrencyId,
+            inputCurrencyAmountRaw: swapTypeInfo.expectedInputCurrencyAmountRaw,
+            outputCurrencyAmountRaw: swapTypeInfo.outputCurrencyAmountRaw,
+            tradeType: swapTypeInfo.tradeType,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -159,27 +162,28 @@ describe(pushTransactionNotification, () => {
     const finalizedSendCurrencyAction = createFinalizedTxAction(sendCurrencyTypeInfo)
     const { chainId, from } = finalizedSendCurrencyAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSendCurrencyAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Send,
-          assetType: AssetType.Currency,
-          tokenAddress: sendCurrencyTypeInfo.tokenAddress,
-          currencyAmountRaw: '1000',
-          recipient: sendCurrencyTypeInfo.recipient as Address,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedSendCurrencyAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Send,
+            assetType: AssetType.Currency,
+            tokenAddress: sendCurrencyTypeInfo.tokenAddress,
+            currencyAmountRaw: '1000',
+            recipient: sendCurrencyTypeInfo.recipient as Address,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -194,27 +198,28 @@ describe(pushTransactionNotification, () => {
     const finalizedSendNftAction = createFinalizedTxAction(sendNftTypeInfo)
     const { chainId, from } = finalizedSendNftAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedSendNftAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Send,
-          assetType: AssetType.ERC721,
-          tokenAddress: sendNftTypeInfo.tokenAddress,
-          tokenId: '420',
-          recipient: sendNftTypeInfo.recipient as Address,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedSendNftAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Send,
+            assetType: AssetType.ERC721,
+            tokenAddress: sendNftTypeInfo.tokenAddress,
+            tokenId: '420',
+            recipient: sendNftTypeInfo.recipient as Address,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -229,27 +234,28 @@ describe(pushTransactionNotification, () => {
     const finalizedReceiveCurrencyAction = createFinalizedTxAction(receiveCurrencyTypeInfo)
     const { chainId, from } = finalizedReceiveCurrencyAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedReceiveCurrencyAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Receive,
-          assetType: AssetType.Currency,
-          tokenAddress: receiveCurrencyTypeInfo.tokenAddress,
-          currencyAmountRaw: '1000',
-          sender: receiveCurrencyTypeInfo.sender as Address,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedReceiveCurrencyAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Receive,
+            assetType: AssetType.Currency,
+            tokenAddress: receiveCurrencyTypeInfo.tokenAddress,
+            currencyAmountRaw: '1000',
+            sender: receiveCurrencyTypeInfo.sender as Address,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -264,27 +270,28 @@ describe(pushTransactionNotification, () => {
     const finalizedReceiveNftAction = createFinalizedTxAction(receiveNftTypeInfo)
     const { chainId, from } = finalizedReceiveNftAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedReceiveNftAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Receive,
-          assetType: AssetType.ERC1155,
-          tokenAddress: receiveNftTypeInfo.tokenAddress,
-          tokenId: '420',
-          sender: receiveNftTypeInfo.sender as Address,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedReceiveNftAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Receive,
+            assetType: AssetType.ERC1155,
+            tokenAddress: receiveNftTypeInfo.tokenAddress,
+            tokenId: '420',
+            sender: receiveNftTypeInfo.sender as Address,
+            txId,
+          }),
+        ),
     )
   })
 
@@ -296,24 +303,25 @@ describe(pushTransactionNotification, () => {
     const finalizedUnknownAction = createFinalizedTxAction(unknownTxTypeInfo)
     const { chainId, from } = finalizedUnknownAction.payload
 
-    return finishExpectSagaSilent(expectSaga(pushTransactionNotification, finalizedUnknownAction)
-      .withState({
-        notifications: initialNotificationsState,
-        wallet: {
-          activeAccountAddress: account.address,
-        },
-      })
-      .put(
-        pushNotification({
-          txStatus: TransactionStatus.Success,
-          address: from as Address,
-          chainId,
-          type: AppNotificationType.Transaction,
-          txType: TransactionType.Unknown,
-          tokenAddress: unknownTxTypeInfo.tokenAddress,
-          txId,
-        }),
-      )
+    return finishExpectSagaSilent(
+      expectSaga(pushTransactionNotification, finalizedUnknownAction)
+        .withState({
+          notifications: initialNotificationsState,
+          wallet: {
+            activeAccountAddress: account.address,
+          },
+        })
+        .put(
+          pushNotification({
+            txStatus: TransactionStatus.Success,
+            address: from as Address,
+            chainId,
+            type: AppNotificationType.Transaction,
+            txType: TransactionType.Unknown,
+            tokenAddress: unknownTxTypeInfo.tokenAddress,
+            txId,
+          }),
+        ),
     )
   })
 })

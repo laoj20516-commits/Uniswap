@@ -12,7 +12,7 @@ declare const expect: (value: unknown) => {
   not: { toBeNull: () => void }
 }
 
-import { isJsonValue, parseSafe } from './scalars.js'
+import { diagnoseJsonParseFailure, isJsonValue, parseSafe } from './scalars.js'
 
 describe('scalars', () => {
   describe('isJsonValue', () => {
@@ -43,6 +43,18 @@ describe('scalars', () => {
     it('should return null for invalid JSON', () => {
       expect(parseSafe('{')).toBeNull()
       expect(parseSafe('')).toBeNull()
+    })
+  })
+
+  describe('diagnoseJsonParseFailure', () => {
+    it('should return JSON.parse error message for truncated input', () => {
+      const reason = diagnoseJsonParseFailure('{"a":')
+      expect(reason === 'ok').toBe(false)
+      expect(reason.length > 0).toBe(true)
+    })
+
+    it('should return ok for valid RFC 8259 JSON', () => {
+      expect(diagnoseJsonParseFailure('{"a":1}')).toBe('ok')
     })
   })
 })

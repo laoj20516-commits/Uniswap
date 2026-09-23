@@ -7,14 +7,14 @@ export * from './logging'
 export * from './ticks'
 
 import { FeeAmount } from './external/v3-periphery/constants'
-import { BigNumber, BigNumberish, Contract, ContractTransaction } from 'ethers'
-import { TransactionReceipt, TransactionResponse } from '@ethersproject/abstract-provider'
+import { BigNumber, BigNumberish } from 'ethers'
 import { constants } from 'ethers'
 
 import bn from 'bignumber.js'
 
 import { expect, use } from 'chai'
 import { jestSnapshotPlugin } from 'mocha-chai-jest-snapshot'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 import { IUniswapV3Pool, TestERC20 } from '../../typechain'
 import { isArray, isString } from 'lodash'
@@ -32,9 +32,14 @@ export const blockTimestamp = async () => {
 
 bn.config({ EXPONENTIAL_AT: 999999, DECIMAL_PLACES: 40 })
 
-use(jestSnapshotPlugin())
+use(
+  jestSnapshotPlugin({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === '1',
+  } as Parameters<typeof jestSnapshotPlugin>[0]),
+)
 
 export { expect }
+export { snapshotGasCost }
 
 // returns the sqrt price as a 64x96
 export const encodePriceSqrt = (reserve1: BigNumberish, reserve0: BigNumberish): BigNumber => {
@@ -60,30 +65,6 @@ const bigNumberSum = (arr: Array<BigNumber>) => arr.reduce((acc, item) => acc.ad
 export const bnSum = bigNumberSum
 
 export { BigNumber, BigNumberish } from 'ethers'
-
-export async function snapshotGasCost(
-  x:
-    | TransactionResponse
-    | Promise<TransactionResponse>
-    | ContractTransaction
-    | Promise<ContractTransaction>
-    | TransactionReceipt
-    | Promise<BigNumber>
-    | BigNumber
-    | Contract
-    | Promise<Contract>
-): Promise<void> {
-  const resolved = await x
-  if ('deployTransaction' in resolved) {
-    const receipt = await resolved.deployTransaction.wait()
-    expect(receipt.gasUsed.toNumber()).toMatchSnapshot()
-  } else if ('wait' in resolved) {
-    const waited = await resolved.wait()
-    expect(waited.gasUsed.toNumber()).toMatchSnapshot()
-  } else if (BigNumber.isBigNumber(resolved)) {
-    expect(resolved.toNumber()).toMatchSnapshot()
-  }
-}
 
 export function encodePath(path: string[], fees: FeeAmount[]): string {
   if (path.length != fees.length + 1) {

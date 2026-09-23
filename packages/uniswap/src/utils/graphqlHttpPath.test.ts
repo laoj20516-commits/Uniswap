@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from '@jest/globals'
-import { DEFAULT_GRAPHQL_HTTP_MOUNT_PATH, getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
+import {
+  DEFAULT_GRAPHQL_HTTP_MOUNT_PATH,
+  getGraphqlHttpMountPath,
+} from 'uniswap/src/utils/graphqlHttpPath'
 
 const KEY_R = 'REACT_APP_BACKEND_GRAPHQL_PATH'
 const KEY_B = 'BACKEND_GRAPHQL_PATH'
 
 /** `ProcessEnv` 索引签名为只读；测试中需写入 env 时使用 */
 function setTestEnv(key: string, value: string): void {
-  (process.env as Record<string, string | undefined>)[key] = value
+  const env = process.env as Record<string, string | undefined>
+  env[key] = value
 }
 
 describe('getGraphqlHttpMountPath', () => {

@@ -13,9 +13,8 @@ import {
 import * as hooks from 'state/signatures/hooks'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { renderHook as renderHookMinimal } from '@testing-library/react-hooks'
 import React from 'react'
-import { act } from 'test-utils/render'
+import { act, renderHook } from 'test-utils/renderHookUnit'
 import { OffchainOrderType } from 'state/routing/types'
 import { UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 
@@ -179,7 +178,9 @@ describe('useStandardPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
+    renderHook(() => usePollPendingOrders(onActivityUpdate), {
+      wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+    })
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -198,29 +199,35 @@ describe('useStandardPolling', () => {
       }),
     )
 
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
+    renderHook(() => usePollPendingOrders(onActivityUpdate), {
+      wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+    })
 
     // First poll at 2s
     await act(async () => {
       jest.advanceTimersByTime(2000)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(1)
 
     // Second poll at 3s (2s * 1.5)
     await act(async () => {
       jest.advanceTimersByTime(3000)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(2)
 
     // Third poll at 4.5s (3s * 1.5)
     await act(async () => {
       jest.advanceTimersByTime(4500)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(3)
 
     // Fourth poll at 6.75s (4.5s * 1.5)
     await act(async () => {
       jest.advanceTimersByTime(6750)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(4)
   })
@@ -249,28 +256,31 @@ describe('useStandardPolling', () => {
         }),
       )
 
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
-
-    // After the second poll returns FILLED, update the mock to return no pending orders
-    setTimeout(() => {
-      jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
-    }, 3500)
+    renderHook(() => usePollPendingOrders(onActivityUpdate), {
+      wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+    })
 
     // First poll - order is open
     await act(async () => {
       jest.advanceTimersByTime(2000)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(1)
+
+    // After the second poll returns FILLED, update the mock to return no pending orders
+    jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
     // Second poll - order becomes filled
     await act(async () => {
       jest.advanceTimersByTime(3000)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(2)
 
     // Verify no more polling occurs
     await act(async () => {
-      jest.advanceTimersByTime(4500)
+      jest.advanceTimersByTime(5000)
+      await Promise.resolve()
     })
     expect(global.fetch).toHaveBeenCalledTimes(2)
   })
@@ -341,15 +351,13 @@ describe('useStandardPolling', () => {
     // 真实应用：ActivityStateUpdater 在 index.tsx 的 Updaters 中挂载，effect 会正常执行并轮询。
     // 测试环境：用完整 WithProviders 时 effect 在 Jest 同步 act 下可能尚未执行即断言，导致 setTimeout 未注册。
     // 此处用最小 wrapper 复现与生产一致的行为（仅挂载 hook，无多余 Provider），验证完整轮询链路。
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate), {
+    renderHook(() => usePollPendingOrders(onActivityUpdate), {
       wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
     })
 
     await act(async () => {
       jest.advanceTimersByTime(2000)
-    })
-    await act(async () => {
-      for (let i = 0; i < 10; i++) {await Promise.resolve()}
+      await Promise.resolve()
     })
 
     expect(global.fetch).toHaveBeenCalled()
@@ -386,7 +394,7 @@ describe('useQuickPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
+    renderHook(() => usePollPendingOrders(onActivityUpdate))
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -412,7 +420,7 @@ describe('useQuickPolling', () => {
       }),
     )
 
-    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
+    renderHook(() => usePollPendingOrders(onActivityUpdate))
 
     // Poll every 500ms for first 10 seconds
     for (let i = 0; i < 20; i++) {

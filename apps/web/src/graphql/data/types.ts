@@ -15,6 +15,7 @@ import {
 import { FORSupportedToken } from 'uniswap/src/features/fiatOnRamp/types'
 import { isSameAddress } from 'utilities/src/addresses'
 import { currencyId } from 'uniswap/src/utils/currencyId'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 
 // WEB-3839: Prefer CurrencyInfo over Currency across the web app; new code should use CurrencyInfo.
 // gqlTokenToCurrencyInfo is implemented in the shared package (uniswap); this file re-exports with optional token and undefined for null.
@@ -50,7 +51,7 @@ export function meldSupportedCurrencyToCurrencyInfo(
   if (currencyInfo) {
     return {
       ...currencyInfo,
-      logoUrl: forCurrency.symbol,
+      logoUrl: normalizeTokenLogoUrl(forCurrency.symbol) ?? currencyInfo.logoUrl,
       safetyInfo: {
         tokenList: TokenList.Default,
         protectionResult: ProtectionResult.Benign,

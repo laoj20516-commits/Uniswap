@@ -27,7 +27,7 @@ import {
   useTimeSince,
 } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
 import ms from 'ms'
-import { renderHook } from 'test-utils/render'
+import { renderHook } from 'test-utils/renderHookUnit'
 import {
   MockExpiredUniswapXOrder,
   MockFilledUniswapXOrder,

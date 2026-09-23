@@ -44,7 +44,7 @@ describe('WalletModal Option', () => {
 
     expect(screen.getByTestId(`wallet-option-${CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID}`)).toBeInTheDocument()
     expect(screen.getByText('Uniswap Mobile')).toBeInTheDocument()
-    expect(document.querySelector('.wallet-connector-icon')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('wallet-connector-icon')).not.toBeInTheDocument()
   })
 
   it('should render Other wallets row with chevron affordance and translated title', async () => {

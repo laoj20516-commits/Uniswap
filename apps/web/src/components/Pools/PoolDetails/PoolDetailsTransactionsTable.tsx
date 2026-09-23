@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Trans } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Text, styled, useMedia } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import {
   ProtocolVersion,
@@ -371,7 +372,7 @@ export function PoolDetailsTransactionsTable({
   const media = useMedia()
 
   return (
-    <TableWrapper ref={tableContainerRef} data-testid="pool-details-transactions-table">
+    <TableWrapper ref={tableContainerRef} data-testid={TestID.PoolDetailsTransactionsTable}>
       <Table
         columns={columns}
         data={transactions}

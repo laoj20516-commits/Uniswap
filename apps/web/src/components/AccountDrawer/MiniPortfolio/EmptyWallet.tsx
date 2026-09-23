@@ -8,6 +8,7 @@ import { ActionCard, ActionCardItem } from 'uniswap/src/components/misc/ActionCa
 import { FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { useCexTransferProviders } from 'uniswap/src/features/fiatOnRamp/useCexTransferProviders'
 import { getServiceProviderLogo } from 'uniswap/src/features/fiatOnRamp/utils'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ElementName } from 'uniswap/src/features/telemetry/events'
 
 const ICON_SIZE = 28
@@ -55,12 +56,14 @@ interface EmptyWalletProps {
   readonly handleBuyCryptoClick: () => void
   readonly handleReceiveCryptoClick: () => void
   readonly handleCEXTransferClick: () => void
+  readonly shouldShowBuyFiatButton?: boolean
 }
 
 export const EmptyWallet = ({
   handleBuyCryptoClick,
   handleReceiveCryptoClick,
   handleCEXTransferClick,
+  shouldShowBuyFiatButton = true,
 }: EmptyWalletProps) => {
   const { t } = useTranslation()
   const isDarkMode = useIsDarkMode()
@@ -81,14 +84,19 @@ export const EmptyWallet = ({
 
   const options: ActionCardItem[] = useMemo(
     () => [
-      {
-        title: t('home.tokens.empty.action.buy.title'),
-        blurb: t('home.tokens.empty.action.buy.description'),
-        elementName: ElementName.EmptyStateBuy,
-        icon: <BuyIcon color="$accent1" size="$icon.28" />,
-        onPress: handleBuyCryptoClick,
-        BackgroundImageWrapperCallback,
-      },
+      ...(shouldShowBuyFiatButton
+        ? [
+            {
+              title: t('home.tokens.empty.action.buy.title'),
+              blurb: t('home.tokens.empty.action.buy.description'),
+              elementName: ElementName.EmptyStateBuy,
+              icon: <BuyIcon color="$accent1" size="$icon.28" />,
+              onPress: handleBuyCryptoClick,
+              testID: TestID.WalletBuyCrypto,
+              BackgroundImageWrapperCallback,
+            },
+          ]
+        : []),
       {
         title: t('home.empty.transfer'),
         blurb: t('home.empty.transfer.description'),
@@ -114,6 +122,7 @@ export const EmptyWallet = ({
       handleBuyCryptoClick,
       handleReceiveCryptoClick,
       handleCEXTransferClick,
+      shouldShowBuyFiatButton,
       t,
     ],
   )

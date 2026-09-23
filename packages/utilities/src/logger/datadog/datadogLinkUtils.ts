@@ -10,16 +10,22 @@ export const getOperationName = (operation: Operation): string | null => {
   return null
 }
 
-const getOperationDefinitionNode = (definition: DefinitionNode): definition is OperationDefinitionNode => {
+const getOperationDefinitionNode = (
+  definition: DefinitionNode,
+): definition is OperationDefinitionNode => {
   return definition.kind === 'OperationDefinition' && !!definition.operation
 }
 
-export const getOperationType = (operation: Operation): 'query' | 'mutation' | 'subscription' | null => {
+export const getOperationType = (
+  operation: Operation,
+): 'query' | 'mutation' | 'subscription' | null => {
   try {
     return (
-      operation.query.definitions.filter(getOperationDefinitionNode).map((operationDefinitionNode) => {
-        return operationDefinitionNode.operation
-      })[0] || null
+      operation.query.definitions
+        .filter(getOperationDefinitionNode)
+        .map((operationDefinitionNode) => {
+          return operationDefinitionNode.operation
+        })[0] || null
     )
   } catch {
     return null

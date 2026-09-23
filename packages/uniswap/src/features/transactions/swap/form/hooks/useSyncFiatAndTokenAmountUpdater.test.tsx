@@ -30,11 +30,15 @@ jest.mock('uniswap/src/features/transactions/swap/contexts/SwapFormContext', () 
 }))
 
 // Import mocked functions
-const { useLocalizationContext } = jest.requireMock('uniswap/src/features/language/LocalizationContext')
+const { useLocalizationContext } = jest.requireMock(
+  'uniswap/src/features/language/LocalizationContext',
+)
 const { getCurrencyAmount } = jest.requireMock('uniswap/src/features/tokens/getCurrencyAmount')
 const { currencyIdToChain } = jest.requireMock('uniswap/src/utils/currencyId')
 const { useUSDCPrice } = jest.requireMock('uniswap/src/features/transactions/hooks/useUSDCPrice')
-const { useSwapFormContext } = jest.requireMock('uniswap/src/features/transactions/swap/contexts/SwapFormContext')
+const { useSwapFormContext } = jest.requireMock(
+  'uniswap/src/features/transactions/swap/contexts/SwapFormContext',
+)
 
 const useSwapFormContextMock = useSwapFormContext as jest.Mock
 
@@ -44,7 +48,9 @@ describe('useSyncFiatAndTokenAmountUpdater', () => {
   const mockConvertFiatAmount = jest.fn()
   const mockQuote = jest.fn()
   const mockInvert = jest.fn()
-  const mockCurrencyAmount = { toExact: jest.fn().mockReturnValue('1') } as unknown as CurrencyAmount<Currency>
+  const mockCurrencyAmount = {
+    toExact: jest.fn().mockReturnValue('1'),
+  } as unknown as CurrencyAmount<Currency>
 
   beforeEach(() => {
     jest.clearAllMocks()

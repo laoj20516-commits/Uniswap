@@ -2,4 +2,6 @@
 
 exports[`#snapshotGasCost works for a Promise<number> 1`] = `100`;
 
+exports[`#snapshotGasCost works for a bigint 1`] = `100`;
+
 exports[`#snapshotGasCost works for a number 1`] = `100`;

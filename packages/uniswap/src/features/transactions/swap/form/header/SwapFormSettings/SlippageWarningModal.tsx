@@ -11,7 +11,10 @@ interface SlippageWarningModalProps {
   onClose: () => void
 }
 
-export default function SlippageWarningModal({ isOpen, onClose }: SlippageWarningModalProps): JSX.Element {
+export default function SlippageWarningModal({
+  isOpen,
+  onClose,
+}: SlippageWarningModalProps): JSX.Element {
   const { t } = useTranslation()
   return (
     <Modal
@@ -30,7 +33,12 @@ export default function SlippageWarningModal({ isOpen, onClose }: SlippageWarnin
         </TouchableArea>
       )}
       <Flex flexDirection="column" alignItems="center" gap="$gap24">
-        <Flex gap="$gap16" backgroundColor="$statusCritical2" borderRadius="$rounded12" p="$spacing12">
+        <Flex
+          gap="$gap16"
+          backgroundColor="$statusCritical2"
+          borderRadius="$rounded12"
+          p="$spacing12"
+        >
           <AlertTriangleFilled color="$statusCritical" size="$icon.24" />
         </Flex>
         <Flex centered rowGap="$spacing8">

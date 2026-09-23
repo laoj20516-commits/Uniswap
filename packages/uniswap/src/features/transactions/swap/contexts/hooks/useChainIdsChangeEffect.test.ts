@@ -118,7 +118,10 @@ describe('useChainIdsChangeEffect', () => {
       scenario: 'undefined input chain',
       chainStates: [
         { inputChainId: UniverseChainId.Mainnet, outputChainId: UniverseChainId.Optimism },
-        { inputChainId: undefined as unknown as UniverseChainId, outputChainId: UniverseChainId.Optimism },
+        {
+          inputChainId: undefined as unknown as UniverseChainId,
+          outputChainId: UniverseChainId.Optimism,
+        },
       ],
       expectedChanges: { input: true, output: false },
     },
@@ -126,7 +129,10 @@ describe('useChainIdsChangeEffect', () => {
       scenario: 'undefined output chain',
       chainStates: [
         { inputChainId: UniverseChainId.Mainnet, outputChainId: UniverseChainId.Optimism },
-        { inputChainId: UniverseChainId.Mainnet, outputChainId: undefined as unknown as UniverseChainId },
+        {
+          inputChainId: UniverseChainId.Mainnet,
+          outputChainId: undefined as unknown as UniverseChainId,
+        },
       ],
       expectedChanges: { input: false, output: true },
     },

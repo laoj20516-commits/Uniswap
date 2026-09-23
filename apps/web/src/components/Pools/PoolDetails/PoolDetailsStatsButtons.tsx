@@ -15,6 +15,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { breakpoints, zIndexes } from 'ui/src/theme'
 import { Button, Flex, Spacer, styled, useIsTouchDevice, useMedia } from 'ui/src'
 import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
+import { useMergeRefWithDomDataTestId } from 'ui/src/utils/useMergeRefWithDomDataTestId'
 import {
   ProtocolVersion,
   Token,
@@ -23,6 +24,10 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { TokenWarningCard } from 'uniswap/src/features/tokens/TokenWarningCard'
 import TokenWarningModal from 'uniswap/src/features/tokens/TokenWarningModal'
+import {
+  poolDetailsSwapToggleButtonTestId,
+  TestID,
+} from 'uniswap/src/test/fixtures/testIDs'
 import { getChainUrlParam } from 'utils/chainParams'
 
 type Maybe<T> = T | null | undefined
@@ -118,13 +123,15 @@ const PoolButton = ({
   children,
   'data-testid': dataTestId,
 }: PoolButtonProps) => {
+  const mergedRef = useMergeRefWithDomDataTestId(undefined, dataTestId)
+
   return (
     <Button
+      ref={mergedRef}
       onPress={onPress}
       icon={icon}
       variant={isOpen ? 'default' : 'branded'}
       emphasis="secondary"
-      data-testid={dataTestId}
     >
       {children}
     </Button>
@@ -207,7 +214,7 @@ export function PoolDetailsStatsButtons({
       <Flex
         row
         justifyContent="space-between"
-        data-testid="pdp-buttons-loading-skeleton"
+        data-testid={TestID.PdpButtonsLoadingSkeleton}
         mb="$spacing12"
       >
         <LoadingBubble containerWidth="50%" width="95%" />
@@ -230,20 +237,20 @@ export function PoolDetailsStatsButtons({
             icon={swapModalOpen ? <X size="$icon.20" /> : <CoinConvert size="$icon.20" />}
             onPress={toggleSwapModalOpen}
             isOpen={swapModalOpen}
-            data-testid={`pool-details-${swapModalOpen ? 'close' : 'swap'}-button`}
+            data-testid={poolDetailsSwapToggleButtonTestId(swapModalOpen)}
           >
             {swapModalOpen ? t('common.close') : t('common.swap')}
           </PoolButton>
           <PoolButton
             icon={<Plus size="$icon.20" />}
             onPress={handleAddLiquidity}
-            data-testid="pool-details-add-liquidity-button"
+            data-testid={TestID.PoolDetailsAddLiquidityButton}
           >
             {t('common.addLiquidity')}
           </PoolButton>
         </Flex>
       </PoolButtonsWrapper>
-      <SwapModalWrapper open={swapModalOpen} data-testid="pool-details-swap-modal">
+      <SwapModalWrapper open={swapModalOpen} data-testid={TestID.PoolDetailsSwapModal}>
         <Swap
           syncTabToUrl={false}
           chainId={chainId}

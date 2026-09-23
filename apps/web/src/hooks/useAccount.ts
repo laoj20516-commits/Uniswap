@@ -11,7 +11,8 @@ type ReplaceChainId<T> = T extends { chainId: number }
   ? Omit<T, 'chainId'> & { chainId: UniverseChainId | undefined }
   : T
 
-type UseAccountReturnType = ReplaceChainId<UseAccountReturnTypeWagmi>
+/** App `useAccount()` return: wagmi account with `chainId` narrowed to `UniverseChainId | undefined`. */
+export type UseAccountReturnType = ReplaceChainId<UseAccountReturnTypeWagmi>
 
 export function useAccount(): UseAccountReturnType {
   const { chainId, ...rest } = useWagmiAccount()

@@ -39,6 +39,7 @@ import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { LimitOrderTrade, TradeFillType } from 'state/routing/types'
 import { useSwapActionHandlers } from 'state/swap/hooks'
 import { CurrencyState } from 'state/swap/types'
+import { currencyForOptionalApi } from 'state/swap/currencyState'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
 import { Anchor, Button, Flex, styled as TamaguiStyled, Text, useIsShortMobileDevice } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
@@ -49,9 +50,13 @@ import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupp
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { Locale } from 'uniswap/src/features/language/constants'
+import {
+  LIMIT_PRICE_FORMAT_LOCALE,
+  normalizeLimitMidPriceApiString,
+} from 'pages/Swap/Limit/limitPriceDisplay'
 import { useIsMismatchAccountQuery } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ElementName, InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import {
@@ -122,7 +127,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
   const { data: isDelegationMismatch } = useIsMismatchAccountQuery({
     chainId: LIMIT_SUPPORTED_CHAINS[0],
   })
-  const displayDelegationMismatchUI = isPermitMismatchUxEnabled && isDelegationMismatch?.hasMismatch
+  const displayDelegationMismatchUI = isPermitMismatchUxEnabled && Boolean(isDelegationMismatch)
 
   const [displayDelegationMismatchModal, setDisplayDelegationMismatchModal] = useState(false)
 
@@ -144,9 +149,9 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
 
     const apiMid =
       limitState.limitPriceInverted && marketMidPriceStrings?.inverted
-        ? marketMidPriceStrings.inverted
+        ? normalizeLimitMidPriceApiString(marketMidPriceStrings.inverted)
         : !limitState.limitPriceInverted && marketMidPriceStrings?.straight
-          ? marketMidPriceStrings.straight
+          ? normalizeLimitMidPriceApiString(marketMidPriceStrings.straight)
           : undefined
 
     const marketPriceString =
@@ -165,7 +170,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
         })(),
         type: NumberType.SwapTradeAmount,
         placeholder: '',
-        locale: Locale.EnglishUnitedStates,
+        locale: LIMIT_PRICE_FORMAT_LOCALE,
       })
 
     setLimitState((prev) => ({
@@ -234,7 +239,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
       }
       // If the user selects 2 currencies on different chains we should set the other field to undefined
       if (newCurrency.chainId !== otherCurrency?.chainId) {
-        newCurrencyState[type === 'inputCurrency' ? 'outputCurrency' : 'inputCurrency'] = undefined
+        newCurrencyState[type === 'inputCurrency' ? 'outputCurrency' : 'inputCurrency'] = null
       }
 
       // Reset limit price settings when selecting new token, except when we're just changing ETH>WETH because we're wrapping an ETH limit to an WETH limit
@@ -410,7 +415,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
           eventOnTrigger={SwapEventName.SWAP_TOKENS_REVERSED}
           element={InterfaceElementName.SWAP_TOKENS_REVERSE_ARROW_BUTTON}
         >
-          <ArrowContainer data-testid="swap-currency-button" onPress={switchTokens}>
+          <ArrowContainer data-testid={TestID.SwitchCurrenciesButton} onPress={switchTokens}>
             <ArrowDown size="16" color={theme.neutral1} />
           </ArrowContainer>
         </Trace>
@@ -438,7 +443,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
         />
       ) : (
         <SubmitOrderButton
-          inputCurrency={inputCurrency}
+          inputCurrency={currencyForOptionalApi(inputCurrency)}
           handleContinueToReview={() => {
             setShowConfirm(true)
           }}
@@ -526,7 +531,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
         <ConfirmSwapModal
           allowance={allowance}
           trade={limitOrderTrade}
-          inputCurrency={inputCurrency}
+          inputCurrency={currencyForOptionalApi(inputCurrency)}
           allowedSlippage={ZERO_PERCENT}
           derivedLimitSwapFee={derivedLimitSwapFee}
           clearSwapState={() => {

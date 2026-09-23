@@ -28,6 +28,8 @@ export interface EVMSwapInstructionsService {
     swapQuoteResponse: ClassicQuoteResponse | BridgeQuoteResponse
     transactionSettings: TransactionSettingsContextState
     approvalAction: ApprovalAction
+    /** When set, prefer this over re-deriving batching from `quote.chainId` (keeps UI / RQ key aligned). */
+    canBatchTransactions?: boolean
   }) => Promise<SwapInstructions>
 }
 
@@ -38,11 +40,13 @@ interface EVMSwapInstructionsServiceContext {
   /** A function that should be provided in wallet environments that support signing permits without prompting the user. Allows fetching swap instructions earlier for some flows.*/
   presignPermit?: PresignPermitFn
   swapDelegationAddress?: string
-  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean
+  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean | undefined
 }
 
 function createLegacyEVMSwapInstructionsService(
-  ctx: Omit<EVMSwapInstructionsServiceContext, 'swapDelegationAddress'> & { swapRepository: EVMSwapRepository },
+  ctx: Omit<EVMSwapInstructionsServiceContext, 'swapDelegationAddress'> & {
+    swapRepository: EVMSwapRepository
+  },
 ): EVMSwapInstructionsService {
   const { v4SwapEnabled, activeGasStrategy, shadowGasStrategies, swapRepository } = ctx
 
@@ -80,7 +84,9 @@ function createLegacyEVMSwapInstructionsService(
 }
 
 function createBatchedEVMSwapInstructionsService(
-  ctx: Omit<EVMSwapInstructionsServiceContext, 'presignPermit'> & { swapRepository: EVMSwapRepository },
+  ctx: Omit<EVMSwapInstructionsServiceContext, 'presignPermit'> & {
+    swapRepository: EVMSwapRepository
+  },
 ): EVMSwapInstructionsService {
   const { v4SwapEnabled, activeGasStrategy, shadowGasStrategies, swapRepository } = ctx
 
@@ -107,7 +113,9 @@ function createBatchedEVMSwapInstructionsService(
   return service
 }
 
-export function createEVMSwapInstructionsService(ctx: EVMSwapInstructionsServiceContext): EVMSwapInstructionsService {
+export function createEVMSwapInstructionsService(
+  ctx: EVMSwapInstructionsServiceContext,
+): EVMSwapInstructionsService {
   const { swapDelegationAddress } = ctx
   if (swapDelegationAddress) {
     const swapRepository = create7702EVMSwapRepository({ swapDelegationAddress })
@@ -128,8 +136,15 @@ export function createEVMSwapInstructionsService(ctx: EVMSwapInstructionsService
     getSwapInstructions: async (params) => {
       const tradingApiChainId = Number(params.swapQuoteResponse.quote.chainId)
       const chainId = isUniverseChainId(tradingApiChainId) ? tradingApiChainId : undefined
+      // Prefer explicit flag from SwapForm/RQ key (same source as approvalBatchedWithSwap UI).
+      // Re-probing via quote.chainId alone can drop to legacy `/v1/swap` when chainId is missing/invalid.
+      // Use `=== true` so an explicit `false` is not overridden, while `undefined` can fall back to live ctx.
+      const canBatch =
+        params.canBatchTransactions === true ||
+        (params.canBatchTransactions == null &&
+          ctx.getCanBatchTransactions?.(chainId) === true)
 
-      if (ctx.getCanBatchTransactions?.(chainId)) {
+      if (canBatch) {
         return batchedInstructionsService.getSwapInstructions(params)
       }
 

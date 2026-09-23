@@ -21,7 +21,11 @@ export class ContractManager {
     if (this._contracts[chainId]?.[address]) {
       throw new Error(`Contract already exists for: ${chainId} ${address}`)
     } else {
-      getLogger().debug('ContractManager', 'createContract', `Creating a new contract for: ${chainId} ${address}`)
+      getLogger().debug(
+        'ContractManager',
+        'createContract',
+        `Creating a new contract for: ${chainId} ${address}`,
+      )
       const contract = new Contract(address, ABI, provider)
       this._contracts[chainId]![address] = contract
       return contract

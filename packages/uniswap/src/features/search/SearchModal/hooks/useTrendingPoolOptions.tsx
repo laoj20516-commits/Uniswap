@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
+import { usePoolSearchResultsToPoolOptions } from 'uniswap/src/components/lists/items/pools/usePoolSearchResultsToPoolOptions'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { useExploreStatsQuery } from 'uniswap/src/data/rest/exploreStats'
 import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
+import { useExploreStatsQuery } from 'uniswap/src/data/rest/exploreStats'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { PoolSearchResultHydrated, SearchResultType } from 'uniswap/src/features/search/SearchResult'
+import {
+  PoolSearchResultHydrated,
+  SearchResultType,
+} from 'uniswap/src/features/search/SearchResult'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { usePoolSearchResultsToPoolOptions } from 'uniswap/src/components/lists/items/pools/usePoolSearchResultsToPoolOptions'
 
 type ExploreTokenLike = {
   address?: string
@@ -112,13 +115,32 @@ function readExplorePoolRowBasics(pool: ExplorePoolLike): PoolRowBasics | null {
   const token1Address = sanitizeAddress(pool.token1?.address)
   const token0Symbol = sanitizeSymbol(pool.token0?.symbol)
   const token1Symbol = sanitizeSymbol(pool.token1?.symbol)
-  if (!chainId || !poolId || !protocolVersion || !token0Address || !token1Address || !token0Symbol || !token1Symbol) {
+  if (
+    !chainId ||
+    !poolId ||
+    !protocolVersion ||
+    !token0Address ||
+    !token1Address ||
+    !token0Symbol ||
+    !token1Symbol
+  ) {
     return null
   }
-  return { chainId, poolId, protocolVersion, token0Address, token1Address, token0Symbol, token1Symbol }
+  return {
+    chainId,
+    poolId,
+    protocolVersion,
+    token0Address,
+    token1Address,
+    token0Symbol,
+    token1Symbol,
+  }
 }
 
-function resolveExplorePoolFeeTier(pool: ExplorePoolLike, protocolVersion: ProtocolVersion): number | null {
+function resolveExplorePoolFeeTier(
+  pool: ExplorePoolLike,
+  protocolVersion: ProtocolVersion,
+): number | null {
   if (typeof pool.feeTier === 'number' && Number.isFinite(pool.feeTier)) {
     return pool.feeTier
   }
@@ -128,18 +150,31 @@ function resolveExplorePoolFeeTier(pool: ExplorePoolLike, protocolVersion: Proto
   return null
 }
 
-function explorePoolHaystackMatchesQuery(pool: ExplorePoolLike, poolId: string, query: string): boolean {
+function explorePoolHaystackMatchesQuery(
+  pool: ExplorePoolLike,
+  poolId: string,
+  query: string,
+): boolean {
   if (!query) {
     return true
   }
-  const haystack = [pool.token0?.symbol, pool.token1?.symbol, pool.token0?.name, pool.token1?.name, poolId]
+  const haystack = [
+    pool.token0?.symbol,
+    pool.token1?.symbol,
+    pool.token0?.name,
+    pool.token1?.name,
+    poolId,
+  ]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
   return haystack.includes(query)
 }
 
-function mapExplorePoolRowToHydrated(pool: ExplorePoolLike, query: string): PoolSearchResultHydrated | null {
+function mapExplorePoolRowToHydrated(
+  pool: ExplorePoolLike,
+  query: string,
+): PoolSearchResultHydrated | null {
   const base = readExplorePoolRowBasics(pool)
   if (!base) {
     return null
@@ -162,8 +197,11 @@ function mapExplorePoolRowToHydrated(pool: ExplorePoolLike, query: string): Pool
       : undefined
   const feeRate = feeTier / 1_000_000
   const rawApr24hPercent =
-    tvlUSD && tvlUSD > 0 && volume24hUSD && volume24hUSD >= 0 ? (volume24hUSD * feeRate * 365 * 100) / tvlUSD : undefined
-  const apr24hPercent = rawApr24hPercent !== undefined && rawApr24hPercent <= 1000 ? rawApr24hPercent : undefined
+    tvlUSD && tvlUSD > 0 && volume24hUSD && volume24hUSD >= 0
+      ? (volume24hUSD * feeRate * 365 * 100) / tvlUSD
+      : undefined
+  const apr24hPercent =
+    rawApr24hPercent !== undefined && rawApr24hPercent <= 1000 ? rawApr24hPercent : undefined
 
   return {
     type: SearchResultType.Pool,

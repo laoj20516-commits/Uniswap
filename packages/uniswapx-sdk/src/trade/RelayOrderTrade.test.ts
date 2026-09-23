@@ -5,18 +5,8 @@ import { RelayOrderInfo } from "../order/RelayOrder.js";
 
 import { RelayOrderTrade } from "./RelayOrderTrade.js";
 
-const USDC = new Token(
-  1,
-  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-  6,
-  "USDC"
-);
-const DAI = new Token(
-  1,
-  "0x6B175474E89094C44Da98b954EedeAC495271d0F",
-  18,
-  "DAI"
-);
+const USDC = new Token(1, "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", 6, "USDC");
+const DAI = new Token(1, "0x6B175474E89094C44Da98b954EedeAC495271d0F", 18, "DAI");
 
 describe("RelayOrderTrade", () => {
   const FEE_START_AMOUNT = BigNumber.from(100);
@@ -24,10 +14,7 @@ describe("RelayOrderTrade", () => {
   const INPUT_AMOUNT = BigNumber.from(1000);
 
   // 1000 DAI
-  const MOCK_SWAP_OUTPUT_AMOUNT = CurrencyAmount.fromRawAmount(
-    DAI,
-    "1000000000000000000000"
-  );
+  const MOCK_SWAP_OUTPUT_AMOUNT = CurrencyAmount.fromRawAmount(DAI, "1000000000000000000000");
   const OUTPUT_AMOUNT = BigNumber.from("1000000000000000000000");
 
   const getOrderInfo = (data: Partial<RelayOrderInfo>): RelayOrderInfo => {
@@ -54,7 +41,7 @@ describe("RelayOrderTrade", () => {
           recipient: "0x0000000000000000000000000000000000000001",
         },
       },
-      data
+      data,
     );
   };
 
@@ -72,21 +59,15 @@ describe("RelayOrderTrade", () => {
   });
 
   it("returns the correct output amount", () => {
-    expect(trade.outputAmount.quotient.toString()).toEqual(
-      OUTPUT_AMOUNT.toString()
-    );
+    expect(trade.outputAmount.quotient.toString()).toEqual(OUTPUT_AMOUNT.toString());
   });
 
   it("returns the correct feeAmountIn", () => {
-    expect(trade.amountInFee.quotient.toString()).toEqual(
-      FEE_START_AMOUNT.toString()
-    );
+    expect(trade.amountInFee.quotient.toString()).toEqual(FEE_START_AMOUNT.toString());
   });
 
   it("returns the correct feeMaximumAmountIn", () => {
-    expect(trade.maximumAmountInFee.quotient.toString()).toEqual(
-      FEE_END_AMOUNT.toString()
-    );
+    expect(trade.maximumAmountInFee.quotient.toString()).toEqual(FEE_END_AMOUNT.toString());
   });
 
   describe("inputs are the same token", () => {
@@ -94,15 +75,11 @@ describe("RelayOrderTrade", () => {
       // non fee inputs: 1000 = 1000
       // outputs: 1000
       // expected execution price: 1000 / 1000 = 1
-      expect(trade.executionPrice.quotient.toString()).toEqual(
-        "1000000000000000000"
-      );
+      expect(trade.executionPrice.quotient.toString()).toEqual("1000000000000000000");
     });
 
     it("returns the correct worst execution price", () => {
-      expect(trade.worstExecutionPrice().quotient.toString()).toEqual(
-        "1000000000000000000"
-      );
+      expect(trade.worstExecutionPrice().quotient.toString()).toEqual("1000000000000000000");
     });
   });
 
@@ -134,15 +111,11 @@ describe("RelayOrderTrade", () => {
       // non fee inputs: 1000 = 1000
       // outputs: 1000
       // expected execution price: 1000 / 1000 = 1
-      expect(trade.executionPrice.quotient.toString()).toEqual(
-        "1000000000000000000"
-      );
+      expect(trade.executionPrice.quotient.toString()).toEqual("1000000000000000000");
     });
 
     it("returns the correct worst execution price", () => {
-      expect(trade.worstExecutionPrice().quotient.toString()).toEqual(
-        "1000000000000000000"
-      );
+      expect(trade.worstExecutionPrice().quotient.toString()).toEqual("1000000000000000000");
     });
   });
 });

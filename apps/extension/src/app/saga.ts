@@ -6,14 +6,22 @@ import { appLanguageWatcherSaga } from 'uniswap/src/features/language/saga'
 import { apolloClientRef } from 'wallet/src/data/apollo/usePersistedApolloClient'
 import { authActions, authReducer, authSaga, authSagaName } from 'wallet/src/features/auth/saga'
 import { initProviders } from 'wallet/src/features/providers/saga'
-import { swapActions, swapReducer, swapSaga, swapSagaName } from 'wallet/src/features/transactions/swap/swapSaga'
+import {
+  swapActions,
+  swapReducer,
+  swapSaga,
+  swapSagaName,
+} from 'wallet/src/features/transactions/swap/swapSaga'
 import {
   tokenWrapActions,
   tokenWrapReducer,
   tokenWrapSaga,
   tokenWrapSagaName,
 } from 'wallet/src/features/transactions/swap/wrapSaga'
-import { transactionWatcher, watchTransactionEvents } from 'wallet/src/features/transactions/transactionWatcherSaga'
+import {
+  transactionWatcher,
+  watchTransactionEvents,
+} from 'wallet/src/features/transactions/transactionWatcherSaga'
 import {
   editAccountActions,
   editAccountReducer,
@@ -26,10 +34,10 @@ import {
   createAccountsSaga,
   createAccountsSagaName,
 } from 'wallet/src/features/wallet/create/createAccountsSaga'
-import { MonitoredSaga, getMonitoredSagaReducers } from 'wallet/src/state/saga'
+import { defineMonitoredSagaRegistry, getMonitoredSagaReducers } from 'wallet/src/state/saga'
 
 // Stateful sagas that are registered with the store on startup
-export const monitoredSagas: Record<string, MonitoredSaga> = {
+export const monitoredSagas = defineMonitoredSagaRegistry({
   [authSagaName]: {
     name: authSagaName,
     wrappedSaga: authSaga,
@@ -60,7 +68,7 @@ export const monitoredSagas: Record<string, MonitoredSaga> = {
     reducer: tokenWrapReducer,
     actions: tokenWrapActions,
   },
-} as const
+})
 
 const sagasInitializedOnStartup = [
   appLanguageWatcherSaga,

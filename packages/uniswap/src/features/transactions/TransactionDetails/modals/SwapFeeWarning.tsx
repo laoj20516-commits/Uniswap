@@ -10,7 +10,10 @@ import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 import { openUri } from 'uniswap/src/utils/linking'
 
-export function SwapFeeWarning({ noFee, children }: PropsWithChildren<{ noFee: boolean }>): JSX.Element {
+export function SwapFeeWarning({
+  noFee,
+  children,
+}: PropsWithChildren<{ noFee: boolean }>): JSX.Element {
   const priceUXEnabled = usePriceUXEnabled()
   const colors = useSporeColors()
   const { t } = useTranslation()
@@ -22,8 +25,8 @@ export function SwapFeeWarning({ noFee, children }: PropsWithChildren<{ noFee: b
   const caption = priceUXEnabled
     ? t('fee.uniswap.description')
     : noFee
-      ? t('swap.warning.uniswapFee.message.default')
-      : t('swap.warning.uniswapFee.message.included')
+    ? t('swap.warning.uniswapFee.message.default')
+    : t('swap.warning.uniswapFee.message.included')
 
   return (
     <WarningInfo
@@ -41,7 +44,11 @@ export function SwapFeeWarning({ noFee, children }: PropsWithChildren<{ noFee: b
         icon: <AlertCircleFilled color="$neutral1" size="$icon.20" />,
         backgroundIconColor: colors.surface2?.get(),
         captionComponent: (
-          <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={isWeb ? 'body4' : 'body2'}>
+          <Text
+            color="$neutral2"
+            textAlign={isWeb ? 'left' : 'center'}
+            variant={isWeb ? 'body4' : 'body2'}
+          >
             {caption}
           </Text>
         ),

@@ -5,9 +5,17 @@ import { toUniswapWebAppLink } from 'uniswap/src/features/chains/utils'
 import { BACKEND_NATIVE_CHAIN_ADDRESS_STRING } from 'uniswap/src/features/search/utils'
 import { ServiceProviderInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { currencyIdToChain, currencyIdToGraphQLAddress } from 'uniswap/src/utils/currencyId'
-import { ExplorerDataType, getExplorerLink, getPoolDetailsURL, openUri } from 'uniswap/src/utils/linking'
+import {
+  ExplorerDataType,
+  getExplorerLink,
+  getPoolDetailsURL,
+  openUri,
+} from 'uniswap/src/utils/linking'
 
-export async function openTransactionLink(hash: string | undefined, chainId: UniverseChainId): Promise<void> {
+export async function openTransactionLink(
+  hash: string | undefined,
+  chainId: UniverseChainId,
+): Promise<void> {
   if (!hash) {
     return undefined
   }
@@ -57,7 +65,10 @@ export function getPoolOpenUrl(poolId: string, chainId: UniverseChainId): string
   return `${uniswapUrls.requestOriginUrl}${getPoolDetailsURL(poolId.toLowerCase(), chainId)}`
 }
 
-export function getTokenUrl(currencyId: string, addMobileUTMTags: boolean = false): string | undefined {
+export function getTokenUrl(
+  currencyId: string,
+  addMobileUTMTags: boolean = false,
+): string | undefined {
   const chainId = currencyIdToChain(currencyId) as UniverseChainId
   if (!chainId) {
     return undefined

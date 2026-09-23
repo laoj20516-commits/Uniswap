@@ -134,7 +134,10 @@ function SettingsStackGroup(): JSX.Element {
       />
       <SettingsStack.Screen component={WebViewScreen} name={MobileScreens.WebView} />
       <SettingsStack.Screen component={DevScreen} name={MobileScreens.Dev} />
-      <SettingsStack.Screen component={SettingsViewSeedPhraseScreen} name={MobileScreens.SettingsViewSeedPhrase} />
+      <SettingsStack.Screen
+        component={SettingsViewSeedPhraseScreen}
+        name={MobileScreens.SettingsViewSeedPhrase}
+      />
       <SettingsStack.Screen
         component={SettingsCloudBackupPasswordCreateScreen}
         name={MobileScreens.SettingsCloudBackupPasswordCreate}
@@ -147,12 +150,27 @@ function SettingsStackGroup(): JSX.Element {
         component={SettingsCloudBackupProcessingScreen}
         name={MobileScreens.SettingsCloudBackupProcessing}
       />
-      <SettingsStack.Screen component={SettingsCloudBackupStatus} name={MobileScreens.SettingsCloudBackupStatus} />
-      <SettingsStack.Screen component={SmartWalletSettings} name={MobileScreens.SettingsSmartWallet} />
-      <SettingsStack.Screen component={SettingsPrivacyScreen} name={MobileScreens.SettingsPrivacy} />
-      <SettingsStack.Screen component={SettingsNotificationsScreen} name={MobileScreens.SettingsNotifications} />
+      <SettingsStack.Screen
+        component={SettingsCloudBackupStatus}
+        name={MobileScreens.SettingsCloudBackupStatus}
+      />
+      <SettingsStack.Screen
+        component={SmartWalletSettings}
+        name={MobileScreens.SettingsSmartWallet}
+      />
+      <SettingsStack.Screen
+        component={SettingsPrivacyScreen}
+        name={MobileScreens.SettingsPrivacy}
+      />
+      <SettingsStack.Screen
+        component={SettingsNotificationsScreen}
+        name={MobileScreens.SettingsNotifications}
+      />
       <SettingsStack.Group screenOptions={navNativeStackOptions.presentationBottomSheet}>
-        <SettingsStack.Screen component={NotificationsOSSettingsModal} name={ModalName.NotificationsOSSettings} />
+        <SettingsStack.Screen
+          component={NotificationsOSSettingsModal}
+          name={ModalName.NotificationsOSSettings}
+        />
         <SettingsStack.Screen component={UnitagsIntroModal} name={ModalName.UnitagsIntro} />
         <SettingsStack.Screen component={RestoreWalletModal} name={ModalName.RestoreWallet} />
       </SettingsStack.Group>
@@ -181,12 +199,18 @@ export function FiatOnRampStackNavigator(): JSX.Element {
           initialRouteName={FiatOnRampScreens.AmountInput}
           screenOptions={navNativeStackOptions.independentBsm}
         >
-          <FiatOnRampStack.Screen component={FiatOnRampScreen} name={FiatOnRampScreens.AmountInput} />
+          <FiatOnRampStack.Screen
+            component={FiatOnRampScreen}
+            name={FiatOnRampScreens.AmountInput}
+          />
           <FiatOnRampStack.Screen
             component={FiatOnRampServiceProvidersScreen}
             name={FiatOnRampScreens.ServiceProviders}
           />
-          <FiatOnRampStack.Screen component={FiatOnRampConnectingScreen} name={FiatOnRampScreens.Connecting} />
+          <FiatOnRampStack.Screen
+            component={FiatOnRampConnectingScreen}
+            name={FiatOnRampScreens.Connecting}
+          />
         </FiatOnRampStack.Navigator>
       </FiatOnRampProvider>
     </NavigationContainer>
@@ -208,7 +232,7 @@ function OnboardingStackNavigator(): JSX.Element {
             headerBackVisible: false,
             headerLeft: renderHeaderBackButton,
             headerTransparent: true,
-            headerTintColor: colors.neutral2!.val,
+            headerTintColor: colors.neutral2.val,
             animation: 'slide_from_right',
           }}
         >
@@ -231,11 +255,26 @@ function OnboardingStackNavigator(): JSX.Element {
             options={{ animation: 'fade' }}
           />
           <OnboardingStack.Screen component={BackupScreen} name={OnboardingScreens.Backup} />
-          <OnboardingStack.Screen component={NotificationsSetupScreen} name={OnboardingScreens.Notifications} />
-          <OnboardingStack.Screen component={SecuritySetupScreen} name={OnboardingScreens.Security} />
-          <OnboardingStack.Screen component={ManualBackupScreen} name={OnboardingScreens.BackupManual} />
-          <OnboardingStack.Screen component={WelcomeWalletScreen} name={OnboardingScreens.WelcomeWallet} />
-          <OnboardingStack.Screen component={PasskeyImportScreen} name={OnboardingScreens.PasskeyImport} />
+          <OnboardingStack.Screen
+            component={NotificationsSetupScreen}
+            name={OnboardingScreens.Notifications}
+          />
+          <OnboardingStack.Screen
+            component={SecuritySetupScreen}
+            name={OnboardingScreens.Security}
+          />
+          <OnboardingStack.Screen
+            component={ManualBackupScreen}
+            name={OnboardingScreens.BackupManual}
+          />
+          <OnboardingStack.Screen
+            component={WelcomeWalletScreen}
+            name={OnboardingScreens.WelcomeWallet}
+          />
+          <OnboardingStack.Screen
+            component={PasskeyImportScreen}
+            name={OnboardingScreens.PasskeyImport}
+          />
           <OnboardingStack.Screen
             component={CloudBackupProcessingScreen}
             name={OnboardingScreens.BackupCloudProcessing}
@@ -248,7 +287,10 @@ function OnboardingStackNavigator(): JSX.Element {
             component={CloudBackupPasswordConfirmScreen}
             name={OnboardingScreens.BackupCloudPasswordConfirm}
           />
-          <OnboardingStack.Screen component={ImportMethodScreen} name={OnboardingScreens.ImportMethod} />
+          <OnboardingStack.Screen
+            component={ImportMethodScreen}
+            name={OnboardingScreens.ImportMethod}
+          />
           <OnboardingStack.Screen
             component={OnDeviceRecoveryScreen}
             name={OnboardingScreens.OnDeviceRecovery}
@@ -263,14 +305,26 @@ function OnboardingStackNavigator(): JSX.Element {
             component={RestoreCloudBackupLoadingScreen}
             name={OnboardingScreens.RestoreCloudBackupLoading}
           />
-          <OnboardingStack.Screen component={RestoreCloudBackupScreen} name={OnboardingScreens.RestoreCloudBackup} />
+          <OnboardingStack.Screen
+            component={RestoreCloudBackupScreen}
+            name={OnboardingScreens.RestoreCloudBackup}
+          />
           <OnboardingStack.Screen
             component={RestoreCloudBackupPasswordScreen}
             name={OnboardingScreens.RestoreCloudBackupPassword}
           />
-          <OnboardingStack.Screen component={SeedPhraseInputScreen} name={OnboardingScreens.SeedPhraseInput} />
-          <OnboardingStack.Screen component={SelectWalletScreen} name={OnboardingScreens.SelectWallet} />
-          <OnboardingStack.Screen component={WatchWalletScreen} name={OnboardingScreens.WatchWallet} />
+          <OnboardingStack.Screen
+            component={SeedPhraseInputScreen}
+            name={OnboardingScreens.SeedPhraseInput}
+          />
+          <OnboardingStack.Screen
+            component={SelectWalletScreen}
+            name={OnboardingScreens.SelectWallet}
+          />
+          <OnboardingStack.Screen
+            component={WatchWalletScreen}
+            name={OnboardingScreens.WatchWallet}
+          />
         </OnboardingStack.Group>
       </OnboardingStack.Navigator>
     </OnboardingContextProvider>
@@ -291,7 +345,7 @@ function UnitagStackNavigator(): JSX.Element {
           headerBackImage: renderHeaderBackImage,
           headerStatusBarHeight: insets.top + spacing.spacing8,
           headerTransparent: true,
-          headerTintColor: colors.neutral2!.val,
+          headerTintColor: colors.neutral2.val,
           headerLeftContainerStyle: { paddingLeft: spacing.spacing16 },
           headerRightContainerStyle: { paddingRight: spacing.spacing16 },
           ...TransitionPresets.SlideFromRightIOS,
@@ -322,7 +376,9 @@ export function AppStackNavigator(): JSX.Element {
   const finishedOnboarding = useSelector(selectFinishedOnboarding)
   const navigation = useAppStackNavigation()
   const enabledInEnvOrDev =
-    INCLUDE_PROTOTYPE_FEATURES === 'true' || process.env.INCLUDE_PROTOTYPE_FEATURES === 'true' || __DEV__
+    INCLUDE_PROTOTYPE_FEATURES === 'true' ||
+    process.env.INCLUDE_PROTOTYPE_FEATURES === 'true' ||
+    __DEV__
 
   useEffect(() => {
     // Adds a menu item to navigate to Storybook in debug builds
@@ -346,7 +402,9 @@ export function AppStackNavigator(): JSX.Element {
         animation: 'slide_from_right',
       }}
     >
-      {finishedOnboarding && <AppStack.Screen component={WrappedHomeScreen} name={MobileScreens.Home} />}
+      {finishedOnboarding && (
+        <AppStack.Screen component={WrappedHomeScreen} name={MobileScreens.Home} />
+      )}
       <AppStack.Screen
         component={OnboardingStackNavigator}
         name={MobileScreens.OnboardingStack}
@@ -368,9 +426,15 @@ export function AppStackNavigator(): JSX.Element {
       </AppStack.Group>
       <AppStack.Group screenOptions={navNativeStackOptions.presentationBottomSheet}>
         <AppStack.Screen component={ExploreModal} name={ModalName.Explore} />
-        <AppStack.Screen component={NotificationsOSSettingsModal} name={ModalName.NotificationsOSSettings} />
+        <AppStack.Screen
+          component={NotificationsOSSettingsModal}
+          name={ModalName.NotificationsOSSettings}
+        />
         <AppStack.Screen component={FundWalletModal} name={ModalName.FundWallet} />
-        <AppStack.Screen component={KoreaCexTransferInfoModal} name={ModalName.KoreaCexTransferInfoModal} />
+        <AppStack.Screen
+          component={KoreaCexTransferInfoModal}
+          name={ModalName.KoreaCexTransferInfoModal}
+        />
         <AppStack.Screen component={ExchangeTransferModal} name={ModalName.ExchangeTransferModal} />
         <AppStack.Screen component={TestnetSwitchModal} name={ModalName.TestnetSwitchModal} />
         <AppStack.Screen component={TokenWarningModalWrapper} name={ModalName.TokenWarning} />
@@ -385,17 +449,38 @@ export function AppStackNavigator(): JSX.Element {
         <AppStack.Screen component={ReceiveCryptoModal} name={ModalName.ReceiveCryptoModal} />
         <AppStack.Screen component={TestnetModeModalScreen} name={ModalName.TestnetMode} />
         <AppStack.Screen component={BuyNativeTokenModal} name={ModalName.BuyNativeToken} />
-        <AppStack.Screen component={HiddenTokenInfoModalScreen} name={ModalName.HiddenTokenInfoModal} />
+        <AppStack.Screen
+          component={HiddenTokenInfoModalScreen}
+          name={ModalName.HiddenTokenInfoModal}
+        />
         <AppStack.Screen component={ScreenshotWarningModal} name={ModalName.ScreenshotWarning} />
-        <AppStack.Screen component={PasskeyManagementModalScreen} name={ModalName.PasskeyManagement} />
+        <AppStack.Screen
+          component={PasskeyManagementModalScreen}
+          name={ModalName.PasskeyManagement}
+        />
         <AppStack.Screen component={PasskeyHelpModalScreen} name={ModalName.PasskeysHelp} />
         <AppStack.Screen component={SettingsBiometricModal} name={ModalName.BiometricsModal} />
-        <AppStack.Screen component={SettingsFiatCurrencyModal} name={ModalName.FiatCurrencySelector} />
+        <AppStack.Screen
+          component={SettingsFiatCurrencyModal}
+          name={ModalName.FiatCurrencySelector}
+        />
         <AppStack.Screen component={ManageWalletsModal} name={ModalName.ManageWalletsModal} />
-        <AppStack.Screen component={EditLabelSettingsModal} name={ModalName.EditLabelSettingsModal} />
-        <AppStack.Screen component={EditProfileSettingsModal} name={ModalName.EditProfileSettingsModal} />
-        <AppStack.Screen component={ConnectionsDappListModal} name={ModalName.ConnectionsDappListModal} />
-        <AppStack.Screen component={AdvancedSettingsModal} name={ModalName.SmartWalletAdvancedSettingsModal} />
+        <AppStack.Screen
+          component={EditLabelSettingsModal}
+          name={ModalName.EditLabelSettingsModal}
+        />
+        <AppStack.Screen
+          component={EditProfileSettingsModal}
+          name={ModalName.EditProfileSettingsModal}
+        />
+        <AppStack.Screen
+          component={ConnectionsDappListModal}
+          name={ModalName.ConnectionsDappListModal}
+        />
+        <AppStack.Screen
+          component={AdvancedSettingsModal}
+          name={ModalName.SmartWalletAdvancedSettingsModal}
+        />
 
         {enabledInEnvOrDev &&
           ((): JSX.Element => {

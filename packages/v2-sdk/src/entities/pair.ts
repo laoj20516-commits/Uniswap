@@ -13,6 +13,7 @@ import {
   FACTORY_ADDRESS_MAP,
   FIVE,
   INIT_CODE_HASH,
+  INIT_CODE_HASH_MAP,
   MINIMUM_LIQUIDITY,
   ONE,
   ONE_HUNDRED_PERCENT,
@@ -24,17 +25,21 @@ import { InsufficientInputAmountError, InsufficientReservesError } from '../erro
 export const computePairAddress = ({
   factoryAddress,
   tokenA,
-  tokenB
+  tokenB,
+  initCodeHash: initCodeHashOverride,
 }: {
   factoryAddress: string
   tokenA: Token
   tokenB: Token
+  /** Override for tests or non-mainnet factories; defaults to per-chain map then workspace bytecode hash. */
+  initCodeHash?: string
 }): string => {
   const [token0, token1] = tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA] // does safety checks
+  const initCodeHash = initCodeHashOverride ?? INIT_CODE_HASH_MAP[tokenA.chainId] ?? INIT_CODE_HASH
   return getCreate2Address(
     factoryAddress,
     keccak256(['bytes'], [pack(['address', 'address'], [token0.address, token1.address])]),
-    INIT_CODE_HASH
+    initCodeHash
   )
 }
 export class Pair {

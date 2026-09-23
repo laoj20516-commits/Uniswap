@@ -11,38 +11,59 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useBridgingTokenWithHighestBalance } from 'uniswap/src/features/bridging/hooks/tokens'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useCurrencyInfo, useNativeCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { BridgeTokenButton } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/BridgeTokenButton'
 import { BuyNativeTokenButton } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/BuyNativeTokenButton'
 import { currencyIdToAddress } from 'uniswap/src/utils/currencyId'
-import { Address } from 'viem'
 import { useActiveAccountAddress } from 'wallet/src/features/wallet/hooks'
 
 export function BuyNativeTokenModal({
   route,
 }: AppStackScreenProp<typeof ModalName.BuyNativeToken>): JSX.Element | null {
   const { chainId, currencyId } = route.params
-  const { t } = useTranslation()
   const activeAddress = useActiveAccountAddress()
   const nativeCurrencyInfo = useNativeCurrencyInfo(chainId)
   const currencyInfo = useCurrencyInfo(currencyId)
   const { onClose } = useReactNavigationModal()
 
-  if (!activeAddress || !activeAddress.startsWith('0x') || !nativeCurrencyInfo) {
+  if (!activeAddress || !activeAddress.startsWith('0x') || !nativeCurrencyInfo || !currencyInfo) {
     return null
   }
-  const accountAddress = activeAddress as Address
 
+  return (
+    <BuyNativeTokenModalContent
+      accountAddress={activeAddress as Address}
+      chainId={chainId}
+      currencyInfo={currencyInfo}
+      nativeCurrencyInfo={nativeCurrencyInfo}
+      onClose={onClose}
+    />
+  )
+}
+
+type BuyNativeTokenModalContentProps = {
+  accountAddress: Address
+  chainId: UniverseChainId
+  currencyInfo: CurrencyInfo
+  nativeCurrencyInfo: CurrencyInfo
+  onClose: () => void
+}
+
+function BuyNativeTokenModalContent({
+  accountAddress,
+  chainId,
+  currencyInfo,
+  nativeCurrencyInfo,
+  onClose,
+}: BuyNativeTokenModalContentProps): JSX.Element {
+  const { t } = useTranslation()
   const { data: bridgingTokenWithHighestBalance } = useBridgingTokenWithHighestBalance({
     address: accountAddress,
     currencyAddress: currencyIdToAddress(nativeCurrencyInfo.currencyId) as Address,
     currencyChainId: chainId,
   })
-
-  if (!currencyInfo) {
-    return null
-  }
 
   const isMainnet = chainId === UniverseChainId.Mainnet
   const chainName = getChainInfo(chainId).label

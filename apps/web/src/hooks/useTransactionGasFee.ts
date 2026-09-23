@@ -1,130 +1,51 @@
-import { TransactionRequest } from '@ethersproject/abstract-provider'
-import { useCallback, useMemo } from 'react'
-import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
-import { useAsyncData } from 'utilities/src/react/hooks'
+import type { TransactionRequest } from '@ethersproject/abstract-provider'
+import { useMemo } from 'react'
+import { useTransactionGasFee as useSharedTransactionGasFee } from 'uniswap/src/features/gas/hooks'
+import type {
+  TransactionEip1559FeeParams,
+  TransactionLegacyFeeParams,
+} from 'uniswap/src/features/gas/types'
 
-enum FeeType {
-  Legacy = 'legacy',
-  Eip1559 = 'eip1559',
-}
-
-interface GasFeeResponseBase {
-  type: FeeType
-  gasLimit: string
-  gasFee: {
-    normal: string
-    fast: string
-    urgent: string
-  }
-}
-
-interface GasFeeResponseEip1559 extends GasFeeResponseBase {
-  type: FeeType.Eip1559
-  maxFeePerGas: {
-    normal: string
-    fast: string
-    urgent: string
-  }
-  maxPriorityFeePerGas: {
-    normal: string
-    fast: string
-    urgent: string
-  }
-}
-
-interface GasFeeResponseLegacy extends GasFeeResponseBase {
-  type: FeeType.Legacy
-  gasPrice: {
-    normal: string
-    fast: string
-    urgent: string
-  }
-}
-
-type TransactionLegacyFeeParams = {
-  gasPrice: string
-  gasLimit: string
-}
-
-type TransactionEip1559FeeParams = {
-  maxFeePerGas: string
-  maxPriorityFeePerGas: string
-  gasLimit: string
-}
-
-export interface GasFeeResult {
-  value?: string
-  isLoading: boolean
-  params?: TransactionLegacyFeeParams | TransactionEip1559FeeParams
-}
-
-// GasFeeResponse is the type that comes directly from the Gas Service API
-type GasFeeResponseError = { errorCode: string; detail?: string; id?: string }
-type GasFeeResponse = GasFeeResponseEip1559 | GasFeeResponseLegacy | GasFeeResponseError
-
+/**
+ * Legacy web speed enum — Send / Cancel still pass it for call-site stability.
+ * Production Gas Service uses the active gas strategy via {@link useSharedTransactionGasFee}
+ * (not normal/fast/urgent tiers on the wire).
+ */
 export enum GasSpeed {
   Normal = 'normal',
   Fast = 'fast',
   Urgent = 'urgent',
 }
 
-export function useTransactionGasFee(
-  tx?: TransactionRequest,
-  speed: GasSpeed = GasSpeed.Urgent,
-  skip: boolean = !tx,
-): GasFeeResult {
-  const gasFeeFetcher = useGasFeeQuery(tx, skip)
-  const { data, isLoading } = useAsyncData(gasFeeFetcher)
-
-  return useMemo(() => {
-    if (!data) {
-      return { isLoading }
-    }
-
-    const params =
-      data.type === FeeType.Eip1559
-        ? {
-            maxPriorityFeePerGas: data.maxPriorityFeePerGas[speed],
-            maxFeePerGas: data.maxFeePerGas[speed],
-            gasLimit: data.gasLimit,
-          }
-        : {
-            gasPrice: data.gasPrice[speed],
-            gasLimit: data.gasLimit,
-          }
-
-    return {
-      value: data.gasFee[speed],
-      isLoading,
-      params,
-    }
-  }, [data, isLoading, speed])
+/** Web Send / Cancel surface (subset of shared {@link import('uniswap/src/features/gas/types').GasFeeResult}). */
+export interface GasFeeResult {
+  value?: string
+  isLoading: boolean
+  params?: TransactionLegacyFeeParams | TransactionEip1559FeeParams
 }
 
-const UNISWAP_API_URL = readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')
+/**
+ * Gas Service closed loop (production): `uniswapUrls.apiBaseUrl` + `/v1/gas-fee`
+ * via shared `useTransactionGasFee` / `UniswapApiClient`.
+ *
+ * Do not concatenate `REACT_APP_UNISWAP_BASE_API_URL` (GraphQL mount `/v1/graphql`) —
+ * that yields `POST /v1/graphql/v1/gas-fee` → 400 Missing query (diary 20260820-223651).
+ */
+export function useTransactionGasFee(
+  tx?: TransactionRequest,
+  _speed: GasSpeed = GasSpeed.Urgent,
+  skip: boolean = !tx,
+): GasFeeResult {
+  // Production GasFeeRequestSchema requires chainId — skip incomplete txs (Cancel/Send).
+  const skipFetch = skip || tx == null || tx.chainId == null
+  const shared = useSharedTransactionGasFee(tx, skipFetch)
 
-const isErrorResponse = (res: Response, gasFee: GasFeeResponse): gasFee is GasFeeResponseError =>
-  res.status < 200 || res.status > 202
-
-function useGasFeeQuery(tx?: TransactionRequest, skip: boolean = !tx) {
-  const gasFeeFetcher = useCallback(async () => {
-    if (skip) {
-      return undefined
-    }
-
-    const res = await fetch(`${UNISWAP_API_URL}/v1/gas-fee`, {
-      method: 'POST',
-      body: JSON.stringify(tx),
-    })
-
-    const body = (await res.json()) as GasFeeResponse
-
-    if (isErrorResponse(res, body)) {
-      return undefined
-    }
-
-    return body
-  }, [skip, tx])
-
-  return gasFeeFetcher
+  return useMemo(
+    () => ({
+      value: shared.value,
+      isLoading: shared.isLoading,
+      params: shared.params,
+    }),
+    [shared.value, shared.isLoading, shared.params],
+  )
 }

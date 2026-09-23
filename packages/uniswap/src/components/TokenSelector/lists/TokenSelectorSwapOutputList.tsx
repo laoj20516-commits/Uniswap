@@ -7,9 +7,15 @@ import { useFavoriteTokensOptions } from 'uniswap/src/components/TokenSelector/h
 import { usePortfolioTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioTokenOptions'
 import { useRecentlySearchedTokens } from 'uniswap/src/components/TokenSelector/hooks/useRecentlySearchedTokens'
 import { useTrendingTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions'
-import { OnSelectCurrency, TokenSectionsHookProps } from 'uniswap/src/components/TokenSelector/types'
+import {
+  OnSelectCurrency,
+  TokenSectionsHookProps,
+} from 'uniswap/src/components/TokenSelector/types'
 import { isSwapListLoading } from 'uniswap/src/components/TokenSelector/utils'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenSelectorOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
@@ -20,9 +26,11 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { selectHasCustomFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { isMobileApp } from 'utilities/src/platform'
 
-type TokenSwapOutputSectionsSnapshot = { data: OnchainItemSection<TokenSelectorOption>[] | undefined }
+type TokenSwapOutputSectionsSnapshot = {
+  data: OnchainItemSection<TokenSelectorOption>[] | undefined
+}
 
-// eslint-disable-next-line complexity
+ 
 function useTokenSectionsForSwapOutput({
   activeAccountAddress,
   chainFilter,
@@ -58,7 +66,10 @@ function useTokenSectionsForSwapOutput({
     refetch: refetchCommonTokenOptions,
     loading: commonTokenOptionsLoading,
     // if there is no chain filter, first check if the input token has a chainId, fallback to defaultChainId
-  } = useCommonTokensOptionsWithFallback(activeAccountAddress, chainFilter ?? input?.chainId ?? defaultChainId)
+  } = useCommonTokensOptionsWithFallback(
+    activeAccountAddress,
+    chainFilter ?? input?.chainId ?? defaultChainId,
+  )
 
   const {
     data: bridgingTokenOptions,
@@ -66,7 +77,11 @@ function useTokenSectionsForSwapOutput({
     refetch: refetchBridgingTokenOptions,
     loading: bridgingTokenOptionsLoading,
     shouldNest: shouldNestBridgingTokens,
-  } = useBridgingTokensOptions({ oppositeSelectedToken: input, walletAddress: activeAccountAddress, chainFilter })
+  } = useBridgingTokensOptions({
+    oppositeSelectedToken: input,
+    walletAddress: activeAccountAddress,
+    chainFilter,
+  })
 
   const recentlySearchedTokenOptions = useRecentlySearchedTokens(chainFilter)
 
@@ -84,11 +99,13 @@ function useTokenSectionsForSwapOutput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => Promise<TokenSwapOutputSectionsSnapshot>>(async () => ({ data: undefined }))
+  const refetchAllRef = useRef<() => Promise<TokenSwapOutputSectionsSnapshot>>(async () => ({
+    data: undefined,
+  }))
 
   refetchAllRef.current = async (): Promise<TokenSwapOutputSectionsSnapshot> => {
     await Promise.all([
-      refetchPortfolioTokenOptions?.(),
+      activeAccountAddress ? refetchPortfolioTokenOptions?.() : Promise.resolve(),
       refetchTrendingTokenOptions?.(),
       refetchFavoriteTokenOptions?.(),
       refetchCommonTokenOptions?.(),

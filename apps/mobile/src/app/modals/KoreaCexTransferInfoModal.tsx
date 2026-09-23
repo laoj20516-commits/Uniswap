@@ -17,7 +17,11 @@ export function KoreaCexTransferInfoModal(): JSX.Element {
   const { onClose } = useReactNavigationModal()
 
   return (
-    <Modal backgroundColor={color.surface1!.val} name={ModalName.KoreaCexTransferInfoModal} onClose={onClose}>
+    <Modal
+      backgroundColor={color.surface1.val}
+      name={ModalName.KoreaCexTransferInfoModal}
+      onClose={onClose}
+    >
       <Flex gap="$spacing16" p="$spacing24">
         <Flex alignItems="center" maxHeight={BG_IMAGE_MAX_HEIGHT}>
           <Image

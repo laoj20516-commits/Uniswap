@@ -18,7 +18,13 @@ export const AnimateInOrder = ({
 >): JSX.Element => {
   return (
     <Delay by={index * delayMs}>
-      <Flex key={`animate-${index}`} animation={animation} enterStyle={enterStyle} exitStyle={exitStyle} {...rest}>
+      <Flex
+        key={`animate-${index}`}
+        animation={animation}
+        enterStyle={enterStyle}
+        exitStyle={exitStyle}
+        {...rest}
+      >
         {children}
       </Flex>
     </Delay>

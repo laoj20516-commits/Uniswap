@@ -1,4 +1,4 @@
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import {
   filterPlottableLiquidityBars,
   findLiquidityTicksPivotIndex,

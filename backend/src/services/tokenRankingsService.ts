@@ -10,6 +10,7 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { getLocalTokensByChainId } from '../graphql/services/localDataService.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
@@ -247,8 +248,8 @@ export async function initializeTokenRankingsCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeTokenRankingsCleanup()
   }, 2000)

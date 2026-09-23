@@ -30,13 +30,15 @@ export function SettingsToggle({
           </Text>
         )}
       </Flex>
-      <Switch
-        testID={dataid}
-        variant="branded"
-        checked={isActive}
-        onCheckedChange={toggle}
-        disabled={disabled}
-      />
+      {/* Host wrapper — Tamagui Switch `testID` alone is flaky in Playwright (see Web3StatusGeneric). */}
+      <Flex testID={dataid} width="fit-content">
+        <Switch
+          variant="branded"
+          checked={isActive}
+          onCheckedChange={toggle}
+          disabled={disabled}
+        />
+      </Flex>
     </Flex>
   )
 }

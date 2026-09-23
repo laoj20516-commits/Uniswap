@@ -42,7 +42,8 @@ export function DynamicConfigDropdown({
       >
         <ActionSheetDropdown
           options={options.map((option) => ({
-            key: option.label ?? ('value' in option ? option.value : JSON.stringify(option.jsonValue)),
+            key:
+              option.label ?? ('value' in option ? option.value : JSON.stringify(option.jsonValue)),
             onPress: (): void => {
               getOverrideAdapter().overrideDynamicConfig(config, {
                 ...getOverrideAdapter().getAllOverrides().dynamicConfig[config],
@@ -51,9 +52,14 @@ export function DynamicConfigDropdown({
             },
             render: (): JSX.Element => {
               return (
-                <Flex p="$padding6" hoverStyle={{ backgroundColor: '$surface3Hovered' }} borderRadius="$rounded4">
+                <Flex
+                  p="$padding6"
+                  hoverStyle={{ backgroundColor: '$surface3Hovered' }}
+                  borderRadius="$rounded4"
+                >
                   <Text variant="body3">
-                    {option.label ?? ('value' in option ? option.value : JSON.stringify(option.jsonValue))}
+                    {option.label ??
+                      ('value' in option ? option.value : JSON.stringify(option.jsonValue))}
                   </Text>
                 </Flex>
               )

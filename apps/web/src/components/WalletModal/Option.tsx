@@ -91,7 +91,19 @@ function getIcon({
     return <OtherWalletsIcon />
   } else {
     const icon = CONNECTOR_ICON_OVERRIDE_MAP[connectorId] ?? connector?.icon
-    return <img src={icon} alt={connector?.name} className="wallet-connector-icon" />
+    return (
+      <Image
+        src={icon}
+        width={40}
+        height={40}
+        borderRadius="$rounded8"
+        borderWidth={1}
+        borderColor="$surface3"
+        objectFit="contain"
+        aria-label={connector?.name}
+        data-testid="wallet-connector-icon"
+      />
+    )
   }
 }
 

@@ -52,6 +52,16 @@ module.exports = withJestGlobals({
     // 子路径：Jest 不解析 package exports，显式映射到源码
     '^@laotl5342/universal-router/planner$': workspacePkg('universal-router', 'src', 'planner.ts'),
     '^@laotl5342/universal-router/constants$': workspacePkg('universal-router', 'src', 'constants.ts'),
+    '^@laotl5342/universal-router/commandParser$': workspacePkg('universal-router', 'src', 'commandParser.ts'),
+    '^@laotl5342/universal-router/contractEncoding$': workspacePkg('universal-router', 'src', 'contractEncoding.ts'),
+    '^@laotl5342/swap-router-contracts/contractEncoding$': workspacePkg('swap-router-contracts', 'src', 'contractEncoding.ts'),
+    '^@laotl5342/swap-router-contracts/(.*)$': workspacePkg('swap-router-contracts', '$1'),
+    '^@laotl5342/across-contracts/contractEncoding$': workspacePkg('across-contracts', 'src', 'contractEncoding.ts'),
+    '^@laotl5342/across-contracts/spokePoolAddresses$': workspacePkg('across-contracts', 'src', 'spokePoolAddresses.ts'),
+    '^@laotl5342/across-contracts/(.*)$': workspacePkg('across-contracts', '$1'),
+    '^utilities/src/(.*)\\.js$': workspacePkg('utilities', 'src', '$1.ts'),
+    '^utilities/src/(.*)$': workspacePkg('utilities', 'src', '$1'),
+    '^@uniswap/trading-api-route-types$': workspacePkg('trading-api-route-types', 'src', 'index.ts'),
     // 勿加宽泛的 `(\\.\\./)+constants/abis\\.js`：会劫持 workspace 包内相对路径，须解析到各包自己的 abis。
     // lodash-es/* → lodash/*（Jest CJS，如 token-list-bridge-utils）；裸 `lodash-es` 若出现再补 shim
     '^lodash-es/(.*)$': 'lodash/$1',

@@ -1,11 +1,12 @@
 import { PropsWithChildren, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
-import { Flex, FlexProps, Image, ModalCloseIcon, Text, TouchableArea } from 'ui/src'
+import { Flex, FlexProps, Image, ModalCloseIcon, Text, TouchableArea, XStack } from 'ui/src'
 import { UNISWAP_LOGO } from 'ui/src/assets'
 import { BackArrow } from 'ui/src/components/icons/BackArrow'
 import { iconSizes } from 'ui/src/theme'
 import type { ElementNameType, ModalNameType } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { Trace } from 'uniswap/src/features/telemetry/Trace'
 
 function LearnMoreLinkBlock({
@@ -69,7 +70,7 @@ export function ModalContent({
   return (
     <>
       <Flex pt="$padding16">
-        <Flex row mt="$spacing6" mb="$spacing6" px="$spacing20" width="100%">
+        <XStack mt="$spacing6" mb="$spacing6" px="$spacing20" width="100%">
           {goBack && (
             <TouchableArea
               accessibilityRole="button"
@@ -84,11 +85,11 @@ export function ModalContent({
               <ModalCloseIcon
                 size="$icon.20"
                 onClose={onClose}
-                testId="get-the-app-close-button"
+                testId={TestID.GetTheAppCloseButton}
               />
             </Flex>
           )}
-        </Flex>
+        </XStack>
         <Flex alignItems="center" gap="$spacing32" maxWidth="480px" {...rest}>
           <Flex alignItems="center" gap="$spacing12">
             {header ?? (

@@ -6,275 +6,283 @@ exports[`OrderContent should render without error, filled order 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-kAyceB lloMMh"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
-                data-testid="input-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
-                data-testid="output-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div
           class="sc-kAyceB lloMMh"
         >
           <div
-            class="sc-dhKdcB ffeVoj css-rjqmed"
-          >
-            Order executed
-          </div>
-          <div
-            class="sc-dhKdcB eOPdey css-1aekuku"
-          >
-            Mock Date
-          </div>
-        </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB kxnFqK"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
-          <div
-            class="sc-kAyceB laYUbV"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="input-amount"
+                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
               >
-                252.074
-                 
-                DAI
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
+                    data-testid="input-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
+                    data-testid="output-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="sc-kAyceB lloMMh"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj css-rjqmed"
+              >
+                Order executed
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="sc-dhKdcB eOPdey css-1aekuku"
               >
-                -
+                Mock Date
               </div>
             </div>
           </div>
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
-            >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
-              />
-            </div>
-          </div>
-        </div>
-        <svg
-          fill="none"
-          height="24"
-          stroke="rgba(19, 19, 19, 0.35)"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line
-            x1="12"
-            x2="12"
-            y1="5"
-            y2="19"
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
           />
-          <polyline
-            points="19 12 12 19 5 12"
-          />
-        </svg>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
           <div
-            class="sc-kAyceB laYUbV"
+            class="sc-kAyceB kxnFqK"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="output-amount"
+                class="sc-kAyceB laYUbV"
               >
-                0.10684
-                 
-                WETH
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="input-amount"
+                  >
+                    252.074
+                     
+                    DAI
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
               >
-                -
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-          <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
+            <svg
+              fill="none"
+              height="24"
+              stroke="rgba(19, 19, 19, 0.35)"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
+              <line
+                x1="12"
+                x2="12"
+                y1="5"
+                y2="19"
               />
+              <polyline
+                points="19 12 12 19 5 12"
+              />
+            </svg>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
+            >
+              <div
+                class="sc-kAyceB laYUbV"
+              >
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="output-amount"
+                  >
+                    0.10684
+                     
+                    WETH
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
+              </div>
+              <div
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
+              >
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
+          />
+          <div
+            class="sc-kAyceB fTfZWF"
+          >
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Rate
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <button
+                  class="sc-eeDRCY kKTxNE"
+                  title="1 WETH = 2,359.34 DAI "
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-142zc9n"
+                  >
+                    1 WETH = 2,359.34 DAI 
+                  </div>
+                   
+                </button>
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Network cost
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <span>
+                  $0
+                </span>
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Transaction ID
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <a
+                  class="sc-bXCLTC fvbfNZ"
+                  href="https://etherscan.io/tx/0xad7a8f73f28fd0cc16459111899dd1632164ae139fcf5281a1bced56e1ff6564"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  0xad...6564
+                </a>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB fTfZWF"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Rate
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <button
-              class="sc-eeDRCY kKTxNE"
-              title="1 WETH = 2,359.34 DAI "
-            >
-              <div
-                class="sc-dhKdcB ffeVoj css-142zc9n"
-              >
-                1 WETH = 2,359.34 DAI 
-              </div>
-               
-            </button>
-          </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Network cost
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <span>
-              $0
-            </span>
-          </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Transaction ID
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <a
-              class="sc-bXCLTC fvbfNZ"
-              href="https://etherscan.io/tx/0xad7a8f73f28fd0cc16459111899dd1632164ae139fcf5281a1bced56e1ff6564"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              0xad...6564
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />
@@ -288,314 +296,321 @@ exports[`OrderContent should render without error, limit order 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-kAyceB lloMMh"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
-                data-testid="input-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
-                data-testid="output-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div
           class="sc-kAyceB lloMMh"
         >
           <div
-            class="sc-dhKdcB ffeVoj css-rjqmed"
-          >
-            Limit pending
-          </div>
-          <div
-            class="sc-dhKdcB eOPdey css-1aekuku"
-          >
-            Mock Date
-          </div>
-        </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB kxnFqK"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
-          <div
-            class="sc-kAyceB laYUbV"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="input-amount"
+                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
               >
-                252.074
-                 
-                DAI
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
+                    data-testid="input-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
+                    data-testid="output-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="sc-kAyceB lloMMh"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj css-rjqmed"
+              >
+                Limit pending
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="sc-dhKdcB eOPdey css-1aekuku"
               >
-                -
+                Mock Date
               </div>
             </div>
           </div>
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
-            >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
-              />
-            </div>
-          </div>
-        </div>
-        <svg
-          fill="none"
-          height="24"
-          stroke="rgba(19, 19, 19, 0.35)"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line
-            x1="12"
-            x2="12"
-            y1="5"
-            y2="19"
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
           />
-          <polyline
-            points="19 12 12 19 5 12"
-          />
-        </svg>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
           <div
-            class="sc-kAyceB laYUbV"
+            class="sc-kAyceB kxnFqK"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="output-amount"
+                class="sc-kAyceB laYUbV"
               >
-                0.10684
-                 
-                WETH
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="input-amount"
+                  >
+                    252.074
+                     
+                    DAI
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
               >
-                -
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-          <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
+            <svg
+              fill="none"
+              height="24"
+              stroke="rgba(19, 19, 19, 0.35)"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
+              <line
+                x1="12"
+                x2="12"
+                y1="5"
+                y2="19"
               />
+              <polyline
+                points="19 12 12 19 5 12"
+              />
+            </svg>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
+            >
+              <div
+                class="sc-kAyceB laYUbV"
+              >
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="output-amount"
+                  >
+                    0.10684
+                     
+                    WETH
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
+              </div>
+              <div
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
+              >
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB fTfZWF"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
           <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
+          />
+          <div
+            class="sc-kAyceB fTfZWF"
           >
-            Rate
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Rate
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <button
+                  class="sc-eeDRCY kKTxNE"
+                  title="1 WETH = 2,359.34 DAI "
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-142zc9n"
+                  >
+                    1 WETH = 2,359.34 DAI 
+                  </div>
+                   
+                </button>
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Expiry
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <span />
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Network cost
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <span>
+                  $0
+                </span>
+              </div>
+            </div>
           </div>
           <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _mt-t-space-spa[tamagui-token-hash]"
           >
             <button
-              class="sc-eeDRCY kKTxNE"
-              title="1 WETH = 2,359.34 DAI "
+              class="is_Button _containerType-_platformweb_normal _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-2px _outlineStyle-0focus-visible-solid _transform-0focus-visible-scaleX0--98sc575196563 _backgroundColor-0hover-surface3Hov[tamagui-token-hash] _backgroundColor-0focus-visible-surface3Hov[tamagui-token-hash] _outlineColor-0focus-visible-neutral3Hov[tamagui-token-hash] _transform-0active-scale0--981281 _backgroundColor-0active-surface3Hov[tamagui-token-hash] _display-flex _flexBasis-0px _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _alignItems-center _justifyContent-center _backgroundColor-surface3 _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _cursor-pointer _height-auto _alignSelf-stretch _flexGrow-1 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_item"
+              role="button"
+              style="transition: all 100ms cubic-bezier(0.17, 0.67, 0.45, 1);"
+              tabindex="-1"
             >
-              <div
-                class="sc-dhKdcB ffeVoj css-142zc9n"
+              <span
+                class="font_button _color-_groupitem-hover_neutral1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
               >
-                1 WETH = 2,359.34 DAI 
-              </div>
-               
+                Cancel limit
+              </span>
             </button>
           </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
           <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
+            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _mt-t-space-spa[tamagui-token-hash] _gap-t-space-gap52"
           >
-            Expiry
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <span />
-          </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Network cost
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <span>
-              $0
+            <span
+              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+              data-disable-theme="true"
+            >
+              Please be aware that the execution for limits may vary based on real-time market fluctuations and Ethereum network congestion. Limits may not execute exactly when tokens reach the specified price.
+            </span>
+            <span
+              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+              data-disable-theme="true"
+            >
+              Canceling a limit has a network cost.
+            </span>
+            <span
+              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+              data-disable-theme="true"
+            >
+              <a
+                class="sc-bXCLTC fvbfNZ"
+                href="https://support.uniswap.org/hc/en-us/articles/24300813697933"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Learn more
+              </a>
             </span>
           </div>
         </div>
-      </div>
-      <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _mt-t-space-spa[tamagui-token-hash]"
-      >
-        <button
-          class="[rnw-view]"
-          role="button"
-          style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 8px 12px 8px 12px; gap: 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgba(34, 34, 34, 0.05); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; transform: scale(1);"
-          tabindex="0"
-          type="button"
-        >
-          <span
-            class="font_button _color-_groupitem-hover_neutral1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
-          >
-            Cancel limit
-          </span>
-        </button>
-      </div>
-      <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _mt-t-space-spa[tamagui-token-hash] _gap-t-space-gap52"
-      >
-        <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-          data-disable-theme="true"
-        >
-          Please be aware that the execution for limits may vary based on real-time market fluctuations and Ethereum network congestion. Limits may not execute exactly when tokens reach the specified price.
-        </span>
-        <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-          data-disable-theme="true"
-        >
-          Canceling a limit has a network cost.
-        </span>
-        <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-          data-disable-theme="true"
-        >
-          <a
-            class="sc-bXCLTC fvbfNZ"
-            href="https://support.uniswap.org/hc/en-us/articles/24300813697933"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Learn more
-          </a>
-        </span>
-      </div>
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />
@@ -609,285 +624,292 @@ exports[`OrderContent should render without error, open order 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-kAyceB lloMMh"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
-                data-testid="input-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
-                data-testid="output-currency-logo-container"
-              >
-                <div
-                  class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
-                  data-testid="token-logo"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
-                  />
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                    data-testid="img-token-image"
-                  >
-                    <img
-                      height="40"
-                      src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
-                      style="object-fit: contain; border-radius: 20px; z-index: 1;"
-                      width="40"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div
           class="sc-kAyceB lloMMh"
         >
           <div
-            class="sc-dhKdcB ffeVoj css-rjqmed"
-          >
-            Order pending
-          </div>
-          <div
-            class="sc-dhKdcB eOPdey css-1aekuku"
-          >
-            Mock Date
-          </div>
-        </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB kxnFqK"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
-          <div
-            class="sc-kAyceB laYUbV"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _top-0px _left-0px"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="input-amount"
+                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative"
               >
-                252.074
-                 
-                DAI
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-40px _width-40px"
+                >
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-19px"
+                    data-testid="input-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-19px"
+                    data-testid="output-currency-logo-container"
+                  >
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-40px _justifyContent-center _pointerEvents-auto _width-40px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-20px _borderTopRightRadius-20px _borderBottomRightRadius-20px _borderBottomLeftRadius-20px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="40"
+                          src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                          style="object-fit: contain; border-radius: 20px; z-index: 1;"
+                          width="40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="sc-kAyceB lloMMh"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj css-rjqmed"
+              >
+                Order pending
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="sc-dhKdcB eOPdey css-1aekuku"
               >
-                -
+                Mock Date
               </div>
             </div>
           </div>
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
-            >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
-              />
-            </div>
-          </div>
-        </div>
-        <svg
-          fill="none"
-          height="24"
-          stroke="rgba(19, 19, 19, 0.35)"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line
-            x1="12"
-            x2="12"
-            y1="5"
-            y2="19"
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
           />
-          <polyline
-            points="19 12 12 19 5 12"
-          />
-        </svg>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
-        >
           <div
-            class="sc-kAyceB laYUbV"
+            class="sc-kAyceB kxnFqK"
           >
             <div
-              class="sc-kAyceB laYUbV"
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
             >
               <div
-                class="sc-dhKdcB ffeVoj css-vhdk4b"
-                data-testid="output-amount"
+                class="sc-kAyceB laYUbV"
               >
-                0.10684
-                 
-                WETH
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="input-amount"
+                  >
+                    252.074
+                     
+                    DAI
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
               </div>
               <div
-                class="sc-dhKdcB eOPdey css-142zc9n"
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
               >
-                -
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-          <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
-            data-testid="token-logo"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
-            />
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-              data-testid="img-token-image"
+            <svg
+              fill="none"
+              height="24"
+              stroke="rgba(19, 19, 19, 0.35)"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <img
-                height="36"
-                src="https://example.com/logo.png"
-                style="object-fit: contain; border-radius: 18px; z-index: 1;"
-                width="36"
+              <line
+                x1="12"
+                x2="12"
+                y1="5"
+                y2="19"
               />
+              <polyline
+                points="19 12 12 19 5 12"
+              />
+            </svg>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _gap-t-space-gap1569"
+            >
+              <div
+                class="sc-kAyceB laYUbV"
+              >
+                <div
+                  class="sc-kAyceB laYUbV"
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-vhdk4b"
+                    data-testid="output-amount"
+                  >
+                    0.10684
+                     
+                    WETH
+                  </div>
+                  <div
+                    class="sc-dhKdcB eOPdey css-142zc9n"
+                  >
+                    -
+                  </div>
+                </div>
+              </div>
+              <div
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-36px _justifyContent-center _pointerEvents-auto _width-36px _position-relative"
+                data-testid="token-logo"
+              >
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-18px _borderTopRightRadius-18px _borderBottomRightRadius-18px _borderBottomLeftRadius-18px"
+                />
+                <div
+                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                  data-testid="img-token-image"
+                >
+                  <img
+                    height="36"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                    style="object-fit: contain; border-radius: 18px; z-index: 1;"
+                    width="36"
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
-      />
-      <div
-        class="sc-kAyceB fTfZWF"
-      >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
           <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
+            class="sc-cWSHoV sc-dCFHLb kbOAWU NEuPq"
+          />
+          <div
+            class="sc-kAyceB fTfZWF"
           >
-            Rate
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Rate
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <button
+                  class="sc-eeDRCY kKTxNE"
+                  title="1 WETH = 2,359.34 DAI "
+                >
+                  <div
+                    class="sc-dhKdcB ffeVoj css-142zc9n"
+                  >
+                    1 WETH = 2,359.34 DAI 
+                  </div>
+                   
+                </button>
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Expiry
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <span />
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+            >
+              <div
+                class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
+                data-testid="swap-li-label"
+              >
+                Network cost
+              </div>
+              <div
+                class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+              >
+                <span>
+                  $0
+                </span>
+              </div>
+            </div>
           </div>
           <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
+            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _mt-t-space-spa[tamagui-token-hash]"
           >
             <button
-              class="sc-eeDRCY kKTxNE"
-              title="1 WETH = 2,359.34 DAI "
+              class="is_Button _containerType-_platformweb_normal _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-2px _outlineStyle-0focus-visible-solid _transform-0focus-visible-scaleX0--98sc575196563 _backgroundColor-0hover-surface3Hov[tamagui-token-hash] _backgroundColor-0focus-visible-surface3Hov[tamagui-token-hash] _outlineColor-0focus-visible-neutral3Hov[tamagui-token-hash] _transform-0active-scale0--981281 _backgroundColor-0active-surface3Hov[tamagui-token-hash] _display-flex _flexBasis-0px _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _alignItems-center _justifyContent-center _backgroundColor-surface3 _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _cursor-pointer _height-auto _alignSelf-stretch _flexGrow-1 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_item"
+              role="button"
+              style="transition: all 100ms cubic-bezier(0.17, 0.67, 0.45, 1);"
+              tabindex="-1"
             >
-              <div
-                class="sc-dhKdcB ffeVoj css-142zc9n"
+              <span
+                class="font_button _color-_groupitem-hover_neutral1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
               >
-                1 WETH = 2,359.34 DAI 
-              </div>
-               
+                Cancel order
+              </span>
             </button>
           </div>
         </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Expiry
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <span />
-          </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
-        >
-          <div
-            class="sc-dhKdcB ffeVoj sc-hzhJZQ hdJCQJ css-142zc9n"
-            data-testid="swap-li-label"
-          >
-            Network cost
-          </div>
-          <div
-            class="sc-dhKdcB ffeVoj sc-fHjqPf jUhBWZ css-142zc9n"
-          >
-            <span>
-              $0
-            </span>
-          </div>
-        </div>
-      </div>
-      <div
-        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _mt-t-space-spa[tamagui-token-hash]"
-      >
-        <button
-          class="[rnw-view]"
-          role="button"
-          style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 8px 12px 8px 12px; gap: 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgba(34, 34, 34, 0.05); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; transform: scale(1);"
-          tabindex="0"
-          type="button"
-        >
-          <span
-            class="font_button _color-_groupitem-hover_neutral1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
-          >
-            Cancel order
-          </span>
-        </button>
-      </div>
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />

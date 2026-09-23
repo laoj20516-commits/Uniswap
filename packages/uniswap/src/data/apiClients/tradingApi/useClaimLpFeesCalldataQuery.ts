@@ -9,7 +9,10 @@ import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 export function useClaimLpFeesCalldataQuery({
   params,
   ...rest
-}: UseQueryApiHelperHookArgs<ClaimLPFeesRequest, ClaimLPFeesResponse>): UseQueryResult<ClaimLPFeesResponse> {
+}: UseQueryApiHelperHookArgs<
+  ClaimLPFeesRequest,
+  ClaimLPFeesResponse
+>): UseQueryResult<ClaimLPFeesResponse> {
   const queryKey = [
     ReactQueryCacheKey.TradingApi,
     uniswapUrls.tradingApiPaths.claimLpFees,

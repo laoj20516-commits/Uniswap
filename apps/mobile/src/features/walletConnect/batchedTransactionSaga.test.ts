@@ -1,13 +1,17 @@
 import { getInternalError } from '@walletconnect/utils'
+import type { WalletSendCallsRequest } from 'src/features/walletConnect/walletConnectSlice'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
-import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlagClient,
+  FeatureFlags,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import {
   primeStatsigGatesForUnitTest,
   resetStatsigUnitTestClient,
 } from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
-import type { WalletSendCallsRequest } from 'src/features/walletConnect/walletConnectSlice'
 import { transformCallsToTransactionRequests } from 'wallet/src/features/batchedTransactions/utils'
 
 /**
@@ -27,8 +31,8 @@ describe('handleSendCalls (EIP-5792 validation & gating)', () => {
     })
   })
 
-  afterAll(() => {
-    resetStatsigUnitTestClient()
+  afterAll(async () => {
+    await resetStatsigUnitTestClient()
   })
 
   const baseRequest = (): WalletSendCallsRequest => ({

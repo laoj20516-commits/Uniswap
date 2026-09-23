@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { ApolloError, InMemoryCache, NetworkStatus } from '@apollo/client'
+import { ApolloError, NetworkStatus } from '@apollo/client'
 import { Token } from '@uniswap/sdk-core'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
 import {
@@ -21,7 +21,11 @@ import {
 } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { UserSettingsState, initialUserSettingsState } from 'uniswap/src/features/settings/slice'
-import { CurrencyIdToVisibility, VisibilityState, initialVisibilityState } from 'uniswap/src/features/visibility/slice'
+import {
+  CurrencyIdToVisibility,
+  VisibilityState,
+  initialVisibilityState,
+} from 'uniswap/src/features/visibility/slice'
 import {
   ARBITRUM_CURRENCY,
   BASE_CURRENCY,
@@ -73,12 +77,16 @@ describe(usePortfolioValueModifiers, () => {
     includeSpamTokens: false,
   }
 
-  const mockUserSettingsState = (overrideSettings?: Partial<UserSettingsState>): UserSettingsState => ({
+  const mockUserSettingsState = (
+    overrideSettings?: Partial<UserSettingsState>,
+  ): UserSettingsState => ({
     ...initialUserSettingsState,
     ...overrideSettings,
   })
 
-  const mockVisibilityState = (overrideTokensVisibility?: CurrencyIdToVisibility): VisibilityState => ({
+  const mockVisibilityState = (
+    overrideTokensVisibility?: CurrencyIdToVisibility,
+  ): VisibilityState => ({
     ...initialVisibilityState,
     tokens: {
       ...initialVisibilityState.tokens,
@@ -101,7 +109,9 @@ describe(usePortfolioValueModifiers, () => {
   })
 
   it('returns multiple modifiers if multiple addresses are passed', async () => {
-    const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]))
+    const { result } = renderHook(() =>
+      usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+    )
 
     expect(result.current).toEqual([
       { ...sharedModifier, ownerAddress: SAMPLE_SEED_ADDRESS_1 },
@@ -112,9 +122,12 @@ describe(usePortfolioValueModifiers, () => {
 
   describe('includeSmallBalances', () => {
     it('returns modifiers with includeSmallBalances set to true if hideSmallBalances settings is false', async () => {
-      const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]), {
-        preloadedState: { userSettings: mockUserSettingsState({ hideSmallBalances: false }) },
-      })
+      const { result } = renderHook(
+        () => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+        {
+          preloadedState: { userSettings: mockUserSettingsState({ hideSmallBalances: false }) },
+        },
+      )
 
       expect(result.current).toEqual([
         { ...sharedModifier, ownerAddress: SAMPLE_SEED_ADDRESS_1, includeSmallBalances: true },
@@ -124,9 +137,12 @@ describe(usePortfolioValueModifiers, () => {
     })
 
     it('returns modifiers with includeSmallBalances set to false if hideSmallBalances settings is true', async () => {
-      const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]), {
-        preloadedState: { userSettings: mockUserSettingsState({ hideSmallBalances: true }) },
-      })
+      const { result } = renderHook(
+        () => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+        {
+          preloadedState: { userSettings: mockUserSettingsState({ hideSmallBalances: true }) },
+        },
+      )
 
       expect(result.current).toEqual([
         { ...sharedModifier, ownerAddress: SAMPLE_SEED_ADDRESS_1, includeSmallBalances: false },
@@ -138,9 +154,12 @@ describe(usePortfolioValueModifiers, () => {
 
   describe('includeSpamTokens', () => {
     it('returns modifiers with includeSpamTokens set to true if hideSpamTokens settings is false', async () => {
-      const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]), {
-        preloadedState: { userSettings: mockUserSettingsState({ hideSpamTokens: false }) },
-      })
+      const { result } = renderHook(
+        () => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+        {
+          preloadedState: { userSettings: mockUserSettingsState({ hideSpamTokens: false }) },
+        },
+      )
 
       expect(result.current).toEqual([
         { ...sharedModifier, ownerAddress: SAMPLE_SEED_ADDRESS_1, includeSpamTokens: true },
@@ -150,9 +169,12 @@ describe(usePortfolioValueModifiers, () => {
     })
 
     it('returns modifiers with includeSpamTokens set to false if hideSpamTokens settings is true', async () => {
-      const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]), {
-        preloadedState: { userSettings: mockUserSettingsState({ hideSpamTokens: true }) },
-      })
+      const { result } = renderHook(
+        () => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+        {
+          preloadedState: { userSettings: mockUserSettingsState({ hideSpamTokens: true }) },
+        },
+      )
 
       expect(result.current).toEqual([
         { ...sharedModifier, ownerAddress: SAMPLE_SEED_ADDRESS_1, includeSpamTokens: false },
@@ -180,18 +202,21 @@ describe(usePortfolioValueModifiers, () => {
     })
 
     it('includes token overrides in the result if tokensVisibility contains addresses visibility settings', async () => {
-      const { result } = renderHook(() => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]), {
-        preloadedState: {
-          wallet: {
-            ...initialWalletState,
-            accounts: { [SAMPLE_SEED_ADDRESS_1]: ACCOUNT, [SAMPLE_SEED_ADDRESS_2]: ACCOUNT2 },
+      const { result } = renderHook(
+        () => usePortfolioValueModifiers([SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2]),
+        {
+          preloadedState: {
+            wallet: {
+              ...initialWalletState,
+              accounts: { [SAMPLE_SEED_ADDRESS_1]: ACCOUNT, [SAMPLE_SEED_ADDRESS_2]: ACCOUNT2 },
+            },
+            visibility: mockVisibilityState({
+              [SAMPLE_CURRENCY_ID_1]: { isVisible: false },
+              [SAMPLE_CURRENCY_ID_2]: { isVisible: true },
+            }),
           },
-          visibility: mockVisibilityState({
-            [SAMPLE_CURRENCY_ID_1]: { isVisible: false },
-            [SAMPLE_CURRENCY_ID_2]: { isVisible: true },
-          }),
         },
-      })
+      )
 
       expect(result.current).toEqual([
         {
@@ -247,9 +272,12 @@ describe(usePortfolioBalances, () => {
   })
 
   it('returns loading set to true when data is being fetched', async () => {
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     expect(result.current).toEqual({
       data: undefined,
@@ -272,9 +300,12 @@ describe(usePortfolioBalances, () => {
         throw new Error('test')
       },
     })
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
-      resolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers,
+      },
+    )
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -291,9 +322,12 @@ describe(usePortfolioBalances, () => {
     const { resolvers } = queryResolvers({
       portfolios: () => [],
     })
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
-      resolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers,
+      },
+    )
 
     expect(result.current.loading).toEqual(true)
 
@@ -309,9 +343,12 @@ describe(usePortfolioBalances, () => {
   })
 
   it('returns balances grouped by currencyId', async () => {
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -329,9 +366,12 @@ describe(usePortfolioBalances, () => {
 
   it('calls onCompleted callback when query completes', async () => {
     const onCompleted = jest.fn()
-    const { result } = renderHook(() => usePortfolioBalances({ address: daiCurrencyId as Address, onCompleted }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioBalances({ address: daiCurrencyId as Address, onCompleted }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     expect(result.current.loading).toEqual(true)
     expect(onCompleted).not.toHaveBeenCalled()
@@ -358,9 +398,12 @@ describe(usePortfolioTotalValue, () => {
   })
 
   it('returns loading set to true when data is being fetched', async () => {
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     expect(result.current).toEqual({
       data: undefined,
@@ -383,7 +426,10 @@ describe(usePortfolioTotalValue, () => {
         throw new Error('test')
       },
     })
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), { resolvers })
+    const { result } = renderHook(
+      () => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }),
+      { resolvers },
+    )
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -400,7 +446,10 @@ describe(usePortfolioTotalValue, () => {
     const { resolvers } = queryResolvers({
       portfolios: () => [],
     })
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), { resolvers })
+    const { result } = renderHook(
+      () => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }),
+      { resolvers },
+    )
 
     expect(result.current.loading).toEqual(true)
 
@@ -416,9 +465,12 @@ describe(usePortfolioTotalValue, () => {
   })
 
   it('returns total value of all balances for the specified address', async () => {
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -512,7 +564,9 @@ describe(useTokenBalancesGroupedByVisibility, () => {
 
 describe(useSortedPortfolioBalances, () => {
   it('returns loading set to true when data is being fetched', async () => {
-    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }))
+    const { result } = renderHook(() =>
+      useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+    )
 
     expect(result.current).toEqual({
       data: {
@@ -527,9 +581,12 @@ describe(useSortedPortfolioBalances, () => {
   })
 
   it('returns balances grouped by visibility when data is fetched', async () => {
-    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
-      resolvers: portfolioResolvers,
-    })
+    const { result } = renderHook(
+      () => useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }),
+      {
+        resolvers: portfolioResolvers,
+      },
+    )
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -630,8 +687,12 @@ describe(sortPortfolioBalances, () => {
     })
 
     expect(result).toEqual([
-      ...createArray(balancesWithUSD.length, () => expect.objectContaining({ balanceUSD: expect.any(Number) })),
-      ...createArray(balancesWithoutUSD.length, () => expect.objectContaining({ balanceUSD: null })),
+      ...createArray(balancesWithUSD.length, () =>
+        expect.objectContaining({ balanceUSD: expect.any(Number) }),
+      ),
+      ...createArray(balancesWithoutUSD.length, () =>
+        expect.objectContaining({ balanceUSD: null }),
+      ),
     ])
   })
 
@@ -642,7 +703,10 @@ describe(sortPortfolioBalances, () => {
   })
 
   it('[prod mode] sorts balances without USD value by name', () => {
-    const result = sortPortfolioBalances({ balances: balancesWithoutUSD, isTestnetModeEnabled: false })
+    const result = sortPortfolioBalances({
+      balances: balancesWithoutUSD,
+      isTestnetModeEnabled: false,
+    })
 
     expect(result).toEqual([
       balancesWithoutUSD[2],
@@ -661,7 +725,9 @@ describe(sortPortfolioBalances, () => {
     expect(result.map((t) => t.currencyInfo.currency.isNative)).toEqual([true, true, false, false])
 
     expect(result.map((t) => t.currencyInfo.currencyId)).toEqual(
-      [nativeBalances[0], nativeBalances[1], tokenBalances[1], tokenBalances[0]].map((t) => t?.currencyInfo.currencyId),
+      [nativeBalances[0], nativeBalances[1], tokenBalances[1], tokenBalances[0]].map(
+        (t) => t?.currencyInfo.currencyId,
+      ),
     )
   })
 
@@ -695,8 +761,7 @@ describe(sortPortfolioBalances, () => {
 })
 
 describe(usePortfolioCacheUpdater, () => {
-  // Type cast to handle InMemoryCache type incompatibility between packages (uniswap vs wallet)
-  const cache = setupSharedApolloCache() as unknown as InMemoryCache
+  const cache = setupSharedApolloCache()
   const modifyMock = jest.spyOn(cache, 'modify')
   const balance = portfolioBalance()
 

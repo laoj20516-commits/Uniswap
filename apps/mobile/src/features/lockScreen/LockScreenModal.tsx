@@ -73,7 +73,15 @@ const LegacySplashLockScreen = memo(function LegacySplashLockScreen(): JSX.Eleme
     <>
       <SplashScreen />
       {manualRetryRequired && (
-        <Flex position="absolute" top={0} left={0} right={0} bottom={0} justifyContent="flex-end" pb={bottomInset}>
+        <Flex
+          position="absolute"
+          top={0}
+          left={0}
+          right={0}
+          bottom={0}
+          justifyContent="flex-end"
+          pb={bottomInset}
+        >
           <UnlockButton />
         </Flex>
       )}
@@ -119,15 +127,25 @@ const UnlockButton = memo(function UnlockButton(): JSX.Element {
   const onPress = useBiometricAuth()
 
   return (
-    <Flex animation="fast" animateEnterExit="fadeInOut" centered row px="$spacing24">
-      <Button icon={renderBiometricsIcon?.({})} size="large" emphasis="primary" variant="branded" onPress={onPress}>
+    <Flex centered row animation="fast" animateEnterExit="fadeInOut" px="$spacing24">
+      <Button
+        icon={renderBiometricsIcon?.({})}
+        size="large"
+        emphasis="primary"
+        variant="branded"
+        onPress={onPress}
+      >
         {t('common.button.unlock')}
       </Button>
     </Flex>
   )
 })
 
-const FullScreenFader = memo(function FullScreenFader({ children }: { children: React.ReactNode }): JSX.Element {
+const FullScreenFader = memo(function FullScreenFader({
+  children,
+}: {
+  children: React.ReactNode
+}): JSX.Element {
   const dimensions = useDeviceDimensions()
   return (
     <Animated.View

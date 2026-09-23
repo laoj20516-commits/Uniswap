@@ -1,7 +1,8 @@
 import { getLogger } from 'utilities/src/logger/logger'
 import api from 'utils/api'
 import type { SerializablePermitSingle } from 'types/permit2'
-import type { Address, Hash } from 'viem'
+import { toPermit2SubmitWirePayload } from 'utils/permit2'
+import { getAddress, type Address, type Hash } from 'viem'
 
 export interface SubmitPermit2Body {
   signature: Hash
@@ -14,27 +15,23 @@ export interface SubmitPermit2Body {
 }
 
 /**
- * 提交 Permit2 签名到后端
- * @param body Permit2 提交参数
- * @returns Promise<{ txHash: string, status: string, ... }> 提交结果
+ * 提交 Permit2 签名到后端。
+ * Wire body matches {@link toPermit2SubmitWirePayload}; optional `csrfToken` is appended
+ * on the same JSON payload (axios also sends CSRF via header separately).
  */
-export async function submitPermit2(body: SubmitPermit2Body & { from: string }) {
-  // 按后端要求组装参数
-  const { serializedPermit } = body
-  const payload: Record<string, unknown> = {
+export async function submitPermit2(body: SubmitPermit2Body & { from: Address | string }) {
+  const from = getAddress(body.from)
+  const wire = toPermit2SubmitWirePayload({
     signature: body.signature,
-    permitData: {
-      details: serializedPermit.details,
-      spender: serializedPermit.spender,
-      sigDeadline: serializedPermit.sigDeadline,
-      chainId: serializedPermit.chainId ?? body.chainId,
-    },
-    from: body.from,
+    serializedPermit: body.serializedPermit,
+    from,
     chainId: body.chainId,
-  }
-  if (body.csrfToken) {
-    payload.csrfToken = body.csrfToken
-  }
+  })
+
+  // Same POST JSON as wire, plus optional csrfToken field when provided by the flow.
+  const payload: Record<string, unknown> = body.csrfToken
+    ? { ...wire, csrfToken: body.csrfToken }
+    : { ...wire }
 
   try {
     const res = await api.post('/permit2/submit', payload, {

@@ -16,7 +16,10 @@ import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled
 import { fonts, iconSizes, spacing } from 'ui/src/theme'
 import { BottomSheetTextInput } from 'uniswap/src/components/modals/Modal'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
-import { MAX_CUSTOM_SLIPPAGE_TOLERANCE, SLIPPAGE_CRITICAL_TOLERANCE } from 'uniswap/src/constants/transactions'
+import {
+  MAX_CUSTOM_SLIPPAGE_TOLERANCE,
+  SLIPPAGE_CRITICAL_TOLERANCE,
+} from 'uniswap/src/constants/transactions'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
@@ -90,7 +93,13 @@ function WarningMessage({
   showAlert?: boolean
 }): JSX.Element {
   return (
-    <Flex row centered px="$spacing12" gap="$spacing8" height={fonts.body3.lineHeight * 2 + spacing.spacing8}>
+    <Flex
+      row
+      centered
+      px="$spacing12"
+      gap="$spacing8"
+      height={fonts.body3.lineHeight * 2 + spacing.spacing8}
+    >
       {showAlert && <AlertTriangleFilled color={color} size="$icon.16" />}
       <Text color={color} textAlign="center" variant="body3">
         {text}
@@ -141,7 +150,15 @@ export function SlippageScreenNative(): JSX.Element {
         />
       )
     }
-  }, [currentSlippageTolerance, inputWarning, isBridgeTrade, showSlippageWarning, t, trade, inputValueTextColor])
+  }, [
+    currentSlippageTolerance,
+    inputWarning,
+    isBridgeTrade,
+    showSlippageWarning,
+    t,
+    trade,
+    inputValueTextColor,
+  ])
 
   return (
     <Flex centered gap="$spacing16">

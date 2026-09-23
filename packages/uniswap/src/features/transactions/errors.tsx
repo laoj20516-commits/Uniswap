@@ -1,4 +1,4 @@
-import { datadogRum } from '@datadog/browser-rum'
+import { getBrowserDatadogRum } from 'utilities/src/logger/datadog/browserDatadogSdkLazy'
 import { AppTFunction } from 'ui/src/i18n/types'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
@@ -68,12 +68,16 @@ export class TransactionStepFailedError extends TransactionError {
         fingerprint.push(String(this.originalError?.message))
       }
 
-      if (this.isBackendRejection && this.originalError instanceof FetchError && this.originalError.data?.detail) {
+      if (
+        this.isBackendRejection &&
+        this.originalError instanceof FetchError &&
+        this.originalError.data?.detail
+      ) {
         fingerprint.push(String(this.originalError.data.detail))
       }
     } catch (e) {
       if (isInterface) {
-        datadogRum.addAction('Transaction Action', {
+        getBrowserDatadogRum()?.addAction('Transaction Action', {
           message: `problem determining fingerprint for ${this.step.type}`,
           level: 'info',
           step: this.step.type,

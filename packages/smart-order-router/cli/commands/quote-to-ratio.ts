@@ -1,15 +1,16 @@
 ﻿import { Logger } from '@ethersproject/logger';
+import { Position } from '@laotl5342/v3-sdk';
 import { flags } from '@oclif/command';
 import { Currency, Ether, Fraction, Percent } from '@uniswap/sdk-core';
-import { Position } from '@laotl5342/v3-sdk';
+
+import type { SwapToRatioResponse } from '../../src/routers/router';
+import { parseAmount } from '../../src/util/amounts';
 import {
   ID_TO_CHAIN_ID,
 } from '../../src/util/chains';
-import { parseAmount } from '../../src/util/amounts';
-import type { SwapToRatioResponse } from '../../src/routers/router';
 import { BaseCommand } from '../base-command';
 
-require('../scripts/load-monorepo-env.cjs')()
+// Env is loaded once in bin/cli (load-monorepo-env + load-package-env).
 
 Logger.globalLogger();
 Logger.setLogLevel(Logger.levels.DEBUG);
@@ -113,8 +114,7 @@ export class QuoteToRatio extends BaseCommand {
       liquidity: 1,
     });
 
-    let swapRoutes: SwapToRatioResponse;
-    swapRoutes = (await router.routeToRatio(
+    const swapRoutes: SwapToRatioResponse = (await router.routeToRatio(
       token0Balance,
       token1Balance,
       position,

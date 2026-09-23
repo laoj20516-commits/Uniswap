@@ -123,7 +123,12 @@ describe('ContextMenu', () => {
   describe('handles edge cases', () => {
     it('does not open the menu if no menuItems are provided', () => {
       const { getByTestId, queryByRole } = renderWithProviders(
-        <ContextMenu menuItems={[]} triggerMode={ContextMenuTriggerMode.Secondary} isOpen={true} closeMenu={jest.fn()}>
+        <ContextMenu
+          menuItems={[]}
+          triggerMode={ContextMenuTriggerMode.Secondary}
+          isOpen={true}
+          closeMenu={jest.fn()}
+        >
           <View testID="trigger">
             <Flex>Trigger</Flex>
           </View>

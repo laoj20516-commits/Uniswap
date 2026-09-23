@@ -1,9 +1,9 @@
 import { UseQueryOptions, UseQueryResult, queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
+import { useAccountMeta, useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/configs'
+import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useDynamicConfigValue, useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useSwapDelegationAddress } from 'uniswap/src/features/smartWallet/delegation/hooks/useSwapDelegationAddress'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
@@ -12,6 +12,7 @@ import {
   ApprovalTxInfo,
   useTokenApprovalInfo,
 } from 'uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo'
+import { mergeLiveApprovalIntoSwapTxContext } from 'uniswap/src/features/transactions/swap/contexts/mergeLiveApprovalIntoSwapTxContext'
 import { createBridgeSwapTxAndGasInfoService } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/bridge/bridgeSwapTxAndGasInfoService'
 import { createClassicSwapTxAndGasInfoService } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/classic/classicSwapTxAndGasInfoService'
 import { FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/constants'
@@ -25,8 +26,8 @@ import {
   createSwapTxAndGasInfoService,
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/swapTxAndGasInfoService'
 import { getSwapTxAndGasInfoQueryKeySegment } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/swapTxGasQueryKeys'
-import { useSwapTxGasExecutionConfig } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/useSwapTxGasExecutionConfig'
 import { createUniswapXSwapTxAndGasInfoService } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/uniswapx/uniswapXSwapTxAndGasInfoService'
+import { useSwapTxGasExecutionConfig } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/useSwapTxGasExecutionConfig'
 import { createWrapTxAndGasInfoService } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/wrap/wrapTxAndGasInfoService'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import { SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
@@ -57,6 +58,7 @@ const EMPTY_SWAP_TX_AND_GAS_INFO: SwapTxAndGasInfo = {
   permit: undefined,
   swapRequestArgs: undefined,
   unsigned: false,
+  atomicBatch: false,
 } satisfies SwapTxAndGasInfo
 
 /** Service path: no Trade yet and no prior successful fetch — show skeleton (e.g. NetworkFee loading) instead of empty gas. */
@@ -86,7 +88,9 @@ export function useSwapTxAndGasInfoService(): SwapTxAndGasInfoService<Trade | un
     })
   }, [swapTxGasExecutionConfig, presignPermit, swapDelegationAddress])
 
-  const decorateWithEVMLogging = useEvent(createDecorateSwapTxInfoServiceWithEVMLogging({ trace, transactionSettings }))
+  const decorateWithEVMLogging = useEvent(
+    createDecorateSwapTxInfoServiceWithEVMLogging({ trace, transactionSettings }),
+  )
 
   const classicSwapTxInfoService = useMemo(() => {
     const classicService = createClassicSwapTxAndGasInfoService({
@@ -130,7 +134,12 @@ export function useSwapTxAndGasInfoService(): SwapTxAndGasInfoService<Trade | un
       [Routing.LIMIT_ORDER]: uniswapXSwapTxInfoService as RoutingServicesMap[Routing.LIMIT_ORDER],
       [Routing.DUTCH_LIMIT]: uniswapXSwapTxInfoService as RoutingServicesMap[Routing.DUTCH_LIMIT],
     } satisfies RoutingServicesMap
-  }, [classicSwapTxInfoService, bridgeSwapTxInfoService, uniswapXSwapTxInfoService, wrapTxInfoService])
+  }, [
+    classicSwapTxInfoService,
+    bridgeSwapTxInfoService,
+    uniswapXSwapTxInfoService,
+    wrapTxInfoService,
+  ])
 
   return useMemo(() => {
     return createSwapTxAndGasInfoService({ services })
@@ -143,7 +152,12 @@ function createGetQueryOptions(ctx: {
 }) {
   return function getQueryOptions(
     params: SwapTxAndGasInfoParameters<Trade | undefined>,
-  ): UseQueryOptions<SwapTxAndGasInfo, Error, SwapTxAndGasInfo, (string | ReturnType<typeof getSwapTxAndGasInfoQueryKeySegment>)[]> {
+  ): UseQueryOptions<
+    SwapTxAndGasInfo,
+    Error,
+    SwapTxAndGasInfo,
+    (string | ReturnType<typeof getSwapTxAndGasInfoQueryKeySegment>)[]
+  > {
     return queryOptions({
       queryKey: ['swapTxAndGasInfo', getSwapTxAndGasInfoQueryKeySegment(params)],
       queryFn: () => {
@@ -166,10 +180,15 @@ export function useSwapParams(): {
   approvalTxInfo: ApprovalTxInfo
   derivedSwapInfo: DerivedSwapInfo
   trade: Trade | undefined
+  canBatchTransactions: boolean
+  isBatchingCapabilityPending: boolean
+  swapDelegationAddress: string | undefined
 } {
   const { derivedSwapInfo } = useSwapFormContext()
 
   const account = useAccountMeta()
+  const { getCanBatchTransactions } = useUniswapContext()
+  const swapDelegationAddress = useSwapDelegationAddress()
 
   const {
     chainId,
@@ -187,10 +206,15 @@ export function useSwapParams(): {
     routing: trade?.routing,
   })
 
+  const batchingCapability = getCanBatchTransactions?.(chainId)
+
   return {
     approvalTxInfo,
     derivedSwapInfo,
     trade: trade ?? undefined,
+    canBatchTransactions: batchingCapability === true,
+    isBatchingCapabilityPending: batchingCapability === undefined,
+    swapDelegationAddress,
   }
 }
 
@@ -206,13 +230,20 @@ function useSwapTxAndGasInfoQueryFromParams(
     FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS,
   )
 
-  const getQueryOptions = useEvent(createGetQueryOptions({ swapTxAndGasInfoService, refetchInterval }))
+  const getQueryOptions = useEvent(
+    createGetQueryOptions({ swapTxAndGasInfoService, refetchInterval }),
+  )
 
   const baseOptions = getQueryOptions(params)
 
   return useQuery({
     ...baseOptions,
-    enabled: serviceBased && Boolean(params.trade),
+    // EIP-7702 delegated swaps do not need EIP-5792 atomic-batch capabilities. Do not block
+    // `/v1/swap_7702` while getCapabilities is still Unknown.
+    enabled:
+      serviceBased &&
+      Boolean(params.trade) &&
+      (!params.isBatchingCapabilityPending || Boolean(params.swapDelegationAddress)),
   })
 }
 
@@ -241,7 +272,10 @@ function useSwapTxAndGasInfoBundle(): {
   const prevData = usePrevious(data)
   const prevParams = usePrevious(params)
 
-  const canUsePlaceholderData = useMemo(() => getCanUsePlaceholderData(params, prevParams), [params, prevParams])
+  const canUsePlaceholderData = useMemo(
+    () => getCanUsePlaceholderData(params, prevParams),
+    [params, prevParams],
+  )
   const placeholderData = canUsePlaceholderData ? prevData : undefined
 
   const isHookPlaceholderData = Boolean(serviceBased && placeholderData && data === undefined)
@@ -250,13 +284,14 @@ function useSwapTxAndGasInfoBundle(): {
     serviceBased && !params.trade && data === undefined && !placeholderData,
   )
 
-  const swapTxAndGasInfo = useMemo(
-    () =>
+  const swapTxAndGasInfo = useMemo(() => {
+    const base =
       data ??
       placeholderData ??
-      (isSwapTxGasSkeleton ? SKELETON_SWAP_TX_AND_GAS_INFO : EMPTY_SWAP_TX_AND_GAS_INFO),
-    [data, placeholderData, isSwapTxGasSkeleton],
-  )
+      (isSwapTxGasSkeleton ? SKELETON_SWAP_TX_AND_GAS_INFO : EMPTY_SWAP_TX_AND_GAS_INFO)
+
+    return mergeLiveApprovalIntoSwapTxContext(base, params.approvalTxInfo)
+  }, [data, placeholderData, isSwapTxGasSkeleton, params.approvalTxInfo])
 
   return { swapTxAndGasInfo, isPlaceholderData, isHookPlaceholderData, isSwapTxGasSkeleton }
 }
@@ -275,7 +310,8 @@ export function useSwapTxGasQueryMeta(): {
   isHookPlaceholderData: boolean
   isSwapTxGasSkeleton: boolean
 } {
-  const { isPlaceholderData, isHookPlaceholderData, isSwapTxGasSkeleton } = useSwapTxAndGasInfoBundle()
+  const { isPlaceholderData, isHookPlaceholderData, isSwapTxGasSkeleton } =
+    useSwapTxAndGasInfoBundle()
   return { isPlaceholderData, isHookPlaceholderData, isSwapTxGasSkeleton }
 }
 
@@ -288,14 +324,24 @@ function getCanUsePlaceholderData(
   prevParams?: SwapTxAndGasInfoParameters<Trade | undefined>,
 ): boolean {
   if (prevParams?.trade && params.trade) {
+    const prevApproval = prevParams.approvalTxInfo.tokenApprovalInfo
+    const nextApproval = params.approvalTxInfo.tokenApprovalInfo
     const approvalUnchanged =
-      prevParams.approvalTxInfo.tokenApprovalInfo.action === params.approvalTxInfo.tokenApprovalInfo.action
+      prevApproval.action === nextApproval.action &&
+      Boolean(prevApproval.txRequest) === Boolean(nextApproval.txRequest) &&
+      Boolean(prevApproval.cancelTxRequest) === Boolean(nextApproval.cancelTxRequest)
     const tradeInputUnchanged =
       (prevParams.trade.tradeType === params.trade.tradeType &&
         prevParams.trade.inputAmount.equalTo(params.trade.inputAmount)) ||
       prevParams.trade.outputAmount.equalTo(params.trade.outputAmount)
+    const batchingUnchanged =
+      Boolean(prevParams.canBatchTransactions) === Boolean(params.canBatchTransactions) &&
+      Boolean(prevParams.isBatchingCapabilityPending) === Boolean(params.isBatchingCapabilityPending)
+    const delegationUnchanged =
+      (prevParams.swapDelegationAddress?.toLowerCase() ?? null) ===
+      (params.swapDelegationAddress?.toLowerCase() ?? null)
 
-    return approvalUnchanged && tradeInputUnchanged
+    return approvalUnchanged && tradeInputUnchanged && batchingUnchanged && delegationUnchanged
   }
 
   return false

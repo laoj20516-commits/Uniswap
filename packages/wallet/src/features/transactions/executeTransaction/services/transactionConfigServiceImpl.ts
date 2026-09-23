@@ -20,7 +20,9 @@ export function createTransactionConfigService(ctx: {
   const TEN_MINUTES_MS = 10 * ONE_MINUTE_MS
 
   // Default timeouts by chain
-  const chainTimeouts = new Map<UniverseChainId, number>([[UniverseChainId.Mainnet, TEN_MINUTES_MS]])
+  const chainTimeouts = new Map<UniverseChainId, number>([
+    [UniverseChainId.Mainnet, TEN_MINUTES_MS],
+  ])
 
   return {
     /**
@@ -30,9 +32,14 @@ export function createTransactionConfigService(ctx: {
       try {
         return featureFlagService.isFeatureEnabled(FeatureFlags.PrivateRpc)
       } catch (error) {
-        logger.warn('TransactionConfigService', 'isPrivateRpcEnabled', 'Error checking feature flag', {
-          error: error instanceof Error ? error.message : String(error),
-        })
+        logger.warn(
+          'TransactionConfigService',
+          'isPrivateRpcEnabled',
+          'Error checking feature flag',
+          {
+            error: error instanceof Error ? error.message : String(error),
+          },
+        )
         return false // Default to disabled on error
       }
     },
@@ -61,7 +68,10 @@ export function createTransactionConfigService(ctx: {
     /**
      * Determine if private RPC should be used for a chain
      */
-    shouldUsePrivateRpc(input: { chainId: UniverseChainId; submitViaPrivateRpc?: boolean }): boolean {
+    shouldUsePrivateRpc(input: {
+      chainId: UniverseChainId
+      submitViaPrivateRpc?: boolean
+    }): boolean {
       if (input.submitViaPrivateRpc) {
         return true
       }

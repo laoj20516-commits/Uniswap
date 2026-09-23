@@ -10,36 +10,93 @@
  * For **`ConnectionContext`** (`ConnectionContextType` = wagmi `useConnect` + `__ctxId`), use
  * {@link createMockConnectionContext}.
  *
+ * ## apps/web inventory — this module owns **B**
+ * Connector instances: {@link buildJestWagmiConnector}.
+ * Query / client stubs: production-shaped `Extract<UseQueryResult, { status }>` + real `createPublicClient`
+ * (no `as ReturnType` / `as unknown` on helper returns).
+ *
  * @module test-utils/wagmiHookTestDoubles
  */
 import type { ConnectionContextType } from 'hooks/connectionProvider'
-import type { Config, GetAccountReturnType, GetWalletClientErrorType } from '@wagmi/core'
+import type {
+  Config,
+  GetAccountReturnType,
+  GetConnectorClientErrorType,
+  GetConnectorClientReturnType,
+  GetWalletClientErrorType,
+  ReadContractErrorType,
+  ReadContractsErrorType,
+} from '@wagmi/core'
 import type { ConnectMutate } from '@wagmi/core/query'
-import type { QueryKey, UseQueryResult } from '@tanstack/react-query'
-import type { Address } from 'viem'
+import type { QueryKey, QueryObserverResult, UseQueryResult } from '@tanstack/react-query'
+import { buildJestWagmiConnector } from 'test-utils/jestWagmiConnectorStub'
+import { createPublicClient, http, type Address, type PublicClient } from 'viem'
+import { mainnet } from 'viem/chains'
 import type {
   Connector,
   ResolvedRegister,
   UseConnectReturnType,
   UseDisconnectReturnType,
   UseReadContractReturnType,
+  UseReadContractsReturnType,
   useConnect,
+  useConnectorClient,
   usePublicClient,
   useWalletClient,
 } from 'wagmi'
-import { buildJestWagmiConnector } from 'test-utils/jestWagmiConnectorStub'
+
+/** Wagmi `UseQueryReturnType<data, error>` (= TanStack result + `queryKey`). */
+export type WagmiUseQueryReturnType<data, error> = UseQueryResult<data, error> & { queryKey: QueryKey }
+
+/** Narrow success branch — avoid returning the full `UseQueryResult` union (breaks assignability). */
+export type WagmiQuerySuccess<data, error> = Extract<WagmiUseQueryReturnType<data, error>, { status: 'success' }>
+
+/** Narrow pending branch (disabled / not-yet-fetched). */
+export type WagmiQueryPending<data, error> = Extract<WagmiUseQueryReturnType<data, error>, { status: 'pending' }>
 
 /**
  * Full `status: 'success'` object matching TanStack Query + wagmi’s `UseQueryReturnType` (including `queryKey`).
+ * Return type is the success discriminant only (cast-free assignability to wagmi hook returns).
+ *
+ * `refetch` must return `QueryObserverResult<TData, TError>` (not a bare object with inferred
+ * `data: undefined`), so hooks like `useReadContracts` keep array-typed `TData` on refetch.
  */
 export function createMockWagmiQuerySuccess<TData, TError = Error>(
   data: TData,
   queryKey: QueryKey = ['jest', 'wagmi', 'query'],
-  refetch?: jest.Mock,
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  refetch?: UseQueryResult<TData, TError>['refetch'],
+): WagmiQuerySuccess<TData, TError> {
   const now = Date.now()
-  const refetchFn = (refetch ?? jest.fn()) as UseQueryResult<TData, TError>['refetch']
-  const resolved = Promise.resolve(data)
+  const defaultRefetch: UseQueryResult<TData, TError>['refetch'] = async () => {
+    const observerResult: QueryObserverResult<TData, TError> = {
+      data,
+      dataUpdatedAt: now,
+      error: null,
+      errorUpdatedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      errorUpdateCount: 0,
+      isError: false,
+      isFetched: true,
+      isFetchedAfterMount: true,
+      isFetching: false,
+      isLoading: false,
+      isPending: false,
+      isLoadingError: false,
+      isInitialLoading: false,
+      isPaused: false,
+      isPlaceholderData: false,
+      isRefetchError: false,
+      isRefetching: false,
+      isStale: false,
+      isSuccess: true,
+      status: 'success',
+      fetchStatus: 'idle',
+      refetch: defaultRefetch,
+      promise: Promise.resolve(data),
+    }
+    return observerResult
+  }
 
   return {
     data,
@@ -49,35 +106,70 @@ export function createMockWagmiQuerySuccess<TData, TError = Error>(
     failureCount: 0,
     failureReason: null,
     errorUpdateCount: 0,
-    isError: false,
+    isError: false as const,
     isFetched: true,
     isFetchedAfterMount: true,
     isFetching: false,
-    isLoading: false,
-    isPending: false,
-    isLoadingError: false,
-    isInitialLoading: false,
+    isLoading: false as const,
+    isPending: false as const,
+    isLoadingError: false as const,
+    isInitialLoading: false as const,
     isPaused: false,
-    isPlaceholderData: false,
-    isRefetchError: false,
+    isPlaceholderData: false as const,
+    isRefetchError: false as const,
     isRefetching: false,
     isStale: false,
-    isSuccess: true,
-    refetch: refetchFn,
-    promise: resolved,
-    status: 'success',
-    fetchStatus: 'idle',
+    isSuccess: true as const,
+    status: 'success' as const,
+    fetchStatus: 'idle' as const,
+    promise: Promise.resolve(data),
     queryKey,
+    refetch: refetch ?? defaultRefetch,
   }
 }
 
 /**
  * `status: 'pending'`, `data: undefined` — e.g. wallet client not available (disconnected / disabled query).
+ * `TData` is the eventual success data type (wagmi pending still parameterizes refetch/`promise` with it).
+ *
+ * Pending `data: undefined` is the pending branch of `QueryObserverResult<TData, TError>`, not `TData =
+ * undefined`. Annotating refetch’s return as `QueryObserverResult<TData, TError>` keeps
+ * `UseReadContractsReturnType` (array `TData`) assignable.
  */
-export function createMockWagmiQueryPending<TData = never, TError = Error>(
+export function createMockWagmiQueryPending<TData, TError = Error>(
   queryKey: QueryKey = ['jest', 'wagmi', 'query-pending'],
-): UseQueryResult<TData | undefined, TError> & { queryKey: QueryKey } {
-  const pendingPromise = new Promise<TData | undefined>(() => {})
+  refetch?: UseQueryResult<TData, TError>['refetch'],
+): WagmiQueryPending<TData, TError> {
+  const defaultRefetch: UseQueryResult<TData, TError>['refetch'] = async () => {
+    const observerResult: QueryObserverResult<TData, TError> = {
+      data: undefined,
+      dataUpdatedAt: 0,
+      error: null,
+      errorUpdatedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      errorUpdateCount: 0,
+      isError: false,
+      isFetched: false,
+      isFetchedAfterMount: false,
+      isFetching: false,
+      isLoading: false,
+      isPending: true,
+      isLoadingError: false,
+      isInitialLoading: false,
+      isPaused: false,
+      isPlaceholderData: false,
+      isRefetchError: false,
+      isRefetching: false,
+      isStale: false,
+      isSuccess: false,
+      status: 'pending',
+      fetchStatus: 'idle',
+      refetch: defaultRefetch,
+      promise: new Promise<TData>(() => {}),
+    }
+    return observerResult
+  }
 
   return {
     data: undefined,
@@ -87,25 +179,25 @@ export function createMockWagmiQueryPending<TData = never, TError = Error>(
     failureCount: 0,
     failureReason: null,
     errorUpdateCount: 0,
-    isError: false,
+    isError: false as const,
     isFetched: false,
     isFetchedAfterMount: false,
     isFetching: false,
-    isLoading: false,
-    isPending: true,
-    isLoadingError: false,
-    isInitialLoading: false,
+    isLoading: false as const,
+    isPending: true as const,
+    isLoadingError: false as const,
+    isInitialLoading: false as const,
     isPaused: false,
-    isPlaceholderData: false,
-    isRefetchError: false,
+    isPlaceholderData: false as const,
+    isRefetchError: false as const,
     isRefetching: false,
     isStale: false,
-    isSuccess: false,
-    refetch: jest.fn() as UseQueryResult<TData | undefined, TError>['refetch'],
-    promise: pendingPromise,
-    status: 'pending',
-    fetchStatus: 'idle',
+    isSuccess: false as const,
+    status: 'pending' as const,
+    fetchStatus: 'idle' as const,
+    promise: new Promise<TData>(() => {}),
     queryKey,
+    refetch: refetch ?? defaultRefetch,
   }
 }
 
@@ -115,7 +207,7 @@ export function createJestConnectorForWagmiAccountMock(): Connector {
     id: 'jest-hook-mock',
     name: 'Jest Hook Mock',
     type: 'mock',
-  }) as unknown as Connector
+  })
 }
 
 export function createMockWagmiAccountConnected(options: {
@@ -160,14 +252,14 @@ export function createMockWagmiAccountConnecting(options?: {
 
 /**
  * `Connector` instance for hook tests (same builder as global Jest wagmi config).
- * Centralizes the wagmi `Connector` cast that `buildJestWagmiConnector` requires.
+ * Centralizes connector construction via {@link buildJestWagmiConnector} (typed `Connector`).
  */
 export function createTestConnector(partial: { id: string; name: string }): Connector {
   return buildJestWagmiConnector({} as Config, {
     id: partial.id,
     name: partial.name,
     type: 'mock',
-  }) as unknown as Connector
+  })
 }
 
 /**
@@ -330,11 +422,15 @@ export function createMockConnectRejecting(error: Error): AppUseConnectReturn['c
 }
 
 /**
- * When tests only need `connectors` from `useConnect()`; cast matches app return shape.
- * Full mutation fields are omitted — same pattern as `createMockViemPublicClientStub`.
+ * When tests only need `connectors` from `useConnect()` / ConnectionContext.
+ * Prefer this Pick over fabricating a full mutation return with `as unknown`.
  */
-export function createMockUseConnectWithConnectors(connectors: readonly Connector[]): ReturnType<typeof useConnect> {
-  return { connectors } as unknown as ReturnType<typeof useConnect>
+export type MockUseConnectConnectorsOnly = Pick<ReturnType<typeof useConnect>, 'connectors'>
+
+export function createMockUseConnectWithConnectors(
+  connectors: readonly Connector[],
+): MockUseConnectConnectorsOnly {
+  return { connectors }
 }
 
 export function createMockWagmiAccountDisconnected(): Extract<GetAccountReturnType, { status: 'disconnected' }> {
@@ -352,31 +448,119 @@ export function createMockWagmiAccountDisconnected(): Extract<GetAccountReturnTy
   }
 }
 
-export function createMockUseWalletClientSuccess(
-  /** Partial viem client is fine; cast matches app `useWalletClient()` return shape. */
-  walletClient: Record<string, unknown>,
+/** Production-shaped `useConnectorClient().data` (see `hooks/useEthersSigner.ts`). */
+export type MockWagmiConnectorClient = GetConnectorClientReturnType<Config>
+
+export function createMockViemWalletClientStub(client: MockWagmiConnectorClient): MockWagmiConnectorClient {
+  return client
+}
+
+export function createMockUseConnectorClientSuccess(
+  client: MockWagmiConnectorClient,
+  queryKey: QueryKey = ['wagmi', 'connectorClient'],
+): ReturnType<typeof useConnectorClient> {
+  return createMockWagmiQuerySuccess<MockWagmiConnectorClient, GetConnectorClientErrorType>(client, queryKey)
+}
+
+export function createMockUseConnectorClientPending(
+  queryKey: QueryKey = ['wagmi', 'connectorClient'],
+): ReturnType<typeof useConnectorClient> {
+  return createMockWagmiQueryPending<MockWagmiConnectorClient, GetConnectorClientErrorType>(queryKey)
+}
+
+export function createMockUseWalletClientSuccess<TData extends Record<string, unknown>>(
+  walletClient: TData,
   queryKey: QueryKey = ['wagmi', 'walletClient'],
 ): ReturnType<typeof useWalletClient> {
-  return createMockWagmiQuerySuccess(walletClient, queryKey) as unknown as ReturnType<typeof useWalletClient>
+  return createMockWagmiQuerySuccess<TData, GetWalletClientErrorType>(walletClient, queryKey)
 }
 
 export function createMockUseWalletClientPending(
   queryKey: QueryKey = ['wagmi', 'walletClient'],
 ): ReturnType<typeof useWalletClient> {
-  return createMockWagmiQueryPending<Record<string, unknown>, GetWalletClientErrorType>(
-    queryKey,
-  ) as unknown as ReturnType<typeof useWalletClient>
+  return createMockWagmiQueryPending<Record<string, unknown>, GetWalletClientErrorType>(queryKey)
 }
 
-/** Only the methods your test touches need to exist; cast matches app `usePublicClient()` return shape. */
-export function createMockViemPublicClientStub(impl: Record<string, unknown>): ReturnType<typeof usePublicClient> {
-  return impl as unknown as ReturnType<typeof usePublicClient>
+/**
+ * viem `PublicClient` for Jest.
+ *
+ * When `readContract` / `multicall` overrides are passed, returns a **lightweight RPC stub**
+ * (no `http()` transport) so viem does not schedule lazy imports after Jest teardown.
+ * Without overrides, returns a real `createPublicClient` for integration-style tests.
+ */
+export function createMockViemPublicClientStub(overrides?: {
+  readContract?: PublicClient['readContract']
+  multicall?: PublicClient['multicall']
+}): NonNullable<ReturnType<typeof usePublicClient>> {
+  if (overrides?.readContract != null || overrides?.multicall != null) {
+    return {
+      ...(overrides.readContract != null ? { readContract: overrides.readContract } : {}),
+      ...(overrides.multicall != null ? { multicall: overrides.multicall } : {}),
+    } as NonNullable<ReturnType<typeof usePublicClient>>
+  }
+  return createPublicClient({ chain: mainnet, transport: http() })
 }
 
 export function createMockUseReadContractSuccess<TData>(
   data: TData,
-  refetch?: jest.Mock,
+  refetch?: UseQueryResult<TData, ReadContractErrorType>['refetch'],
   queryKey: QueryKey = ['wagmi', 'readContract'],
 ): UseReadContractReturnType {
-  return createMockWagmiQuerySuccess(data, queryKey, refetch) as unknown as UseReadContractReturnType
+  return createMockWagmiQuerySuccess<TData, ReadContractErrorType>(data, queryKey, refetch)
+}
+
+/** Input row for `useReadContracts` mocks — `status`/`error` optional; normalized to wagmi multicall shape. */
+export type MockReadContractsResultInput = {
+  result?: unknown
+  error?: Error
+  status?: 'success' | 'failure'
+}
+
+export type MockReadContractsResultItem =
+  | { error?: undefined; result: unknown; status: 'success' }
+  | { error: Error; result?: undefined; status: 'failure' }
+
+function normalizeReadContractsResults(
+  results: readonly MockReadContractsResultInput[],
+): MockReadContractsResultItem[] {
+  return results.map((item) => {
+    if (item.status === 'failure' || item.error) {
+      return {
+        error: item.error ?? new Error('mock readContracts failure'),
+        result: undefined,
+        status: 'failure' as const,
+      }
+    }
+    return {
+      error: undefined,
+      result: item.result,
+      status: 'success' as const,
+    }
+  })
+}
+
+/**
+ * `useReadContracts` success (or idle when `data` is `undefined` → pending, matching disabled queries).
+ */
+export function createMockWagmiReadContractsSuccess(
+  data: readonly MockReadContractsResultInput[] | undefined,
+  refetch?: UseQueryResult<MockReadContractsResultItem[], ReadContractsErrorType>['refetch'],
+  queryKey: QueryKey = ['wagmi', 'readContracts'],
+): UseReadContractsReturnType {
+  if (data === undefined) {
+    return createMockWagmiQueryPending<MockReadContractsResultItem[], ReadContractsErrorType>(queryKey, refetch)
+  }
+  return createMockWagmiQuerySuccess<MockReadContractsResultItem[], ReadContractsErrorType>(
+    normalizeReadContractsResults(data),
+    queryKey,
+    refetch,
+  )
+}
+
+export function createMockV2GetReservesReadContractsSuccess(
+  results: { result?: readonly [bigint, bigint, number] }[],
+  refetch?: UseQueryResult<MockReadContractsResultItem[], ReadContractsErrorType>['refetch'],
+  queryKey: QueryKey = ['wagmi', 'v2GetReserves'],
+): UseReadContractsReturnType {
+  return createMockWagmiReadContractsSuccess(results, refetch, queryKey)
 }

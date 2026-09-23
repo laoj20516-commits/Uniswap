@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { StepRowProps, StepRowSkeleton } from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
+import {
+  StepRowProps,
+  StepRowSkeleton,
+} from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
 import { StepStatus } from 'uniswap/src/components/ConfirmSwapModal/types'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TokenApprovalTransactionStep } from 'uniswap/src/features/transactions/steps/approve'
@@ -34,7 +37,9 @@ export function TokenApprovalTransactionStepRow({
   )
 }
 
-export function TokenRevocationTransactionStepRow(props: StepRowProps<TokenRevocationTransactionStep>): JSX.Element {
+export function TokenRevocationTransactionStepRow(
+  props: StepRowProps<TokenRevocationTransactionStep>,
+): JSX.Element {
   const { step, status } = props
 
   const { t } = useTranslation()

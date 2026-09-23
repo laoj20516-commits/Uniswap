@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Uniswap V3 Gas (fork pool + fromRoute) SwapRouter02 gas: fork pool exactIn one hop (fromRoute) 1`] = `
+Object {
+  "calldataByteLength": 420,
+  "gasUsed": 109383,
+}
+`;
+
+exports[`Uniswap V3 Gas (fork pool + fromRoute) SwapRouter02 gas: fork pool exactOut one hop (fromRoute) 1`] = `
+Object {
+  "calldataByteLength": 420,
+  "gasUsed": 119830,
+}
+`;

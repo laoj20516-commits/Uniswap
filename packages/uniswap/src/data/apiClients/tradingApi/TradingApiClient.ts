@@ -1,12 +1,11 @@
 // 初始化 OpenAPI 配置（在开发环境中覆盖 BASE URL）
-import 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
-import { configuredAxiosClient } from 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
-import { ApiError } from 'uniswap/src/data/tradingApi/__generated__/core/ApiError'
-import { request as __request } from 'uniswap/src/data/tradingApi/__generated__/core/request'
-import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
-import { SwappableTokensParams } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwappableTokensQuery'
-import type { DiscriminatedQuoteResponse, WithV4Flag } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
+import type {
+  DiscriminatedQuoteResponse,
+  WithV4Flag,
+} from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
 import { getFeatureFlaggedHeaders } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
+import { buildUniversalRouterVersionHeaders } from 'uniswap/src/data/apiClients/tradingApi/universalRouterVersionHeader'
+import { SwappableTokensParams } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwappableTokensQuery'
 import {
   ApprovalRequest,
   ApprovalResponse,
@@ -28,15 +27,25 @@ import {
   QuoteRequest,
   QuoteResponse,
   TransactionHash,
-  UniversalRouterVersion,
   WalletCheckDelegationRequestBody,
   WalletCheckDelegationResponseBody,
   WalletEncode7702RequestBody,
 } from 'uniswap/src/data/tradingApi/__generated__'
+import type {
+  CheckPermissionsRequest,
+  CheckPermissionsResponse,
+} from 'uniswap/src/data/tradingApi/types/checkPermissions'
+import { ApiError } from 'uniswap/src/data/tradingApi/__generated__/core/ApiError'
+import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
+import { request as __request } from 'uniswap/src/data/tradingApi/__generated__/core/request'
+import 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
+import { configuredAxiosClient } from 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
+import { coalesceInflightCheckWalletDelegation } from 'uniswap/src/data/apiClients/tradingApi/checkWalletDelegationCoalesce'
 import { getLogger } from 'utilities/src/logger/logger'
 
 export type {
   BridgeQuoteResponse,
+  ClassicQuoteEnvelopeMissingBody,
   ClassicQuoteResponse,
   DiscriminatedQuoteResponse,
   DutchQuoteResponse,
@@ -46,14 +55,54 @@ export type {
 } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientTypes'
 
 export {
-  claimLpFees,
   checkLpApproval,
+  claimLpFees,
   createLpPosition,
   decreaseLpPosition,
   fetchClaimLpIncentiveRewards,
   increaseLpPosition,
   migrateLpPosition,
 } from 'uniswap/src/data/apiClients/tradingApi/tradingApiClientLp'
+
+const CLIENT_ONLY_QUOTE_KEYS = [
+  'v4Enabled',
+  'isPermissionedToken',
+  'permissionCheckTokenAddresses',
+  'permissionCheckChainId',
+  'gasStrategies',
+  'gasEstimates',
+] as const
+
+function stripClientOnlyQuoteFields<T extends Record<string, unknown>>(
+  params: T,
+): Omit<T, keyof WithV4Flag<Record<string, never>>> {
+  const body: Record<string, unknown> = { ...params }
+  for (const key of CLIENT_ONLY_QUOTE_KEYS) {
+    delete body[key]
+  }
+  return body as Omit<T, keyof WithV4Flag<Record<string, never>>>
+}
+
+function universalRouterHeadersFromV4Flag<T extends WithV4Flag<Record<string, unknown>>>(
+  params: T,
+): Record<string, string> {
+  const chainId =
+    params.permissionCheckChainId ??
+    (typeof params.tokenInChainId === 'number' ? params.tokenInChainId : undefined)
+  return buildUniversalRouterVersionHeaders({
+    v4Enabled: params.v4Enabled,
+    chainId,
+    isPermissionedToken: params.isPermissionedToken,
+    permissionCheckTokenAddresses:
+      params.permissionCheckTokenAddresses ??
+      (typeof params.tokenIn === 'string' || typeof params.tokenOut === 'string'
+        ? [
+            typeof params.tokenIn === 'string' ? params.tokenIn : undefined,
+            typeof params.tokenOut === 'string' ? params.tokenOut : undefined,
+          ]
+        : undefined),
+  })
+}
 
 /**
  * POST `/quote`. `params` is the JSON body (everything except `v4Enabled`, which is sent only as `x-universal-router-version`).
@@ -64,6 +113,7 @@ export async function fetchQuote({
   v4Enabled,
   ...params
 }: WithV4Flag<QuoteRequest>): Promise<DiscriminatedQuoteResponse> {
+  const headerParams = { v4Enabled, ...params }
   try {
     const response = await __request<QuoteResponse>(
       OpenAPI,
@@ -71,10 +121,10 @@ export async function fetchQuote({
         method: 'POST',
         url: '/quote',
         headers: {
-          'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+          ...universalRouterHeadersFromV4Flag(headerParams),
           ...getFeatureFlaggedHeaders(),
         },
-        body: params,
+        body: stripClientOnlyQuoteFields(headerParams),
         mediaType: 'application/json',
         errors: {
           400: `RequestValidationError, Bad Input`,
@@ -101,7 +151,9 @@ export async function fetchQuote({
   }
 }
 
-export async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Promise<IndicativeQuoteResponse> {
+export async function fetchIndicativeQuote(
+  params: IndicativeQuoteRequest,
+): Promise<IndicativeQuoteResponse> {
   return await __request<IndicativeQuoteResponse>(
     OpenAPI,
     {
@@ -124,17 +176,17 @@ export async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Prom
   )
 }
 
-export async function fetchSwap({ v4Enabled, ...params }: WithV4Flag<CreateSwapRequest>): Promise<CreateSwapResponse> {
+export async function fetchSwap(params: WithV4Flag<CreateSwapRequest>): Promise<CreateSwapResponse> {
   return await __request<CreateSwapResponse>(
     OpenAPI,
     {
       method: 'POST',
       url: '/swap',
       headers: {
-        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...universalRouterHeadersFromV4Flag(params),
         ...getFeatureFlaggedHeaders(),
       },
-      body: params,
+      body: stripClientOnlyQuoteFields(params as unknown as Record<string, unknown>),
       mediaType: 'application/json',
       errors: {
         400: `RequestValidationError, Bad Input`,
@@ -149,20 +201,19 @@ export async function fetchSwap({ v4Enabled, ...params }: WithV4Flag<CreateSwapR
   )
 }
 
-export async function fetchSwap5792({
-  v4Enabled,
-  ...params
-}: WithV4Flag<CreateSwap5792Request>): Promise<CreateSwap5792Response> {
+export async function fetchSwap5792(
+  params: WithV4Flag<CreateSwap5792Request>,
+): Promise<CreateSwap5792Response> {
   return await __request<CreateSwap5792Response>(
     OpenAPI,
     {
       method: 'POST',
       url: '/swap_5792',
       headers: {
-        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...universalRouterHeadersFromV4Flag(params),
         ...getFeatureFlaggedHeaders(),
       },
-      body: params,
+      body: stripClientOnlyQuoteFields(params as unknown as Record<string, unknown>),
       mediaType: 'application/json',
       errors: {
         400: `RequestValidationError, Bad Input`,
@@ -177,20 +228,19 @@ export async function fetchSwap5792({
   )
 }
 
-export async function fetchSwap7702({
-  v4Enabled,
-  ...params
-}: WithV4Flag<CreateSwap7702Request>): Promise<CreateSwap7702Response> {
+export async function fetchSwap7702(
+  params: WithV4Flag<CreateSwap7702Request>,
+): Promise<CreateSwap7702Response> {
   return await __request<CreateSwap7702Response>(
     OpenAPI,
     {
       method: 'POST',
       url: '/swap_7702',
       headers: {
-        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...universalRouterHeadersFromV4Flag(params),
         ...getFeatureFlaggedHeaders(),
       },
-      body: params,
+      body: stripClientOnlyQuoteFields(params as unknown as Record<string, unknown>),
       mediaType: 'application/json',
       errors: {
         400: `RequestValidationError, Bad Input`,
@@ -252,7 +302,11 @@ export async function submitOrder(params: OrderRequest): Promise<OrderResponse> 
   )
 }
 
-export async function fetchOrders({ orderIds }: { orderIds: string[] }): Promise<GetOrdersResponse> {
+export async function fetchOrders({
+  orderIds,
+}: {
+  orderIds: string[]
+}): Promise<GetOrdersResponse> {
   return await __request<GetOrdersResponse>(
     OpenAPI,
     {
@@ -276,7 +330,9 @@ export async function fetchOrders({ orderIds }: { orderIds: string[] }): Promise
   )
 }
 
-export async function fetchSwappableTokens(params: SwappableTokensParams): Promise<GetSwappableTokensResponse> {
+export async function fetchSwappableTokens(
+  params: SwappableTokensParams,
+): Promise<GetSwappableTokensResponse> {
   return await __request<GetSwappableTokensResponse>(
     OpenAPI,
     {
@@ -302,7 +358,10 @@ export async function fetchSwappableTokens(params: SwappableTokensParams): Promi
   )
 }
 
-export async function fetchSwaps(params: { txHashes: TransactionHash[]; chainId: ChainId }): Promise<GetSwapsResponse> {
+export async function fetchSwaps(params: {
+  txHashes: TransactionHash[]
+  chainId: ChainId
+}): Promise<GetSwapsResponse> {
   return await __request<GetSwapsResponse>(
     OpenAPI,
     {
@@ -327,7 +386,9 @@ export async function fetchSwaps(params: { txHashes: TransactionHash[]; chainId:
   )
 }
 
-export async function fetchWalletEncoding7702(params: WalletEncode7702RequestBody): Promise<Encode7702ResponseBody> {
+export async function fetchWalletEncoding7702(
+  params: WalletEncode7702RequestBody,
+): Promise<Encode7702ResponseBody> {
   return await __request<Encode7702ResponseBody>(
     OpenAPI,
     {
@@ -354,11 +415,39 @@ export async function fetchWalletEncoding7702(params: WalletEncode7702RequestBod
 export async function checkWalletDelegation(
   params: WalletCheckDelegationRequestBody,
 ): Promise<WalletCheckDelegationResponseBody> {
-  return await __request<WalletCheckDelegationResponseBody>(
+  return coalesceInflightCheckWalletDelegation(params, () =>
+    __request<WalletCheckDelegationResponseBody>(
+      OpenAPI,
+      {
+        method: 'POST',
+        url: '/wallet/check_delegation',
+        headers: {
+          ...getFeatureFlaggedHeaders(),
+        },
+        body: params,
+        mediaType: 'application/json',
+        errors: {
+          400: `RequestValidationError, Bad Input`,
+          401: `UnauthorizedError eg. Account is blocked.`,
+          404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+          419: `Ratelimited`,
+          500: `Unexpected error`,
+          504: `Request duration limit reached.`,
+        },
+      },
+      configuredAxiosClient,
+    ),
+  )
+}
+
+export async function fetchCheckPermissions(
+  params: CheckPermissionsRequest,
+): Promise<CheckPermissionsResponse> {
+  return await __request<CheckPermissionsResponse>(
     OpenAPI,
     {
       method: 'POST',
-      url: '/wallet/check_delegation',
+      url: '/permissions',
       headers: {
         ...getFeatureFlaggedHeaders(),
       },
@@ -367,7 +456,6 @@ export async function checkWalletDelegation(
       errors: {
         400: `RequestValidationError, Bad Input`,
         401: `UnauthorizedError eg. Account is blocked.`,
-        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
         419: `Ratelimited`,
         500: `Unexpected error`,
         504: `Request duration limit reached.`,

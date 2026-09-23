@@ -1,6 +1,6 @@
 // @ts-nocheck — ESM jest.Mock + partial module mocks; mirrors other backend service tests.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { DEFAULT_EXPLORE_STATS_CONFIG, type ExploreStatsConfig } from './config/exploreStatsConfig.js'
 import type { LocalPoolData, LocalTokenData } from './exploreStatsService.types.js'
 import { Chain, ProtocolVersion } from '../types/graphql.js'
@@ -63,6 +63,8 @@ import {
   getExploreStats,
   clearExploreStatsCache,
   cleanupExploreStatsCache,
+  clearExploreStatsStaleRevalidateInFlightForTests,
+  flushExploreStatsStaleRevalidateForTests,
 } from './exploreStatsService.js'
 
 const mockGetLocalPoolsByChainId = jest.mocked(localDataService.getLocalPoolsByChainId)
@@ -151,8 +153,12 @@ const testConfig: ExploreStatsConfig = {
   defaultTokenLimit: 10,
 }
 
+/** Full compute path can exceed default 10s under parallel backend suite load (Windows 50% workers). */
+jest.setTimeout(30_000)
+
 describe('exploreStatsService', () => {
   beforeEach(() => {
+    clearExploreStatsStaleRevalidateInFlightForTests()
     mockGetLocalPoolsByChainId.mockReset()
     mockGetLocalPoolsByChainId.mockImplementation((id: string | number) => loadLocalPoolsFixture(id))
     mockGetLocalTokensByChainId.mockReturnValue([minimalToken()])
@@ -175,6 +181,10 @@ describe('exploreStatsService', () => {
     ])
     mockCleanupByCacheType.mockReset()
     mockCleanupByCacheType.mockReturnValue(0)
+  })
+
+  afterEach(async () => {
+    await flushExploreStatsStaleRevalidateForTests()
   })
 
   it('should build pool and token stats from mocked local data', async () => {
@@ -416,13 +426,7 @@ describe('exploreStatsService', () => {
     mockGetCachedStaleAware.mockReturnValue({ data: cached, isStale: true })
     mockSetCached.mockClear()
     await getExploreStats('1', { ...testConfig, enableCache: true, staleWhileRevalidate: true })
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve)
-    })
-    for (let i = 0; i < 40; i++) {
-      // eslint-disable-next-line no-await-in-loop
-      await Promise.resolve()
-    }
+    await flushExploreStatsStaleRevalidateForTests()
     expect(mockSetCached).toHaveBeenCalled()
   })
 
@@ -462,10 +466,7 @@ describe('exploreStatsService', () => {
 
     releaseProjects(new Map())
     await projectsGate
-    for (let i = 0; i < 40; i++) {
-      // eslint-disable-next-line no-await-in-loop
-      await Promise.resolve()
-    }
+    await flushExploreStatsStaleRevalidateForTests()
     expect(mockGetLocalPoolsByChainId).toHaveBeenCalledTimes(1)
   })
 

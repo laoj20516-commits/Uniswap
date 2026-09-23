@@ -9,6 +9,8 @@ const impl = require('../../../../config/jest-presets/jest/tamaguiWebDomSnapshot
   normalizeRnwAtomicClassTokens: (html: string) => string
   normalizeTamaguiFontFingerprintClasses: (html: string) => string
   normalizeTamaguiVolatileThemeHashes: (html: string) => string
+  normalizeSnapshotImageSrcValue: (src: string) => string
+  normalizeSnapshotImageSrcAttributes: (html: string) => string
   normalizeTransparentBorderColors: (html: string) => string
   normalizeTamaguiWebDomSnapshotString: (html: string) => string
 }
@@ -19,5 +21,7 @@ export const normalizeRnwTextInputClassToken = impl.normalizeRnwTextInputClassTo
 export const normalizeRnwAtomicClassTokens = impl.normalizeRnwAtomicClassTokens
 export const normalizeTamaguiFontFingerprintClasses = impl.normalizeTamaguiFontFingerprintClasses
 export const normalizeTamaguiVolatileThemeHashes = impl.normalizeTamaguiVolatileThemeHashes
+export const normalizeSnapshotImageSrcValue = impl.normalizeSnapshotImageSrcValue
+export const normalizeSnapshotImageSrcAttributes = impl.normalizeSnapshotImageSrcAttributes
 export const normalizeTransparentBorderColors = impl.normalizeTransparentBorderColors
 export const normalizeTamaguiWebDomSnapshotString = impl.normalizeTamaguiWebDomSnapshotString

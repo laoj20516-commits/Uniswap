@@ -5,48 +5,56 @@ exports[`LimitCustomMarketPriceButton renders the custom amount correctly 1`] = 
   class=""
   style="display: contents;"
 >
-  <div
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-1px"
+  <span
+    class="_dsp_contents"
   >
-    <button
-      class="sc-eqUAAy eLnHQh"
+    <span
+      class=" _dsp_contents is_Theme"
     >
       <div
-        class="sc-aXZVg gZtktK css-1guhfcl"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-1px"
       >
-        +
-        10%
+        <button
+          class="sc-eqUAAy eLnHQh"
+        >
+          <div
+            class="sc-aXZVg gZtktK css-1guhfcl"
+          >
+            +
+            10%
+          </div>
+        </button>
+        <button
+          class="sc-fqkvVR fNPiEN"
+        >
+          <svg
+            fill="none"
+            height="16"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="16"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <line
+              x1="18"
+              x2="6"
+              y1="6"
+              y2="18"
+            />
+            <line
+              x1="6"
+              x2="18"
+              y1="6"
+              y2="18"
+            />
+          </svg>
+        </button>
       </div>
-    </button>
-    <button
-      class="sc-fqkvVR fNPiEN"
-    >
-      <svg
-        fill="none"
-        height="16"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <line
-          x1="18"
-          x2="6"
-          y1="6"
-          y2="18"
-        />
-        <line
-          x1="6"
-          x2="18"
-          y1="6"
-          y2="18"
-        />
-      </svg>
-    </button>
-  </div>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -58,47 +66,55 @@ exports[`LimitCustomMarketPriceButton renders the custom amount correctly, negat
   class=""
   style="display: contents;"
 >
-  <div
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-1px"
+  <span
+    class="_dsp_contents"
   >
-    <button
-      class="sc-eqUAAy eLnHQh"
+    <span
+      class=" _dsp_contents is_Theme"
     >
       <div
-        class="sc-aXZVg gZtktK css-1guhfcl"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-1px"
       >
-        -10%
+        <button
+          class="sc-eqUAAy eLnHQh"
+        >
+          <div
+            class="sc-aXZVg gZtktK css-1guhfcl"
+          >
+            -10%
+          </div>
+        </button>
+        <button
+          class="sc-fqkvVR fNPiEN"
+        >
+          <svg
+            fill="none"
+            height="16"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="16"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <line
+              x1="18"
+              x2="6"
+              y1="6"
+              y2="18"
+            />
+            <line
+              x1="6"
+              x2="18"
+              y1="6"
+              y2="18"
+            />
+          </svg>
+        </button>
       </div>
-    </button>
-    <button
-      class="sc-fqkvVR fNPiEN"
-    >
-      <svg
-        fill="none"
-        height="16"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="16"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <line
-          x1="18"
-          x2="6"
-          y1="6"
-          y2="18"
-        />
-        <line
-          x1="6"
-          x2="18"
-          y1="6"
-          y2="18"
-        />
-      </svg>
-    </button>
-  </div>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -151,15 +167,23 @@ exports[`LimitPresetPriceButton renders 0 correctly, disabled false and selected
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      Market
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          Market
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -212,15 +236,23 @@ exports[`LimitPresetPriceButton renders 0 correctly, disabled false and selected
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      Market
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          Market
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -260,15 +292,23 @@ exports[`LimitPresetPriceButton renders 0 correctly, disabled true and selected 
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      Market
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          Market
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -321,16 +361,24 @@ exports[`LimitPresetPriceButton renders 5 correctly, disabled false and selected
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      +
-      5%
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          +
+          5%
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -370,16 +418,24 @@ exports[`LimitPresetPriceButton renders 5 correctly, disabled true and selected 
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      +
-      5%
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          +
+          5%
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />
@@ -432,16 +488,24 @@ exports[`LimitPresetPriceButton renders 10 correctly, disabled false and selecte
   class=""
   style="display: contents;"
 >
-  <button
-    class="c0"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="c1 css-1guhfcl"
+    <span
+      class=" _dsp_contents is_Theme"
     >
-      +
-      10%
-    </div>
-  </button>
+      <button
+        class="c0"
+      >
+        <div
+          class="c1 css-1guhfcl"
+        >
+          +
+          10%
+        </div>
+      </button>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />

@@ -1,12 +1,14 @@
 import 'uniswap/src/features/ens/viemEnsCcipWarmup'
 
-import type { Hex } from 'viem'
-import { normalize } from 'viem/ens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { createMainnetEnsPublicClient } from 'uniswap/src/features/ens/createEnsPublicClient'
+import { ENS_JSON_RPC_TIMEOUT_MS } from 'uniswap/src/features/ens/ensAbortableJsonRpcProvider'
 import { universeChainIdToEnsAddrCoinType } from 'uniswap/src/features/ens/ensCoinType'
+import { createEnsHttpSession } from 'uniswap/src/features/ens/ensHttpSession'
 import { ensResolved501BytesHexToSolanaBase58 } from 'uniswap/src/features/ens/ensSlip44Solana'
 import { getEnsAddrDecodedHex } from 'uniswap/src/features/ens/ensUniversalResolverAddr'
+import type { Hex } from 'viem'
+import { normalize } from 'viem/ens'
 
 /**
  * Forward-resolve an ENS name on Ethereum L1 (Universal Resolver) to an address for the target chain
@@ -21,12 +23,16 @@ export async function resolveEnsNameToChainAddress(
     return null
   }
 
-  const coin = universeChainIdToEnsAddrCoinType(resolutionChainId)
-  const client = createMainnetEnsPublicClient(signal ? { signal } : undefined)
-  if (!client) {
-    return null
-  }
+  const session = createEnsHttpSession(ENS_JSON_RPC_TIMEOUT_MS)
   try {
+    const coin = universeChainIdToEnsAddrCoinType(resolutionChainId)
+    const client = createMainnetEnsPublicClient({
+      signal,
+      fetch: session.fetch,
+    })
+    if (!client) {
+      return null
+    }
     const ensName = normalize(name)
     const raw: Hex | null =
       typeof coin === 'number'
@@ -41,5 +47,7 @@ export async function resolveEnsNameToChainAddress(
     return raw
   } catch {
     return null
+  } finally {
+    session.dispose()
   }
 }

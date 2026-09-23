@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   RelayOrderReactor,
   RelayOrderReactorInterface,
-} from "../RelayOrderReactor.js";
+} from "../RelayOrderReactor";
 
 const _abi = [
   {

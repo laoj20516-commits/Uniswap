@@ -29,8 +29,12 @@ export function Modal({
   flex,
   zIndex,
   isDismissible = true,
+  testID,
 }: ModalProps): JSX.Element {
-  const [fullyClosed, setFullyClosed] = useState(false)
+  // Align with Modal.native: when closed, do not keep children mounted under a hidden sheet.
+  // Send mounts Review + speed-bump Modals with isModalOpen=false at once; starting
+  // fullyClosed=false left children in the tree and confused open/close assumptions.
+  const [fullyClosed, setFullyClosed] = useState(() => !isModalOpen)
 
   if (fullyClosed && isModalOpen) {
     setFullyClosed(false)
@@ -41,9 +45,14 @@ export function Modal({
   }, [])
 
   return (
-    <Trace logImpression={skipLogImpression ? false : isModalOpen} modal={name} properties={analyticsProperties}>
+    <Trace
+      logImpression={skipLogImpression ? false : isModalOpen}
+      modal={name}
+      properties={analyticsProperties}
+    >
       {(isModalOpen || !fullyClosed) && (
         <AdaptiveWebModal
+          testID={testID}
           position={position}
           bottomAttachment={bottomAttachment}
           shadowOpacity={isExtension ? 0 : undefined}
@@ -118,7 +127,11 @@ export function BottomSheetDetachedModal({
   }, [])
 
   return (
-    <Trace logImpression={skipLogImpression ? false : isModalOpen} modal={name} properties={analyticsProperties}>
+    <Trace
+      logImpression={skipLogImpression ? false : isModalOpen}
+      modal={name}
+      properties={analyticsProperties}
+    >
       {(isModalOpen || !fullyClosed) && (
         <WebBottomSheet
           detachedHorizontalMargins

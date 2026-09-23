@@ -5,9 +5,10 @@ import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wa
 import aptosTokens from 'config/aptosTokens.json'
 import solanaTokens from 'config/solanaTokens.json'
 import tronTokens from 'config/tronTokens.json'
-import { getSupportedTokensForChain, type TokenInfo } from 'constants/tokens'
+import type { TokenInfo } from 'constants/tokens'
 import { getLogger } from 'utilities/src/logger/logger'
 import { fetchAggregatorQuote } from 'utils/fetchAggregatorQuote'
+import { getPermit2BalanceCandidateTokens } from 'utils/permit2BalanceCandidates'
 
 /* ------------------------- 返回类型 ------------------------- */
 interface UseBestTokenResult {
@@ -30,12 +31,9 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  /* 1️⃣ 拿到"当前链可用的已验证 Token" ----------------------- */
+  /* 1️⃣ 当前链 Permit2 候选：chainInfo.stablecoins ∪ common bases ERC-20 */
   const fetchTokens = useCallback((cid: number): TokenInfo[] | null => {
-    const tokens = getSupportedTokensForChain(cid, {
-      onlyVerified: true,
-      sortByPriority: true,
-    })
+    const tokens = getPermit2BalanceCandidateTokens(cid)
     getLogger().debug('useBestToken', 'fetchTokens', '[BestToken] list on chain', { cid, tokens })
 
     if (!tokens.length) {
@@ -239,9 +237,9 @@ export function useBestTokenWithQuote(opts: {
   const [quote, setQuote] = useState<unknown>(null)
   const [quoteError, setQuoteError] = useState<string | null>(null)
 
-  // 提取复杂表达式为变量
+  // Align with useBestTokenWithQuoteFull: chain id key is numeric, not an unknown cast.
   const quoteParamsString = JSON.stringify(opts.quoteParams)
-  const chainNumber = opts.chain as unknown as number
+  const chainNumber = Number(opts.chain)
 
   useEffect(() => {
     if (!bestToken) {

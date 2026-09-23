@@ -224,7 +224,9 @@ export function getLanguageInfo(t: AppTFunction, language: Language): LanguageIn
     },
     [Language.SpanishDominicanRepublic]: {
       displayName: t('language.spanishDominicanRepublic'),
-      originName: t('language.spanishDominicanRepublic', { lng: getLocale(Language.SpanishDominicanRepublic) }),
+      originName: t('language.spanishDominicanRepublic', {
+        lng: getLocale(Language.SpanishDominicanRepublic),
+      }),
       loggingName: 'Spanish (Dominican Republic)',
       locale: getLocale(Language.SpanishDominicanRepublic),
     },
@@ -410,7 +412,10 @@ type SupportedLocale = keyof ForceUpgradeTranslations
 export function useLocalizedStatsigLanguage(): SupportedLocale | null {
   const { i18n } = useTranslation()
   const parsedLocale = parseLocale(i18n.resolvedLanguage)
-  const resources = i18n.services.backendConnector.options.resources as Record<string, { statsigKey?: SupportedLocale }>
+  const resources = i18n.services.backendConnector.options.resources as Record<
+    string,
+    { statsigKey?: SupportedLocale }
+  >
 
   if (typeof parsedLocale !== 'string' || !(parsedLocale in resources)) {
     return null
@@ -449,7 +454,8 @@ export function parseLocale(maybeSupportedLocale: unknown): Locale | undefined {
   const lowerMaybeSupportedLocale = maybeSupportedLocale.toLowerCase()
   return PLATFORM_SUPPORTED_LANGUAGES.map((lang) => getLocale(lang)).find(
     (locale) =>
-      locale.toLowerCase() === lowerMaybeSupportedLocale || locale.split('-')[0] === lowerMaybeSupportedLocale,
+      locale.toLowerCase() === lowerMaybeSupportedLocale ||
+      locale.split('-')[0] === lowerMaybeSupportedLocale,
   )
 }
 

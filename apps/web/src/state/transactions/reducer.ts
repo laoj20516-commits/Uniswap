@@ -75,9 +75,16 @@ const localTransactionSlice = createSlice({
     checkedTransaction(
       transactions,
       {
-        payload: { account, chainId, hash, blockNumber },
+        payload: { account, chainId, hash, blockNumber, checkedAt },
       }: {
-        payload: { account: string; chainId: UniverseChainId; hash: string; blockNumber: number }
+        payload: {
+          account: string
+          chainId: UniverseChainId
+          hash: string
+          blockNumber: number
+          /** Defaults to Date.now() when omitted (call sites / older dispatches). */
+          checkedAt?: number
+        }
       },
     ) {
       const tx = transactions[account]?.[chainId]?.[hash]
@@ -89,6 +96,7 @@ const localTransactionSlice = createSlice({
       } else {
         tx.lastCheckedBlockNumber = Math.max(blockNumber, tx.lastCheckedBlockNumber)
       }
+      tx.lastCheckedAt = checkedAt ?? Date.now()
     },
     finalizeTransaction(
       transactions,

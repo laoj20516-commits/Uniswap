@@ -21,7 +21,11 @@ export function AnalyticsToggleLineSwitch(props: FlexProps): JSX.Element {
           {t('settings.setting.privacy.analytics.description')}
         </Text>
       </Flex>
-      <Switch checked={analyticsAllowed} variant="branded" onCheckedChange={onChangeAllowAnalytics} />
+      <Switch
+        checked={analyticsAllowed}
+        variant="branded"
+        onCheckedChange={onChangeAllowAnalytics}
+      />
     </Flex>
   )
 }

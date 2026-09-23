@@ -47,7 +47,9 @@ describe('fetchConnectRestExploreFixture', () => {
     } as Response)
 
     const out = await fetchExploreStatsFixture('137')
-    expect(global.fetch).toHaveBeenCalledWith('https://fixture.example/base/ExploreStats.chain137.json')
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://fixture.example/base/ExploreStats.chain137.json',
+    )
     expect(ExploreStatsResponse.fromJson).toHaveBeenCalledWith(inner)
     expect(out).toEqual({ __probe: 'ExploreStats', data: inner })
   })
@@ -68,11 +70,15 @@ describe('fetchConnectRestExploreFixture', () => {
       } as Response)
 
     await fetchProtocolStatsFixture('1')
-    expect(global.fetch).toHaveBeenLastCalledWith('https://fixture.example/base/ProtocolStats.chain1.json')
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      'https://fixture.example/base/ProtocolStats.chain1.json',
+    )
     expect(ProtocolStatsResponse.fromJson).toHaveBeenCalledWith(p)
 
     await fetchTokenRankingsFixture('1')
-    expect(global.fetch).toHaveBeenLastCalledWith('https://fixture.example/base/TokenRankings.chain1.json')
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      'https://fixture.example/base/TokenRankings.chain1.json',
+    )
     expect(TokenRankingsResponse.fromJson).toHaveBeenCalledWith(t)
   })
 
@@ -94,6 +100,8 @@ describe('fetchConnectRestExploreFixture', () => {
       json: async () => ({}),
     } as Response)
 
-    await expect(fetchExploreStatsFixture('1')).rejects.toThrow('Connect REST fixture missing .data:')
+    await expect(fetchExploreStatsFixture('1')).rejects.toThrow(
+      'Connect REST fixture missing .data:',
+    )
   })
 })

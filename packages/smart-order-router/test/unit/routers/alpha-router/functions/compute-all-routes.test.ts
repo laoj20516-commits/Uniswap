@@ -1,8 +1,8 @@
 import { describe, expect, test } from '@jest/globals'
+import { Pair } from '@laotl5342/v2-sdk'
 import { encodeSqrtRatioX96, FeeAmount, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { ADDRESS_ZERO } from '@uniswap/router-sdk'
 import { ChainId, WETH9 } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 
 import {
@@ -330,6 +330,22 @@ describe('compute all mixed routes', () => {
     const routes = computeAllMixedRoutes(USDT, WETH9[ChainId.MAINNET]!, pools, 3)
 
     expect(routes).toHaveLength(1)
+  })
+
+  test('connects wrapped native to ERC20 via V3 WETH + V4 (ETH↔apxUSD production shape)', () => {
+    // Official mixed graph: native only enters V4. V2/V3 hops use wrapped native (AlphaRouter wraps).
+    const weth = WETH9[ChainId.MAINNET]!
+    const pools = [USDC_WETH_LOW, USDC_DAI_V4_LOW]
+    const forward = computeAllMixedRoutes(weth, DAI, pools, 2)
+    expect(forward.length).toBeGreaterThan(0)
+    expect(forward.every((route) => route.input.equals(weth) && route.output.equals(DAI))).toBe(true)
+    expect(forward.some((route) => route.pools.includes(USDC_WETH_LOW) && route.pools.includes(USDC_DAI_V4_LOW))).toBe(
+      true
+    )
+
+    const reverse = computeAllMixedRoutes(DAI, weth, pools, 2)
+    expect(reverse.length).toBeGreaterThan(0)
+    expect(reverse.every((route) => route.input.equals(DAI) && route.output.equals(weth))).toBe(true)
   })
 
   test('handles ETH/WETH wrapping in mixed routes', async () => {

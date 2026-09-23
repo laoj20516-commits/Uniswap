@@ -3,7 +3,10 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { fetchWalletEncoding7702 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import type { Encode7702ResponseBody, WalletEncode7702RequestBody } from 'uniswap/src/data/tradingApi/__generated__'
+import type {
+  Encode7702ResponseBody,
+  WalletEncode7702RequestBody,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 export type WalletEncode7702Params = {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook } from 'test-utils/renderHookUnit'
 import { Provider as JotaiProvider } from 'jotai'
 import type { ReactNode } from 'react'
 import { useSignInWithPasskey } from 'hooks/useSignInWithPasskey'

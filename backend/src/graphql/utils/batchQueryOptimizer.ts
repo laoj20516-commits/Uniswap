@@ -8,9 +8,8 @@
  * - Request merging for similar queries
  */
 
+import type { ApolloClient, DocumentNode, NormalizedCacheObject } from '@apollo/client/core'
 import { getLogger } from '../../utils/logger.js'
-import type { ApolloClient, NormalizedCacheObject } from '@apollo/client/core'
-import type { DocumentNode } from '@apollo/client/core'
 
 /**
  * Result structure for batch query operations
@@ -25,6 +24,14 @@ export interface BatchQueryResult<T> {
   error?: Error
   /** Whether the result was retrieved from cache */
   fromCache: boolean
+}
+
+type BatchData = unknown | unknown[]
+
+/** Pending subgraph batch item: DocumentNode lives on `query`, not in `data`. */
+export type SubgraphBatchRequest = BatchQueryResult<unknown> & {
+  query?: DocumentNode
+  variables?: Record<string, unknown>
 }
 
 /**
@@ -45,50 +52,68 @@ export interface BatchQueryConfig {
 const DEFAULT_CONFIG: Required<BatchQueryConfig> = {
   maxBatchSize: 20,
   maxConcurrency: 5,
-  deduplicationWindow: 100, // 100ms window for deduplication
+  deduplicationWindow: 100,
   mergeSimilar: true,
 }
 
-// Pending requests map: <requestKey, Promise<result>>
-const pendingRequests = new Map<string, Promise<BatchQueryResult<unknown | unknown[]>>>()
+const pendingRequests = new Map<string, Promise<BatchQueryResult<BatchData>>>()
 
-// Request queue with priority
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error))
+}
+
+function documentQueryName(data: unknown): string {
+  if (!data || typeof data !== 'object') {
+    return 'unknown'
+  }
+  const definitions = (data as { definitions?: Array<{ name?: { value?: string } }> }).definitions
+  return definitions?.[0]?.name?.value || 'unknown'
+}
+
+function requestPriority(data: unknown): number {
+  if (!data || typeof data !== 'object') {
+    return 0
+  }
+  const priority = (data as { priority?: unknown }).priority
+  return typeof priority === 'number' && Number.isFinite(priority) ? priority : 0
+}
+
 /**
  * Deduplicate requests - if the same request is made multiple times within a window,
  * return the same promise
  */
 export function deduplicateRequest(
   key: string,
-  fetchFn: () => Promise<BatchQueryResult<unknown | unknown[]>>
-): Promise<BatchQueryResult<unknown | unknown[]>> {
-  // Check if there's already a pending request for this key
+  fetchFn: () => Promise<BatchQueryResult<BatchData>>,
+): Promise<BatchQueryResult<BatchData>> {
   const existing = pendingRequests.get(key)
   if (existing) {
     getLogger().debug(`Request deduplicated: ${key}`)
     return existing
   }
 
-  // Create new request
-  const promise: Promise<BatchQueryResult<unknown | unknown[]>> = fetchFn().then((result) => {
-    return {
-      id: key,
-      data: result.data as unknown as  BatchQueryResult<unknown | unknown[]>['data'],
-      error: result.error as BatchQueryResult<unknown | unknown[]>['error'] | undefined,
-      fromCache: result.fromCache,
-    }
-  }).catch((error) => {
-    return {
-      id: key,
-      error: error instanceof Error ? (error as unknown as BatchQueryResult<unknown | unknown[]>['error']) : (new Error(String(error)) as unknown as BatchQueryResult<unknown | unknown[]>['error']),
-      data: undefined as unknown as BatchQueryResult<unknown | unknown[]>['data'],
-      fromCache: false as unknown as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
-    }
-  }).finally(() => {
-    // Clean up after request completes (with small delay for deduplication window)
-    setTimeout(() => {
-      pendingRequests.delete(key)
-    }, DEFAULT_CONFIG.deduplicationWindow)
-  })
+  const promise: Promise<BatchQueryResult<BatchData>> = fetchFn()
+    .then(
+      (result): BatchQueryResult<BatchData> => ({
+        id: key,
+        data: result.data,
+        error: result.error,
+        fromCache: result.fromCache,
+      }),
+    )
+    .catch(
+      (error: unknown): BatchQueryResult<BatchData> => ({
+        id: key,
+        error: toError(error),
+        data: undefined,
+        fromCache: false,
+      }),
+    )
+    .finally(() => {
+      setTimeout(() => {
+        pendingRequests.delete(key)
+      }, DEFAULT_CONFIG.deduplicationWindow)
+    })
 
   pendingRequests.set(key, promise)
   return promise
@@ -103,30 +128,24 @@ export function deduplicateRequest(
  * which operates on request objects with query properties, not BatchQueryResult objects.
  */
 export function mergeSimilarQueries(
-  requests: Array<BatchQueryResult<unknown | unknown[]>>
-): Array<BatchQueryResult<unknown | unknown[]>> {
+  requests: Array<BatchQueryResult<BatchData>>,
+): Array<BatchQueryResult<BatchData>> {
   if (!DEFAULT_CONFIG.mergeSimilar) {
     return requests
   }
 
-  // Group by query type (extracted from request.data if it's a DocumentNode)
-  const byQueryType = new Map<string, Array<BatchQueryResult<unknown | unknown[]>>>()
+  const byQueryType = new Map<string, Array<BatchQueryResult<BatchData>>>()
   for (const request of requests) {
-    // Try to extract query name from request.data if it's a DocumentNode
-    // Note: BatchQueryResult.data may contain various types, not necessarily DocumentNode
-    const queryKey = (request.data as unknown as { definitions?: { name?: { value?: string } }[] })?.definitions?.[0]?.name?.value || 'unknown'
+    const queryKey = documentQueryName(request.data)
     if (!byQueryType.has(queryKey)) {
       byQueryType.set(queryKey, [])
     }
     byQueryType.get(queryKey)!.push(request)
   }
 
-  // For now, just return original requests grouped by query type
-  // Actual merging would require restructuring BatchQueryResult to include query DocumentNode
-  // which is handled differently in batchQuery.ts
-  const mergedRequests: Array<BatchQueryResult<unknown | unknown[]>> = []
-  for (const [, requests] of byQueryType) {
-    mergedRequests.push(...requests)
+  const mergedRequests: Array<BatchQueryResult<BatchData>> = []
+  for (const [, group] of byQueryType) {
+    mergedRequests.push(...group)
   }
   return mergedRequests
 }
@@ -137,7 +156,7 @@ export function mergeSimilarQueries(
 export async function executeBatch(
   requests: Array<BatchQueryResult<unknown>>,
   executeFn: (batch: Array<BatchQueryResult<unknown>>) => Promise<Array<BatchQueryResult<unknown>>>,
-  config: Partial<BatchQueryConfig> = {}
+  config: Partial<BatchQueryConfig> = {},
 ): Promise<Array<BatchQueryResult<unknown>>> {
   const opts = { ...DEFAULT_CONFIG, ...config }
 
@@ -145,13 +164,9 @@ export async function executeBatch(
     return []
   }
 
-  // Merge similar queries if enabled
   const processedRequests = mergeSimilarQueries(requests)
+  processedRequests.sort((a, b) => requestPriority(b.data) - requestPriority(a.data))
 
-  // Sort by priority (higher first)
-  processedRequests.sort((a, b) => ((b.data as unknown as { priority?: number } | undefined)?.priority || 0) - ((a.data as unknown as { priority?: number } | undefined)?.priority || 0))
-
-  // Split into batches
   const batches: Array<Array<BatchQueryResult<unknown>>> = []
   for (let i = 0; i < processedRequests.length; i += opts.maxBatchSize) {
     batches.push(processedRequests.slice(i, i + opts.maxBatchSize))
@@ -162,7 +177,6 @@ export async function executeBatch(
     maxConcurrency: opts.maxConcurrency,
   })
 
-  // Execute batches with concurrency limit
   const results: Array<BatchQueryResult<unknown>> = []
   for (let i = 0; i < batches.length; i += opts.maxConcurrency) {
     const concurrentBatches = batches.slice(i, i + opts.maxConcurrency)
@@ -171,15 +185,14 @@ export async function executeBatch(
     try {
       const batchResults = await Promise.all(batchPromises)
       results.push(...batchResults.flat())
-    } catch (error) {
+    } catch (error: unknown) {
       getLogger().error(`Error executing batches ${i}-${i + concurrentBatches.length}:`, error)
-      // Mark all requests in failed batches as errored
       for (const batch of concurrentBatches) {
         for (const request of batch) {
           results.push({
             id: request.id,
-            error: error instanceof Error ? error : new Error(String(error)),
-            data: undefined as unknown as BatchQueryResult<unknown>['data'],
+            error: toError(error),
+            data: undefined,
             fromCache: false,
           })
         }
@@ -187,18 +200,20 @@ export async function executeBatch(
     }
   }
 
-  // Map results back to original request order
   const resultMap = new Map<string, BatchQueryResult<unknown>>()
   for (const result of results) {
     resultMap.set(result.id, result)
   }
 
-  return requests.map((request) => resultMap.get(request.id) || {
-    id: request.id,
-    error: (new Error('Request not executed') as unknown as BatchQueryResult<unknown>['error']),
-    data: undefined as unknown as BatchQueryResult<unknown>['data'],
-    fromCache: false,
-  })
+  return requests.map(
+    (request) =>
+      resultMap.get(request.id) || {
+        id: request.id,
+        error: new Error('Request not executed'),
+        data: undefined,
+        fromCache: false,
+      },
+  )
 }
 
 /**
@@ -207,62 +222,72 @@ export async function executeBatch(
  */
 export async function batchSubgraphQueries(
   chainClient: ApolloClient<NormalizedCacheObject>,
-  requests: Array<BatchQueryResult<unknown>>,
+  requests: Array<SubgraphBatchRequest>,
   options: {
     maxBatchSize?: number
     timeout?: number
-  } = {}
-): Promise<Array<BatchQueryResult<unknown | unknown[]>>> {
-  const { maxBatchSize = DEFAULT_CONFIG.maxBatchSize, timeout = 30000 } = { maxBatchSize: DEFAULT_CONFIG.maxBatchSize as number, timeout: 30000 as number, ...options }
-  const results: Array<BatchQueryResult<unknown | unknown[]>> = []
+  } = {},
+): Promise<Array<BatchQueryResult<BatchData>>> {
+  const maxBatchSize = options.maxBatchSize ?? DEFAULT_CONFIG.maxBatchSize
+  const timeout = options.timeout ?? 30000
+  const results: Array<BatchQueryResult<BatchData>> = []
 
-  // Execute in batches
   for (let i = 0; i < requests.length; i += maxBatchSize) {
     const batch = requests.slice(i, i + maxBatchSize)
-    const batchPromises = batch.map((req) =>
-      Promise.race([
+    const batchPromises = batch.map((req) => {
+      const query =
+        req.query ??
+        (req.data && typeof req.data === 'object' && 'kind' in (req.data as object)
+          ? (req.data as DocumentNode)
+          : undefined)
+      const variables = req.variables
+
+      if (!query) {
+        return Promise.resolve({
+          id: req.id,
+          error: new Error('Missing GraphQL DocumentNode for subgraph batch request'),
+          data: undefined,
+          fromCache: false,
+        } satisfies BatchQueryResult<BatchData>)
+      }
+
+      return Promise.race([
         chainClient.query({
-          query: req.data as unknown as DocumentNode,
-          variables: (req.data as unknown as { variables?: Record<string, unknown> } | undefined)?.variables as Record<string, unknown> | undefined,
+          query,
+          variables,
           fetchPolicy: 'network-only',
         }),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Query timeout')), timeout)
+          setTimeout(() => reject(new Error('Query timeout')), timeout),
         ),
       ]).then(
-        (result) => ({
+        (result): BatchQueryResult<BatchData> => ({
           id: req.id,
-          data: result.data as unknown as BatchQueryResult<unknown | unknown[]>['data'],
-          error: undefined as unknown as BatchQueryResult<unknown | unknown[]>['error'],
-          fromCache: false as unknown as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
+          data: result.data,
+          error: undefined,
+          fromCache: false,
         }),
-        (error) => ({
+        (error: unknown): BatchQueryResult<BatchData> => ({
           id: req.id,
-          error: error instanceof Error ? (error as unknown as BatchQueryResult<unknown | unknown[]>['error']) : (new Error(String(error)) as unknown as BatchQueryResult<unknown | unknown[]>['error']),
-          data: undefined as unknown as BatchQueryResult<unknown | unknown[]>['data'],
-          fromCache: false as unknown as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
-        })
+          error: toError(error),
+          data: undefined,
+          fromCache: false,
+        }),
       )
-    )
+    })
 
     try {
       const batchResults = await Promise.all(batchPromises)
-      results.push(...batchResults.map((result) => ({
-        id: result.id,
-        data: result.data as unknown as BatchQueryResult<unknown | unknown[]>['data'] | undefined,
-        error: result.error as BatchQueryResult<unknown | unknown[]>['error'] | undefined,
-        fromCache: result.fromCache as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
-      })))
-    } catch (error) {
+      results.push(...batchResults)
+    } catch (error: unknown) {
       getLogger().error(`Batch query failed:`, error)
-      // Mark remaining requests as errored
       for (const req of batch) {
         if (!results.find((r) => r.id === req.id)) {
           results.push({
             id: req.id,
-            error: error instanceof Error ? error : (new Error(String(error)) as unknown as BatchQueryResult<unknown | unknown[]>['error']),
-            data: undefined as unknown as BatchQueryResult<unknown | unknown[]>['data'],
-            fromCache: false as unknown as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
+            error: toError(error),
+            data: undefined,
+            fromCache: false,
           })
         }
       }
@@ -280,4 +305,3 @@ export function clearPendingRequests(): void {
   pendingRequests.clear()
   getLogger().debug(`Cleared ${size} pending requests`)
 }
-

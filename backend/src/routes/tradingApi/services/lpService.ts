@@ -20,6 +20,7 @@ import type {
   ClaimLPRewardsResponse,
   MigrateLPPositionRequest,
   MigrateLPPositionResponse,
+  TransactionRequest,
 } from '../../../types/tradingApi.js'
 import { createLPPositionV3, increaseLPPositionV3, decreaseLPPositionV3, claimLPFeesV3 } from './lpService.v3.js'
 import {
@@ -36,8 +37,25 @@ import {
 } from './lpService.v4.js'
 import { claimLPRewardsMerkl } from './claimLPRewardsMerklService.js'
 import { migrateLPPositionV2ToV3 } from './migrateLPPositionService.v2.js'
+import { attachLpTransactionGas } from './lpGasEstimate.js'
 
 const NOT_IMPLEMENTED_MESSAGE = 'LP endpoint not implemented yet. See server/src/routes/tradingApi/TRADING_API_LP_IMPLEMENTATION_PLAN.md'
+
+async function withAttachedLpTxGas<T extends { gasFee?: CreateLPPositionResponse['gasFee'] }>(
+  response: T,
+  txKey: 'create' | 'increase' | 'decrease',
+  tx: TransactionRequest | undefined,
+): Promise<T> {
+  if (!tx) {
+    return response
+  }
+  const { transaction, gasFee } = await attachLpTransactionGas(tx)
+  return {
+    ...response,
+    [txKey]: transaction,
+    ...(gasFee && !response.gasFee ? { gasFee } : {}),
+  }
+}
 
 export class LPNotImplementedError extends Error {
   constructor(
@@ -67,28 +85,49 @@ function isV4Protocol(protocol?: { protocol?: string } | string): boolean {
 export async function createLPPositionService(
   request: CreateLPPositionRequest
 ): Promise<CreateLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) {return createLPPositionV3(request)}
-  if (isV2Protocol(request.protocol)) {return createLPPositionV2(request)}
-  if (isV4Protocol(request.protocol)) {return createLPPositionV4(request)}
-  throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for create.')
+  let response: CreateLPPositionResponse
+  if (isV3Protocol(request.protocol)) {
+    response = await createLPPositionV3(request)
+  } else if (isV2Protocol(request.protocol)) {
+    response = await createLPPositionV2(request)
+  } else if (isV4Protocol(request.protocol)) {
+    response = await createLPPositionV4(request)
+  } else {
+    throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for create.')
+  }
+  return withAttachedLpTxGas(response, 'create', response.create)
 }
 
 export async function increaseLPPositionService(
   request: IncreaseLPPositionRequest
 ): Promise<IncreaseLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) {return increaseLPPositionV3(request)}
-  if (isV2Protocol(request.protocol)) {return increaseLPPositionV2(request)}
-  if (isV4Protocol(request.protocol)) {return increaseLPPositionV4(request)}
-  throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for increase.')
+  let response: IncreaseLPPositionResponse
+  if (isV3Protocol(request.protocol)) {
+    response = await increaseLPPositionV3(request)
+  } else if (isV2Protocol(request.protocol)) {
+    response = await increaseLPPositionV2(request)
+  } else if (isV4Protocol(request.protocol)) {
+    response = await increaseLPPositionV4(request)
+  } else {
+    throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for increase.')
+  }
+  return withAttachedLpTxGas(response, 'increase', response.increase)
 }
 
 export async function decreaseLPPositionService(
   request: DecreaseLPPositionRequest
 ): Promise<DecreaseLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) {return decreaseLPPositionV3(request)}
-  if (isV2Protocol(request.protocol)) {return decreaseLPPositionV2(request)}
-  if (isV4Protocol(request.protocol)) {return decreaseLPPositionV4(request)}
-  throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for decrease.')
+  let response: DecreaseLPPositionResponse
+  if (isV3Protocol(request.protocol)) {
+    response = await decreaseLPPositionV3(request)
+  } else if (isV2Protocol(request.protocol)) {
+    response = await decreaseLPPositionV2(request)
+  } else if (isV4Protocol(request.protocol)) {
+    response = await decreaseLPPositionV4(request)
+  } else {
+    throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for decrease.')
+  }
+  return withAttachedLpTxGas(response, 'decrease', response.decrease)
 }
 
 export async function claimLPFeesService(

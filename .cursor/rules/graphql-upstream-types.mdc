@@ -1,0 +1,64 @@
+---
+description: Align GraphQL parents with upstream generated types; no as-unknown smuggling of null/illegal values.
+globs: backend/src/graphql/**/*.ts,backend/src/types/graphql*.ts,backend/src/types/dataSource.types.ts
+alwaysApply: false
+---
+
+# GraphQL Upstream Types (Local ↔ Official Closed Loop)
+
+Source of truth for GraphQL object shapes: upstream generated types in
+`packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts`
+(re-exported via `backend/src/types/graphql.resolvers.ts` as `ResolversParentTypes`).
+
+## Upstream `Maybe` (GraphQL)
+
+```ts
+export type Maybe<T> = T | undefined // NOT null
+```
+
+Example: `Token.address?: Maybe<Scalars['String']>` → `string | undefined`.
+
+Do **not** put `null` on GraphQL parent fields that use upstream `Maybe`.
+
+## Where `null` is allowed
+
+Only on **boundary** types that explicitly declare `| null`, for example:
+
+- `TokenIdentitySource.address?: string | null` (local merge / JSON wire into identity)
+- `PortfolioTokenBalance['token'].address?: string | null` (local portfolio JSON)
+- `LocalTokenDataSource.address?: string | null` (local token JSON)
+
+Normalize at the boundary when emitting GraphQL parents:
+
+```ts
+address: boundary.address ?? undefined // null → undefined (Maybe)
+```
+
+Prefer shared helpers: `toGraphQLTokenParentAddress` / `toGraphQLMaybeString` (`graphqlMaybe.ts`),
+`localTokenToGraphQLParent`, `finalizeGraphQLTokenParent`, `buildNestedPoolTokenParent`,
+`mapLocalTokenToTokenDataSourceGenerated` / `mapLocalPoolToPoolDataSourceGenerated` /
+`mapLocalPortfolioToPortfolioDataSourceGenerated` (localDataService → generated DS),
+`getPoolTvlUsd` (Query pool ranking without parent casts).
+
+## Forbidden
+
+- `null as unknown as string` / `null as unknown as undefined` to force illegal values into GraphQL parents
+- Spreading local JSON with `address: null` onto `ResolversParentTypes['Token']` without normalizing
+- Using `as unknown as T` in tests to invent shapes the production type does not allow
+
+## Tests
+
+- GraphQL parent fixtures: omit field or use `undefined` for missing `Maybe` values
+- Boundary fixtures: use real `| null` on the boundary type (e.g. `PortfolioTokenBalance`, `TokenIdentitySource`)
+- Incomplete parents (missing required `chain`/`id`): one fixture-boundary assertion `as ResolversParentTypes['Token']` is OK; never `as unknown`
+
+## Wire JSON vs parent
+
+- **Parent** native address: `'NATIVE'` (`TokenStandard.Native`) via `finalizeGraphQLTokenParent`
+- **Wire** `Token.address` field for natives: may serialize as `null` after sanitize — that is the field resolver output, not the parent type
+
+## Incremental cleanup
+
+When touching a file that still uses `as unknown` for GraphQL parents, fix that path to upstream types instead of extending the cast. Full-repo cleanup is incremental; do not add new bypasses.
+
+Broader monorepo baseline (all layers): [typescript-no-as-unknown.mdc](mdc:.cursor/rules/typescript-no-as-unknown.mdc).

@@ -4,7 +4,10 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { finalizeTransaction } from 'uniswap/src/features/transactions/slice'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import i18n from 'uniswap/src/i18n'
 import { openUri } from 'uniswap/src/utils/linking'
 import { isJestRun } from 'utilities/src/environment/constants'
@@ -24,7 +27,10 @@ const SWAP_FINALIZED_PROMPT_DELAY_MS = 3 * ONE_SECOND_MS
 
 try {
   if (!isJestRun && !isAndroid14()) {
-    import('expo-store-review')
+    import('expo-store-review').catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Store Review import error'
+      getLogger().warn('appRating/saga.ts', 'init', message)
+    })
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : 'Store Review import error'
@@ -45,7 +51,10 @@ const getStoreReview = async () => {
 export function* appRatingWatcherSaga() {
   function* processFinalizedTx(action: ReturnType<typeof finalizeTransaction>) {
     // count successful swaps
-    if (action.payload.typeInfo.type === TransactionType.Swap && action.payload.status === TransactionStatus.Success) {
+    if (
+      action.payload.typeInfo.type === TransactionType.Swap &&
+      action.payload.status === TransactionStatus.Success
+    ) {
       yield* delay(SWAP_FINALIZED_PROMPT_DELAY_MS)
       yield* call(maybeRequestAppRating)
     }
@@ -166,7 +175,9 @@ async function openFeedbackRequestAlert() {
         text: i18n.t('appRating.feedback.button.send'),
         onPress: () => {
           openUri(uniswapUrls.walletFeedbackForm).catch((e) =>
-            getLogger().error(e, { tags: { file: 'appRating/saga', function: 'openFeedbackAlert' } }),
+            getLogger().error(e, {
+              tags: { file: 'appRating/saga', function: 'openFeedbackAlert' },
+            }),
           )
           resolve(true)
         },

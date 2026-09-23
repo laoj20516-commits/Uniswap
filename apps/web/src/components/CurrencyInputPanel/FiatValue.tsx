@@ -1,4 +1,4 @@
-import { Percent } from '@uniswap/sdk-core'
+import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { LoadingBubble } from 'components/Tokens/loading'
 import { MouseoverTooltip } from 'components/Tooltip'
 import { useMemo } from 'react'
@@ -10,10 +10,12 @@ import { warningSeverity } from 'utils/prices'
 export function FiatValue({
   fiatValue,
   priceImpact,
+  currencyAmount,
   testId,
 }: {
   fiatValue: { data?: number; isLoading: boolean }
   priceImpact?: Percent
+  currencyAmount?: CurrencyAmount<Currency>
   testId?: string
 }) {
   const { formatNumber, formatPercent } = useFormatter()
@@ -40,14 +42,22 @@ export function FiatValue({
     return <LoadingBubble borderRadius="$rounded4" width={64} height={14} />
   }
 
+  const hasPositiveAmount = currencyAmount?.greaterThan(0) ?? false
+
+  if (fiatValue.data === undefined && !hasPositiveAmount) {
+    return null
+  }
+
   return (
     <Flex row gap="$gap8">
       <Text variant="body3" color="$neutral2" data-testid={testId}>
-        {fiatValue.data ? (
+        {fiatValue.data !== undefined ? (
           formatNumber({
             input: fiatValue.data,
             type: NumberType.FiatTokenPrice,
           })
+        ) : hasPositiveAmount ? (
+          <Trans i18nKey="swap.fiatValue.unavailable" />
         ) : (
           <MouseoverTooltip text={<Trans i18nKey="liquidity.notEnough.label" />}>
             -

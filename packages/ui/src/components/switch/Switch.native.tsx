@@ -1,6 +1,18 @@
 import { memo, useEffect, useMemo } from 'react'
-import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native'
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import {
+  Pressable,
+  StyleSheet,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import Animated, {
+  Easing,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { Check } from 'ui/src/components/icons'
 import {
   SWITCH_THUMB_HEIGHT,
@@ -45,7 +57,10 @@ export const Switch = memo(function Switch({
   const trackStyle = useAnimatedStyle(() => {
     const isOn = progress.value
     return {
-      backgroundColor: withTiming(getTrackColor(isOn, disabled, isBranded, colors), ANIMATION_CONFIG),
+      backgroundColor: withTiming(
+        getTrackColor(isOn, disabled, isBranded, colors),
+        ANIMATION_CONFIG,
+      ),
       opacity: disabled && isOn ? 0.6 : 1,
     }
   })
@@ -56,12 +71,19 @@ export const Switch = memo(function Switch({
       transform: [
         {
           translateX: withTiming(
-            interpolate(isOn, [0, 1], [0, SWITCH_TRACK_WIDTH - SWITCH_THUMB_HEIGHT - SWITCH_THUMB_PADDING * 2]),
+            interpolate(
+              isOn,
+              [0, 1],
+              [0, SWITCH_TRACK_WIDTH - SWITCH_THUMB_HEIGHT - SWITCH_THUMB_PADDING * 2],
+            ),
             ANIMATION_CONFIG,
           ),
         },
       ],
-      backgroundColor: withTiming(getThumbColor(isOn, disabled, isBranded, colors), ANIMATION_CONFIG),
+      backgroundColor: withTiming(
+        getThumbColor(isOn, disabled, isBranded, colors),
+        ANIMATION_CONFIG,
+      ),
     }
   })
 
@@ -89,7 +111,13 @@ export const Switch = memo(function Switch({
   )
 
   return (
-    <Pressable disabled={disabled} hitSlop={12} style={containerStyle} testID={testID} onPress={handlePress}>
+    <Pressable
+      disabled={disabled}
+      hitSlop={12}
+      style={containerStyle}
+      testID={testID}
+      onPress={handlePress}
+    >
       <Animated.View style={[styles.track, style, trackStyle]}>
         <Animated.View style={[styles.thumb, thumbStyle]}>
           <Animated.View style={[styles.iconContainer, iconStyle]}>
@@ -113,9 +141,9 @@ function getTrackColor(
     return colors.surface3?.val ?? 'transparent'
   }
   if (isBranded) {
-    return isOn ? (colors.accent1?.val ?? '') : (colors.neutral3?.val ?? '')
+    return isOn ? colors.accent1?.val ?? '' : colors.neutral3?.val ?? ''
   }
-  return isOn ? (colors.accent3?.val ?? '') : (colors.neutral3?.val ?? '')
+  return isOn ? colors.accent3?.val ?? '' : colors.neutral3?.val ?? ''
 }
 
 function getThumbColor(
@@ -141,7 +169,7 @@ function getIconColor(
   if (disabled && !isOn) {
     return colors.white?.val ?? '#ffffff'
   }
-  return isBranded ? (colors.accent1?.val ?? '') : (colors.neutral1?.val ?? '')
+  return isBranded ? colors.accent1?.val ?? '' : colors.neutral1?.val ?? ''
 }
 
 const styles = StyleSheet.create({

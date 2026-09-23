@@ -14,7 +14,9 @@ import { getCancelOrderTxRequest } from 'wallet/src/features/transactions/cancel
  * Construct cancellation transaction with increased gas (based on current network conditions),
  * then use it to compute new gas info.
  */
-export function useCancellationGasFeeInfo(transaction: TransactionDetails): CancellationGasFeeDetails | undefined {
+export function useCancellationGasFeeInfo(
+  transaction: TransactionDetails,
+): CancellationGasFeeDetails | undefined {
   const classicCancelRequest = useMemo(() => {
     return {
       chainId: transaction.chainId,
@@ -104,7 +106,10 @@ function getCancellationGasFeeDisplayValue(
   previousDisplayValue: string,
 ): string {
   // Use the original ratio of displayValue to value to maintain consistency with original gas fees
-  return getCancelationGasFee(adjustedFeeDetails, gasLimit).mul(previousDisplayValue).div(previousValue).toString()
+  return getCancelationGasFee(adjustedFeeDetails, gasLimit)
+    .mul(previousDisplayValue)
+    .div(previousValue)
+    .toString()
 }
 
 function getCancelationGasFee(adjustedFeeDetails: FeeDetails, gasLimit: string): BigNumber {

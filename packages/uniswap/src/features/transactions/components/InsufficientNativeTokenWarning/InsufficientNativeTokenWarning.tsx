@@ -45,12 +45,15 @@ export function InsufficientNativeTokenWarning({
   }
 
   if (!address) {
-    getLogger().error(new Error('Unexpected render of `InsufficientNativeTokenWarning` without an active address'), {
-      tags: {
-        file: 'InsufficientNativeTokenWarning.tsx',
-        function: 'InsufficientNativeTokenWarning',
+    getLogger().error(
+      new Error('Unexpected render of `InsufficientNativeTokenWarning` without an active address'),
+      {
+        tags: {
+          file: 'InsufficientNativeTokenWarning.tsx',
+          function: 'InsufficientNativeTokenWarning',
+        },
       },
-    })
+    )
     return null
   }
 
@@ -71,7 +74,9 @@ function InsufficientNativeTokenWarningContent({
   nativeCurrency,
 }: {
   address: Address
-  parsedInsufficientNativeTokenWarning: NonNullable<ReturnType<typeof useInsufficientNativeTokenWarning>>
+  parsedInsufficientNativeTokenWarning: NonNullable<
+    ReturnType<typeof useInsufficientNativeTokenWarning>
+  >
   nativeCurrencyInfo: CurrencyInfo
   nativeCurrency: Currency
 }): JSX.Element {
@@ -89,7 +94,8 @@ function InsufficientNativeTokenWarningContent({
     currencyChainId: nativeCurrencyInfo.currency.chainId,
   })
 
-  const shouldShowNetworkName = nativeCurrency.symbol === 'ETH' && nativeCurrency.chainId !== UniverseChainId.Mainnet
+  const shouldShowNetworkName =
+    nativeCurrency.symbol === 'ETH' && nativeCurrency.chainId !== UniverseChainId.Mainnet
 
   const onClose = (): void => {
     setShowModal(false)

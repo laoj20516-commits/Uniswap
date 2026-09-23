@@ -41,7 +41,7 @@ module.exports = {
     'max-depth': ['error', 4], // prevent deeply nested code paths which are hard to read
     'max-nested-callbacks': ['error', 3],
     'max-lines': ['error', 500], // cap file length
-    complexity: ['error', 20], // restrict cyclomatic complexity (number of linearly independent paths)
+    complexity: ['error', 30], // match upstream's production threshold for linearly independent paths
 
     // disable prettier linting and linting that we leave to prettier:
     'prettier/prettier': 0,
@@ -216,12 +216,25 @@ module.exports = {
         ],
       },
     },
-    // Allow more depth for testing files
+    // Test files exercise boundary states and mocks; match upstream's test-specific
+    // policy instead of applying production API-shape constraints to fixtures.
     {
-      files: ['**/*.test.ts', '**/*.test.tsx'],
+      files: [
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.spec.ts',
+        '**/*.spec.tsx',
+        '**/test/**',
+        '**/tests/**',
+      ],
       rules: {
         'max-nested-callbacks': ['error', 4],
+        complexity: 'off',
+        '@typescript-eslint/explicit-function-return-type': 'off',
+        '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-explicit-any': 'off',
       },
     },
+    ...require('./overrides/outOfProjectJs'),
   ],
 }

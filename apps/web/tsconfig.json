@@ -1,11 +1,10 @@
 {
-  "extends": "../../config/tsconfig/web.json",
+  "extends": ["../../config/tsconfig/web.json", "./tsconfig.paths.json"],
   // 与 extension→nextjs、mobile→expo 一样，应用层统一从 config/tsconfig 继承；Cypress 子工程见 cypress/tsconfig.json
   "compilerOptions": {
     "allowJs": true,
     "allowSyntheticDefaultImports": true,
     "alwaysStrict": true,
-    "baseUrl": "src",
     "composite": true,
     "declarationMap": false,
     "downlevelIteration": true,
@@ -36,43 +35,23 @@
     "experimentalDecorators": false,
     "preserveSymlinks": false,
     "types": ["jest", "chrome", "react", "react-dom"],
-    "useUnknownInCatchVariables": false,
-    "paths": {
-      "hooks/useConnect": ["hooks/useConnect.tsx"],
-      "@/hooks/useConnect": ["hooks/useConnect.tsx"],
-      "hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
-      "@/hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
-      "hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
-      "@/hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
-      "@uniswap/sdk-core": ["../../packages/sdk-core/src"],
-      "@uniswap/sdk-core/*": ["../../packages/sdk-core/src/*"],
-      "@uniswap/permit2-sdk": ["../../packages/uniswap-permit2-sdk/src/index.ts"],
-      "@laotl5342/permit2-sdk": ["../../packages/permit2-sdk/src/index.ts"],
-      "@uniswap/trading-api-route-types": ["../../packages/trading-api-route-types/src/index.ts"],
-      "ui/*": ["../../packages/ui/src/*"],
-      "ui/src": ["../../packages/ui/src"],
-      "ui/src/*": ["../../packages/ui/src/*"],
-      "uniswap/*": ["../../packages/uniswap/src/*"],
-      "utilities/*": ["../../packages/utilities/src/*"],
-      "axios": ["../../packages/axios/src/index.browser.ts"],
-      "@laotl5342/axios": ["../../packages/axios/src/index.browser.ts"],
-      "routing-api-hooks-allowlist": [
-        "../../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
-      ]
-    },
+    "useUnknownInCatchVariables": false
   },
   "include": [
     "src/**/*",
     "src/**/*.json",
+    "cypress/fixtures/**/*.json",
     ".storybook/preview.tsx",
     ".storybook/main.ts",
+    "cracoNodeEnv.cjs",
+    "craco.config.utils.cjs",
     "src/types/global.d.ts",
     "src/types/rive-app-canvas-wasm.d.ts",
     "src/types/query.ts",
     "../../index.d.ts",
     "../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
   ],
-  "exclude": ["node_modules", "build", ".wrangler", ".tamagui", "dist"],
+  "exclude": ["node_modules", "build", ".wrangler", ".tamagui", "dist", ".jest-cache"],
   "references": [
     {
       "path": "../../packages/ui"

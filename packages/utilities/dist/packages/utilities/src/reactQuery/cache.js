@@ -3,6 +3,7 @@ export var ReactQueryCacheKey;
 (function (ReactQueryCacheKey) {
     ReactQueryCacheKey["CameraPermission"] = "CameraPermission";
     ReactQueryCacheKey["DensityChartData"] = "DensityChartData";
+    ReactQueryCacheKey["LiquidityBarData"] = "LiquidityBarData";
     ReactQueryCacheKey["LocalActivities"] = "localActivities";
     ReactQueryCacheKey["OnchainBalances"] = "OnchainBalances";
     ReactQueryCacheKey["OnchainENS"] = "OnchainENS";
@@ -14,6 +15,7 @@ export var ReactQueryCacheKey;
     ReactQueryCacheKey["UniswapApi"] = "UniswapApi";
     ReactQueryCacheKey["UnitagsApi"] = "UnitagsApi";
     ReactQueryCacheKey["WalletGetCapabilities"] = "WalletGetCapabilities";
+    ReactQueryCacheKey["WalletSignAuthorizationProbe"] = "WalletSignAuthorizationProbe";
     ReactQueryCacheKey["MismatchAccount"] = "MismatchAccount";
     ReactQueryCacheKey["IsSmartContractAddress"] = "IsSmartContractAddress";
     ReactQueryCacheKey["TokenList"] = "TokenList";

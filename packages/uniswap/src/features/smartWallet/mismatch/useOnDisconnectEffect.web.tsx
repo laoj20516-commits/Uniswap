@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useDispatch } from 'react-redux'
 import { setHasShownMismatchToast } from 'uniswap/src/features/behaviorHistory/slice'
+import { resetMismatchToastShowLock } from 'uniswap/src/features/smartWallet/mismatch/mismatchToastLock'
 import { isTestEnv } from 'utilities/src/environment/env'
 import { isExtension } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
@@ -11,6 +12,7 @@ export function useOnDisconnectEffectWeb(): void {
   const dispatch = useDispatch()
 
   const handleResetToastState = useEvent(() => {
+    resetMismatchToastShowLock()
     dispatch(setHasShownMismatchToast(false))
   })
 

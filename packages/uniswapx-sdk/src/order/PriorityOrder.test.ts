@@ -1,12 +1,6 @@
 import { BigNumber, ethers } from "ethers";
 
-import {
-  CosignedPriorityOrder,
-  CosignedPriorityOrderInfo,
-  OrderNotFillable,
-  //UnsignedPriorityOrder,
-  //UnsignedPriorityOrderInfo,
-} from "./PriorityOrder.js";
+import { CosignedPriorityOrder, CosignedPriorityOrderInfo, OrderNotFillable } from "./PriorityOrder.js";
 
 const BLOCK = BigNumber.from(100);
 
@@ -16,9 +10,7 @@ const INPUT_TOKEN = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const OUTPUT_TOKEN = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
 
 describe("PriorityOrder", () => {
-  const getFullOrderInfo = (
-    data: Partial<CosignedPriorityOrderInfo>
-  ): CosignedPriorityOrderInfo => {
+  const getFullOrderInfo = (data: Partial<CosignedPriorityOrderInfo>): CosignedPriorityOrderInfo => {
     return Object.assign(
       {
         deadline: NOW + 1000,
@@ -48,7 +40,7 @@ describe("PriorityOrder", () => {
         },
         cosignature: "0x",
       },
-      data
+      data,
     );
   };
 
@@ -77,7 +69,7 @@ describe("PriorityOrder", () => {
         order.resolve({
           priorityFee: BigNumber.from(1),
           currentBlock: BLOCK.sub(10),
-        })
+        }),
       ).toThrowError(new OrderNotFillable("Target block in the future"));
 
       order = new CosignedPriorityOrder(
@@ -86,14 +78,14 @@ describe("PriorityOrder", () => {
             auctionTargetBlock: BigNumber.from(0),
           },
         }),
-        1
+        1,
       );
 
       expect(() =>
         order.resolve({
           priorityFee: BigNumber.from(1),
           currentBlock: BLOCK.sub(1),
-        })
+        }),
       ).toThrowError(new OrderNotFillable("Start block in the future"));
     });
 
@@ -106,9 +98,7 @@ describe("PriorityOrder", () => {
       expect(resolved.input.token).toEqual(order.info.input.token);
       expect(resolved.input.amount).toEqual(order.info.input.amount);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].amount.add(1)
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].amount.add(1));
     });
   });
 });

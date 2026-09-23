@@ -122,6 +122,13 @@ function useOnActivityUpdate(): OnActivityUpdate {
           )
         }
 
+        // Dismiss pending toast keyed by the same hash so Confirmed toast can mount (registry replaces).
+        if (isBatchTransactionUpdate(activity)) {
+          popupRegistry.removePopup(original.hash)
+        } else {
+          popupRegistry.removePopup(hash)
+        }
+
         // Bridge tx: show bridge-specific popup (origin → target chain); otherwise generic transaction popup
         if (displayType === WebTransactionType.BRIDGE && 'inputChainId' in original.info) {
           const bridgeInfo = original.info as { inputChainId?: number; outputChainId?: number }
@@ -135,7 +142,7 @@ function useOnActivityUpdate(): OnActivityUpdate {
             popupDismissalTime,
           )
         } else {
-          popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash, popupDismissalTime)
+          popupRegistry.addPopup({ type: PopupType.Transaction, hash, chainId }, hash, popupDismissalTime)
         }
       } else if (activity.type === 'signature') {
         const { chainId, original, update } = activity
@@ -154,9 +161,24 @@ function useOnActivityUpdate(): OnActivityUpdate {
         if (updatedOrder.status === UniswapXOrderStatus.FILLED) {
           const hash = updatedOrder.txHash
           const from = original.offerer
-          // Add a transaction in addition to updating signature for filled orders
+          // Add a transaction in addition to updating signature for filled orders.
+          // Order service already settled the fill — confirm immediately so ActivityPopup
+          // shows "Swapped" (legacy ConfirmSwapModal did the same on FILLED without waiting
+          // for a historical filler receipt that E2E/RPC may not resolve).
           dispatch(addTransaction({ chainId, from, hash, info: updatedOrder.swapInfo }))
-          popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash, popupDismissalTime)
+          if (hash) {
+            dispatch(
+              finalizeTransaction({
+                account: from,
+                chainId,
+                hash,
+                status: TransactionStatus.Confirmed,
+              }),
+            )
+          }
+          // Replace pending Order toast with Confirmed transaction toast (same closed loop as classic).
+          popupRegistry.removePopup(original.orderHash)
+          popupRegistry.addPopup({ type: PopupType.Transaction, hash, chainId }, hash, popupDismissalTime)
 
           // Only track swap success for non-limit orders; limit order fill-time will throw off time tracking analytics
           if (original.type !== SignatureType.SIGN_LIMIT) {

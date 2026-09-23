@@ -1,16 +1,11 @@
-import { SignatureLike } from "@ethersproject/bytes";
-import {
-  PermitTransferFrom,
-  PermitTransferFromData,
-  SignatureTransfer,
-  Witness,
-} from "@laotl5342/permit2-sdk";
+import type { SignatureLike } from "@ethersproject/bytes";
+import { PermitTransferFrom, PermitTransferFromData, SignatureTransfer, Witness } from "@laotl5342/permit2-sdk";
 import { BigNumber, ethers } from "ethers";
 
-import { getPermit2 } from "../utils/index.js";
-import { ResolvedUniswapXOrder } from "../utils/OrderQuoter.js";
 import { getDecayedAmount } from "../utils/dutchDecay.js";
+import { getPermit2 } from "../utils/index.js";
 import { originalIfZero } from "../utils/order.js";
+import { ResolvedUniswapXOrder } from "../utils/OrderQuoter.js";
 
 import {
   BlockOverrides,
@@ -60,8 +55,7 @@ type V2WitnessInfo = {
   baseOutputs: DutchOutput[];
 };
 
-const COSIGNER_DATA_TUPLE_ABI =
-  "tuple(uint256,uint256,address,uint256,uint256,uint256[])";
+const COSIGNER_DATA_TUPLE_ABI = "tuple(uint256,uint256,address,uint256,uint256,uint256[])";
 
 const V2_DUTCH_ORDER_TYPES = {
   V2DutchOrder: [
@@ -107,16 +101,12 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
   constructor(
     public readonly info: UnsignedV2DutchOrderInfo,
     public readonly chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     this.permit2Address = getPermit2(chainId, _permit2Address);
   }
 
-  static fromJSON(
-    json: UnsignedV2DutchOrderInfoJSON,
-    chainId: number,
-    _permit2Address?: string
-  ): UnsignedV2DutchOrder {
+  static fromJSON(json: UnsignedV2DutchOrderInfoJSON, chainId: number, _permit2Address?: string): UnsignedV2DutchOrder {
     return new UnsignedV2DutchOrder(
       {
         ...json,
@@ -134,20 +124,12 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
         })),
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
-  static parse(
-    encoded: string,
-    chainId: number,
-    permit2?: string
-  ): UnsignedV2DutchOrder {
-    return new UnsignedV2DutchOrder(
-      parseSerializedOrder(encoded),
-      chainId,
-      permit2
-    );
+  static parse(encoded: string, chainId: number, permit2?: string): UnsignedV2DutchOrder {
+    return new UnsignedV2DutchOrder(parseSerializedOrder(encoded), chainId, permit2);
   }
 
   /**
@@ -185,7 +167,7 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
    * @inheritdoc order
    */
   get blockOverrides(): BlockOverrides {
-      return undefined
+    return undefined;
   }
 
   /**
@@ -204,17 +186,8 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
           this.info.additionalValidationData,
         ],
         this.info.cosigner,
-        [
-          this.info.input.token,
-          this.info.input.startAmount,
-          this.info.input.endAmount,
-        ],
-        this.info.outputs.map((output) => [
-          output.token,
-          output.startAmount,
-          output.endAmount,
-          output.recipient,
-        ]),
+        [this.info.input.token, this.info.input.startAmount, this.info.input.endAmount],
+        this.info.outputs.map((output) => [output.token, output.startAmount, output.endAmount, output.recipient]),
         // use empty default for cosignerData and cosignature
         [0, 0, ethers.constants.AddressZero, 0, 0, [0]],
         "0x",
@@ -228,14 +201,9 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
   getSigner(signature: SignatureLike): string {
     return ethers.utils.computeAddress(
       ethers.utils.recoverPublicKey(
-        SignatureTransfer.hash(
-          this.toPermit(),
-          this.permit2Address,
-          this.chainId,
-          this.witness()
-        ),
-        signature
-      )
+        SignatureTransfer.hash(this.toPermit(), this.permit2Address, this.chainId, this.witness()),
+        signature,
+      ),
     );
   }
 
@@ -247,7 +215,7 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
       this.toPermit(),
       this.permit2Address,
       this.chainId,
-      this.witness()
+      this.witness(),
     ) as PermitTransferFromData;
   }
 
@@ -255,9 +223,7 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
    * @inheritdoc Order
    */
   hash(): string {
-    return ethers.utils._TypedDataEncoder
-      .from(V2_DUTCH_ORDER_TYPES)
-      .hash(this.witnessInfo());
+    return ethers.utils._TypedDataEncoder.from(V2_DUTCH_ORDER_TYPES).hash(this.witnessInfo());
   }
 
   /**
@@ -337,9 +303,9 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
               cosignerData.inputOverride,
               cosignerData.outputOverrides,
             ],
-          ]
+          ],
         ),
-      ]
+      ],
     );
   }
 }
@@ -349,7 +315,7 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
   static fromUnsignedOrder(
     order: UnsignedV2DutchOrder,
     cosignerData: CosignerData,
-    cosignature: string
+    cosignature: string,
   ): CosignedV2DutchOrder {
     return new CosignedV2DutchOrder(
       {
@@ -358,16 +324,12 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
         cosignature,
       },
       order.chainId,
-      order.permit2Address
+      order.permit2Address,
     );
   }
 
   // build a cosigned order from json
-  static fromJSON(
-    json: CosignedV2DutchOrderInfoJSON,
-    chainId: number,
-    _permit2Address?: string
-  ): CosignedV2DutchOrder {
+  static fromJSON(json: CosignedV2DutchOrderInfoJSON, chainId: number, _permit2Address?: string): CosignedV2DutchOrder {
     return new CosignedV2DutchOrder(
       {
         ...json,
@@ -387,38 +349,26 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
           decayStartTime: json.cosignerData.decayStartTime,
           decayEndTime: json.cosignerData.decayEndTime,
           exclusiveFiller: json.cosignerData.exclusiveFiller,
-          exclusivityOverrideBps: BigNumber.from(
-            json.cosignerData.exclusivityOverrideBps
-          ),
+          exclusivityOverrideBps: BigNumber.from(json.cosignerData.exclusivityOverrideBps),
           inputOverride: BigNumber.from(json.cosignerData.inputOverride),
-          outputOverrides: json.cosignerData.outputOverrides.map(
-            BigNumber.from
-          ),
+          outputOverrides: json.cosignerData.outputOverrides.map(BigNumber.from),
         },
         cosignature: json.cosignature,
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
   // build a cosigned order from serialized
-  static parse(
-    encoded: string,
-    chainId: number,
-    permit2?: string
-  ): CosignedV2DutchOrder {
-    return new CosignedV2DutchOrder(
-      parseSerializedOrder(encoded),
-      chainId,
-      permit2
-    );
+  static parse(encoded: string, chainId: number, permit2?: string): CosignedV2DutchOrder {
+    return new CosignedV2DutchOrder(parseSerializedOrder(encoded), chainId, permit2);
   }
 
   constructor(
     public readonly info: CosignedV2DutchOrderInfo,
     public readonly chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     super(info, chainId, _permit2Address);
   }
@@ -436,12 +386,9 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
         decayStartTime: this.info.cosignerData.decayStartTime,
         decayEndTime: this.info.cosignerData.decayEndTime,
         exclusiveFiller: this.info.cosignerData.exclusiveFiller,
-        exclusivityOverrideBps:
-          this.info.cosignerData.exclusivityOverrideBps.toNumber(),
+        exclusivityOverrideBps: this.info.cosignerData.exclusivityOverrideBps.toNumber(),
         inputOverride: this.info.cosignerData.inputOverride.toString(),
-        outputOverrides: this.info.cosignerData.outputOverrides.map((o) =>
-          o.toString()
-        ),
+        outputOverrides: this.info.cosignerData.outputOverrides.map((o) => o.toString()),
       },
       cosignature: this.info.cosignature,
     };
@@ -458,13 +405,10 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
           {
             decayStartTime: this.info.cosignerData.decayStartTime,
             decayEndTime: this.info.cosignerData.decayEndTime,
-            startAmount: originalIfZero(
-              this.info.cosignerData.inputOverride,
-              this.info.input.startAmount
-            ),
+            startAmount: originalIfZero(this.info.cosignerData.inputOverride, this.info.input.startAmount),
             endAmount: this.info.input.endAmount,
           },
-          options.timestamp
+          options.timestamp,
         ),
       },
       outputs: this.info.outputs.map((output, idx) => {
@@ -479,11 +423,11 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
               startAmount: originalIfZero(
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 this.info.cosignerData!.outputOverrides[idx],
-                output.startAmount
+                output.startAmount,
               ),
               endAmount: output.endAmount,
             },
-            options.timestamp
+            options.timestamp,
           ),
         };
       }),
@@ -506,17 +450,8 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
           this.info.additionalValidationData,
         ],
         this.info.cosigner,
-        [
-          this.info.input.token,
-          this.info.input.startAmount,
-          this.info.input.endAmount,
-        ],
-        this.info.outputs.map((output) => [
-          output.token,
-          output.startAmount,
-          output.endAmount,
-          output.recipient,
-        ]),
+        [this.info.input.token, this.info.input.startAmount, this.info.input.endAmount],
+        this.info.outputs.map((output) => [output.token, output.startAmount, output.endAmount, output.recipient]),
         [
           this.info.cosignerData.decayStartTime,
           this.info.cosignerData.decayEndTime,
@@ -535,10 +470,7 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
    *  @returns The address which co-signed the order
    */
   recoverCosigner(): string {
-    return ethers.utils.verifyMessage(
-      this.cosignatureHash(this.info.cosignerData),
-      this.info.cosignature
-    );
+    return ethers.utils.verifyMessage(this.cosignatureHash(this.info.cosignerData), this.info.cosignature);
   }
 }
 
@@ -547,25 +479,11 @@ function parseSerializedOrder(serialized: string): CosignedV2DutchOrderInfo {
   const decoded = abiCoder.decode(V2_DUTCH_ORDER_ABI, serialized);
   const [
     [
-      [
-        reactor,
-        swapper,
-        nonce,
-        deadline,
-        additionalValidationContract,
-        additionalValidationData,
-      ],
+      [reactor, swapper, nonce, deadline, additionalValidationContract, additionalValidationData],
       cosigner,
       [inputToken, inputStartAmount, inputEndAmount],
       outputs,
-      [
-        decayStartTime,
-        decayEndTime,
-        exclusiveFiller,
-        exclusivityOverrideBps,
-        inputOverride,
-        outputOverrides,
-      ],
+      [decayStartTime, decayEndTime, exclusiveFiller, exclusivityOverrideBps, inputOverride, outputOverrides],
       cosignature,
     ],
   ] = decoded;
@@ -582,22 +500,14 @@ function parseSerializedOrder(serialized: string): CosignedV2DutchOrderInfo {
       startAmount: inputStartAmount,
       endAmount: inputEndAmount,
     },
-    outputs: outputs.map(
-      ([token, startAmount, endAmount, recipient]: [
-        string,
-        number,
-        number,
-        string,
-        boolean
-      ]) => {
-        return {
-          token,
-          startAmount,
-          endAmount,
-          recipient,
-        };
-      }
-    ),
+    outputs: outputs.map(([token, startAmount, endAmount, recipient]: [string, number, number, string, boolean]) => {
+      return {
+        token,
+        startAmount,
+        endAmount,
+        recipient,
+      };
+    }),
     cosignerData: {
       decayStartTime: decayStartTime.toNumber(),
       decayEndTime: decayEndTime.toNumber(),

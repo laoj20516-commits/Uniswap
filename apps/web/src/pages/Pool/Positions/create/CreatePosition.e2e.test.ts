@@ -1,49 +1,18 @@
-import { ONE_MILLION_USDT } from 'playwright/anvil/utils'
-import { expect, testWithAnvil as test } from 'playwright/fixtures'
-import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
-import { stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
-import { USDT } from 'uniswap/src/constants/tokens'
-import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { assume0xAddress } from 'utils/wagmi'
+import { testWithAnvil as test } from 'playwright/fixtures'
+import { POSITION_CREATE_E2E_DESCRIBE_TIMEOUT_MS } from 'playwright/fixtures/e2eTimeouts'
+import {
+  createEthUsdtCustomRangePosition,
+  createEthUsdtFullRangePosition,
+} from 'pages/Pool/Positions/create/createPositionE2e'
 
 test.describe('Create position', () => {
+  test.describe.configure({ timeout: POSITION_CREATE_E2E_DESCRIBE_TIMEOUT_MS })
+
   test('Create position with full range', async ({ page, anvil, graphql }) => {
-    await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.createLp)
-    await graphql.intercept('SearchTokens', 'search_token_tether.json')
-    await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
-    await page.goto(withEagerlyConnectDisabled('/positions/create'))
-    await page.getByRole('button', { name: 'Choose token' }).click()
-    await page.getByTestId(TestID.ExploreSearchInput).fill(USDT.address)
-    // eslint-disable-next-line
-    await page.getByTestId('token-option-1-USDT').first().click()
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByTestId(TestID.AmountInputIn).first().click()
-    await page.getByTestId(TestID.AmountInputIn).first().fill('1')
-    await page.getByRole('button', { name: 'Review' }).click()
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByText('Created position')).toBeVisible()
-    await expect(page).toHaveURL('/positions')
+    await createEthUsdtFullRangePosition(page, anvil, graphql)
   })
 
   test('Create position with custom range', async ({ page, anvil, graphql }) => {
-    await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.createLp)
-    await graphql.intercept('SearchTokens', 'search_token_tether.json')
-    await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
-    await page.goto(withEagerlyConnectDisabled('/positions/create'))
-    await page.getByRole('button', { name: 'Choose token' }).click()
-    await page.getByTestId(TestID.ExploreSearchInput).fill(USDT.address)
-    // eslint-disable-next-line
-    await page.getByTestId('token-option-1-USDT').first().click()
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByText('Custom range').click()
-    await page.getByTestId(TestID.AmountInputIn).first().click()
-    await page.getByTestId(TestID.AmountInputIn).first().fill('1')
-    await page.getByTestId(TestID.RangeInputDecrement + '-0').click()
-    await page.getByTestId(TestID.RangeInputIncrement + '-1').click()
-    await page.getByRole('button', { name: 'Review' }).click()
-    await page.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByText('Created position')).toBeVisible()
-    await expect(page).toHaveURL('/positions')
+    await createEthUsdtCustomRangePosition(page, anvil, graphql)
   })
 })

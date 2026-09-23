@@ -6,185 +6,31 @@
  */
 
 // ============================================================================
-// 基础类型定义
+// 基础类型定义 — URA routing config from @uniswap/trading-api-route-types
 // ============================================================================
 
-/**
- * 配置类型定义 - 完全匹配前端配置
- * Config types should match URA config schemas https://github.com/Uniswap/backend/blob/main/packages/services/unified-routing-api/lib/util/validator.ts
- */
+export type {
+  BridgeConfig,
+  ClassicAPIConfig,
+  LimitOrderConfig,
+  RoutingConfig,
+  RoutingType,
+  UniswapXConfig,
+  UniswapXPriorityOrdersConfig,
+  UniswapXv2Config,
+  UniswapXv3Config,
+  UnwrapConfig,
+  WrapConfig,
+} from '@uniswap/trading-api-route-types'
 
-/**
- * Classic API 配置
- */
-export interface ClassicAPIConfig {
-  routingType: 'CLASSIC'
-  protocols?: string[]
-  gasPriceWei?: string
-  simulateFromAddress?: string
-  recipient?: string
-  permitSignature?: string
-  permitNonce?: string
-  permitExpiration?: number
-  permitAmount?: string
-  permitSigDeadline?: number
-  deadline?: number
-  minSplits?: number
-  forceCrossProtocol?: boolean
-  forceMixedRoutes?: boolean
-  slippageTolerance?: number
-  algorithm?: string
-  quoteSpeed?: string
-  enableFeeOnTransferFeeFetching?: boolean
-}
+export {
+  isUniswapXConfig,
+  isUniswapXPriorityOrdersConfig,
+  isUniswapXv2Config,
+  isUniswapXv3Config,
+} from '@uniswap/trading-api-route-types'
 
-/**
- * UniswapX Config (DUTCH_LIMIT / DUTCH_V1)
- */
-export interface UniswapXConfig {
-  routingType: 'DUTCH_LIMIT'
-  swapper?: string
-  exclusivityOverrideBps?: number
-  startTimeBufferSecs?: number
-  auctionPeriodSecs?: number
-  deadlineBufferSecs?: number
-  slippageTolerance?: number
-  useSyntheticQuotes?: boolean
-  priceImprovementBps?: number
-  forceOpenOrders?: boolean
-}
-
-/**
- * UniswapX V2 Config
- */
-export interface UniswapXv2Config {
-  routingType: 'DUTCH_V2'
-  swapper?: string
-  deadlineBufferSecs?: number
-  useSyntheticQuotes?: boolean
-  slippageTolerance?: string
-}
-
-/**
- * UniswapX V3 Config
- */
-export interface UniswapXv3Config {
-  routingType: 'DUTCH_V3'
-  swapper?: string
-  deadlineBufferSecs?: number
-  useSyntheticQuotes?: boolean
-  slippageTolerance?: string
-}
-
-/**
- * UniswapX Priority Orders Config
- */
-export interface UniswapXPriorityOrdersConfig {
-  routingType: 'PRIORITY'
-  swapper?: string
-  mpsPerPriorityFeeWei?: number
-  baselinePriorityFeeWei?: number
-  startTimeBufferSecs?: number
-  deadlineBufferSecs?: number
-}
-
-/**
- * Bridge Config
- */
-export interface BridgeConfig {
-  routingType: 'BRIDGE'
-  swapper?: string
-  recipient?: string
-  [key: string]: unknown // 允许其他桥接相关配置
-}
-
-/**
- * Limit Order Config
- */
-export interface LimitOrderConfig {
-  routingType: 'LIMIT_ORDER'
-  swapper?: string
-  recipient?: string
-  [key: string]: unknown // 允许其他限价单相关配置
-}
-
-/**
- * Wrap Config
- */
-export interface WrapConfig {
-  routingType: 'WRAP'
-  swapper?: string
-  recipient?: string
-  [key: string]: unknown // 允许其他包装相关配置
-}
-
-/**
- * Unwrap Config
- */
-export interface UnwrapConfig {
-  routingType: 'UNWRAP'
-  swapper?: string
-  recipient?: string
-  [key: string]: unknown // 允许其他解包相关配置
-}
-
-/**
- * 路由类型字面量联合类型
- */
-export type RoutingType =
-  | 'CLASSIC'
-  | 'DUTCH_LIMIT'
-  | 'DUTCH_V2'
-  | 'DUTCH_V3'
-  | 'PRIORITY'
-  | 'BRIDGE'
-  | 'LIMIT_ORDER'
-  | 'WRAP'
-  | 'UNWRAP'
-
-/**
- * 路由配置联合类型 - 完全匹配前端的 RoutingConfig
- */
-export type RoutingConfig =
-  | ClassicAPIConfig
-  | UniswapXConfig
-  | UniswapXv2Config
-  | UniswapXv3Config
-  | UniswapXPriorityOrdersConfig
-  | BridgeConfig
-  | LimitOrderConfig
-  | WrapConfig
-  | UnwrapConfig
-
-/**
- * 类型守卫函数 - 检查配置是否为 UniswapXConfig
- */
-export function isUniswapXConfig(config: RoutingConfig | undefined): config is UniswapXConfig {
-  return config !== undefined && config.routingType === 'DUTCH_LIMIT'
-}
-
-/**
- * 类型守卫函数 - 检查配置是否为 UniswapXv2Config
- */
-export function isUniswapXv2Config(config: RoutingConfig | undefined): config is UniswapXv2Config {
-  return config !== undefined && config.routingType === 'DUTCH_V2'
-}
-
-/**
- * 类型守卫函数 - 检查配置是否为 UniswapXv3Config
- */
-export function isUniswapXv3Config(config: RoutingConfig | undefined): config is UniswapXv3Config {
-  return config !== undefined && config.routingType === 'DUTCH_V3'
-}
-
-/**
- * 类型守卫函数 - 检查配置是否为 UniswapXPriorityOrdersConfig
- */
-export function isUniswapXPriorityOrdersConfig(
-  config: RoutingConfig | undefined
-): config is UniswapXPriorityOrdersConfig {
-  return config !== undefined && config.routingType === 'PRIORITY'
-}
+import type { RoutingConfig } from '@uniswap/trading-api-route-types'
 
 /** Matches apps/web `QuoteIntent` / Unified Routing API `intent` field. */
 export type UnifiedQuoteIntent = 'quote' | 'pricing' | 'limit_market_price'
@@ -215,6 +61,11 @@ export interface QuoteRequest {
    *   Otherwise stays on CLASSIC/DUTCH_* (spot reference) — see quoteService.
    */
   intent?: UnifiedQuoteIntent
+  /**
+   * USD-denominated reference quote (e.g. `useUSDCPrice` / token spot price).
+   * When true, `generateQuote` may synthesize amounts from derivedETH prices when no pool route exists.
+   */
+  isUSDQuote?: boolean
   configs: RoutingConfig[]
 }
 
@@ -342,6 +193,12 @@ export type {
 /** 后端 classic 路由中的 v4 一跳（与 OpenAPI `V4PoolInRoute` 相同扁平形状）。 */
 export type V4PoolInRoute = FlatV4PoolInRoute
 
+/**
+ * One hop in a classic URA route — V2 / V3 / V4 (OpenAPI / Routing API SupportedPoolInRoute).
+ * Multi-hop local graph and SOR→URA both emit this union.
+ */
+export type ClassicPoolInRoute = V3PoolInRoute | V2PoolInRoute | V4PoolInRoute
+
 // ============================================================================
 // CLASSIC 报价类型定义
 // ============================================================================
@@ -390,10 +247,10 @@ export interface ClassicQuoteData {
    * Per-hop pools from the router/SOR. Token addresses follow **on-chain** pools: when the client
    * requests native currency, hops use **wrapped native** (e.g. WETH on Ethereum) in `tokenIn` /
    * `tokenOut`, not a separate “native-only” pool token. Web must align `Currency` (native) with
-   * these endpoints when building `@uniswap/v3-sdk` `Route` — see `apps/web` `getTradeCurrencies` /
+   * these endpoints when building `@laotl5342/v3-sdk` `Route` — see `apps/web` `getTradeCurrencies` /
    * `alignNativeEndpointsWithClassicRoute` in `state/routing/utils.ts`.
    */
-  route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
+  route: Array<ClassicPoolInRoute[]>
   routeString: string
   gasUseEstimate?: string
   gasUseEstimateUSD?: string
@@ -436,12 +293,25 @@ export interface ClassicQuoteData {
   maxPriorityFeePerGas?: string
   txFailureReasons?: Array<{ reason?: string }>
   priceImpact?: number
-  aggregatedOutputs?: Array<{ token?: string; amount?: string; recipient?: string }>
+  aggregatedOutputs?: Array<{
+    token?: string
+    amount?: string
+    recipient?: string
+    bps?: number
+    minAmount?: string
+  }>
   /** 由 backend 默认填充；供前端调用 UniversalRouter.execute */
-  universalRouter?: { commands: string; inputs: string[]; deadline: number; routerAddress?: string | null }
-  /** 报价来源：v2/v3 用 SwapRouter02 或 UniversalRouter；v4 用 V4RouterWithNative.unlock */
+  universalRouter?: {
+    commands: string
+    inputs: string[]
+    deadline: number
+    routerAddress?: string | null
+    /** msg.value for execute; required when WRAP_ETH / native settle is encoded */
+    value?: string
+  }
+  /** 报价来源：v2/v3 用 SwapRouter02 或 UniversalRouter；v4 生产路径用 UR `V4_SWAP` */
   quoteSource?: 'v2' | 'v3' | 'v4'
-  /** v4 专用：供前端调用 V4RouterWithNative.unlock(unlockData) 的 calldata 与 value */
+  /** 可选：自定义 V4RouterWithNative.unlock（生产主路径为 universalRouter） */
   v4Router?: { calldata: string; value: string; routerAddress: string }
 }
 
@@ -501,6 +371,13 @@ export interface DutchOrderQuoteData {
   portionBips?: number
   portionAmount?: string
   portionRecipient?: string
+  aggregatedOutputs?: Array<{
+    token?: string
+    amount?: string
+    recipient?: string
+    bps?: number
+    minAmount?: string
+  }>
 }
 
 // ============================================================================
@@ -554,6 +431,13 @@ export interface DutchOrderV2QuoteData {
   portionBips?: number
   portionAmount?: string
   portionRecipient?: string
+  aggregatedOutputs?: Array<{
+    token?: string
+    amount?: string
+    recipient?: string
+    bps?: number
+    minAmount?: string
+  }>
 }
 
 // ============================================================================
@@ -599,6 +483,11 @@ export interface UnsignedV3DutchOrderInfoJSON {
 
 export interface DutchOrderV3QuoteData {
   orderInfo: UnsignedV3DutchOrderInfoJSON
+  /**
+   * Wrapped-native address for API `DutchOrderInfoV3.input.token` (internal orderInfo.input has no token).
+   * Native placeholders from the quote request are resolved before return.
+   */
+  inputToken: string
   encodedOrder: string
   quoteId?: string
   requestId?: string
@@ -619,6 +508,13 @@ export interface DutchOrderV3QuoteData {
   portionRecipient?: string
   /** CLASSIC 路由的 gas 费用（USD），来自生成时所用的 classic 报价 */
   classicGasUseEstimateUSD?: string
+  aggregatedOutputs?: Array<{
+    token?: string
+    amount?: string
+    recipient?: string
+    bps?: number
+    minAmount?: string
+  }>
 }
 
 // ============================================================================
@@ -680,6 +576,13 @@ export interface PriorityOrderQuoteData {
   portionRecipient?: string
   /** CLASSIC 路由的 gas 费用（USD），来自生成时所用的 classic 报价 */
   classicGasUseEstimateUSD?: string
+  aggregatedOutputs?: Array<{
+    token?: string
+    amount?: string
+    recipient?: string
+    bps?: number
+    minAmount?: string
+  }>
 }
 
 // ============================================================================

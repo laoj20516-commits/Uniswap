@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer'
-import type { Page } from 'playwright/test'
+import type { Page } from '@playwright/test'
+import { EMBEDDED_WALLET_E2E_WEBAUTHN_TIMEOUT_MS } from 'playwright/fixtures/e2eTimeouts'
 import { routeApiPath } from 'playwright/fixtures/tradingApi'
 
 /** Default wallet address returned by stubbed `CreateWallet` (matches prior GetStarted E2E). */
@@ -14,6 +15,7 @@ export const EMBEDDED_WALLET_E2E_DEFAULT_ADDRESS =
 export function buildEmbeddedWalletChallengeJsonBody(unitagName: string): string {
   const optionsJson = JSON.stringify({
     challenge: Buffer.from('playwright-e2e-passkey-challenge-32b!').toString('base64url'),
+    // Playwright E2E page origin is `http://localhost:<port>` — Chromium WebAuthn rejects IP literal rpIds.
     rp: { name: 'Uniswap', id: 'localhost' },
     user: {
       id: Buffer.from('playwright-e2e-user').toString('base64url'),
@@ -21,8 +23,13 @@ export function buildEmbeddedWalletChallengeJsonBody(unitagName: string): string
       displayName: unitagName,
     },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-    timeout: 120_000,
+    timeout: EMBEDDED_WALLET_E2E_WEBAUTHN_TIMEOUT_MS,
     attestation: 'none',
+    authenticatorSelection: {
+      residentKey: 'preferred',
+      userVerification: 'preferred',
+    },
+    excludeCredentials: [],
   })
   return JSON.stringify({ challengeOptions: optionsJson })
 }
@@ -40,7 +47,7 @@ export async function setupEmbeddedWalletPasskeySignupRoutes(
 
   await routeApiPath(
     page,
-    `/api/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/Challenge`,
+    `/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/Challenge`,
     async (route) => {
       if (route.request().method() !== 'POST') {
         await route.continue()
@@ -56,7 +63,7 @@ export async function setupEmbeddedWalletPasskeySignupRoutes(
 
   await routeApiPath(
     page,
-    `/api/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/CreateWallet`,
+    `/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/CreateWallet`,
     async (route) => {
       if (route.request().method() !== 'POST') {
         await route.continue()
@@ -66,6 +73,27 @@ export async function setupEmbeddedWalletPasskeySignupRoutes(
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ walletAddress }),
+      })
+    },
+  )
+
+  await routeApiPath(
+    page,
+    `/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/SignMessages`,
+    async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      // Unitag claim signs via SignMessages; stub a non-empty signature so POST /unitags/username can proceed.
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          signedMessages: [
+            '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef1b',
+          ],
+        }),
       })
     },
   )

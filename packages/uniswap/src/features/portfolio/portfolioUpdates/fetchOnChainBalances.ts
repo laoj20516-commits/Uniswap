@@ -1,5 +1,4 @@
 import { ApolloCache, NormalizedCacheObject } from '@apollo/client'
-import { Address } from 'viem'
 import { CurrencyAmount, NativeCurrency, Token } from '@uniswap/sdk-core'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { fetchTradingApiIndicativeQuoteIgnoring404 } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiIndicativeQuoteQuery'
@@ -8,16 +7,27 @@ import {
   TokenDocument,
   TokenQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { IndicativeQuoteRequest, IndicativeQuoteResponse, TradeType } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  IndicativeQuoteRequest,
+  IndicativeQuoteResponse,
+  TradeType,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { currencyIdToContractInput, gqlTokenToCurrencyInfo } from 'uniswap/src/features/dataApi/utils'
+import {
+  currencyIdToContractInput,
+  gqlTokenToCurrencyInfo,
+} from 'uniswap/src/features/dataApi/utils'
 import { getOnChainBalancesFetch } from 'uniswap/src/features/portfolio/api'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { STABLECOIN_AMOUNT_OUT } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { toTradingApiSupportedChainId } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { CurrencyId } from 'uniswap/src/types/currency'
-import { currencyIdToAddress, currencyIdToChain, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
+import {
+  currencyIdToAddress,
+  currencyIdToChain,
+  isNativeCurrencyAddress,
+} from 'uniswap/src/utils/currencyId'
 import { getLogger } from 'utilities/src/logger/logger'
 
 type OnChainMap = Map<
@@ -44,7 +54,12 @@ export async function fetchOnChainBalances({
 }): Promise<OnChainMap> {
   const onchainBalancesByCurrencyId: OnChainMap = new Map()
 
-  getLogger().debug('getOnChainBalances.ts', 'getOnChainBalances', '[ITBU] Fetching onchain balances', currencyIds)
+  getLogger().debug(
+    'getOnChainBalances.ts',
+    'getOnChainBalances',
+    '[ITBU] Fetching onchain balances',
+    currencyIds,
+  )
 
   await Promise.all(
     Array.from(currencyIds).map(async (currencyId): Promise<void> => {
@@ -72,7 +87,9 @@ export async function fetchOnChainBalances({
       })?.token
 
       if (!token) {
-        getLogger().warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `token` found', { currencyId })
+        getLogger().warn('fetchOnChainBalances.ts', 'fetchOnChainBalances', 'No `token` found', {
+          currencyId,
+        })
         return
       }
 
@@ -232,7 +249,9 @@ function getInferredCachedDenominatedValue({
     const onchainQuantity = onchainQuantityCurrencyAmount.toExact()
 
     return {
-      value: (cachedTokenBalance.denominatedValue.value * parseFloat(onchainQuantity)) / cachedTokenBalance.quantity,
+      value:
+        (cachedTokenBalance.denominatedValue.value * parseFloat(onchainQuantity)) /
+        cachedTokenBalance.quantity,
       currency: cachedTokenBalance.denominatedValue.currency ?? 'USD',
     }
   }
@@ -240,7 +259,9 @@ function getInferredCachedDenominatedValue({
   return undefined
 }
 
-async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Promise<IndicativeQuoteResponse | undefined> {
+async function fetchIndicativeQuote(
+  params: IndicativeQuoteRequest,
+): Promise<IndicativeQuoteResponse | undefined> {
   try {
     return await fetchTradingApiIndicativeQuoteIgnoring404({ params })
   } catch (error) {

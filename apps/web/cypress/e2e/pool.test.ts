@@ -1,4 +1,4 @@
-describe('Pool', () => {
+describe.skip('Pool (migrated → src/pages/Redirects.e2e.test.ts Legacy Pool Redirects)', () => {
   beforeEach(() => {
     cy.visit('/pool').then(() => {
       cy.wait('@eth_blockNumber')

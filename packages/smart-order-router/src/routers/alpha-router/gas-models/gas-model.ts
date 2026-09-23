@@ -1,7 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool } from '@laotl5342/v3-sdk'
 import { ChainId, CurrencyAmount as CurrencyAmountRaw, Token } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 
 import { ProviderConfig } from '../../../providers/provider'
 import {

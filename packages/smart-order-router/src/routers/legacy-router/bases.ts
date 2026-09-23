@@ -84,6 +84,7 @@ export const BASES_TO_CHECK_TRADES_AGAINST = (_tokenProvider: ITokenProvider): C
     [ChainId.XLAYER]: [WRAPPED_NATIVE_CURRENCY[ChainId.XLAYER]!, USDC_XLAYER],
     [ChainId.LINEA]: [],
     [ChainId.TEMPO]: [],
+    [ChainId.MEGAETH]: [],
     [ChainId.SOLANA]: [],
   }
 }

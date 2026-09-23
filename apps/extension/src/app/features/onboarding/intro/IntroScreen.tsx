@@ -11,6 +11,7 @@ import { checksIfSupportsSidePanel } from 'src/app/utils/chrome'
 import { isOnboardedSelector } from 'src/app/utils/isOnboardedSelector'
 import { Button, Flex, Text } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
 import { useTimeout } from 'utilities/src/time/timing'
 
@@ -32,7 +33,7 @@ export function IntroScreen(): JSX.Element {
 
   return (
     <Trace logImpression screen={ExtensionOnboardingScreens.Landing}>
-      <Flex centered grow justifyContent="center">
+      <Flex centered grow justifyContent="center" testID={TestID.ExtensionOnboardingIntro}>
         <MainIntroWrapper
           belowFrameContent={
             <Flex px={80}>
@@ -44,7 +45,9 @@ export function IntroScreen(): JSX.Element {
             <Flex row backgroundColor="$surface1" borderRadius="$rounded16">
               <Button
                 variant="branded"
-                onPress={(): void => navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Create}`)}
+                onPress={(): void =>
+                  navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.Create}`)
+                }
               >
                 {isPasskeyImportEnabled
                   ? t('onboarding.landing.button.createAccount')
@@ -53,10 +56,15 @@ export function IntroScreen(): JSX.Element {
             </Flex>
             <Flex row>
               <Button
+                testID={TestID.ExtensionOnboardingLogInOrImport}
                 emphasis="secondary"
                 onPress={(): void =>
                   navigate(
-                    `/${TopLevelRoutes.Onboarding}/${isPasskeyImportEnabled ? OnboardingRoutes.SelectImportMethod : OnboardingRoutes.Import}`,
+                    `/${TopLevelRoutes.Onboarding}/${
+                      isPasskeyImportEnabled
+                        ? OnboardingRoutes.SelectImportMethod
+                        : OnboardingRoutes.Import
+                    }`,
                   )
                 }
               >

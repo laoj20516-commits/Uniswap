@@ -10,7 +10,8 @@ import { GasAndWarningRows } from 'uniswap/src/features/transactions/swap/form/f
  */
 export function SwapFormScreenFooter(): JSX.Element | null {
   const isShortMobileDevice = useIsShortMobileDevice()
-  const { outputTokenHasBuyTax, showFooter, showWarning, exactAmountToken, currencies } = useSwapFormScreenState()
+  const { outputTokenHasBuyTax, showFooter, showWarning, exactAmountToken, currencies } =
+    useSwapFormScreenState()
 
   if (!showFooter) {
     return null
@@ -33,7 +34,9 @@ export function SwapFormScreenFooter(): JSX.Element | null {
   return (
     <Flex minHeight="$spacing40" pt={isShortMobileDevice ? '$spacing8' : '$spacing12'}>
       <AnimatePresence>
-        {showWarning && <FoTWarningRow currencies={currencies} outputTokenHasBuyTax={outputTokenHasBuyTax} />}
+        {showWarning && (
+          <FoTWarningRow currencies={currencies} outputTokenHasBuyTax={outputTokenHasBuyTax} />
+        )}
       </AnimatePresence>
       {/* Accordion.Toggle is nested in GasAndWarningRows */}
       {showGasAndWarningRows && <GasAndWarningRows />}

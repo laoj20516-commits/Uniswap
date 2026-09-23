@@ -1,3 +1,18 @@
+/** Trim; return `undefined` for null, empty, or whitespace-only (runtime-hardening entry boundary). */
+export function trimmedNonEmptyOrUndefined(value: string | null | undefined): string | undefined {
+  if (value == null) {
+    return undefined
+  }
+  const trimmed = value.trim()
+  return trimmed === '' ? undefined : trimmed
+}
+
+/** Remove trailing slashes; empty result becomes `/`. */
+export function trimTrailingSlash(path: string): string {
+  const trimmed = path.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
 export function trimToLength(value: string, maxLength: number): string {
   if (!value) {
     return ''
@@ -37,7 +52,9 @@ export function containsNonPrintableChars(msg: string): boolean {
   const regex = /[\p{C}\p{Z}]/gu
 
   if (regex.test(msg)) {
-    return ![...msg].every((char) => char === '\n' || char === '\r' || char === '\t' || !/\p{C}/u.test(char))
+    return ![...msg].every(
+      (char) => char === '\n' || char === '\r' || char === '\t' || !/\p{C}/u.test(char),
+    )
   }
 
   return false

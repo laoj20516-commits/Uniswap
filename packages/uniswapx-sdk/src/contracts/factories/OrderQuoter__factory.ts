@@ -3,7 +3,7 @@
 /* eslint-disable */
 import type { Provider, TransactionRequest } from "@ethersproject/providers";
 import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
-import type { OrderQuoter, OrderQuoterInterface } from "../OrderQuoter.js";
+import type { OrderQuoter, OrderQuoterInterface } from "../OrderQuoter";
 
 const _abi = [
   {

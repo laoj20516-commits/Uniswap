@@ -1,4 +1,4 @@
-/* eslint-disable complexity */
+ 
 import type { BottomSheetView } from '@gorhom/bottom-sheet'
 import { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -125,16 +125,26 @@ function SwapFormContent(): JSX.Element {
     hoverStyles,
   } = useSwapFormScreenState()
 
+  // Interface web: animated parent frames break `data-testid` on SwapFormButton / review CTA (see playwright README).
+  const swapFormBodyAnimationProps =
+    isInterface && isWeb ? {} : { animation: 'quick' as const, exitStyle: { opacity: 0 } }
+  const currencyInputPanelAnimationProps =
+    isInterface && isWeb ? {} : { animation: 'simple' as const }
+
   return (
     <Flex grow gap="$spacing8" justifyContent="space-between">
-      <Flex gap="$spacing4" animation="quick" exitStyle={{ opacity: 0 }} grow={isExtension}>
+      <Flex gap="$spacing4" {...swapFormBodyAnimationProps} grow={isExtension}>
         <Flex gap="$spacing2">
           <Trace section={SectionName.CurrencyInputPanel}>
             <Flex
-              animation="simple"
-              borderColor={focusOnCurrencyField === CurrencyField.INPUT ? '$surface3' : '$transparent'}
+              {...currencyInputPanelAnimationProps}
+              borderColor={
+                focusOnCurrencyField === CurrencyField.INPUT ? '$surface3' : '$transparent'
+              }
               borderRadius="$rounded20"
-              backgroundColor={focusOnCurrencyField === CurrencyField.INPUT ? '$surface1' : '$surface2'}
+              backgroundColor={
+                focusOnCurrencyField === CurrencyField.INPUT ? '$surface1' : '$surface2'
+              }
               borderWidth="$spacing1"
               overflow="hidden"
               pb={currencies[CurrencyField.INPUT] ? '$spacing4' : '$none'}
@@ -148,7 +158,9 @@ function SwapFormContent(): JSX.Element {
                 currencyField={CurrencyField.INPUT}
                 currencyInfo={currencies[CurrencyField.INPUT]}
                 // We do not want to force-focus the input when the token selector is open.
-                focus={selectingCurrencyField ? undefined : focusOnCurrencyField === CurrencyField.INPUT}
+                focus={
+                  selectingCurrencyField ? undefined : focusOnCurrencyField === CurrencyField.INPUT
+                }
                 isFiatMode={isFiatMode && exactFieldIsInput}
                 isIndicativeLoading={trade.isIndicativeLoading}
                 isLoading={!exactFieldIsInput && isSwapDataLoading}
@@ -175,8 +187,12 @@ function SwapFormContent(): JSX.Element {
             <Flex
               borderRadius="$rounded20"
               borderWidth="$spacing1"
-              borderColor={focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface3' : '$transparent'}
-              backgroundColor={focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface1' : '$surface2'}
+              borderColor={
+                focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface3' : '$transparent'
+              }
+              backgroundColor={
+                focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface1' : '$surface2'
+              }
               hoverStyle={hoverStyles.output}
             >
               <CurrencyInputPanel
@@ -188,7 +204,9 @@ function SwapFormContent(): JSX.Element {
                 currencyInfo={currencies[CurrencyField.OUTPUT]}
                 disabled={exactOutputDisabled}
                 // We do not want to force-focus the input when the token selector is open.
-                focus={selectingCurrencyField ? undefined : focusOnCurrencyField === CurrencyField.OUTPUT}
+                focus={
+                  selectingCurrencyField ? undefined : focusOnCurrencyField === CurrencyField.OUTPUT
+                }
                 isFiatMode={isFiatMode && exactFieldIsOutput}
                 isLoading={!exactFieldIsOutput && isSwapDataLoading}
                 priceDifferencePercentage={priceDifferencePercentage}

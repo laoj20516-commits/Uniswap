@@ -8,7 +8,13 @@ import { useBiometricPrompt } from 'src/features/biometricsSettings/hooks'
 import { closeAllModals } from 'src/features/modals/modalSlice'
 import { getEncryptedMnemonic } from 'src/features/scantastic/ScantasticEncryption'
 import { Button, Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
-import { AlertTriangleFilled, Faceid, Laptop, LinkBrokenHorizontal, Wifi } from 'ui/src/components/icons'
+import {
+  AlertTriangleFilled,
+  Faceid,
+  Laptop,
+  LinkBrokenHorizontal,
+  Wifi,
+} from 'ui/src/components/icons'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
@@ -32,7 +38,9 @@ interface OtpStateApiResponse {
   expiresAtInSeconds?: number
 }
 
-export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.Scantastic>): JSX.Element | null {
+export function ScantasticModal({
+  route,
+}: AppStackScreenProp<typeof ModalName.Scantastic>): JSX.Element | null {
   const { t } = useTranslation()
   const colors = useSporeColors()
   const dispatch = useDispatch()
@@ -51,7 +59,9 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   const [OTP, setOTP] = useState('')
   // Once a user has scanned a QR they have 6 minutes to correctly input the OTP
-  const [expirationTimestamp, setExpirationTimestamp] = useState<number>(Date.now() + 6 * ONE_MINUTE_MS)
+  const [expirationTimestamp, setExpirationTimestamp] = useState<number>(
+    Date.now() + 6 * ONE_MINUTE_MS,
+  )
   const pubKey = params?.publicKey
   const uuid = params?.uuid
   const device = `${params?.vendor || ''} ${params?.model || ''}`.trim()
@@ -65,7 +75,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
   const [showIPWarning, setShowIPWarning] = useState(false)
 
   const [expiryText, setExpiryText] = useState('')
-  const setExpirationText = useCallback(() => {
+  const setExpirationText = useCallback((): void => {
     const expirationString = getOtpDurationString(expirationTimestamp)
     setExpiryText(expirationString)
   }, [expirationTimestamp])
@@ -165,7 +175,8 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
     requiredForAppAccess: biometricAuthRequiredForAppAccess,
     requiredForTransactions: biometricAuthRequiredForTransactions,
   } = useBiometricAppSettings()
-  const requiresBiometricAuth = biometricAuthRequiredForAppAccess || biometricAuthRequiredForTransactions
+  const requiresBiometricAuth =
+    biometricAuthRequiredForAppAccess || biometricAuthRequiredForTransactions
 
   const onConfirmSync = async (): Promise<void> => {
     if (requiresBiometricAuth) {
@@ -219,7 +230,11 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (showIPWarning) {
     return (
-      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpInputExpired} onClose={onClose}>
+      <Modal
+        backgroundColor={colors.surface1.val}
+        name={ModalName.OtpInputExpired}
+        onClose={onClose}
+      >
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$surface2" borderRadius="$rounded12" p="$spacing12">
             <Wifi color="$neutral2" size="$icon.24" />
@@ -242,7 +257,11 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (expired) {
     return (
-      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpInputExpired} onClose={onClose}>
+      <Modal
+        backgroundColor={colors.surface1.val}
+        name={ModalName.OtpInputExpired}
+        onClose={onClose}
+      >
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$surface2" borderRadius="$rounded12" p="$spacing12">
             <LinkBrokenHorizontal color="$neutral2" size="$icon.24" />
@@ -263,7 +282,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (OTP) {
     return (
-      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpScanInput} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpScanInput} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
             <Laptop color="$accent1" size="$icon.24" />
@@ -286,7 +305,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (error) {
     return (
-      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpScanInput} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpScanInput} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
             <AlertTriangleFilled color="$statusCritical" size="$icon.24" />
@@ -308,7 +327,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
   const renderDeviceDetails = Boolean(device || browser)
 
   return (
-    <Modal backgroundColor={colors.surface1!.val} name={ModalName.Scantastic} onClose={onClose}>
+    <Modal backgroundColor={colors.surface1.val} name={ModalName.Scantastic} onClose={onClose}>
       <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
         <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
           <Laptop color="$accent1" size="$icon.24" />

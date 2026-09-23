@@ -263,7 +263,7 @@ export class WorkerManager {
     const shutdownPromises: Promise<void>[] = [];
 
     // 并行关闭所有工作进程
-    for (const [name, worker] of this.workers) {
+    for (const [name] of this.workers) {
       shutdownPromises.push(
         this.stopWorker(name).catch(error => {
           getLogger().error(`Error stopping ${name} worker:`, error);

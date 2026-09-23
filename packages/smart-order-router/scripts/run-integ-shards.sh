@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
-# Shards expect a chainId matching the RPC (see expected_chain_id_for_shard). Plain Anvil → 31337;
-# most shards skip (SKIPPED_CHAIN_MISMATCH) unless RPC_URL points at that chain or a fork (chainId 1 for mainnet).
-# Wrapper run-integ-shards.mjs can start `anvil --fork-url` when ANVIL_FORK_URL / ETH_RPC_URL / MAINNET_RPC_URL is set.
+# Official Uniswap integ: archive JSON_RPC_PROVIDER + jest-environment-hardhat (+ HARDHAT_FORK_BLOCK_NUMBER=FORK_BLOCK).
+# Do not point Hardhat at tip-pinned Anvil (causes ACCESS_VIOLATION / exit 139 on Windows).
+# Wrapper run-integ-shards.mjs resolves archive RPC and pins HARDHAT_FORK_BLOCK_NUMBER.
 # Optional: packages/smart-order-router/.env and .env.local (sourced below).
 set -u
 set -o pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# If the parent (run-integ-shards.mjs) set RPC_URL — e.g. AUTO_ANVIL moved to an alternate port —
-# do not let .env / .env.local overwrite it (those often pin 127.0.0.1:8545).
+# Parent (run-integ-shards.mjs) wins for RPC / Hardhat pins — .env often pins 127.0.0.1:8545.
 if [[ -n "${RPC_URL+x}" ]]; then
   __SOR_RPC_URL_FROM_PARENT=1
   __SOR_RPC_URL_PARENT_VALUE="$RPC_URL"
 else
   __SOR_RPC_URL_FROM_PARENT=0
+fi
+if [[ -n "${JSON_RPC_PROVIDER+x}" ]]; then
+  __SOR_JSON_RPC_FROM_PARENT=1
+  __SOR_JSON_RPC_PARENT_VALUE="$JSON_RPC_PROVIDER"
+else
+  __SOR_JSON_RPC_FROM_PARENT=0
+fi
+if [[ -n "${HARDHAT_FORK_BLOCK_NUMBER+x}" ]]; then
+  __SOR_HH_FORK_FROM_PARENT=1
+  __SOR_HH_FORK_PARENT_VALUE="$HARDHAT_FORK_BLOCK_NUMBER"
+else
+  __SOR_HH_FORK_FROM_PARENT=0
 fi
 if [[ -f "$ROOT_DIR/.env" ]]; then
   set -a
@@ -31,6 +42,18 @@ if [[ "$__SOR_RPC_URL_FROM_PARENT" == "1" ]]; then
   RPC_URL="$__SOR_RPC_URL_PARENT_VALUE"
   export RPC_URL
 fi
+if [[ "$__SOR_JSON_RPC_FROM_PARENT" == "1" ]]; then
+  JSON_RPC_PROVIDER="$__SOR_JSON_RPC_PARENT_VALUE"
+  export JSON_RPC_PROVIDER
+fi
+if [[ "$__SOR_HH_FORK_FROM_PARENT" == "1" ]]; then
+  HARDHAT_FORK_BLOCK_NUMBER="$__SOR_HH_FORK_PARENT_VALUE"
+  export HARDHAT_FORK_BLOCK_NUMBER
+fi
+# Tip-pinned Anvil must never override Hardhat's integ FORK_BLOCK via hardhat.config.js.
+unset ANVIL_FORK_BLOCK_NUMBER || true
+unset SOR_MAINNET_FORK_BLOCK || true
+
 TEST_FILE="test/integ/routers/alpha-router/alpha-router.integration.test.ts"
 RESULTS_DIR="$ROOT_DIR/.tmp/integ-shards"
 TIMESTAMP="$(date +"%Y%m%d-%H%M%S")"
@@ -39,6 +62,18 @@ SUMMARY_TSV="$RUN_DIR/summary.tsv"
 SUMMARY_MD="$RUN_DIR/summary.md"
 
 RPC_URL="${RPC_URL:-http://127.0.0.1:8545}"
+# Hardhat forks JSON_RPC_PROVIDER (archive). Prefer it over local Anvil RPC_URL.
+if [[ -z "${JSON_RPC_PROVIDER:-}" ]]; then
+  JSON_RPC_PROVIDER="$RPC_URL"
+elif [[ "$JSON_RPC_PROVIDER" =~ ^https?://(127\.0\.0\.1|localhost|0\.0\.0\.0) ]] && \
+     [[ "$RPC_URL" =~ ^https?:// ]] && \
+     [[ ! "$RPC_URL" =~ ^https?://(127\.0\.0\.1|localhost|0\.0\.0\.0) ]]; then
+  JSON_RPC_PROVIDER="$RPC_URL"
+fi
+export JSON_RPC_PROVIDER
+RPC_URL="$JSON_RPC_PROVIDER"
+export RPC_URL
+
 DRY_RUN="${DRY_RUN:-0}"
 AUTO_HARDHAT="${AUTO_HARDHAT:-0}"
 RETRY_ON_FAIL="${RETRY_ON_FAIL:-1}"
@@ -51,6 +86,9 @@ AUTO_KILL_PORT_CONFLICTS="${AUTO_KILL_PORT_CONFLICTS:-1}"
 LOCK_FILE="$RESULTS_DIR/.run.lock"
 RPC_CHAIN_ID_HEX=""
 RPC_CHAIN_ID_DEC=""
+# Match alpha-router.integration.test.ts FORK_BLOCK when unset.
+HARDHAT_FORK_BLOCK_NUMBER="${HARDHAT_FORK_BLOCK_NUMBER:-20444945}"
+export HARDHAT_FORK_BLOCK_NUMBER
 
 mkdir -p "$RUN_DIR/logs"
 
@@ -67,93 +105,65 @@ cleanup_lock() {
 }
 trap cleanup_lock EXIT
 
-# Point all known RPC env vars to one endpoint unless caller overrides.
-export JSON_RPC_PROVIDER="${JSON_RPC_PROVIDER:-$RPC_URL}"
-export JSON_RPC_PROVIDER_GORLI="${JSON_RPC_PROVIDER_GORLI:-$RPC_URL}"
-export JSON_RPC_PROVIDER_SEPOLIA="${JSON_RPC_PROVIDER_SEPOLIA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_OPTIMISM="${JSON_RPC_PROVIDER_OPTIMISM:-$RPC_URL}"
-export JSON_RPC_PROVIDER_OPTIMISM_GOERLI="${JSON_RPC_PROVIDER_OPTIMISM_GOERLI:-$RPC_URL}"
-export JSON_RPC_PROVIDER_OPTIMISM_SEPOLIA="${JSON_RPC_PROVIDER_OPTIMISM_SEPOLIA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_ARBITRUM_ONE="${JSON_RPC_PROVIDER_ARBITRUM_ONE:-$RPC_URL}"
-export JSON_RPC_PROVIDER_ARBITRUM_GOERLI="${JSON_RPC_PROVIDER_ARBITRUM_GOERLI:-$RPC_URL}"
-export JSON_RPC_PROVIDER_ARBITRUM_SEPOLIA="${JSON_RPC_PROVIDER_ARBITRUM_SEPOLIA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_POLYGON="${JSON_RPC_PROVIDER_POLYGON:-$RPC_URL}"
-export JSON_RPC_PROVIDER_POLYGON_MUMBAI="${JSON_RPC_PROVIDER_POLYGON_MUMBAI:-$RPC_URL}"
-export JSON_RPC_PROVIDER_CELO="${JSON_RPC_PROVIDER_CELO:-$RPC_URL}"
-export JSON_RPC_PROVIDER_CELO_ALFAJORES="${JSON_RPC_PROVIDER_CELO_ALFAJORES:-$RPC_URL}"
-export JSON_RPC_PROVIDER_BNB="${JSON_RPC_PROVIDER_BNB:-$RPC_URL}"
-export JSON_RPC_PROVIDER_AVALANCHE="${JSON_RPC_PROVIDER_AVALANCHE:-$RPC_URL}"
-export JSON_RPC_PROVIDER_BASE="${JSON_RPC_PROVIDER_BASE:-$RPC_URL}"
-export JSON_RPC_PROVIDER_BASE_GOERLI="${JSON_RPC_PROVIDER_BASE_GOERLI:-$RPC_URL}"
-export JSON_RPC_PROVIDER_BASE_SEPOLIA="${JSON_RPC_PROVIDER_BASE_SEPOLIA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_BLAST="${JSON_RPC_PROVIDER_BLAST:-$RPC_URL}"
-export JSON_RPC_PROVIDER_ZORA="${JSON_RPC_PROVIDER_ZORA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_ZKSYNC="${JSON_RPC_PROVIDER_ZKSYNC:-$RPC_URL}"
-export JSON_RPC_PROVIDER_WORLDCHAIN="${JSON_RPC_PROVIDER_WORLDCHAIN:-$RPC_URL}"
-export JSON_RPC_PROVIDER_UNICHAIN_SEPOLIA="${JSON_RPC_PROVIDER_UNICHAIN_SEPOLIA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_UNICHAIN="${JSON_RPC_PROVIDER_UNICHAIN:-$RPC_URL}"
-export JSON_RPC_PROVIDER_MONAD_TESTNET="${JSON_RPC_PROVIDER_MONAD_TESTNET:-$RPC_URL}"
-export JSON_RPC_PROVIDER_MONAD="${JSON_RPC_PROVIDER_MONAD:-$RPC_URL}"
-export JSON_RPC_PROVIDER_SONEIUM="${JSON_RPC_PROVIDER_SONEIUM:-$RPC_URL}"
-export JSON_RPC_PROVIDER_XLAYER="${JSON_RPC_PROVIDER_XLAYER:-$RPC_URL}"
-export JSON_RPC_PROVIDER_LINEA="${JSON_RPC_PROVIDER_LINEA:-$RPC_URL}"
-export JSON_RPC_PROVIDER_TEMPO="${JSON_RPC_PROVIDER_TEMPO:-$RPC_URL}"
-export JSON_RPC_PROVIDER_SOLANA="${JSON_RPC_PROVIDER_SOLANA:-$RPC_URL}"
+# Point unset chain providers at JSON_RPC_PROVIDER (do not clobber dedicated L2 URLs from monorepo env).
+export JSON_RPC_PROVIDER_GORLI="${JSON_RPC_PROVIDER_GORLI:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_SEPOLIA="${JSON_RPC_PROVIDER_SEPOLIA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_OPTIMISM="${JSON_RPC_PROVIDER_OPTIMISM:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_OPTIMISM_GOERLI="${JSON_RPC_PROVIDER_OPTIMISM_GOERLI:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_OPTIMISM_SEPOLIA="${JSON_RPC_PROVIDER_OPTIMISM_SEPOLIA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_ARBITRUM_ONE="${JSON_RPC_PROVIDER_ARBITRUM_ONE:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_ARBITRUM_GOERLI="${JSON_RPC_PROVIDER_ARBITRUM_GOERLI:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_ARBITRUM_SEPOLIA="${JSON_RPC_PROVIDER_ARBITRUM_SEPOLIA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_POLYGON="${JSON_RPC_PROVIDER_POLYGON:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_POLYGON_MUMBAI="${JSON_RPC_PROVIDER_POLYGON_MUMBAI:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_CELO="${JSON_RPC_PROVIDER_CELO:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_CELO_ALFAJORES="${JSON_RPC_PROVIDER_CELO_ALFAJORES:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_BNB="${JSON_RPC_PROVIDER_BNB:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_AVALANCHE="${JSON_RPC_PROVIDER_AVALANCHE:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_BASE="${JSON_RPC_PROVIDER_BASE:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_BASE_GOERLI="${JSON_RPC_PROVIDER_BASE_GOERLI:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_BASE_SEPOLIA="${JSON_RPC_PROVIDER_BASE_SEPOLIA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_BLAST="${JSON_RPC_PROVIDER_BLAST:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_ZORA="${JSON_RPC_PROVIDER_ZORA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_ZKSYNC="${JSON_RPC_PROVIDER_ZKSYNC:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_WORLDCHAIN="${JSON_RPC_PROVIDER_WORLDCHAIN:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_UNICHAIN_SEPOLIA="${JSON_RPC_PROVIDER_UNICHAIN_SEPOLIA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_UNICHAIN="${JSON_RPC_PROVIDER_UNICHAIN:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_MONAD_TESTNET="${JSON_RPC_PROVIDER_MONAD_TESTNET:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_MONAD="${JSON_RPC_PROVIDER_MONAD:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_SONEIUM="${JSON_RPC_PROVIDER_SONEIUM:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_XLAYER="${JSON_RPC_PROVIDER_XLAYER:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_LINEA="${JSON_RPC_PROVIDER_LINEA:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_TEMPO="${JSON_RPC_PROVIDER_TEMPO:-$JSON_RPC_PROVIDER}"
+export JSON_RPC_PROVIDER_SOLANA="${JSON_RPC_PROVIDER_SOLANA:-$JSON_RPC_PROVIDER}"
 
-declare -a SHARDS=(
-  "mainnet alpha - 0"
-  "mainnet alpha - 1"
-  "Mixed routes"
-  "external class tests"
-  "mainnet 0 2xx"
-  "mainnet 1 2xx"
-  "optimism-mainnet 0 2xx"
-  "optimism-mainnet 1 2xx"
-  "arbitrum-mainnet 0 2xx"
-  "arbitrum-mainnet 1 2xx"
-  "polygon-mainnet 0 2xx"
-  "polygon-mainnet 1 2xx"
-  "sepolia 0 2xx"
-  "sepolia 1 2xx"
-  "celo-mainnet 0 2xx"
-  "celo-mainnet 1 2xx"
-  "bnb-mainnet 0 2xx"
-  "bnb-mainnet 1 2xx"
-  "avalanche-mainnet 0 2xx"
-  "avalanche-mainnet 1 2xx"
-  "base-mainnet 0 2xx"
-  "base-mainnet 1 2xx"
-  "blast-mainnet 0 2xx"
-  "blast-mainnet 1 2xx"
-  "zora-mainnet 0 2xx"
-  "zora-mainnet 1 2xx"
-  "zksync-mainnet 0 2xx"
-  "zksync-mainnet 1 2xx"
-  "worldchain-mainnet 0 2xx"
-  "worldchain-mainnet 1 2xx"
-  "unichain-mainnet 0 2xx"
-  "unichain-mainnet 1 2xx"
-  "unichain-sepolia 0 2xx"
-  "unichain-sepolia 1 2xx"
-  "monad-mainnet 0 2xx"
-  "monad-mainnet 1 2xx"
-  "soneium-mainnet 0 2xx"
-  "soneium-mainnet 1 2xx"
-  "xlayer-mainnet 0 2xx"
-  "xlayer-mainnet 1 2xx"
-)
+# Shard -t patterns: coarse ≈ Uniswap CI; fine = one Hardhat-Fork it per process (Windows-safe).
+# Override: INTEG_SHARD_MODE=fine|coarse
+SHARD_MODE="${INTEG_SHARD_MODE:-}"
+__SHARD_LIST_FILE="$RUN_DIR/shard-patterns.txt"
+node "$ROOT_DIR/scripts/gen-integ-shard-patterns.cjs" ${SHARD_MODE:+"$SHARD_MODE"} >"$__SHARD_LIST_FILE"
+SHARDS=()
+while IFS= read -r __shard_line || [[ -n "${__shard_line:-}" ]]; do
+  __shard_line="${__shard_line%$'\r'}"
+  [[ -z "${__shard_line}" ]] && continue
+  SHARDS+=("$__shard_line")
+done <"$__SHARD_LIST_FILE"
+if [[ "${#SHARDS[@]}" -eq 0 ]]; then
+  echo "Failed to generate integ shard patterns"
+  exit 1
+fi
 
 if [[ "$DRY_RUN" == "1" ]]; then
   SHARDS=("${SHARDS[@]:0:3}")
 fi
 
 rpc_healthcheck() {
-  node -e "const http=require('http');const data=JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_chainId',params:[]});const u=new URL(process.argv[1]);const req=http.request({hostname:u.hostname,port:u.port||80,path:u.pathname||'/',method:'POST',headers:{'content-type':'application/json','content-length':Buffer.byteLength(data)}},res=>{let body='';res.on('data',c=>body+=c);res.on('end',()=>{try{const j=JSON.parse(body);process.exit(j&&j.result?0:1)}catch{process.exit(1)}})});req.on('error',()=>process.exit(1));req.write(data);req.end();" "$RPC_URL"
+  node "$ROOT_DIR/scripts/rpc-eth-chainid.cjs" "$RPC_URL" >/dev/null 2>&1
 }
 
 detect_rpc_chain_id() {
   local chain_hex
-  chain_hex="$(node -e "const http=require('http');const data=JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_chainId',params:[]});const u=new URL(process.argv[1]);const req=http.request({hostname:u.hostname,port:u.port||80,path:u.pathname||'/',method:'POST',headers:{'content-type':'application/json','content-length':Buffer.byteLength(data)}},res=>{let body='';res.on('data',c=>body+=c);res.on('end',()=>{try{const j=JSON.parse(body);if(j&&j.result){process.stdout.write(String(j.result));process.exit(0)}process.exit(1)}catch{process.exit(1)}})});req.on('error',()=>process.exit(1));req.write(data);req.end();" "$RPC_URL" 2>/dev/null || true)"
+  chain_hex="$(node "$ROOT_DIR/scripts/rpc-eth-chainid.cjs" "$RPC_URL" 2>/dev/null || true)"
   if [[ -z "${chain_hex:-}" ]]; then
     return 1
   fi
@@ -165,63 +175,26 @@ detect_rpc_chain_id() {
 expected_chain_id_for_shard() {
   local shard="$1"
   case "$shard" in
-    "mainnet alpha - 0"|"mainnet alpha - 1"|"Mixed routes"|"external class tests"|"mainnet 0 2xx"|"mainnet 1 2xx")
-      echo "1"
-      ;;
-    "optimism-mainnet 0 2xx"|"optimism-mainnet 1 2xx")
-      echo "10"
-      ;;
-    "arbitrum-mainnet 0 2xx"|"arbitrum-mainnet 1 2xx")
-      echo "42161"
-      ;;
-    "polygon-mainnet 0 2xx"|"polygon-mainnet 1 2xx")
-      echo "137"
-      ;;
-    "sepolia 0 2xx"|"sepolia 1 2xx")
-      echo "11155111"
-      ;;
-    "celo-mainnet 0 2xx"|"celo-mainnet 1 2xx")
-      echo "42220"
-      ;;
-    "bnb-mainnet 0 2xx"|"bnb-mainnet 1 2xx")
-      echo "56"
-      ;;
-    "avalanche-mainnet 0 2xx"|"avalanche-mainnet 1 2xx")
-      echo "43114"
-      ;;
-    "base-mainnet 0 2xx"|"base-mainnet 1 2xx")
-      echo "8453"
-      ;;
-    "blast-mainnet 0 2xx"|"blast-mainnet 1 2xx")
-      echo "81457"
-      ;;
-    "zora-mainnet 0 2xx"|"zora-mainnet 1 2xx")
-      echo "7777777"
-      ;;
-    "zksync-mainnet 0 2xx"|"zksync-mainnet 1 2xx")
-      echo "324"
-      ;;
-    "worldchain-mainnet 0 2xx"|"worldchain-mainnet 1 2xx")
-      echo "480"
-      ;;
-    "unichain-mainnet 0 2xx"|"unichain-mainnet 1 2xx")
-      echo "130"
-      ;;
-    "unichain-sepolia 0 2xx"|"unichain-sepolia 1 2xx")
-      echo "1301"
-      ;;
-    "monad-mainnet 0 2xx"|"monad-mainnet 1 2xx")
-      echo "10143"
-      ;;
-    "soneium-mainnet 0 2xx"|"soneium-mainnet 1 2xx")
-      echo "1868"
-      ;;
-    "xlayer-mainnet 0 2xx"|"xlayer-mainnet 1 2xx")
-      echo "196"
-      ;;
-    *)
-      echo ""
-      ;;
+    'quote for other networks * optimism') echo "10" ;;
+    'quote for other networks * arbitrum') echo "42161" ;;
+    'quote for other networks * polygon') echo "137" ;;
+    'quote for other networks * sepolia') echo "11155111" ;;
+    'quote for other networks * celo') echo "42220" ;;
+    'quote for other networks * bnb') echo "56" ;;
+    'quote for other networks * avalanche') echo "43114" ;;
+    'quote for other networks * base') echo "8453" ;;
+    'quote for other networks * blast') echo "81457" ;;
+    'quote for other networks * zora') echo "7777777" ;;
+    'quote for other networks * zksync') echo "324" ;;
+    'quote for other networks * worldchain') echo "480" ;;
+    'quote for other networks * unichain') echo "130" ;;
+    'quote for other networks * monad testnet') echo "10143" ;;
+    'quote for other networks * monad-mainnet') echo "143" ;;
+    'quote for other networks * soneium') echo "1868" ;;
+    'quote for other networks * xlayer') echo "196" ;;
+    'quote for other networks * mainnet'|'quote for other networks * mainnet alpha'|'Mixed routes'|'external class tests') echo "1" ;;
+    'mainnet alpha - *'|'alpha - *'|'mainnet alpha - 0'|'mainnet alpha - 1') echo "1" ;;
+    *) echo "" ;;
   esac
 }
 
@@ -246,9 +219,13 @@ stop_hardhat_node_if_managed() {
 }
 
 ensure_rpc_ready() {
-  if rpc_healthcheck; then
-    return 0
-  fi
+  local i
+  for ((i = 1; i <= RPC_HEALTH_RETRIES; i++)); do
+    if rpc_healthcheck; then
+      return 0
+    fi
+    sleep "$RPC_HEALTH_DELAY_SEC"
+  done
 
   if [[ "$AUTO_HARDHAT" != "1" ]]; then
     echo "RPC not healthy at $RPC_URL and AUTO_HARDHAT=0; expecting externally managed RPC."
@@ -258,8 +235,7 @@ ensure_rpc_ready() {
   stop_hardhat_node_if_managed
   start_hardhat_node
 
-  local i
-  for ((i=1; i<=RPC_HEALTH_RETRIES; i++)); do
+  for ((i = 1; i <= RPC_HEALTH_RETRIES; i++)); do
     if [[ -f "$HARDHAT_PID_FILE" ]]; then
       local pid
       pid="$(cat "$HARDHAT_PID_FILE" 2>/dev/null || true)"
@@ -363,6 +339,54 @@ classify_status() {
   echo "FAIL"
 }
 
+# GNU coreutils `timeout` under MSYS/Git Bash is unsafe wrapping Node (false segfault / exit 139).
+# Use it only on real Unix; on Windows use scripts/run-with-timeout.cjs.
+use_gnu_timeout() {
+  [[ "$SHARD_TIMEOUT_SEC" -gt 0 ]] || return 1
+  command -v timeout >/dev/null 2>&1 || return 1
+  case "${OSTYPE:-}" in
+    msys*|cygwin*|mingw*) return 1 ;;
+  esac
+  timeout --version 2>&1 | head -n 1 | grep -Eqi 'GNU|coreutils'
+}
+
+resolve_jest_bin() {
+  node -e "process.stdout.write(require.resolve('jest/bin/jest'))"
+}
+
+run_jest_shard() {
+  local shard="$1"
+  local logfile="$2"
+  local jest_bin
+  jest_bin="$(resolve_jest_bin)"
+  # Official Uniswap CI: jest --runInBand with testNamePattern; wall-clock via timeout helper.
+  if use_gnu_timeout; then
+    timeout "$SHARD_TIMEOUT_SEC" node "$jest_bin" "$TEST_FILE" \
+      --testRunner=jest-circus/runner \
+      --runInBand \
+      --testNamePattern="$shard" \
+      --forceExit \
+      >"$logfile" 2>&1
+    return $?
+  fi
+  if [[ "$SHARD_TIMEOUT_SEC" -gt 0 ]]; then
+    node "$ROOT_DIR/scripts/run-with-timeout.cjs" "$SHARD_TIMEOUT_SEC" \
+      node "$jest_bin" "$TEST_FILE" \
+      --testRunner=jest-circus/runner \
+      --runInBand \
+      --testNamePattern="$shard" \
+      --forceExit \
+      >"$logfile" 2>&1
+    return $?
+  fi
+  node "$jest_bin" "$TEST_FILE" \
+    --testRunner=jest-circus/runner \
+    --runInBand \
+    --testNamePattern="$shard" \
+    --forceExit \
+    >"$logfile" 2>&1
+}
+
 cd "$ROOT_DIR" || exit 1
 
 {
@@ -376,6 +400,7 @@ fi
 
 echo "Running ${#SHARDS[@]} shard(s). Output directory: $RUN_DIR"
 echo "Detected RPC chainId: $RPC_CHAIN_ID_DEC ($RPC_CHAIN_ID_HEX)"
+echo "JSON_RPC_PROVIDER set; HARDHAT_FORK_BLOCK_NUMBER=$HARDHAT_FORK_BLOCK_NUMBER"
 
 for shard in "${SHARDS[@]}"; do
   safe_name="$(echo "$shard" | sed 's/[^A-Za-z0-9._-]/_/g')"
@@ -408,21 +433,8 @@ for shard in "${SHARDS[@]}"; do
       reason="RPC_UNAVAILABLE"
     else
       set +e
-      if [[ "$SHARD_TIMEOUT_SEC" -gt 0 ]] && command -v timeout >/dev/null 2>&1; then
-        timeout "$SHARD_TIMEOUT_SEC" yarn jest "$TEST_FILE" \
-          --testRunner=jest-circus/runner \
-          --runInBand \
-          --testNamePattern="$shard" \
-          >"$logfile" 2>&1
-        exit_code=$?
-      else
-        yarn jest "$TEST_FILE" \
-          --testRunner=jest-circus/runner \
-          --runInBand \
-          --testNamePattern="$shard" \
-          >"$logfile" 2>&1
-        exit_code=$?
-      fi
+      run_jest_shard "$shard" "$logfile"
+      exit_code=$?
       set -e
       status="$(classify_status "$exit_code" "$logfile")"
       reason="$(extract_reason "$logfile" "$exit_code")"
@@ -440,11 +452,11 @@ for shard in "${SHARDS[@]}"; do
   echo "    $status/$reason (exit=$exit_code)"
 done
 
-pass_count="$(awk -F '\t' 'NR>1 && $2=="PASS"{c++} END{print c+0}' "$SUMMARY_TSV")"
-fail_count="$(awk -F '\t' 'NR>1 && $2=="FAIL"{c++} END{print c+0}' "$SUMMARY_TSV")"
-crash_count="$(awk -F '\t' 'NR>1 && $2=="CRASH"{c++} END{print c+0}' "$SUMMARY_TSV")"
-skip_count="$(awk -F '\t' 'NR>1 && $2=="SKIPPED"{c++} END{print c+0}' "$SUMMARY_TSV")"
-total_count="$(awk -F '\t' 'NR>1{c++} END{print c+0}' "$SUMMARY_TSV")"
+pass_count="$(node -e "const fs=require('fs');const t=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1);console.log(t.filter(l=>l.split('\t')[1]==='PASS').length)" "$SUMMARY_TSV")"
+fail_count="$(node -e "const fs=require('fs');const t=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1);console.log(t.filter(l=>l.split('\t')[1]==='FAIL').length)" "$SUMMARY_TSV")"
+crash_count="$(node -e "const fs=require('fs');const t=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1);console.log(t.filter(l=>l.split('\t')[1]==='CRASH').length)" "$SUMMARY_TSV")"
+skip_count="$(node -e "const fs=require('fs');const t=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1);console.log(t.filter(l=>l.split('\t')[1]==='SKIPPED').length)" "$SUMMARY_TSV")"
+total_count="$(node -e "const fs=require('fs');const t=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1).filter(Boolean);console.log(t.length)" "$SUMMARY_TSV")"
 
 {
   echo "# Integration Shard Summary"
@@ -457,7 +469,15 @@ total_count="$(awk -F '\t' 'NR>1{c++} END{print c+0}' "$SUMMARY_TSV")"
   echo
   echo "| Shard | Status | Reason | Exit Code | Log |"
   echo "| --- | --- | --- | --- | --- |"
-  awk -F '\t' 'NR>1 { printf("| %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5) }' "$SUMMARY_TSV"
+  node -e "
+const fs=require('fs');
+const rows=fs.readFileSync(process.argv[1],'utf8').trim().split(/\n/).slice(1).filter(Boolean);
+for (const line of rows) {
+  const c=line.split('\t');
+  const esc=(s)=>String(s||'').replace(/\|/g,'\\\\|');
+  process.stdout.write('| '+esc(c[0])+' | '+esc(c[1])+' | '+esc(c[2])+' | '+esc(c[3])+' | \`'+(c[4]||'')+'\` |\n');
+}
+" "$SUMMARY_TSV"
 } > "$SUMMARY_MD"
 
 echo

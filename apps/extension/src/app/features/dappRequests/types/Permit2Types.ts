@@ -2,22 +2,38 @@ import { REACTOR_ADDRESS_MAPPING } from '@uniswap/uniswapx-sdk'
 import { TypeDefinitionSchema } from 'src/app/features/dappRequests/types/EIP712Types'
 import { z } from 'zod'
 
-const MessageSchema = z.object({
-  details: z.object({
-    token: z.string(),
-    amount: z.string(),
-    expiration: z.string(),
-    nonce: z.string(),
-  }),
+const PermitDetailsMessageSchema = z.object({
+  token: z.string(),
+  amount: z.string(),
+  expiration: z.string(),
+  nonce: z.string(),
+})
+
+const PermitSingleMessageSchema = z.object({
+  details: PermitDetailsMessageSchema,
   spender: z.string(),
   sigDeadline: z.string(),
 })
 
-const TypesSchema = z
+const PermitBatchMessageSchema = z.object({
+  details: z.array(PermitDetailsMessageSchema).nonempty(),
+  spender: z.string(),
+  sigDeadline: z.string(),
+})
+
+const PermitSingleTypesSchema = z
   .object({
     EIP712Domain: z.array(TypeDefinitionSchema),
     PermitDetails: z.array(TypeDefinitionSchema),
     PermitSingle: z.array(TypeDefinitionSchema),
+  })
+  .catchall(z.array(TypeDefinitionSchema))
+
+const PermitBatchTypesSchema = z
+  .object({
+    EIP712Domain: z.array(TypeDefinitionSchema),
+    PermitDetails: z.array(TypeDefinitionSchema),
+    PermitBatch: z.array(TypeDefinitionSchema),
   })
   .catchall(z.array(TypeDefinitionSchema))
 
@@ -27,12 +43,21 @@ const DomainSchema = z.object({
   verifyingContract: z.string(),
 })
 
-const Permit2Schema = z.object({
+const Permit2SingleSchema = z.object({
   domain: DomainSchema,
-  types: TypesSchema,
+  types: PermitSingleTypesSchema,
   primaryType: z.literal('PermitSingle'),
-  message: MessageSchema,
+  message: PermitSingleMessageSchema,
 })
+
+const Permit2BatchSchema = z.object({
+  domain: DomainSchema,
+  types: PermitBatchTypesSchema,
+  primaryType: z.literal('PermitBatch'),
+  message: PermitBatchMessageSchema,
+})
+
+const Permit2Schema = z.union([Permit2SingleSchema, Permit2BatchSchema])
 
 type Permit2 = z.infer<typeof Permit2Schema>
 
@@ -40,9 +65,9 @@ export function isPermit2(data: unknown): data is Permit2 {
   return Permit2Schema.safeParse(data).success
 }
 
-function isValidUniswapXSpender(data: { 
-  message: { spender: string }, 
-  domain: { chainId: string | number | bigint } 
+function isValidUniswapXSpender(data: {
+  message: { spender: string }
+  domain: { chainId: string | number | bigint }
 }): boolean {
   try {
     const { message, domain } = data
@@ -97,10 +122,9 @@ const DutchOrderSchema = z.object({
   primaryType: z.string(),
 })
 
-const UniswapXSwapRequestSchema = DutchOrderSchema.refine(
-  isValidUniswapXSpender,
-  { message: 'Invalid UniswapX request' }
-)
+const UniswapXSwapRequestSchema = DutchOrderSchema.refine(isValidUniswapXSpender, {
+  message: 'Invalid UniswapX request',
+})
 
 export type UniswapXSwapRequest = z.infer<typeof UniswapXSwapRequestSchema>
 

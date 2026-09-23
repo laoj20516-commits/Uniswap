@@ -1,6 +1,9 @@
 import { useCallback, useMemo } from 'react'
 import { PollingInterval } from 'uniswap/src/constants/misc'
-import { Currency, useConvertQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Currency,
+  useConvertQuery,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { getFiatCurrencyCode, useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
@@ -120,7 +123,9 @@ export function useFiatConverter({
   const conversion = latestConversion || prevConversion
   const conversionRate = conversion?.convert?.value
   const conversionCurrency = conversion?.convert?.currency
-  const outputCurrency = conversionCurrency ? mapServerCurrencyToFiatCurrency[conversionCurrency] : undefined
+  const outputCurrency = conversionCurrency
+    ? mapServerCurrencyToFiatCurrency[conversionCurrency]
+    : undefined
 
   const convertFiatAmountInner = useCallback(
     (amount: number): { amount: number; currency: FiatCurrency } => {
@@ -138,7 +143,11 @@ export function useFiatConverter({
     [conversionRate, outputCurrency, toCurrency],
   )
   const convertFiatAmountFormattedInner = useCallback(
-    (fromAmount: Maybe<number | string>, numberType: BridgedFiatNumberType, placeholder = '-'): string => {
+    (
+      fromAmount: Maybe<number | string>,
+      numberType: BridgedFiatNumberType,
+      placeholder = '-',
+    ): string => {
       if (fromAmount === undefined || fromAmount === null) {
         return placeholder
       }

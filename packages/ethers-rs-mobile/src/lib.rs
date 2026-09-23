@@ -84,11 +84,16 @@
 //! [`abi`]: core::abi
 //! [`types`]: core::types
 
-use wasm_bindgen::prelude::*;
-use k256::ecdsa::{SigningKey, VerifyingKey, Signature, signature::{Signer, Verifier}};
-use k256::FieldBytes;
+use k256::{
+    ecdsa::{
+        signature::{Signer, Verifier},
+        Signature, SigningKey, VerifyingKey,
+    },
+    FieldBytes,
+};
 use rand::rngs::OsRng;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
+use wasm_bindgen::prelude::*;
 
 #[cfg(feature = "console_error_panic_hook")]
 extern crate console_error_panic_hook;
@@ -117,7 +122,8 @@ impl Wallet {
     pub fn new(private_key: &str) -> Result<Wallet, JsValue> {
         let priv_bytes = hex::decode(private_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
         let field_bytes = FieldBytes::from_slice(&priv_bytes);
-        let signing_key = SigningKey::from_bytes(&field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let signing_key =
+            SigningKey::from_bytes(field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
         let verify_key = VerifyingKey::from(&signing_key);
         let public_key = verify_key.to_encoded_point(false);
         let pubkey_bytes = public_key.as_bytes();
@@ -142,9 +148,11 @@ impl Wallet {
 
     /// 签名消息
     pub fn sign_message(&self, message: &str) -> Result<String, JsValue> {
-        let priv_bytes = hex::decode(&self.private_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let priv_bytes =
+            hex::decode(&self.private_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
         let field_bytes = FieldBytes::from_slice(&priv_bytes);
-        let signing_key = SigningKey::from_bytes(&field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let signing_key =
+            SigningKey::from_bytes(field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
         let message_hash = keccak256(message.as_bytes());
         let signature: Signature = signing_key.sign(&message_hash);
         Ok(hex::encode(signature.to_vec()))
@@ -152,12 +160,16 @@ impl Wallet {
 
     /// 验证签名
     pub fn verify_signature(&self, message: &str, signature: &str) -> Result<bool, JsValue> {
-        let pub_bytes = hex::decode(&self.public_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
-        let verify_key = VerifyingKey::from_sec1_bytes(&pub_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let pub_bytes =
+            hex::decode(&self.public_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let verify_key = VerifyingKey::from_sec1_bytes(&pub_bytes)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
         let message_hash = keccak256(message.as_bytes());
         let sig_bytes = hex::decode(signature).map_err(|e| JsValue::from_str(&e.to_string()))?;
-        let sig_arr: [u8; 64] = sig_bytes.try_into().map_err(|_| JsValue::from_str("signature must be 64 bytes"))?;
-        let signature = Signature::from_bytes((&sig_arr).into()).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let sig_arr: [u8; 64] =
+            sig_bytes.try_into().map_err(|_| JsValue::from_str("signature must be 64 bytes"))?;
+        let signature = Signature::from_bytes((&sig_arr).into())
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
         Ok(verify_key.verify(&message_hash, &signature).is_ok())
     }
 }
@@ -184,7 +196,8 @@ pub fn generate_wallet() -> Result<String, JsValue> {
 pub fn sign_message(private_key: &str, message: &str) -> Result<String, JsValue> {
     let priv_bytes = hex::decode(private_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let field_bytes = FieldBytes::from_slice(&priv_bytes);
-    let signing_key = SigningKey::from_bytes(&field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let signing_key =
+        SigningKey::from_bytes(field_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let message_hash = keccak256(message.as_bytes());
     let signature: Signature = signing_key.sign(&message_hash);
     Ok(hex::encode(signature.to_vec()))
@@ -194,11 +207,14 @@ pub fn sign_message(private_key: &str, message: &str) -> Result<String, JsValue>
 #[wasm_bindgen]
 pub fn verify_signature(public_key: &str, message: &str, signature: &str) -> Result<bool, JsValue> {
     let pub_bytes = hex::decode(public_key).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let verify_key = VerifyingKey::from_sec1_bytes(&pub_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let verify_key =
+        VerifyingKey::from_sec1_bytes(&pub_bytes).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let message_hash = keccak256(message.as_bytes());
     let sig_bytes = hex::decode(signature).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let sig_arr: [u8; 64] = sig_bytes.try_into().map_err(|_| JsValue::from_str("signature must be 64 bytes"))?;
-    let signature = Signature::from_bytes((&sig_arr).into()).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let sig_arr: [u8; 64] =
+        sig_bytes.try_into().map_err(|_| JsValue::from_str("signature must be 64 bytes"))?;
+    let signature =
+        Signature::from_bytes((&sig_arr).into()).map_err(|e| JsValue::from_str(&e.to_string()))?;
     Ok(verify_key.verify(&message_hash, &signature).is_ok())
 }
 

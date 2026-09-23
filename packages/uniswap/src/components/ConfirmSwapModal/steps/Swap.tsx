@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flex, useSporeColors } from 'ui/src'
 import { Swap } from 'ui/src/components/icons/Swap'
-import { StepRowProps, StepRowSkeleton } from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
+import {
+  StepRowProps,
+  StepRowSkeleton,
+} from 'uniswap/src/components/ConfirmSwapModal/steps/StepRowSkeleton'
 import { StepStatus } from 'uniswap/src/components/ConfirmSwapModal/types'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
@@ -15,12 +18,22 @@ import {
 import noop from 'utilities/src/react/noop'
 
 const SwapIcon = (): JSX.Element => (
-  <Flex centered width="$spacing24" height="$spacing24" borderRadius="$roundedFull" backgroundColor="$DEP_blue400">
+  <Flex
+    centered
+    width="$spacing24"
+    height="$spacing24"
+    borderRadius="$roundedFull"
+    backgroundColor="$DEP_blue400"
+  >
     <Swap color="$white" size="$icon.12" />
   </Flex>
 )
 
-type SwapSteps = SwapTransactionStep | SwapTransactionStepAsync | UniswapXSignatureStep | SwapTransactionStepBatched
+type SwapSteps =
+  | SwapTransactionStep
+  | SwapTransactionStepAsync
+  | UniswapXSignatureStep
+  | SwapTransactionStepBatched
 export function SwapTransactionStepRow({ step, status }: StepRowProps<SwapSteps>): JSX.Element {
   const { t } = useTranslation()
   const colors = useSporeColors()
@@ -29,7 +42,8 @@ export function SwapTransactionStepRow({ step, status }: StepRowProps<SwapSteps>
   const secondsRemaining = useSecondsUntilDeadline(deadline, status)
 
   const active = status === StepStatus.Active
-  const ranOutOfTimeTitle = active && deadline && !secondsRemaining ? t('common.confirmTimedOut') : undefined
+  const ranOutOfTimeTitle =
+    active && deadline && !secondsRemaining ? t('common.confirmTimedOut') : undefined
 
   const title =
     ranOutOfTimeTitle ??
@@ -58,7 +72,10 @@ export function SwapTransactionStepRow({ step, status }: StepRowProps<SwapSteps>
   )
 }
 
-function useSecondsUntilDeadline(deadline: number | undefined, status: StepStatus): number | undefined {
+function useSecondsUntilDeadline(
+  deadline: number | undefined,
+  status: StepStatus,
+): number | undefined {
   const [secondsRemaining, setSecondsRemaining] = useState<number>()
 
   useEffect(() => {

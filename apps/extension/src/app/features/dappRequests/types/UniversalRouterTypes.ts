@@ -1,4 +1,4 @@
-import { FeeAmount as FeeAmountV3 } from '@uniswap/v3-sdk'
+import { FeeAmount as FeeAmountV3 } from '@laotl5342/v3-sdk'
 import { BigNumberSchema } from 'src/app/features/dappRequests/types/EthersTypes'
 import { z } from 'zod'
 import { CommandType } from '@uniswap/universal-router-sdk'

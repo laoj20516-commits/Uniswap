@@ -1,11 +1,12 @@
 /**
  * Run forge build with output to .forge-build.log (avoids Turbo UTF-8 log errors on Windows).
- * When forge path is found, runs forge.exe directly from Node; otherwise uses shell.
+ * After a successful build, re-copy Permit2 into foundry-out (forge may wipe unrelated artifacts).
  */
 const path = require("path");
 const fs = require("fs");
 const { spawnSync } = require("child_process");
 const { getForgePath } = require("./forge-path.js");
+const { ensurePermit2Artifact } = require("./ensure-permit2-artifact.js");
 
 const pkgDir = path.resolve(__dirname, "..");
 const logPath = path.join(pkgDir, ".forge-build.log");
@@ -40,4 +41,6 @@ if (result.status !== 0) {
   process.stderr.write("v4-periphery: forge build failed. See .forge-build.log\n");
   process.exit(result.status ?? 1);
 }
+
+ensurePermit2Artifact();
 process.stdout.write("v4-periphery: forge build complete\n");

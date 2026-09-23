@@ -609,3 +609,205 @@ REACT_APP_UNISWAP_BASE_API_URL=http://localhost:4000
 **最后更新**: 2024年（基于项目代码分析）
 
 **注意**: 本文档基于项目代码分析生成，实际 API 访问限制和使用条款以 Uniswap 官方文档为准。
+
+
+## 根因结论
+
+`Invalid contract at index 23: address format does not match chain` **不是** `protectionInfo` seed、本地 `localFeeData` 或后端数据闭环的问题，而是 **前端（或 Web 专用路径）发给 GraphQL 的 `contracts[23]` 里，`chain` 与显式 `address` 编码规则不一致**。
+
+校验发生在：
+
+```1508:1516:backend/src/graphql/utils/validation.ts
+        const rawAddr = String(contract.address).trim()
+        if (!isValidAddress(rawAddr, chain)) {
+          getLogger().warn(`Invalid contract at index ${i}: address format does not match chain`, {
+            contract,
+            chain,
+            hint: chain === ChainEnum.Solana ? 'Solana expects Base58 (32-44 chars)' : 'EVM expects 0x + 40 hex',
+          })
+          continue
+        }
+```
+
+只有 **带了非空 `address`** 且格式与 `chain` 不匹配时才会触发（原生币 `address: null/undefined` 会走 `getNativeAddress`，不会打这条 warn）。
+
+---
+
+## 已排除的来源
+
+| 来源 | 结果 |
+|------|------|
+| `seed:local-protection-info` / `unifiedDataSource` | 无关 |
+| 后端 warmup `ERC20_ADDRESSES`（91 条） | 全部通过校验；index 23 = Optimism USDT `0x94b0...`，合法 |
+| chainified `tokenlist`（1135 条，全链扫描） | **0** 条 format mismatch |
+| `useAllCommonBaseCurrencies`（9 条） | 不足以到 index 23 |
+| 主网 bridging 列表（~11 条） | 无 format mismatch |
+| Linea `59144` 桥接代币 | 前端 `toSupportedChainId` 会 **过滤掉**，不会进 `tokenProjects` |
+
+---
+
+## 真正的问题：前端如何拼 `contracts`
+
+### 1. 主路径（Swap / 桥接代币选择器）
+
+```186:206:packages/uniswap/src/features/bridging/hooks/tokens.ts
+  const currencyIds = useMemo(() => {
+    ...
+        return isNative ? buildNativeCurrencyId(chainId) : buildCurrencyId(chainId, token.address)
+      })
+      .filter((id): id is string => id !== undefined)
+  }, [bridgingTokens?.tokens])
+
+  const { data: tokenProjectsData } = useTokenProjectsQuery({
+    variables: { contracts: currencyIds.map((id) => currencyIdToContractInput(id)) },
+```
+
+L2（如 Base）上 `swappable_tokens` 会返回 **同链 tokenlist（最多 100 条）**，足以让 `contracts.length >= 24`，因此 **index 23 很可能出现在这条请求里**。
+
+但本地复现：Base chainified 78 条里 index 23 是 `0x8ee73c48...`，**格式合法**。说明 **真正出错的那次请求，数组顺序/内容与纯 tokenlist 不同**（或混入了脏数据）。
+
+### 2. 高风险：脏 `currencyId`（最可能的根因）
+
+`currencyIdToContractInput` 只做链 ID + 地址字符串拆分，**不校验「EVM 链 + Base58」或「Solana + 0x」**：
+
+```46:51:packages/uniswap/src/features/dataApi/utils.ts
+export function currencyIdToContractInput(id: CurrencyId): ContractInput {
+  const chainId = currencyIdToChain(id) ?? FALLBACK_CHAIN_ID_FOR_GQL
+  return {
+    chain: toGraphQLChain(chainId) ?? Chain.Ethereum,
+    address: currencyIdToGraphQLAddress(id) ?? undefined,
+  }
+}
+```
+
+典型坏数据形态：
+
+- `1-EPjFWdd5AufqSSqeM2q8j6S1hF5GkR4p6P4wLhM7PthU`（主网 chain + Solana 地址）→ **FAIL**
+- `501-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`（Solana chain + EVM 地址）→ **FAIL**
+
+这些 `currencyId` 可能来自：
+
+- Redux **搜索历史** / **收藏**
+- **`useCurrencyIdToVisibility`**（本地交易记录 `buildCurrencyId(chainId, tokenAddress)`）
+- 用户手动隐藏/显示代币时的持久化 key
+
+### 3. Web 搜索历史（已对齐 `currencyIdToContractInput`）
+
+`apps/web/src/components/NavBar/SearchBar/RecentlySearchedAssets.ts` 构建 `contracts` 时经 `buildCurrencyId` / `buildNativeCurrencyId` → `currencyIdToContractInput`，与钱包侧 `useRecentlySearchedOptions` 一致：原生币使用 GraphQL 期望的 `address: null`，避免占位地址导致 TokenProjects 水合失败。
+
+---
+
+## 如何 100% 锁定是哪一条
+
+当前终端里已没有这条 warn 的完整 payload。最快方式：
+
+1. 浏览器 **Network** → 找 `tokenProjects` 或 `tokens` 请求  
+2. 看 `variables.contracts[23]` 的 `chain` + `address`
+
+或临时把后端 warn 日志级别调高（warn 里已有 `contract` / `chain` 字段）。
+
+---
+
+## 修复方向（前端/列表数据，非后端）
+
+1. **发 GraphQL 前统一过滤**：对每条 contract 做与后端相同的 `isValidAddress(address, chain)` 检查，不合法则跳过（可在 `useTokenProjects` / `useCurrencyInfos` 入口做）。
+2. **搜索历史已统一用 `currencyIdToContractInput`**（见上节 `RecentlySearchedAssets.ts`）；其它路径保持同一 helper。
+3. **对持久化 `currencyId` 做校验/清理**：读取 search history、favorites、visibility 时用 `isCurrencyIdValid`（可再加强为链类型与地址编码一致）。
+4. **桥接列表**：`useBridgingTokensOptions` 在 `map(currencyIdToContractInput)` 前对 `currencyIds` 过滤（unsupported chain 已过滤，但 **supported chain + wrong address encoding** 仍未过滤）。
+
+---
+
+**一句话**：后端校验正常；问题是 **前端组装的第 24 个 contract 把 EVM `chain` 和非 EVM 地址（或反过来）绑在了一起**，来源是 **token 列表 / 搜索历史 / 本地交易-derived 的 `currencyId`，不是 protectionInfo 本地闭环**。要精确定位，需要抓到当次 GraphQL 请求里的 `contracts[23]`。如果你愿意，我可以直接在 `useTokenProjects` 或 `validateContractInputs` 加一行可观测日志/前置过滤补丁。
+
+已完成官方标准对齐，并打通完整闭环。变更摘要如下：
+
+## 官方标准（单一来源）
+
+| 层级 | 文件 | 规则 |
+|------|------|------|
+| **超时** | `resolve-e2e-urls.mjs` | dev **10 min**；production build **30 min**（仅 `PLAYWRIGHT_PRODUCTION_BUILD=1`） |
+| **CLI 指引** | `e2e-official-stack-flow.mjs`（新建） | Terminal 1/2 流程、失败提示、诊断命令 |
+| **复用/清理** | `playwright-e2e-reuse.cjs` | 本地默认 warm reuse，不 pre-run cleanup |
+| **Trace 解析** | `trace-parse-lib.mjs` | `TRACE_DOM_PRESETS` 单一来源 |
+
+## 完整闭环
+
+```mermaid
+flowchart LR
+  T1["Terminal 1: e2e:stack"] --> OK["[Frontend] stack readiness OK"]
+  OK --> PF["preflight:stack"]
+  PF --> TEST["playwright:test"]
+  TEST -->|fail| JSON["e2e-failure-diagnostics.json"]
+  JSON --> TRACE["diagnose:trace-failure"]
+  TRACE --> PF
+```
+
+**统一接入的入口：**
+- `run-playwright-local.mjs` / `preflight-e2e-stack.mjs` — 同一 probe + 同一错误指引
+- `wait-e2e-ready.mjs` — 超时后指向 Terminal 1 信号，而非建议加超时
+- `e2e-stack-readiness-reporter.mjs` — OK 后提示 `preflight` → `test`
+- `e2eFailureDiagnostics.ts` — 失败 JSON 含 `preflight:stack` + `e2e:stack` + trace 诊断
+
+**文档同步：**
+- `playwright/README.md` — 闭环图、env 表、`PLAYWRIGHT_E2E_STACK_WAIT_READY_MS` 说明
+- `docs/E2E-artifacts.md` — 移除过时的 20m / `PLAYWRIGHT_WEBSERVER_FRONTEND_TIMEOUT_MS`
+
+**测试：** 12 个 orchestration 单测全部通过（含新建 `e2e-official-stack-flow.test.cjs`）
+
+## 官方本地工作流（最终版）
+
+```bash
+# Terminal 1 — 等到 [Frontend] stack readiness OK（首次冷启动可能 >10 min）
+yarn workspace @uniswap/interface playwright:e2e:stack
+
+# Terminal 2 — stack OK 之后
+yarn workspace @uniswap/interface playwright:preflight:stack
+yarn workspace @uniswap/interface playwright:test …
+```
+
+- `wait-e2e-ready`：**可选**，仅 warm/recompile（10 min）
+- 首次冷启动超 10 min：**预期行为**，以 Terminal 1 为准
+- CI / 无 dev 编译：`PLAYWRIGHT_PRODUCTION_BUILD=1`（30 min 含 build）
+- 测试失败：`yarn playwright:diagnose:trace-failure` + run diary 里的 `e2e-failure-diagnostics-*.json`
+
+如需验证，可在 Terminal 1 起栈后跑 `TokenDetails.tdpSwap.e2e.test.ts`。
+
+---
+
+## Permit2 生产闭环（三层）
+
+CLASSIC swap 走 Permit2 时，**后端 + 前端**必须串联三层；缺任一层或 spender/命令错误会导致 `Permit2AllowanceExpired` 或 UI 卡在 `Approve and swap`。
+
+```mermaid
+sequenceDiagram
+  participant UI as Interface
+  participant API as Trading API
+  participant Chain as Anvil / Mainnet
+
+  UI->>API: POST /v1/quote (CLASSIC)
+  API-->>UI: quote + permitData (EIP-712 PermitSingle)
+  UI->>API: POST /v1/check_approval
+  API-->>UI: approval tx (ERC20 approve Permit2)
+  UI->>Chain: wallet send approve
+  UI->>UI: eth_signTypedData_v4(permitData)
+  UI->>API: POST /v1/swap (quote + signature)
+  API-->>UI: swap tx (UR + PERMIT2_PERMIT 0x0a)
+  UI->>Chain: wallet send swap
+```
+
+| 层 | 端点 / 动作 | 生产实现要点 |
+|----|-------------|--------------|
+| **1. Quote `permitData`** | `POST /v1/quote` | `classicPermitDataService.ts` — CLASSIC 响应带 `permitData`；spender = **Universal Router**（`getPermit2AllowanceSpenderAddress`），非 Permit2 合约地址 |
+| **2. Approve** | `POST /v1/check_approval` → 钱包发 ERC-20 `approve` | 前端 `useTokenApprovalInfo`：`placeholderData: keepPreviousData`；**refetch 504 时仍使用 `data.approval`**，避免 `txRequest` 被清空 |
+| **3. Sign + Swap `PERMIT2_PERMIT`** | 钱包 `eth_signTypedData_v4` → `POST /v1/swap` | `classicSwapPermitEncoding.ts` — UR 命令 `PERMIT2_PERMIT` (`0x0a`) 注入已签 permit |
+
+**E2E 验证**
+
+- Playwright：`apps/web/src/pages/Swap/Permit2.e2e.test.ts`（Cypress `permit2.test.ts` parity）
+- **CI**：`yarn workspace @uniswap/interface playwright:test:permit2` — 每次冷启 Anvil + backend + frontend（`PLAYWRIGHT_PRODUCTION_BUILD=1`，`local-production-parity.yml` → `permit2-e2e`）。前端为 CRA production build + **Pages `_middleware` 同源代理**（`production-pages-static-server.mjs` → backend `:4000`），与线上 Cloudflare 一致（相对 `/api/trading`，非 bare `serve` SPA fallback）。Playwright 等 `http://127.0.0.1:18545/ready`（wallet prepare 完成），不是仅 TCP :8545。
+- **本地快速迭代**：Terminal 1 `playwright:e2e:stack`，Terminal 2 `playwright:test:reuse-stack … Permit2.e2e.test.ts`；若出现 RPC 502 / `evm_mine` 超时，重启 Terminal 1 再起 Permit2
+
+**相关单测**
+
+- Backend：`classicPermitDataService.test.ts`, `classicSwapPermitEncoding.test.ts`, `permit2address.test.ts`
+- Frontend：`useTokenApprovalInfo.test.ts` — `check_approval` refetch 504 + stale `approval` 时 `txRequest` 不丢

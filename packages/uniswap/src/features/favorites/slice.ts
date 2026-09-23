@@ -1,6 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { Ether } from '@uniswap/sdk-core'
-import { Address } from 'viem'
 import { WBTC } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyId } from 'uniswap/src/types/currency'
@@ -25,14 +24,24 @@ export const slice = createSlice({
   name: 'favorites',
   initialState: initialFavoritesState,
   reducers: {
-    addFavoriteToken: (state, { payload: { currencyId } }: PayloadAction<{ currencyId: string }>) => {
+    addFavoriteToken: (
+      state,
+      { payload: { currencyId } }: PayloadAction<{ currencyId: string }>,
+    ) => {
       if (state.tokens.indexOf(currencyId) === -1) {
         state.tokens.push(currencyId.toLowerCase()) // normalize all IDs
       } else {
-        getLogger().warn('slice', 'addFavoriteToken', `Attempting to favorite a token twice (${currencyId})`)
+        getLogger().warn(
+          'slice',
+          'addFavoriteToken',
+          `Attempting to favorite a token twice (${currencyId})`,
+        )
       }
     },
-    removeFavoriteToken: (state, { payload: { currencyId } }: PayloadAction<{ currencyId: string }>) => {
+    removeFavoriteToken: (
+      state,
+      { payload: { currencyId } }: PayloadAction<{ currencyId: string }>,
+    ) => {
       const newTokens = state.tokens.filter((c) => {
         return c.toLocaleLowerCase() !== currencyId.toLocaleLowerCase()
       })
@@ -47,17 +56,27 @@ export const slice = createSlice({
 
       state.tokens = newTokens
     },
-    setFavoriteTokens: (state, { payload: { currencyIds } }: PayloadAction<{ currencyIds: string[] }>) => {
+    setFavoriteTokens: (
+      state,
+      { payload: { currencyIds } }: PayloadAction<{ currencyIds: string[] }>,
+    ) => {
       state.tokens = currencyIds
     },
     addWatchedAddress: (state, { payload: { address } }: PayloadAction<{ address: Address }>) => {
       if (!state.watchedAddresses.includes(address)) {
         state.watchedAddresses.push(address)
       } else {
-        getLogger().warn('slice', 'addWatchedAddress', `Attempting to watch an address twice (${address})`)
+        getLogger().warn(
+          'slice',
+          'addWatchedAddress',
+          `Attempting to watch an address twice (${address})`,
+        )
       }
     },
-    removeWatchedAddress: (state, { payload: { address } }: PayloadAction<{ address: Address }>) => {
+    removeWatchedAddress: (
+      state,
+      { payload: { address } }: PayloadAction<{ address: Address }>,
+    ) => {
       const newWatched = state.watchedAddresses.filter((a: Address) => a !== address)
       if (newWatched.length === state.watchedAddresses.length) {
         getLogger().warn(
@@ -68,7 +87,10 @@ export const slice = createSlice({
       }
       state.watchedAddresses = newWatched
     },
-    setFavoriteWallets: (state, { payload: { addresses } }: PayloadAction<{ addresses: Address[] }>) => {
+    setFavoriteWallets: (
+      state,
+      { payload: { addresses } }: PayloadAction<{ addresses: Address[] }>,
+    ) => {
       state.watchedAddresses = addresses
     },
   },

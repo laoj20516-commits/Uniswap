@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach } from '@jest/globals'
+import { beforeEach, describe, expect, it } from '@jest/globals'
+import { loadGetPositionConfig } from '../services/config/getPositionConfig.js'
+import { loadGetRewardsConfig } from '../services/config/getRewardsConfig.js'
+import { loadTransactionsConfig } from '../services/config/transactionsConfig.js'
 import {
   ensureLocalDataTierEnvApplied,
   resetLocalDataTierEnvForTests,
 } from './applyLocalDataTier.js'
-import { loadTransactionsConfig } from '../services/config/transactionsConfig.js'
-import { loadGetPositionConfig } from '../services/config/getPositionConfig.js'
-import { loadGetRewardsConfig } from '../services/config/getRewardsConfig.js'
 
 describe('applyLocalDataTier', () => {
   beforeEach(() => {
@@ -27,6 +27,8 @@ describe('applyLocalDataTier', () => {
     delete process.env.PROTECTION_EXTERNAL_API_ENABLED
     delete process.env.FEEDATA_EXTERNAL_API_ENABLED
     delete process.env.QUOTE_ATTACH_GAS_ESTIMATES
+    delete process.env.TOKEN_PROJECTS_UPSTREAM_ENABLED
+    delete process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL
   })
 
   it('should apply tier B overrides including transactions and get position / rewards flags', () => {
@@ -45,7 +47,9 @@ describe('applyLocalDataTier', () => {
     expect(process.env.INTERFACE_DATA_API_FORWARD_ENABLED).toBe('false')
     expect(process.env.PROTECTION_EXTERNAL_API_ENABLED).toBe('false')
     expect(process.env.FEEDATA_EXTERNAL_API_ENABLED).toBe('false')
-    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('false')
+    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('true')
+    expect(process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL).toBe('0')
+    expect(process.env.TOKEN_PROJECTS_UPSTREAM_ENABLED).toBe('false')
 
     expect(loadTransactionsConfig().useSubgraph).toBe(false)
     const pos = loadGetPositionConfig()
@@ -76,7 +80,9 @@ describe('applyLocalDataTier', () => {
     expect(process.env.INTERFACE_DATA_API_FORWARD_ENABLED).toBe('false')
     expect(process.env.PROTECTION_EXTERNAL_API_ENABLED).toBe('false')
     expect(process.env.FEEDATA_EXTERNAL_API_ENABLED).toBe('false')
-    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('false')
+    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('true')
+    expect(process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL).toBe('0')
+    expect(process.env.TOKEN_PROJECTS_UPSTREAM_ENABLED).toBe('false')
     expect(loadGetPositionConfig().useSubgraph).toBe(false)
   })
 

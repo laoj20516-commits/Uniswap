@@ -71,4 +71,17 @@ describe('parseConnectMessage', () => {
       if (r.success) {expect(r.data.limit).toBeUndefined()}
     })
   })
+
+  describe('HookListRequest limit', () => {
+    it('should accept numeric limit', () => {
+      const r = parseConnectMessage(undefined, { limit: 1000 }, 'HookListRequest')
+      expect(r.success).toBe(true)
+      if (r.success) {expect(r.data.limit).toEqual(1000)}
+    })
+
+    it('should accept an empty body', () => {
+      const r = parseConnectMessage(undefined, {}, 'HookListRequest')
+      expect(r.success).toBe(true)
+    })
+  })
 })

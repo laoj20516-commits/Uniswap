@@ -4,7 +4,8 @@ import {
   CHART_WIDTH,
   LiquidityPositionRangeChartLoader,
   WrappedLiquidityPositionRangeChart,
-} from 'components/Charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+} from 'features/Liquidity/charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+import { PositionField } from 'types/position'
 import { AdaptiveDropdown } from 'components/DropdownSelector/AdaptiveDropdown'
 import {
   LiquidityPositionFeeStats,
@@ -389,6 +390,11 @@ export function LiquidityPositionCard({
               chainId={liquidityPosition.chainId}
               quoteCurrency={quoteCurrency}
               baseCurrency={baseCurrency}
+              priceInverted={pricesInverted}
+              sdkCurrencies={{
+                [PositionField.TOKEN0]: liquidityPosition.currency0Amount.currency,
+                [PositionField.TOKEN1]: liquidityPosition.currency1Amount.currency,
+              }}
               positionStatus={liquidityPosition.status}
               poolAddressOrId={liquidityPosition.poolId}
               priceOrdering={priceOrderingForChart}

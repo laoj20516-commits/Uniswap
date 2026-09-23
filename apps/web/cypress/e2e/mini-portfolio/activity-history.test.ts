@@ -1,7 +1,7 @@
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
-import { getTestSelector } from '../../utils'
+import { getTestSelector, TestID } from '../../utils'
 
-describe('mini-portfolio activity history', () => {
+describe.skip('mini-portfolio activity history (migrated → src/pages/MiniPortfolio/MiniPortfolioActivityHistory.e2e.test.ts)', () => {
   // Turn off automine so that intermediate screens are available to assert on.
   before(() => cy.hardhat({ automine: false }))
 
@@ -106,13 +106,13 @@ describe('mini-portfolio activity history', () => {
 
     cy.get('#swap-button').click()
     cy.get('#confirm-swap-or-send').click()
-    cy.get(getTestSelector('confirmation-close-icon')).click()
+    cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
     // Check activity history tab.
-    cy.get(getTestSelector('web3-status-connected')).click()
-    cy.get(getTestSelector('mini-portfolio-navbar')).contains('Activity').click()
+    cy.get(getTestSelector(TestID.Web3StatusConnected)).click()
+    cy.get(getTestSelector(TestID.MiniPortfolioNavbar)).contains('Activity').click()
 
     // Assert that the local pending transaction is replaced by a remote transaction with the same nonce.
-    cy.get(getTestSelector('mini-portfolio-page')).contains('Swapping').should('not.exist')
+    cy.get(getTestSelector(TestID.MiniPortfolioPage)).contains('Swapping').should('not.exist')
   })
 })

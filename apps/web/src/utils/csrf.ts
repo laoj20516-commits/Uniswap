@@ -4,14 +4,52 @@
  */
 
 import axios from 'axios'
+import {
+  CSRF_COOKIE_NAME,
+  CSRF_HEADER_NAME,
+  CSRF_TRADING_RELATIVE_PATH,
+} from 'utilities/src/csrf/names'
+import { isBrowserDomAvailable, isSecureBrowserPage } from 'utilities/src/environment'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
+
+export {
+  CSRF_COOKIE_NAME,
+  CSRF_HEADER_NAME,
+  CSRF_PATH_SEGMENT,
+  CSRF_ROUTE_PATH,
+  CSRF_TRADING_RELATIVE_PATH,
+  urlLooksLikeCsrfTokenEndpoint,
+} from 'utilities/src/csrf/names'
 
 // 存储手动设置的 CSRF Token (用于 SSR 环境)
 let manualCsrfToken: string | null = null
 let tokenPromise: Promise<string | null> | null = null
+
+/**
+ * Sync read of document cookie (browser). Used by api bootstrap check and getCsrfToken.
+ * Prefer this over inlined cookie parsing at call sites.
+ */
+export function readCsrfTokenFromDocumentCookie(): string | null {
+  if (!isBrowserDomAvailable()) {
+    return null
+  }
+  const cookies = document.cookie.split(';')
+  const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith(`${CSRF_COOKIE_NAME}=`))
+  return csrfCookie?.split('=')[1]?.trim() ?? null
+}
+
+/**
+ * Axios timeout for CSRF GET. Must outlast typical wallet-connect fan-out
+ * (`check_delegation` ~5s) that saturates CRA→backend HTTP/1.1 sockets.
+ */
+const csrfTimeoutMsRaw = readReactAppEnvVar('REACT_APP_CSRF_FETCH_TIMEOUT_MS')
+const CSRF_FETCH_TIMEOUT_MS =
+  Number(csrfTimeoutMsRaw || '') > 0 ? Number(csrfTimeoutMsRaw) : 15_000
+
 const csrfClient = axios.create({
   baseURL: '/api',
-  timeout: 5000,
+  timeout: CSRF_FETCH_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     Accept: 'application/json',
@@ -21,25 +59,19 @@ const csrfClient = axios.create({
 
 /**
  * 从服务器获取新的 CSRF Token
- * @returns Promise<string> CSRF Token
  */
-// 拆分主流程、代理、重试和错误处理，降低复杂度
 async function fetchCsrfToken(): Promise<string | null> {
   try {
-    const token = await fetchMainCsrfToken()
-    if (token) {
-      return token
-    }
-    return await fetchProxyCsrfToken()
+    return await fetchMainCsrfToken()
   } catch (error) {
     return await handleCsrfError(error)
   }
 }
 
 async function fetchMainCsrfToken(): Promise<string | null> {
-  // Backend real route is mounted at `/api/trading/csrf-token`.
-  // Use a raw axios client to avoid api.ts interceptor recursion when token is missing.
-  const response = await csrfClient.get<{ token: string }>('/trading/csrf-token')
+  // Backend route: `/api` + CSRF_TRADING_RELATIVE_PATH.
+  // Raw axios client avoids api.ts interceptor recursion when token is missing.
+  const response = await csrfClient.get<{ token: string }>(CSRF_TRADING_RELATIVE_PATH)
   const token = response.data.token
   if (typeof token === 'string' && token.length > 0) {
     setCsrfToken(token)
@@ -48,118 +80,120 @@ async function fetchMainCsrfToken(): Promise<string | null> {
   return null
 }
 
-async function fetchProxyCsrfToken(): Promise<string | null> {
-  try {
-    const proxyResponse = await csrfClient.get<{ token: string }>('/trading/csrf-token')
-    const proxyToken = proxyResponse.data.token
-    if (proxyToken) {
-      setCsrfToken(proxyToken)
-      return proxyToken
-    }
-  } catch {
-    // 忽略代理错误
+function isRetriableCsrfAxiosError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) {
+    return false
   }
-  return null
+  if (error.code === 'ECONNABORTED' || error.code === 'ERR_NETWORK') {
+    return true
+  }
+  const status = error.response?.status
+  return (
+    status === 0 ||
+    status === 408 ||
+    status === 429 ||
+    (typeof status === 'number' && status >= 500)
+  )
 }
 
 async function handleCsrfError(error: unknown): Promise<string | null> {
-  if (axios.isAxiosError(error)) {
-    // 处理 CORS 错误
-    if (error.response?.status === 0 || error.message?.includes('CORS')) {
-      return await fetchProxyCsrfToken()
-    }
-    // 处理 401/403 错误
-    if (error.response?.status === 401 || error.response?.status === 403) {
-      clearCsrfToken()
-      try {
-        return await fetchMainCsrfToken()
-      } catch {
-        // 忽略重试错误
-      }
+  if (!axios.isAxiosError(error)) {
+    return null
+  }
+
+  // CORS / opaque failure — one more attempt
+  if (error.response?.status === 0 || error.message?.includes('CORS')) {
+    try {
+      return await fetchMainCsrfToken()
+    } catch {
+      return null
     }
   }
+
+  // 401/403 — clear stale cookie then retry once
+  if (error.response?.status === 401 || error.response?.status === 403) {
+    clearCsrfToken()
+    try {
+      return await fetchMainCsrfToken()
+    } catch {
+      return null
+    }
+  }
+
+  // Timeout / transient: one retry (connect often saturates proxy behind check_delegation).
+  if (isRetriableCsrfAxiosError(error)) {
+    getLogger().debug('csrf', 'handleCsrfError', 'CSRF fetch retriable failure; retrying once', {
+      code: error.code,
+      status: error.response?.status,
+      message: error.message,
+    })
+    try {
+      return await fetchMainCsrfToken()
+    } catch {
+      return null
+    }
+  }
+
   return null
 }
 
 /**
  * 获取 CSRF Token
  * 在浏览器环境下从 cookie 中获取，在 SSR 环境下返回手动设置的 token
- * 如果 token 不存在，会自动从服务器获取
- * @returns Promise<string | null> CSRF Token 或 null（如果不可用）
+ * 如果 token 不存在，会自动从服务器获取（并发调用共享同一 in-flight Promise）
  */
 export async function getCsrfToken(): Promise<string | null> {
-  // 如果已经有正在进行的请求，返回该请求的 Promise
   if (tokenPromise) {
     return tokenPromise
   }
 
-  // 浏览器环境：从 cookie 获取
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const cookies = document.cookie.split(';')
-    const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith('csrf-token='))
-    const token = csrfCookie?.split('=')[1]?.trim() ?? manualCsrfToken
+  if (isBrowserDomAvailable()) {
+    const token = readCsrfTokenFromDocumentCookie() ?? manualCsrfToken
 
     if (token) {
       return token
     }
 
-    // 如果没有 token，从服务器获取
     tokenPromise = fetchCsrfToken()
     try {
-      const newToken = await tokenPromise
-      return newToken
+      return await tokenPromise
     } finally {
       tokenPromise = null
     }
   }
 
-  // SSR 环境：使用手动设置的 token
   return manualCsrfToken
 }
 
 /**
  * 手动设置 CSRF Token
- * 主要用于 SSR 环境，例如在 getServerSideProps 中从 ctx.req.cookies 获取并设置
- * @param token CSRF Token 值
  */
 export function setCsrfToken(token: string | null): void {
   manualCsrfToken = token
 
-  // 浏览器环境：设置 cookie
-  if (typeof document !== 'undefined' && token) {
-    // 根据环境设置 cookie 属性
-    // 开发环境（HTTP）：使用 SameSite=Lax
-    // 生产环境（HTTPS）：使用 SameSite=None; Secure
-    const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:'
-    const sameSite = isSecure ? 'SameSite=None; Secure' : 'SameSite=Lax'
-    document.cookie = `csrf-token=${token}; path=/; ${sameSite}`
+  if (isBrowserDomAvailable() && token) {
+    const sameSite = isSecureBrowserPage() ? 'SameSite=None; Secure' : 'SameSite=Lax'
+    document.cookie = `${CSRF_COOKIE_NAME}=${token}; path=/; ${sameSite}`
   }
 }
 
 /**
- * 清空 CSRF Token
- * - 浏览器环境下清除 cookie
- * - SSR 环境下重置全局 token
+ * 清空 CSRF Token（cookie + 内存）。
+ * Does **not** null `tokenPromise` — that would orphan an in-flight GET and race a second
+ * fetch behind `check_delegation`. Use {@link refreshToken} to force a new network fetch.
  */
 export function clearCsrfToken(): void {
-  // 浏览器环境：清除 cookie
-  if (typeof document !== 'undefined') {
-    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+  if (isBrowserDomAvailable()) {
+    document.cookie = `${CSRF_COOKIE_NAME}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
   }
 
-  // SSR 环境：清空全局 token
   manualCsrfToken = null
-  tokenPromise = null
 
-  // eslint-disable-next-line no-console
   getLogger().debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
 }
 
 /**
- * 从 cookie 字符串中解析 CSRF Token
- * 适用于 SSR 环境，可从 ctx.req.headers.cookie 解析
- * @param cookieStr 完整的 cookie 字符串
- * @returns CSRF Token 或 null
+ * 从 cookie 字符串中解析 CSRF Token（SSR）
  */
 export function parseCsrfTokenFromCookieString(cookieStr: string): string | null {
   if (!cookieStr) {
@@ -167,13 +201,12 @@ export function parseCsrfTokenFromCookieString(cookieStr: string): string | null
   }
 
   const cookies = cookieStr.split(';')
-  const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith('csrf-token='))
+  const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith(`${CSRF_COOKIE_NAME}=`))
   return csrfCookie?.split('=')[1]?.trim() ?? null
 }
 
 export { fetchCsrfToken }
 
-// 新增 fetchWithCsrf 导出
 export async function fetchWithCsrf(url: RequestInfo, options: RequestInit = {}) {
   let token = await getCsrfToken()
   if (!token) {
@@ -183,29 +216,33 @@ export async function fetchWithCsrf(url: RequestInfo, options: RequestInit = {})
     ...options,
     headers: {
       ...(options.headers || {}),
-      'X-CSRF-Token': token,
+      [CSRF_HEADER_NAME]: token,
     },
     credentials: 'include',
   })
 }
 
 /**
- * 刷新 CSRF Token
- * 强制从服务器获取新的 CSRF Token，忽略缓存
- * @returns Promise<string | null> 新的 CSRF Token 或 null
+ * 强制刷新 CSRF Token。
+ * Joins any in-flight fetch first so concurrent Permit2 / mount callers do not
+ * orphan a pending request and race a second GET.
  */
 export async function refreshToken(): Promise<string | null> {
-  // 清空现有 token 和缓存
+  if (tokenPromise) {
+    try {
+      await tokenPromise
+    } catch {
+      /* continue to force refresh */
+    }
+  }
+
   clearCsrfToken()
+  tokenPromise = null
 
-  // 强制获取新 token
-  return await fetchCsrfToken()
+  tokenPromise = fetchCsrfToken()
+  try {
+    return await tokenPromise
+  } finally {
+    tokenPromise = null
+  }
 }
-
-// 注意：所有函数已通过 export function 导出，不需要再次导出
-// export {
-//   getCsrfToken,
-//   setCsrfToken,
-//   parseCsrfTokenFromCookieString,
-//   clearCsrfToken,
-// };

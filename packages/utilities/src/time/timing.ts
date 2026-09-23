@@ -6,7 +6,10 @@ export function sleep(milliseconds: number): Promise<boolean> {
   return new Promise((resolve) => setTimeout(() => resolve(true), milliseconds))
 }
 
-export async function promiseTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T | null> {
+export async function promiseTimeout<T>(
+  promise: Promise<T>,
+  milliseconds: number,
+): Promise<T | null> {
   // Create a promise that rejects in <ms> milliseconds
   const timeout = new Promise<null>((resolve) => {
     const id = setTimeout(() => {
@@ -24,7 +27,10 @@ export async function promiseTimeout<T>(promise: Promise<T>, milliseconds: numbe
  * @param promise to execute
  * @param milliseconds length of minimum delay time in ms
  */
-export async function promiseMinDelay(promise: Promise<unknown>, milliseconds: number): Promise<unknown> {
+export async function promiseMinDelay(
+  promise: Promise<unknown>,
+  milliseconds: number,
+): Promise<unknown> {
   const minDelay = new Promise<null>((resolve) => {
     const id = setTimeout(() => {
       clearTimeout(id)
@@ -37,7 +43,11 @@ export async function promiseMinDelay(promise: Promise<unknown>, milliseconds: n
 }
 
 // https://usehooks-typescript.com/react-hook/use-interval
-export function useInterval(callback: () => void, delay: number | null, immediateStart?: boolean): void {
+export function useInterval(
+  callback: () => void,
+  delay: number | null,
+  immediateStart?: boolean,
+): void {
   const savedCallback = useRef<() => void | null>()
 
   // Remember the latest callback.
@@ -115,10 +125,16 @@ export function useDebounceWithStatus<T>({
   useEffect(() => {
     if (skipDebounce) {
       setDebouncedValue(value)
-      return
+      return undefined
     }
+
+    let cancelled = false
+
     // Update debounced value after delay
     const handler = setTimeout(() => {
+      if (cancelled) {
+        return
+      }
       setDebouncedValue(value)
       setIsDebouncing(false)
     }, delay)
@@ -128,8 +144,8 @@ export function useDebounceWithStatus<T>({
     // Cancel the timeout if value changes (also on delay change or unmount)
     // This is how we prevent debounced value from updating if value is changed ...
     // .. within the delay period. Timeout gets cleared and restarted.
-    // eslint-disable-next-line consistent-return
     return (): void => {
+      cancelled = true
       clearTimeout(handler)
     }
   }, [value, delay, skipDebounce])

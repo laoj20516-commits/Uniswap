@@ -35,7 +35,9 @@ export function getSwapFeeUsd({
   return feeUsd
 }
 
-export function getSwapFeeUsdFromDerivedSwapInfo(derivedSwapInfo: DerivedSwapInfo): number | undefined {
+export function getSwapFeeUsdFromDerivedSwapInfo(
+  derivedSwapInfo: DerivedSwapInfo,
+): number | undefined {
   if (
     !derivedSwapInfo.trade.trade ||
     !derivedSwapInfo.currencyAmounts[CurrencyField.OUTPUT] ||

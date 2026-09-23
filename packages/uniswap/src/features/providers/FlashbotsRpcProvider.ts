@@ -5,17 +5,19 @@ import type { Networkish } from '@ethersproject/networks'
 import { resolveProperties } from '@ethersproject/properties'
 import { BlockTag, JsonRpcProvider } from '@ethersproject/providers'
 import { ConnectionInfo, fetchJson } from '@ethersproject/web'
-import type { Address } from 'viem'
 import { sleep } from 'utilities/src/time/timing'
 import { z } from 'zod'
 
 /**
  * A provider that uses a signer to authenticate requests.
  */
-class AuthenticatedJsonRpcProvider extends JsonRpcProvider {
-  protected readonly signer?: Signer
+/** Minimal signer surface for Flashbots Protect RPC auth (tests + provider). */
+export type FlashbotsAuthSigner = Pick<Signer, 'getAddress' | 'signMessage'>
 
-  constructor(url: string, signer?: Signer, network?: Networkish) {
+class AuthenticatedJsonRpcProvider extends JsonRpcProvider {
+  protected readonly signer?: FlashbotsAuthSigner
+
+  constructor(url: string, signer?: FlashbotsAuthSigner, network?: Networkish) {
     super(url, network)
     this.signer = signer
   }
@@ -46,7 +48,7 @@ const FlashbotsReceiptSchema = z.object({
 type FlashbotsReceipt = z.infer<typeof FlashbotsReceiptSchema>
 
 export type SignerInfo = {
-  signer: Signer
+  signer: FlashbotsAuthSigner
   address: Address
 }
 
@@ -207,8 +209,9 @@ export class FlashbotsRpcProvider extends AuthenticatedJsonRpcProvider {
    *    @default 50 when passed explicitly from caller; omitted from URL when undefined.
    *    @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide#refunds}
    * @param protectOptions - Optional Protect settings (`hint`, `builder`, `readRpcUrl`, `refunds`, etc.).
-   * @param network - Optional ethers {@link Networkish}. When set, {@link JsonRpcProvider} uses a fixed chain
-   *    instead of scheduling an initial remote `eth_chainId` probe (faster in tests; production usually omits this).
+   * @param network - Optional ethers {@link Networkish}. Prefer passing the known `UniverseChainId`
+   *    so {@link JsonRpcProvider} does not schedule an initial remote `eth_chainId` probe
+   *    (production and tests). {@link createEthersProvider} always supplies this for Flashbots.
    */
   constructor(
     signerInfo?: SignerInfo,
@@ -342,7 +345,9 @@ export async function waitForFlashbotsProtectReceipt(hash: string): Promise<Flas
 
   while (true) {
     if (attempt >= MAX_ATTEMPTS) {
-      throw new Error(`Polling Flashbots Protect API for transaction ${hash} reached maximum ${MAX_ATTEMPTS} attempts`)
+      throw new Error(
+        `Polling Flashbots Protect API for transaction ${hash} reached maximum ${MAX_ATTEMPTS} attempts`,
+      )
     }
 
     const connection: ConnectionInfo = {

@@ -10,7 +10,6 @@ export enum LockScreenVisibility {
   Hidden = 'hidden',
 }
 
-// eslint-disable-next-line import/no-unused-modules
 export interface LockScreenState {
   visibility: LockScreenVisibility
   onBlur: boolean
@@ -47,8 +46,12 @@ const lockScreenSlice = createSlice({
   },
 })
 
-export const { setLockScreenVisibility, setLockScreenOnBlur, setPreventLock, setManualRetryRequired } =
-  lockScreenSlice.actions
+export const {
+  setLockScreenVisibility,
+  setLockScreenOnBlur,
+  setPreventLock,
+  setManualRetryRequired,
+} = lockScreenSlice.actions
 export const lockScreenReducer = lockScreenSlice.reducer
 
 //------------------------------
@@ -58,9 +61,11 @@ export const lockScreenReducer = lockScreenSlice.reducer
 export const selectIsLockScreenVisible = (state: { lockScreen: LockScreenState }): boolean =>
   state.lockScreen.visibility === LockScreenVisibility.Visible
 
-export const selectLockScreenOnBlur = (state: { lockScreen: LockScreenState }): boolean => state.lockScreen.onBlur
+export const selectLockScreenOnBlur = (state: { lockScreen: LockScreenState }): boolean =>
+  state.lockScreen.onBlur
 
-export const selectPreventLock = (state: { lockScreen: LockScreenState }): boolean => state.lockScreen.preventLock
+export const selectPreventLock = (state: { lockScreen: LockScreenState }): boolean =>
+  state.lockScreen.preventLock
 
 export const selectManualRetryRequired = (state: { lockScreen: LockScreenState }): boolean =>
   state.lockScreen.manualRetryRequired

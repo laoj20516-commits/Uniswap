@@ -1,4 +1,7 @@
-import { OnChainTransactionFields, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import {
+  OnChainTransactionFields,
+  TransactionStepType,
+} from 'uniswap/src/features/transactions/steps/types'
 import { ValidatedTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 
 export interface DecreasePositionTransactionStep extends OnChainTransactionFields {
@@ -6,7 +9,9 @@ export interface DecreasePositionTransactionStep extends OnChainTransactionField
   type: TransactionStepType.DecreasePositionTransaction
 }
 
-export function createDecreasePositionStep(txRequest: ValidatedTransactionRequest): DecreasePositionTransactionStep {
+export function createDecreasePositionStep(
+  txRequest: ValidatedTransactionRequest,
+): DecreasePositionTransactionStep {
   return {
     type: TransactionStepType.DecreasePositionTransaction,
     txRequest,

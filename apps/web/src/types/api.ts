@@ -1,4 +1,4 @@
-import { EnhancedPermitSingle } from 'types/permit2'
+import type { SerializablePermitSingle } from 'types/permit2'
 
 export interface ApiResponse<T = any> {
   success: boolean
@@ -16,9 +16,10 @@ export interface TransactionResult {
   chainId: number
 }
 
+/** Wire body for POST /api/permit2/submit — same shape as `submitPermit2` / backend schema. */
 export interface Permit2RequestBody {
   signature: string
-  permitData: EnhancedPermitSingle
+  permitData: SerializablePermitSingle
   from: string
   chainId: number
 }

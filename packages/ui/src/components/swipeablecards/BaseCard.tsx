@@ -16,7 +16,13 @@ type BaseCardProps = PropsWithChildren<{
   panOffset?: SharedValue<number>
 }>
 
-export function BaseCard({ children, stackIndex, cardHeight, onLayout, panOffset }: BaseCardProps): JSX.Element {
+export function BaseCard({
+  children,
+  stackIndex,
+  cardHeight,
+  onLayout,
+  panOffset,
+}: BaseCardProps): JSX.Element {
   const initialYOffset = stackIndex * SWIPEABLE_CARD_Y_OFFSET
   const initialScale = getScale(stackIndex)
 
@@ -43,7 +49,11 @@ export function BaseCard({ children, stackIndex, cardHeight, onLayout, panOffset
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ translateX: panOffset?.value ?? 0 }, { translateY: yOffset.value }, { scale: scale.value }],
+      transform: [
+        { translateX: panOffset?.value ?? 0 },
+        { translateY: yOffset.value },
+        { scale: scale.value },
+      ],
     }
   }, [panOffset, scale, yOffset])
 

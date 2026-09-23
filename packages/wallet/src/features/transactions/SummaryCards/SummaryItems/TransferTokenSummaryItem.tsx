@@ -15,7 +15,6 @@ import {
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getFormattedCurrencyAmount, getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { TransactionSummaryLayout } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/TransactionSummaryLayout'
@@ -48,7 +47,11 @@ export function TransferTokenSummaryItem({
   const currencyAmount =
     currencyInfo &&
     transaction.typeInfo.currencyAmountRaw &&
-    getFormattedCurrencyAmount(currencyInfo.currency, transaction.typeInfo.currencyAmountRaw, formatter)
+    getFormattedCurrencyAmount(
+      currencyInfo.currency,
+      transaction.typeInfo.currencyAmountRaw,
+      formatter,
+    )
 
   const icon = useMemo(() => {
     if (isCurrency) {
@@ -119,5 +122,12 @@ export function TransferTokenSummaryItem({
     [captionText, unitag?.username],
   )
 
-  return <TransactionSummaryLayout caption={caption} icon={icon} index={index} transaction={transaction} />
+  return (
+    <TransactionSummaryLayout
+      caption={caption}
+      icon={icon}
+      index={index}
+      transaction={transaction}
+    />
+  )
 }

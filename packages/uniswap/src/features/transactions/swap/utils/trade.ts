@@ -6,7 +6,12 @@ import { LocalizationContextState } from 'uniswap/src/features/language/Localiza
 import { PopulatedTransactionRequestArray } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { IndicativeTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { slippageToleranceToPercent } from 'uniswap/src/features/transactions/swap/utils/format'
-import { ACROSS_DAPP_INFO, isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
+import {
+  ACROSS_DAPP_INFO,
+  isBridge,
+  isClassic,
+  isUniswapX,
+} from 'uniswap/src/features/transactions/swap/utils/routing'
 import { getClassicQuoteFromResponse } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import {
   BaseSwapTransactionInfo,
@@ -33,7 +38,9 @@ export function tradeToTransactionInfo(
   const { quoteId, gasUseEstimate, routeString } = getClassicQuoteFromResponse(quote) ?? {}
 
   // UniswapX trades wrap native input before swapping
-  const inputCurrency = isUniswapX(trade) ? trade.inputAmount.currency.wrapped : trade.inputAmount.currency
+  const inputCurrency = isUniswapX(trade)
+    ? trade.inputAmount.currency.wrapped
+    : trade.inputAmount.currency
   const outputCurrency = trade.outputAmount.currency
 
   if (isBridge(trade)) {
@@ -71,14 +78,18 @@ export function tradeToTransactionInfo(
         tradeType: TradeType.EXACT_INPUT,
         inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
         expectedOutputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
-        minimumOutputCurrencyAmountRaw: trade.minimumAmountOut(slippageTolerancePercent).quotient.toString(),
+        minimumOutputCurrencyAmountRaw: trade
+          .minimumAmountOut(slippageTolerancePercent)
+          .quotient.toString(),
       }
     : {
         ...baseTransactionInfo,
         tradeType: TradeType.EXACT_OUTPUT,
         outputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
         expectedInputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
-        maximumInputCurrencyAmountRaw: trade.maximumAmountIn(slippageTolerancePercent).quotient.toString(),
+        maximumInputCurrencyAmountRaw: trade
+          .maximumAmountIn(slippageTolerancePercent)
+          .quotient.toString(),
       }
 }
 
@@ -133,11 +144,16 @@ export const calculateRateLine = (
     : null
 
   const inputRateAmount =
-    outputRateAmount && trade ? outputRateAmount * parseFloat(trade.executionPrice.toSignificant()) : null
+    outputRateAmount && trade
+      ? outputRateAmount * parseFloat(trade.executionPrice.toSignificant())
+      : null
 
   const rateToDisplay = showInverseRate ? outputRateAmount : inputRateAmount
 
-  const latestFiatPriceFormatted = formatter.convertFiatAmountFormatted(rateToDisplay, NumberType.FiatTokenPrice)
+  const latestFiatPriceFormatted = formatter.convertFiatAmountFormatted(
+    rateToDisplay,
+    NumberType.FiatTokenPrice,
+  )
 
   return latestFiatPriceFormatted
 }
@@ -181,7 +197,10 @@ export function getProtocolVersionFromTrade(trade: Trade): Protocol | undefined 
   return Protocol.MIXED
 }
 
-export type ValidatedTransactionRequest = providers.TransactionRequest & { to: string; chainId: number }
+export type ValidatedTransactionRequest = providers.TransactionRequest & {
+  to: string
+  chainId: number
+}
 export function validateTransactionRequest(
   request?: providers.TransactionRequest | null,
 ): ValidatedTransactionRequest | undefined {
@@ -216,10 +235,34 @@ type RemoveUndefined<T> = {
 }
 
 export type ValidatedPermit = RemoveUndefined<Permit>
+/**
+ * Accept Permit2 EIP-712 blobs from Trading API:
+ * - PermitSingle / PermitBatch (`details`) — classic `/quote` + LP approve
+ * - PermitWitnessTransferFrom (`permitted` + `witness`) — UniswapX DUTCH_V2/V3/PRIORITY order permits
+ */
 export function validatePermit(permit: NullablePermit | undefined): ValidatedPermit | undefined {
   const { domain, types, values } = permit ?? {}
-  if (domain && types && values) {
-    return { domain, types, values }
+  if (!domain || !types || !values || typeof values !== 'object') {
+    return undefined
   }
-  return undefined
+  const typedValues = values as {
+    details?: unknown
+    permitted?: unknown
+    witness?: unknown
+  }
+  const details = typedValues.details
+  // PermitSingle: details object; PermitBatch: non-empty details array
+  const detailsOk =
+    (Array.isArray(details) && details.length > 0) ||
+    (details != null && typeof details === 'object' && !Array.isArray(details))
+  // UniswapX order permits use Permit2 SignatureTransfer with a Dutch/Priority witness.
+  const witnessTransferOk =
+    typedValues.permitted != null &&
+    typeof typedValues.permitted === 'object' &&
+    typedValues.witness != null &&
+    typeof typedValues.witness === 'object'
+  if (!detailsOk && !witnessTransferOk) {
+    return undefined
+  }
+  return { domain, types, values }
 }

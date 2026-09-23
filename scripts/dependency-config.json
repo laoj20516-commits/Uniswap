@@ -1,11 +1,12 @@
-{
+﻿{
   "versions": {
     "@laotl5342/lib": "4.0.1-alpha",
     "@laotl5342/sdk-core": "4.2.0",
     "@laotl5342/v3-sdk": "3.25.2",
+    "@laotl5342/v4-sdk": "1.29.3",
     "@laotl5342/uniswapx-sdk": "3.0.0-beta.7",
-    "@laotl5342/universal-router-sdk": "4.19.5",
-    "@laotl5342/router-sdk": "2.0.2",
+    "@laotl5342/universal-router-sdk": "5.11.3",
+    "@laotl5342/router-sdk": "2.11.2",
     "@laotl5342/v2-sdk": "4.15.2",
     "@laotl5342/ethers-rs-mobile": "0.0.5",
     "@laotl5342/merkle-distributor": "1.0.1",
@@ -39,6 +40,8 @@
     "packages/uniswap-lib/package.json",
     "packages/v3-sdk/package.json",
     "packages/uniswapx-sdk/package.json",
+    "packages/universal-router-sdk/package.json",
+    "packages/v4-sdk/package.json",
     "packages/wallet/package.json",
     "packages/utilities/package.json",
     "packages/ui/package.json",

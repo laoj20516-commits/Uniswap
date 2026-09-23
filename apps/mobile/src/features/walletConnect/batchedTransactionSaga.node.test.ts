@@ -1,18 +1,24 @@
 import type { AnyAction, Middleware } from '@reduxjs/toolkit'
 import { configureStore } from '@reduxjs/toolkit'
-import createSagaMiddleware from 'redux-saga'
+import createSagaMiddleware, { runSaga } from 'redux-saga'
 import { call } from 'redux-saga/effects'
-import { runSaga } from 'redux-saga'
+import { handleSendCalls } from 'src/features/walletConnect/batchedTransactionSaga'
+import { assignWalletKitForTests } from 'src/features/walletConnect/walletConnectClient'
+import {
+  addRequest,
+  type WalletSendCallsRequest,
+} from 'src/features/walletConnect/walletConnectSlice'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
-import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlagClient,
+  FeatureFlags,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import {
   primeStatsigGatesForUnitTest,
   resetStatsigUnitTestClient,
 } from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
-import { handleSendCalls } from 'src/features/walletConnect/batchedTransactionSaga'
-import { assignWalletKitForTests } from 'src/features/walletConnect/walletConnectClient'
-import { addRequest, type WalletSendCallsRequest } from 'src/features/walletConnect/walletConnectSlice'
 
 /**
  * Full redux-saga run under **`testEnvironment: 'node'`** (`yarn test:node`, `jest.config.node.cjs`).
@@ -39,21 +45,19 @@ describe('handleSendCalls (Node / full saga)', () => {
   }
 
   const sagaMiddleware = createSagaMiddleware()
-  const store = configureStore({
+  configureStore({
     reducer: () => ({}),
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({ serializableCheck: false }).concat(captureMiddleware, sagaMiddleware),
   })
-  void store.getState
-
   beforeAll(() => {
     primeStatsigGatesForUnitTest({
       [getFeatureFlagName(FeatureFlags.Eip5792Methods, FeatureFlagClient.Wallet)]: true,
     })
   })
 
-  afterAll(() => {
-    resetStatsigUnitTestClient()
+  afterAll(async () => {
+    await resetStatsigUnitTestClient()
   })
 
   const baseRequest = (): WalletSendCallsRequest => ({
@@ -81,7 +85,15 @@ describe('handleSendCalls (Node / full saga)', () => {
     assignWalletKitForTests({
       respondSessionRequest: async (payload) => {
         await new Promise((resolve) => setTimeout(resolve, 0))
-        respondSessionCalls.push({ topic: payload.topic, response: payload.response as { id: number; jsonrpc: string; error?: { code: number; message: string }; result?: unknown } })
+        respondSessionCalls.push({
+          topic: payload.topic,
+          response: payload.response as {
+            id: number
+            jsonrpc: string
+            error?: { code: number; message: string }
+            result?: unknown
+          },
+        })
       },
     })
   })

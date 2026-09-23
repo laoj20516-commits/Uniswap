@@ -7,7 +7,10 @@ import { getTradeAmounts } from 'uniswap/src/features/transactions/swap/hooks/ge
 import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 import { useAcceptedTrade } from 'uniswap/src/features/transactions/swap/review/hooks/useAcceptedTrade'
 import { IndicativeTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
-import { calculateRateLine, getRateToDisplay } from 'uniswap/src/features/transactions/swap/utils/trade'
+import {
+  calculateRateLine,
+  getRateToDisplay,
+} from 'uniswap/src/features/transactions/swap/utils/trade'
 import { isWrapAction } from 'uniswap/src/features/transactions/swap/utils/wrap'
 
 type SwapRateRatioProps = {
@@ -33,7 +36,9 @@ export function SwapRateRatio({
     isSubmitting,
   })
 
-  const acceptedDerivedSwapInfo = isWrapAction(wrapType) ? derivedSwapInfo : swapAcceptedDerivedSwapInfo
+  const acceptedDerivedSwapInfo = isWrapAction(wrapType)
+    ? derivedSwapInfo
+    : swapAcceptedDerivedSwapInfo
   const { outputCurrencyAmount } = getTradeAmounts(acceptedDerivedSwapInfo, priceUXEnabled)
   const usdAmountOut = useUSDCValue(outputCurrencyAmount)
 

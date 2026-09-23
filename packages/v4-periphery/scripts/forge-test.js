@@ -1,14 +1,17 @@
 /**
  * Run forge test with output to .forge-test.log (avoids Turbo UTF-8 log errors on Windows).
- * When forge path is found, runs forge.exe directly from Node; otherwise uses shell.
+ * Ensures Permit2 artifact is present for DeployPermit2Local before running tests.
  */
 const path = require("path");
 const fs = require("fs");
 const { spawnSync } = require("child_process");
 const { getForgePath } = require("./forge-path.js");
+const { ensurePermit2Artifact } = require("./ensure-permit2-artifact.js");
 
 const pkgDir = path.resolve(__dirname, "..");
 const logPath = path.join(pkgDir, ".forge-test.log");
+
+ensurePermit2Artifact();
 
 const forgePath = getForgePath();
 const isWin = process.platform === "win32";

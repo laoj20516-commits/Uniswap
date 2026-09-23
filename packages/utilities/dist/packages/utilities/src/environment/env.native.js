@@ -3,8 +3,11 @@ export const BUNDLE_ID = DeviceInfo.getBundleId();
 export function isPlaywrightEnv() {
     return false;
 }
-export function isTestEnv() {
+export function isUnitTestEnv() {
     return !!process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test';
+}
+export function isTestEnv() {
+    return isUnitTestEnv() || isPlaywrightEnv();
 }
 export function isDevEnv() {
     return BUNDLE_ID.endsWith('.dev');

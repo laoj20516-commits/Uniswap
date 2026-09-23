@@ -7,7 +7,9 @@ export const UniconElement = (): JSX.Element => {
 
   return (
     <Flex
-      backgroundColor={isDarkMode ? validColor('$purpleDark') : opacify(20, DEP_accentColors.violet200)}
+      backgroundColor={
+        isDarkMode ? validColor('$purpleDark') : opacify(20, DEP_accentColors.violet200)
+      }
       borderRadius="$roundedFull"
       p="$spacing8"
       transform={[{ rotateZ: '-4deg' }]}

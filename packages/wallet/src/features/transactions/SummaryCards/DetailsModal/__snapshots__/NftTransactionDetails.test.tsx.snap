@@ -38,24 +38,20 @@ exports[`NftTransactionDetails Component renders NftTransactionDetails without e
         onPressOut={[Function]}
         role="button"
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "borderBottomLeftRadius": 12,
-              "borderBottomRightRadius": 12,
-              "borderTopLeftRadius": 12,
-              "borderTopRightRadius": 12,
-              "flexDirection": "column",
-            },
-            {
-              "opacity": 1,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "borderBottomLeftRadius": 12,
+            "borderBottomRightRadius": 12,
+            "borderTopLeftRadius": 12,
+            "borderTopRightRadius": 12,
+            "flexDirection": "column",
+            "opacity": 1,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
+          }
         }
       />
       <View
@@ -100,27 +96,23 @@ exports[`NftTransactionDetails Component renders NftTransactionDetails without e
           aria-disabled={true}
           focusVisibleStyle={{}}
           onLayout={[Function]}
-          pointerEvents="box-none"
           role="button"
           style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "borderBottomLeftRadius": 12,
-                "borderBottomRightRadius": 12,
-                "borderTopLeftRadius": 12,
-                "borderTopRightRadius": 12,
-                "flexDirection": "column",
-              },
-              {
-                "opacity": 0.6,
-                "transform": [
-                  {
-                    "scale": 1,
-                  },
-                ],
-              },
-            ]
+            {
+              "backgroundColor": "transparent",
+              "borderBottomLeftRadius": 12,
+              "borderBottomRightRadius": 12,
+              "borderTopLeftRadius": 12,
+              "borderTopRightRadius": 12,
+              "flexDirection": "column",
+              "opacity": 0.6,
+              "pointerEvents": "box-none",
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
+            }
           }
           tabIndex={-1}
           userSelect="none"
@@ -130,7 +122,6 @@ exports[`NftTransactionDetails Component renders NftTransactionDetails without e
             onFocus={[Function]}
             style={
               {
-                "color": "rgba(19, 19, 19, 0.63)",
                 "flexDirection": "row",
                 "paddingRight": 12,
               }

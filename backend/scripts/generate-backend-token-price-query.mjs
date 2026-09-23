@@ -27,6 +27,20 @@ if (!fs.existsSync(graphqlPath)) {
 }
 
 const content = fs.readFileSync(graphqlPath, 'utf8').trimEnd()
+
+function extractTokenPriceOnlyDocument(full) {
+  const marker = '\nquery TokenHistoricalVolumes'
+  const idx = full.indexOf(marker)
+  if (idx < 0) {
+    throw new Error(
+      '[generate-backend-token-price-query] could not find TokenHistoricalVolumes in mirror',
+    )
+  }
+  return full.slice(0, idx).trimEnd()
+}
+
+const tokenPriceOnly = extractTokenPriceOnlyDocument(content)
+
 const out = `/**
  * AUTO-GENERATED — do not edit by hand.
  * Source: backend/src/graphql/queries/interface/uniswap-data-api-mirror/web/tokenCharts.graphql
@@ -35,6 +49,8 @@ const out = `/**
  * Validate all mirrors: \`yarn workspace backend validate-interface-proxied-operations\`
  */
 export const OFFICIAL_TOKEN_CHARTS_GRAPHQL: string = ${JSON.stringify(content)}
+/** TokenPrice operation + fragments only — use for upstream HTTP (smaller body than full multi-operation doc). */
+export const OFFICIAL_TOKEN_PRICE_GRAPHQL: string = ${JSON.stringify(tokenPriceOnly)}
 export const OFFICIAL_TOKEN_PRICE_OPERATION_NAME = 'TokenPrice' as const
 `
 

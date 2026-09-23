@@ -1,4 +1,4 @@
-import { ChainConnectivityWarning } from 'components/ChainConnectivityWarning'
+﻿import { ChainConnectivityWarning } from 'components/ChainConnectivityWarning'
 import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
 import { useEffect, type ReactNode } from 'react'
 import { screen, waitFor } from 'test-utils/render'
@@ -8,7 +8,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlagClient, FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
 import userEvent from '@testing-library/user-event'
 
-const MONAD_DOWN_GATE = getFeatureFlagName(FeatureFlags.MonadTestnetDown, FeatureFlagClient.Web)
+const MONAD_DOWN_GATE = getFeatureFlagName(FeatureFlags.MonadDown, FeatureFlagClient.Web)
 
 /** Sets swap input chain via real {@link useUniswapContext}.`onSwapChainsChanged` (no `jest.mock` of context). */
 function SeedSwapInputChain({ chainId }: { chainId: UniverseChainId }): ReactNode {
@@ -95,11 +95,11 @@ describe('ChainConnectivityWarning', () => {
     })
   })
 
-  it('renders for Monad testnet when the monad_down gate is on, including on landing', async () => {
+  it('renders for Monad when the monad_down gate is on, including on landing', async () => {
     setPathname('/')
     await renderWarningTree(
       <>
-        <SeedSwapInputChain chainId={UniverseChainId.MonadTestnet} />
+        <SeedSwapInputChain chainId={UniverseChainId.Monad} />
         <ChainConnectivityWarning />
       </>,
       { statsigGateValues: { [MONAD_DOWN_GATE]: true } },

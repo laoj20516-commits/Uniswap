@@ -20,6 +20,7 @@ import {
   getCancelSingleParams,
 } from "@laotl5342/uniswapx-sdk";
 import { deployAndReturnPermit2 } from "./utils/permit2";
+import { deployMulticall3 } from "./utils/multicall";
 
 const { BigNumber } = ethers;
 const parseEther = ethers.utils.parseEther;
@@ -46,8 +47,10 @@ describe("OrderValidator", () => {
 
     chainId = hre.network.config.chainId || 1;
 
+    await deployMulticall3();
+
     const exclusivityValidator = await new ExclusiveFillerValidation__factory(
-      admin
+      admin,
     ).deploy();
     additionalValidationContract = exclusivityValidator.address;
 
@@ -55,14 +58,14 @@ describe("OrderValidator", () => {
 
     reactor = await new ExclusiveDutchOrderReactor__factory(admin).deploy(
       permit2.address,
-      ethers.constants.AddressZero
+      ethers.constants.AddressZero,
     );
 
     quoter = await new OrderQuoter__factory(admin).deploy();
     builder = new DutchOrderBuilder(
       chainId,
       reactor.address,
-      permit2.address
+      permit2.address,
     );
 
     swapper = ethers.Wallet.createRandom().connect(ethers.provider);
@@ -117,7 +120,7 @@ describe("OrderValidator", () => {
     const quoterLib = new OrderQuoterLib(
       ethers.provider,
       chainId,
-      quoter.address
+      quoter.address,
     );
     const { validation, quote } = await quoterLib.quote({ order, signature });
     expect(validation).to.equal(OrderValidation.OK);
@@ -153,7 +156,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.OK
+      OrderValidation.OK,
     );
   });
 
@@ -190,7 +193,7 @@ describe("OrderValidator", () => {
     await res.wait();
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.NonceUsed
+      OrderValidation.NonceUsed,
     );
   });
 
@@ -223,7 +226,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.ExclusivityPeriod
+      OrderValidation.ExclusivityPeriod,
     );
   });
 
@@ -256,13 +259,13 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.OK
+      OrderValidation.OK,
     );
 
     const quoterLib = new OrderQuoterLib(
       ethers.provider,
       chainId,
-      quoter.address
+      quoter.address,
     );
     const { validation, quote } = await quoterLib.quote({ order, signature });
     expect(validation).to.equal(OrderValidation.OK);
@@ -275,7 +278,7 @@ describe("OrderValidator", () => {
       DIRECT_FILL,
       TWENTY_SECOND_CENTURY,
       1,
-      additionalValidationContract
+      additionalValidationContract,
     );
     const deadline = Math.floor(new Date().getTime() / 1000) + 1000;
     const order = builder
@@ -305,7 +308,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.ExclusivityPeriod
+      OrderValidation.ExclusivityPeriod,
     );
   });
 
@@ -334,7 +337,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.InsufficientFunds
+      OrderValidation.InsufficientFunds,
     );
   });
 
@@ -363,7 +366,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.InvalidOrderFields
+      OrderValidation.InvalidOrderFields,
     );
   });
 
@@ -393,7 +396,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.InvalidOrderFields
+      OrderValidation.InvalidOrderFields,
     );
   });
 
@@ -425,14 +428,14 @@ describe("OrderValidator", () => {
     const order = new DutchOrder(
       Object.assign(info, { outputs: [output] }),
       chainId,
-      permit2.address
+      permit2.address,
     );
 
     const { domain, types, values } = order.permitData();
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.InvalidOrderFields
+      OrderValidation.InvalidOrderFields,
     );
   });
 
@@ -463,14 +466,14 @@ describe("OrderValidator", () => {
         decayStartTime: deadline - 101,
       }),
       chainId,
-      permit2.address
+      permit2.address,
     );
 
     const { domain, types, values } = order.permitData();
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.Expired
+      OrderValidation.Expired,
     );
   });
 
@@ -501,7 +504,7 @@ describe("OrderValidator", () => {
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.OK
+      OrderValidation.OK,
     );
     
     const snapshot = await hre.network.provider.send("evm_snapshot");
@@ -509,7 +512,7 @@ describe("OrderValidator", () => {
     await hre.network.provider.send("evm_setNextBlockTimestamp", [deadline + 1]);
     await hre.network.provider.send("evm_mine"); 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.Expired
+      OrderValidation.Expired,
     );
 
     await hre.network.provider.send("evm_revert", [snapshot]);
@@ -538,14 +541,14 @@ describe("OrderValidator", () => {
     const order = new DutchOrder(
       Object.assign(info, { decayEndTime: deadline - 100 }),
       chainId,
-      permit2.address
+      permit2.address,
     );
 
     const { domain, types, values } = order.permitData();
     const signature = await swapper._signTypedData(domain, types, values);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.InvalidOrderFields
+      OrderValidation.InvalidOrderFields,
     );
   });
 
@@ -577,7 +580,7 @@ describe("OrderValidator", () => {
     await permit2.connect(swapper).invalidateUnorderedNonces(word, mask);
 
     expect(await validator.validate({ order, signature })).to.equal(
-      OrderValidation.NonceUsed
+      OrderValidation.NonceUsed,
     );
   });
 });

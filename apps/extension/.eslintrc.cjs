@@ -49,12 +49,14 @@ module.exports = {
         'no-restricted-syntax': [
           'error',
           {
-            selector: 'CallExpression[callee.object.name="logger"][callee.property.name!=/^(debug)$/]',
+            selector:
+              'CallExpression[callee.object.name="logger"][callee.property.name!=/^(debug)$/]',
             message:
               'Only logger.debug is allowed in this file. Please handle errors and info logs explicitly using ErrorLog and InfoLog message passing.',
           },
         ],
       },
     },
+    ...require('@uniswap/eslint-config/overrides/outOfProjectJs'),
   ],
 }

@@ -30,8 +30,11 @@ describe('createEthersProvider', () => {
     const provider = createEthersProvider(UniverseChainId.Mainnet)
 
     expect(provider).toBeInstanceOf(ethersProviders.JsonRpcProvider)
+    expect(provider).toBeInstanceOf(ethersProviders.StaticJsonRpcProvider)
     expect(provider?.connection?.url).toMatch(/^https?:\/\//)
     expect(provider?.connection?.url.includes('/api/rpc')).toBe(false)
+    // Fixed network at construction — no remote detectNetwork bootstrap sockets.
+    expect(provider?.network?.chainId).toBe(UniverseChainId.Mainnet)
   })
 
   it('respects local anvil per-chain override in direct mode', () => {

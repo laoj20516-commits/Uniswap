@@ -131,16 +131,274 @@ dns:
       - +.googleapis.com
       - +.gvt1.com
 proxies:
-  - name: '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
-    type: anytls
+  - name: 🇨🇦26加拿大-全网优化(Tuic)
+    type: tuic
     server: 127.0.0.1
     port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇯🇵7日本-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12007
     client-fingerprint: random
     password: REDACTED
     udp: true
     tfo: false
     sni: dss0.bdstatic.com
     skip-cert-verify: true
+  - name: 🇫🇷23法国-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇰🇷8日本-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12008
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇺🇸11美国西集群-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12011
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇺🇸12美国旧金山-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12012
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇸🇬15新加坡-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12015
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇦🇺19澳洲-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12019
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇸🇬24新加坡-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12024
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇭🇰1香港-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12001
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇭🇰2香港-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12002
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇬🇧17英国-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇭🇰3香港-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12003
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇨🇦18加拿大-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 4台湾-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12004
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 5台湾-专线(AnyTLS)
+    type: anytls
+    server: 127.0.0.1
+    port: 12005
+    client-fingerprint: random
+    password: REDACTED
+    udp: true
+    tfo: false
+    sni: dss0.bdstatic.com
+    skip-cert-verify: true
+  - name: 🇨🇱21智利-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇮🇱30以色列-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇪🇸31西班牙-全网优化(Tuic)
+    type: tuic
+    server: 127.0.0.1
+    port: 4430
+    uuid: REDACTED
+    password: REDACTED
+    reduce-rtt: false
+    congestion-control: bbr
+    udp-relay-mode: native
+    sni: dss0.bdstatic.com
+    alpn:
+      - h3
+    disable-sni: false
+    skip-cert-verify: true
+  - name: 🇰🇷8韩国集群-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇺🇸11美国西集群-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇺🇸12美国旧金山-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇸🇬15新加坡-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
   - name: 🇩🇪16德国-电信/联通(M)
     type: mieru
     server: 127.0.0.1
@@ -177,6 +435,42 @@ proxies:
     password: REDACTED
     multiplexing: MULTIPLEXING_LOW
     traffic-pattern: REDACTED
+  - name: 🇧🇷20巴西-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇨🇱21智利-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇫🇷23法国-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇲🇽27墨西哥-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
   - name: 🇳🇱28荷兰-全网优化(M)
     type: mieru
     server: 127.0.0.1
@@ -195,7 +489,7 @@ proxies:
     password: REDACTED
     multiplexing: MULTIPLEXING_LOW
     traffic-pattern: REDACTED
-  - name: 🇺🇸39美国华盛顿-全网优化((M)
+  - name: 🇪🇸31西班牙-全网优化(M)
     type: mieru
     server: 127.0.0.1
     port: 8088
@@ -204,58 +498,78 @@ proxies:
     password: REDACTED
     multiplexing: MULTIPLEXING_LOW
     traffic-pattern: REDACTED
-  - name: 🇨🇦26加拿大-全网优化(Tuic)
-    type: tuic
+  - name: 🇲🇾35马来西亚-移动/联通(M)
+    type: mieru
     server: 127.0.0.1
-    port: 4430
-    uuid: REDACTED
+    port: 8088
+    transport: TCP
+    username: REDACTED
     password: REDACTED
-    reduce-rtt: false
-    congestion-control: bbr
-    udp-relay-mode: native
-    sni: dss0.bdstatic.com
-    alpn:
-      - h3
-    disable-sni: false
-    skip-cert-verify: true
-  - name: 🇹🇷22土耳其-全网优化(Tuic)
-    type: tuic
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇺🇸39美国华盛顿-全网优化(M)
+    type: mieru
     server: 127.0.0.1
-    port: 4430
-    uuid: REDACTED
+    port: 8088
+    transport: TCP
+    username: REDACTED
     password: REDACTED
-    reduce-rtt: false
-    congestion-control: bbr
-    udp-relay-mode: native
-    sni: dss0.bdstatic.com
-    alpn:
-      - h3
-    disable-sni: false
-    skip-cert-verify: true
-  - name: 🇷🇺32俄罗斯-全网优化(Tuic)
-    type: tuic
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇨🇭41瑞士-全网优化(M)
+    type: mieru
     server: 127.0.0.1
-    port: 4430
-    uuid: REDACTED
+    port: 8088
+    transport: TCP
+    username: REDACTED
     password: REDACTED
-    reduce-rtt: false
-    congestion-control: bbr
-    udp-relay-mode: native
-    sni: dss0.bdstatic.com
-    alpn:
-      - h3
-    disable-sni: false
-    skip-cert-verify: true
-  - name: 🇯🇵7日本-联通/移动(AnyTLS)
-    type: anytls
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇿🇦43南非-约翰内斯堡(M)
+    type: mieru
     server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
+    port: 8088
+    transport: TCP
+    username: REDACTED
     password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇭🇰1香港集群-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 🇭🇰3香港集群-全网优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 4台湾-联通优化(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
+  - name: 5台湾-联通/移动(M)
+    type: mieru
+    server: 127.0.0.1
+    port: 8088
+    transport: TCP
+    username: REDACTED
+    password: REDACTED
+    multiplexing: MULTIPLEXING_LOW
+    traffic-pattern: REDACTED
   - name: 🇰🇷8韩国集群-全网优化(AnyTLS)
     type: anytls
     server: 127.0.0.1
@@ -286,16 +600,6 @@ proxies:
     tfo: false
     sni: dss0.bdstatic.com
     skip-cert-verify: true
-  - name: 🇺🇸11美国西集群-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
   - name: 🇺🇸12美国旧金山-全网优化(AnyTLS)
     type: anytls
     server: 127.0.0.1
@@ -307,26 +611,6 @@ proxies:
     sni: dss0.bdstatic.com
     skip-cert-verify: true
   - name: 🇺🇸29美国旧金山-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 44美国维加斯-全网优化(AnyTLS)
     type: anytls
     server: 127.0.0.1
     port: 4430
@@ -366,47 +650,7 @@ proxies:
     tfo: false
     sni: dss0.bdstatic.com
     skip-cert-verify: true
-  - name: 🇸🇬15新加坡-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇸🇬24新加坡-联通/移动(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇩🇪16德国-电信/联通(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
   - name: 🇬🇧17英国-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇨🇦18加拿大-全网优化(AnyTLS)
     type: anytls
     server: 127.0.0.1
     port: 4430
@@ -426,137 +670,7 @@ proxies:
     tfo: false
     sni: dss0.bdstatic.com
     skip-cert-verify: true
-  - name: 🇦🇺19澳洲-移动优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇧🇷20巴西-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇨🇱21智利-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇹🇷22土耳其-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇫🇷23法国-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇲🇽27墨西哥-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇳🇱28荷兰-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇮🇱30以色列-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇪🇸31西班牙-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
   - name: 🇷🇺32俄罗斯-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇦🇷38阿根廷-联通/移动(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇺🇦40乌克兰-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇨🇭41瑞士-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 🇿🇦43南非-约翰内斯堡(AnyTLS)
     type: anytls
     server: 127.0.0.1
     port: 4430
@@ -576,311 +690,323 @@ proxies:
     tfo: false
     sni: dss0.bdstatic.com
     skip-cert-verify: true
-  - name: 🇭🇰3香港集群-全网优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 4台湾-联通优化(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: 5台湾-联通/移动(AnyTLS)
-    type: anytls
-    server: 127.0.0.1
-    port: 4430
-    client-fingerprint: random
-    password: REDACTED
-    udp: true
-    tfo: false
-    sni: dss0.bdstatic.com
-    skip-cert-verify: true
-  - name: '官网: go.dgivn.click'
-    type: vmess
-    server: 127.0.0.1
-    port: 2235
-    uuid: REDACTED
-    alterId: 0
-    cipher: auto
-    udp: true
 proxy-groups:
   - name: 狗狗加速.com
     type: select
     proxies:
       - ♻️自动选择
       - 🔯故障转移
-      - Tuic
       - M
-      - 🔥ChatGPT
+      - 专线
       - AnyTLS
-      - '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
+      - 🔥ChatGPT
+      - Tuic
+      - 🇨🇦26加拿大-全网优化(Tuic)
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇫🇷23法国-全网优化(Tuic)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇭🇰1香港-专线(AnyTLS)
+      - 🇭🇰2香港-专线(AnyTLS)
+      - 🇬🇧17英国-全网优化(Tuic)
+      - 🇭🇰3香港-专线(AnyTLS)
+      - 🇨🇦18加拿大-全网优化(Tuic)
+      - 4台湾-专线(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+      - 5台湾-专线(AnyTLS)
+      - 🇨🇱21智利-全网优化(Tuic)
+      - 🇮🇱30以色列-全网优化(Tuic)
+      - 🇪🇸31西班牙-全网优化(Tuic)
+      - 🇰🇷8韩国集群-全网优化(M)
+      - 🇺🇸11美国西集群-全网优化(M)
+      - 🇺🇸12美国旧金山-全网优化(M)
+      - 🇸🇬15新加坡-全网优化(M)
       - 🇩🇪16德国-电信/联通(M)
       - 🇬🇧17英国-全网优化(M)
       - 🇨🇦18加拿大-全网优化(M)
       - 🇦🇺19澳洲-移动优化(M)
+      - 🇧🇷20巴西-全网优化(M)
+      - 🇨🇱21智利-全网优化(M)
+      - 🇫🇷23法国-全网优化(M)
+      - 🇲🇽27墨西哥-全网优化(M)
       - 🇳🇱28荷兰-全网优化(M)
       - 🇺🇸29美国旧金山-全网优化(M)
-      - 🇺🇸39美国华盛顿-全网优化((M)
-      - 🇨🇦26加拿大-全网优化(Tuic)
-      - 🇹🇷22土耳其-全网优化(Tuic)
-      - 🇷🇺32俄罗斯-全网优化(Tuic)
-      - 🇯🇵7日本-联通/移动(AnyTLS)
+      - 🇪🇸31西班牙-全网优化(M)
+      - 🇲🇾35马来西亚-移动/联通(M)
+      - 🇺🇸39美国华盛顿-全网优化(M)
+      - 🇨🇭41瑞士-全网优化(M)
+      - 🇿🇦43南非-约翰内斯堡(M)
+      - 🇭🇰1香港集群-全网优化(M)
+      - 🇭🇰3香港集群-全网优化(M)
+      - 4台湾-联通优化(M)
+      - 5台湾-联通/移动(M)
       - 🇰🇷8韩国集群-全网优化(AnyTLS)
       - 🇰🇷25韩国-全网优化(AnyTLS)
       - 🇯🇵10日本-全网优化(AnyTLS)
-      - 🇺🇸11美国西集群-全网优化(AnyTLS)
       - 🇺🇸12美国旧金山-全网优化(AnyTLS)
       - 🇺🇸29美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-      - 44美国维加斯-全网优化(AnyTLS)
       - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
       - 🇮🇳14印度-移动/南方联通(AnyTLS)
       - 🇸🇬6新加坡-联通/移动(AnyTLS)
-      - 🇸🇬15新加坡-全网优化(AnyTLS)
-      - 🇸🇬24新加坡-联通/移动(AnyTLS)
-      - 🇩🇪16德国-电信/联通(AnyTLS)
       - 🇬🇧17英国-全网优化(AnyTLS)
-      - 🇨🇦18加拿大-全网优化(AnyTLS)
       - 🇨🇦26加拿大-全网优化(AnyTLS)
-      - 🇦🇺19澳洲-移动优化(AnyTLS)
-      - 🇧🇷20巴西-全网优化(AnyTLS)
-      - 🇨🇱21智利-全网优化(AnyTLS)
-      - 🇹🇷22土耳其-全网优化(AnyTLS)
-      - 🇫🇷23法国-全网优化(AnyTLS)
-      - 🇲🇽27墨西哥-全网优化(AnyTLS)
-      - 🇳🇱28荷兰-全网优化(AnyTLS)
-      - 🇮🇱30以色列-全网优化(AnyTLS)
-      - 🇪🇸31西班牙-全网优化(AnyTLS)
       - 🇷🇺32俄罗斯-全网优化(AnyTLS)
-      - 🇦🇷38阿根廷-联通/移动(AnyTLS)
-      - 🇺🇦40乌克兰-全网优化(AnyTLS)
-      - 🇨🇭41瑞士-全网优化(AnyTLS)
-      - 🇿🇦43南非-约翰内斯堡(AnyTLS)
       - 🇭🇰2香港集群-全网优化(AnyTLS)
-      - 🇭🇰3香港集群-全网优化(AnyTLS)
-      - 4台湾-联通优化(AnyTLS)
-      - 5台湾-联通/移动(AnyTLS)
-      - '官网: go.dgivn.click'
   - name: ♻️自动选择
     type: url-test
     proxies:
-      - '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
+      - 🇨🇦26加拿大-全网优化(Tuic)
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇫🇷23法国-全网优化(Tuic)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇭🇰1香港-专线(AnyTLS)
+      - 🇭🇰2香港-专线(AnyTLS)
+      - 🇬🇧17英国-全网优化(Tuic)
+      - 🇭🇰3香港-专线(AnyTLS)
+      - 🇨🇦18加拿大-全网优化(Tuic)
+      - 4台湾-专线(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+      - 5台湾-专线(AnyTLS)
+      - 🇨🇱21智利-全网优化(Tuic)
+      - 🇮🇱30以色列-全网优化(Tuic)
+      - 🇪🇸31西班牙-全网优化(Tuic)
+      - 🇰🇷8韩国集群-全网优化(M)
+      - 🇺🇸11美国西集群-全网优化(M)
+      - 🇺🇸12美国旧金山-全网优化(M)
+      - 🇸🇬15新加坡-全网优化(M)
       - 🇩🇪16德国-电信/联通(M)
       - 🇬🇧17英国-全网优化(M)
       - 🇨🇦18加拿大-全网优化(M)
       - 🇦🇺19澳洲-移动优化(M)
+      - 🇧🇷20巴西-全网优化(M)
+      - 🇨🇱21智利-全网优化(M)
+      - 🇫🇷23法国-全网优化(M)
+      - 🇲🇽27墨西哥-全网优化(M)
       - 🇳🇱28荷兰-全网优化(M)
       - 🇺🇸29美国旧金山-全网优化(M)
-      - 🇺🇸39美国华盛顿-全网优化((M)
-      - 🇨🇦26加拿大-全网优化(Tuic)
-      - 🇹🇷22土耳其-全网优化(Tuic)
-      - 🇷🇺32俄罗斯-全网优化(Tuic)
-      - 🇯🇵7日本-联通/移动(AnyTLS)
+      - 🇪🇸31西班牙-全网优化(M)
+      - 🇲🇾35马来西亚-移动/联通(M)
+      - 🇺🇸39美国华盛顿-全网优化(M)
+      - 🇨🇭41瑞士-全网优化(M)
+      - 🇿🇦43南非-约翰内斯堡(M)
+      - 🇭🇰1香港集群-全网优化(M)
+      - 🇭🇰3香港集群-全网优化(M)
+      - 4台湾-联通优化(M)
+      - 5台湾-联通/移动(M)
       - 🇰🇷8韩国集群-全网优化(AnyTLS)
       - 🇰🇷25韩国-全网优化(AnyTLS)
       - 🇯🇵10日本-全网优化(AnyTLS)
-      - 🇺🇸11美国西集群-全网优化(AnyTLS)
       - 🇺🇸12美国旧金山-全网优化(AnyTLS)
       - 🇺🇸29美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-      - 44美国维加斯-全网优化(AnyTLS)
       - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
       - 🇮🇳14印度-移动/南方联通(AnyTLS)
       - 🇸🇬6新加坡-联通/移动(AnyTLS)
-      - 🇸🇬15新加坡-全网优化(AnyTLS)
-      - 🇸🇬24新加坡-联通/移动(AnyTLS)
-      - 🇩🇪16德国-电信/联通(AnyTLS)
       - 🇬🇧17英国-全网优化(AnyTLS)
-      - 🇨🇦18加拿大-全网优化(AnyTLS)
       - 🇨🇦26加拿大-全网优化(AnyTLS)
-      - 🇦🇺19澳洲-移动优化(AnyTLS)
-      - 🇧🇷20巴西-全网优化(AnyTLS)
-      - 🇨🇱21智利-全网优化(AnyTLS)
-      - 🇹🇷22土耳其-全网优化(AnyTLS)
-      - 🇫🇷23法国-全网优化(AnyTLS)
-      - 🇲🇽27墨西哥-全网优化(AnyTLS)
-      - 🇳🇱28荷兰-全网优化(AnyTLS)
-      - 🇮🇱30以色列-全网优化(AnyTLS)
-      - 🇪🇸31西班牙-全网优化(AnyTLS)
       - 🇷🇺32俄罗斯-全网优化(AnyTLS)
-      - 🇦🇷38阿根廷-联通/移动(AnyTLS)
-      - 🇺🇦40乌克兰-全网优化(AnyTLS)
-      - 🇨🇭41瑞士-全网优化(AnyTLS)
-      - 🇿🇦43南非-约翰内斯堡(AnyTLS)
       - 🇭🇰2香港集群-全网优化(AnyTLS)
-      - 🇭🇰3香港集群-全网优化(AnyTLS)
-      - 4台湾-联通优化(AnyTLS)
-      - 5台湾-联通/移动(AnyTLS)
-      - '官网: go.dgivn.click'
     url: http://cp.cloudflare.com/generate_204
     interval: 1800
   - name: 🔯故障转移
     type: fallback
     proxies:
-      - '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
+      - 🇨🇦26加拿大-全网优化(Tuic)
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇫🇷23法国-全网优化(Tuic)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇭🇰1香港-专线(AnyTLS)
+      - 🇭🇰2香港-专线(AnyTLS)
+      - 🇬🇧17英国-全网优化(Tuic)
+      - 🇭🇰3香港-专线(AnyTLS)
+      - 🇨🇦18加拿大-全网优化(Tuic)
+      - 4台湾-专线(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+      - 5台湾-专线(AnyTLS)
+      - 🇨🇱21智利-全网优化(Tuic)
+      - 🇮🇱30以色列-全网优化(Tuic)
+      - 🇪🇸31西班牙-全网优化(Tuic)
+      - 🇰🇷8韩国集群-全网优化(M)
+      - 🇺🇸11美国西集群-全网优化(M)
+      - 🇺🇸12美国旧金山-全网优化(M)
+      - 🇸🇬15新加坡-全网优化(M)
       - 🇩🇪16德国-电信/联通(M)
       - 🇬🇧17英国-全网优化(M)
       - 🇨🇦18加拿大-全网优化(M)
       - 🇦🇺19澳洲-移动优化(M)
+      - 🇧🇷20巴西-全网优化(M)
+      - 🇨🇱21智利-全网优化(M)
+      - 🇫🇷23法国-全网优化(M)
+      - 🇲🇽27墨西哥-全网优化(M)
       - 🇳🇱28荷兰-全网优化(M)
       - 🇺🇸29美国旧金山-全网优化(M)
-      - 🇺🇸39美国华盛顿-全网优化((M)
-      - 🇨🇦26加拿大-全网优化(Tuic)
-      - 🇹🇷22土耳其-全网优化(Tuic)
-      - 🇷🇺32俄罗斯-全网优化(Tuic)
-      - 🇯🇵7日本-联通/移动(AnyTLS)
+      - 🇪🇸31西班牙-全网优化(M)
+      - 🇲🇾35马来西亚-移动/联通(M)
+      - 🇺🇸39美国华盛顿-全网优化(M)
+      - 🇨🇭41瑞士-全网优化(M)
+      - 🇿🇦43南非-约翰内斯堡(M)
+      - 🇭🇰1香港集群-全网优化(M)
+      - 🇭🇰3香港集群-全网优化(M)
+      - 4台湾-联通优化(M)
+      - 5台湾-联通/移动(M)
       - 🇰🇷8韩国集群-全网优化(AnyTLS)
       - 🇰🇷25韩国-全网优化(AnyTLS)
       - 🇯🇵10日本-全网优化(AnyTLS)
-      - 🇺🇸11美国西集群-全网优化(AnyTLS)
       - 🇺🇸12美国旧金山-全网优化(AnyTLS)
       - 🇺🇸29美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-      - 44美国维加斯-全网优化(AnyTLS)
       - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
       - 🇮🇳14印度-移动/南方联通(AnyTLS)
       - 🇸🇬6新加坡-联通/移动(AnyTLS)
-      - 🇸🇬15新加坡-全网优化(AnyTLS)
-      - 🇸🇬24新加坡-联通/移动(AnyTLS)
-      - 🇩🇪16德国-电信/联通(AnyTLS)
       - 🇬🇧17英国-全网优化(AnyTLS)
-      - 🇨🇦18加拿大-全网优化(AnyTLS)
       - 🇨🇦26加拿大-全网优化(AnyTLS)
-      - 🇦🇺19澳洲-移动优化(AnyTLS)
-      - 🇧🇷20巴西-全网优化(AnyTLS)
-      - 🇨🇱21智利-全网优化(AnyTLS)
-      - 🇹🇷22土耳其-全网优化(AnyTLS)
-      - 🇫🇷23法国-全网优化(AnyTLS)
-      - 🇲🇽27墨西哥-全网优化(AnyTLS)
-      - 🇳🇱28荷兰-全网优化(AnyTLS)
-      - 🇮🇱30以色列-全网优化(AnyTLS)
-      - 🇪🇸31西班牙-全网优化(AnyTLS)
       - 🇷🇺32俄罗斯-全网优化(AnyTLS)
-      - 🇦🇷38阿根廷-联通/移动(AnyTLS)
-      - 🇺🇦40乌克兰-全网优化(AnyTLS)
-      - 🇨🇭41瑞士-全网优化(AnyTLS)
-      - 🇿🇦43南非-约翰内斯堡(AnyTLS)
       - 🇭🇰2香港集群-全网优化(AnyTLS)
-      - 🇭🇰3香港集群-全网优化(AnyTLS)
-      - 4台湾-联通优化(AnyTLS)
-      - 5台湾-联通/移动(AnyTLS)
-      - '官网: go.dgivn.click'
     url: http://cp.cloudflare.com/generate_204
     interval: 1800
-  - name: AnyTLS
-    type: select
-    proxies:
-      - '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
-      - 🇯🇵7日本-联通/移动(AnyTLS)
-      - 🇰🇷8韩国集群-全网优化(AnyTLS)
-      - 🇰🇷25韩国-全网优化(AnyTLS)
-      - 🇯🇵10日本-全网优化(AnyTLS)
-      - 🇺🇸11美国西集群-全网优化(AnyTLS)
-      - 🇺🇸12美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸29美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-      - 44美国维加斯-全网优化(AnyTLS)
-      - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
-      - 🇮🇳14印度-移动/南方联通(AnyTLS)
-      - 🇸🇬6新加坡-联通/移动(AnyTLS)
-      - 🇸🇬15新加坡-全网优化(AnyTLS)
-      - 🇸🇬24新加坡-联通/移动(AnyTLS)
-      - 🇩🇪16德国-电信/联通(AnyTLS)
-      - 🇬🇧17英国-全网优化(AnyTLS)
-      - 🇨🇦18加拿大-全网优化(AnyTLS)
-      - 🇨🇦26加拿大-全网优化(AnyTLS)
-      - 🇦🇺19澳洲-移动优化(AnyTLS)
-      - 🇧🇷20巴西-全网优化(AnyTLS)
-      - 🇨🇱21智利-全网优化(AnyTLS)
-      - 🇹🇷22土耳其-全网优化(AnyTLS)
-      - 🇫🇷23法国-全网优化(AnyTLS)
-      - 🇲🇽27墨西哥-全网优化(AnyTLS)
-      - 🇳🇱28荷兰-全网优化(AnyTLS)
-      - 🇮🇱30以色列-全网优化(AnyTLS)
-      - 🇪🇸31西班牙-全网优化(AnyTLS)
-      - 🇷🇺32俄罗斯-全网优化(AnyTLS)
-      - 🇦🇷38阿根廷-联通/移动(AnyTLS)
-      - 🇺🇦40乌克兰-全网优化(AnyTLS)
-      - 🇨🇭41瑞士-全网优化(AnyTLS)
-      - 🇿🇦43南非-约翰内斯堡(AnyTLS)
-      - 🇭🇰2香港集群-全网优化(AnyTLS)
-      - 🇭🇰3香港集群-全网优化(AnyTLS)
-      - 4台湾-联通优化(AnyTLS)
-      - 5台湾-联通/移动(AnyTLS)
-  - name: 🔥ChatGPT
-    type: select
-    proxies:
-      - '🌏自动最优线路(AnyTLS)-网址: www.dg6.me'
-      - 🇩🇪16德国-电信/联通(M)
-      - 🇬🇧17英国-全网优化(M)
-      - 🇨🇦18加拿大-全网优化(M)
-      - 🇦🇺19澳洲-移动优化(M)
-      - 🇳🇱28荷兰-全网优化(M)
-      - 🇺🇸29美国旧金山-全网优化(M)
-      - 🇺🇸39美国华盛顿-全网优化((M)
-      - 🇨🇦26加拿大-全网优化(Tuic)
-      - 🇹🇷22土耳其-全网优化(Tuic)
-      - 🇯🇵7日本-联通/移动(AnyTLS)
-      - 🇰🇷8韩国集群-全网优化(AnyTLS)
-      - 🇰🇷25韩国-全网优化(AnyTLS)
-      - 🇯🇵10日本-全网优化(AnyTLS)
-      - 🇺🇸11美国西集群-全网优化(AnyTLS)
-      - 🇺🇸12美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸29美国旧金山-全网优化(AnyTLS)
-      - 🇺🇸39美国华盛顿-全网优化(AnyTLS)
-      - 44美国维加斯-全网优化(AnyTLS)
-      - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
-      - 🇮🇳14印度-移动/南方联通(AnyTLS)
-      - 🇸🇬6新加坡-联通/移动(AnyTLS)
-      - 🇸🇬15新加坡-全网优化(AnyTLS)
-      - 🇸🇬24新加坡-联通/移动(AnyTLS)
-      - 🇩🇪16德国-电信/联通(AnyTLS)
-      - 🇬🇧17英国-全网优化(AnyTLS)
-      - 🇨🇦18加拿大-全网优化(AnyTLS)
-      - 🇨🇦26加拿大-全网优化(AnyTLS)
-      - 🇦🇺19澳洲-移动优化(AnyTLS)
-      - 🇧🇷20巴西-全网优化(AnyTLS)
-      - 🇨🇱21智利-全网优化(AnyTLS)
-      - 🇹🇷22土耳其-全网优化(AnyTLS)
-      - 🇫🇷23法国-全网优化(AnyTLS)
-      - 🇲🇽27墨西哥-全网优化(AnyTLS)
-      - 🇳🇱28荷兰-全网优化(AnyTLS)
-      - 🇮🇱30以色列-全网优化(AnyTLS)
-      - 🇪🇸31西班牙-全网优化(AnyTLS)
-      - 🇦🇷38阿根廷-联通/移动(AnyTLS)
-      - 🇺🇦40乌克兰-全网优化(AnyTLS)
-      - 🇨🇭41瑞士-全网优化(AnyTLS)
-      - 🇿🇦43南非-约翰内斯堡(AnyTLS)
-      - 4台湾-联通优化(AnyTLS)
-      - 5台湾-联通/移动(AnyTLS)
-      - '官网: go.dgivn.click'
-  - name: M
-    type: select
-    proxies:
-      - 🇩🇪16德国-电信/联通(M)
-      - 🇬🇧17英国-全网优化(M)
-      - 🇨🇦18加拿大-全网优化(M)
-      - 🇦🇺19澳洲-移动优化(M)
-      - 🇳🇱28荷兰-全网优化(M)
-      - 🇺🇸29美国旧金山-全网优化(M)
-      - 🇺🇸39美国华盛顿-全网优化((M)
   - name: Tuic
     type: select
     proxies:
       - 🇨🇦26加拿大-全网优化(Tuic)
-      - 🇹🇷22土耳其-全网优化(Tuic)
-      - 🇷🇺32俄罗斯-全网优化(Tuic)
+      - 🇫🇷23法国-全网优化(Tuic)
+      - 🇬🇧17英国-全网优化(Tuic)
+      - 🇨🇦18加拿大-全网优化(Tuic)
+      - 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+      - 🇨🇱21智利-全网优化(Tuic)
+      - 🇮🇱30以色列-全网优化(Tuic)
+      - 🇪🇸31西班牙-全网优化(Tuic)
+  - name: 🔥ChatGPT
+    type: select
+    proxies:
+      - 🇨🇦26加拿大-全网优化(Tuic)
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇫🇷23法国-全网优化(Tuic)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇬🇧17英国-全网优化(Tuic)
+      - 🇨🇦18加拿大-全网优化(Tuic)
+      - 4台湾-专线(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(Tuic)
+      - 5台湾-专线(AnyTLS)
+      - 🇨🇱21智利-全网优化(Tuic)
+      - 🇮🇱30以色列-全网优化(Tuic)
+      - 🇪🇸31西班牙-全网优化(Tuic)
+      - 🇰🇷8韩国集群-全网优化(M)
+      - 🇺🇸11美国西集群-全网优化(M)
+      - 🇺🇸12美国旧金山-全网优化(M)
+      - 🇸🇬15新加坡-全网优化(M)
+      - 🇩🇪16德国-电信/联通(M)
+      - 🇬🇧17英国-全网优化(M)
+      - 🇨🇦18加拿大-全网优化(M)
+      - 🇦🇺19澳洲-移动优化(M)
+      - 🇧🇷20巴西-全网优化(M)
+      - 🇨🇱21智利-全网优化(M)
+      - 🇫🇷23法国-全网优化(M)
+      - 🇲🇽27墨西哥-全网优化(M)
+      - 🇳🇱28荷兰-全网优化(M)
+      - 🇺🇸29美国旧金山-全网优化(M)
+      - 🇪🇸31西班牙-全网优化(M)
+      - 🇲🇾35马来西亚-移动/联通(M)
+      - 🇺🇸39美国华盛顿-全网优化(M)
+      - 🇨🇭41瑞士-全网优化(M)
+      - 🇿🇦43南非-约翰内斯堡(M)
+      - 🇭🇰3香港集群-全网优化(M)
+      - 4台湾-联通优化(M)
+      - 5台湾-联通/移动(M)
+      - 🇰🇷8韩国集群-全网优化(AnyTLS)
+      - 🇰🇷25韩国-全网优化(AnyTLS)
+      - 🇯🇵10日本-全网优化(AnyTLS)
+      - 🇺🇸12美国旧金山-全网优化(AnyTLS)
+      - 🇺🇸29美国旧金山-全网优化(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
+      - 🇮🇳14印度-移动/南方联通(AnyTLS)
+      - 🇸🇬6新加坡-联通/移动(AnyTLS)
+      - 🇬🇧17英国-全网优化(AnyTLS)
+      - 🇨🇦26加拿大-全网优化(AnyTLS)
+  - name: AnyTLS
+    type: select
+    proxies:
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇭🇰1香港-专线(AnyTLS)
+      - 🇭🇰2香港-专线(AnyTLS)
+      - 🇭🇰3香港-专线(AnyTLS)
+      - 4台湾-专线(AnyTLS)
+      - 5台湾-专线(AnyTLS)
+      - 🇰🇷8韩国集群-全网优化(AnyTLS)
+      - 🇰🇷25韩国-全网优化(AnyTLS)
+      - 🇯🇵10日本-全网优化(AnyTLS)
+      - 🇺🇸12美国旧金山-全网优化(AnyTLS)
+      - 🇺🇸29美国旧金山-全网优化(AnyTLS)
+      - 🇦🇪13迪拜-电信/移动/南方联通(AnyTLS)
+      - 🇮🇳14印度-移动/南方联通(AnyTLS)
+      - 🇸🇬6新加坡-联通/移动(AnyTLS)
+      - 🇬🇧17英国-全网优化(AnyTLS)
+      - 🇨🇦26加拿大-全网优化(AnyTLS)
+      - 🇷🇺32俄罗斯-全网优化(AnyTLS)
+      - 🇭🇰2香港集群-全网优化(AnyTLS)
+  - name: 专线
+    type: select
+    proxies:
+      - 🇯🇵7日本-专线(AnyTLS)
+      - 🇰🇷8日本-专线(AnyTLS)
+      - 🇺🇸11美国西集群-专线(AnyTLS)
+      - 🇺🇸12美国旧金山-专线(AnyTLS)
+      - 🇸🇬15新加坡-专线(AnyTLS)
+      - 🇦🇺19澳洲-专线(AnyTLS)
+      - 🇸🇬24新加坡-专线(AnyTLS)
+      - 🇭🇰1香港-专线(AnyTLS)
+      - 🇭🇰2香港-专线(AnyTLS)
+      - 🇭🇰3香港-专线(AnyTLS)
+      - 4台湾-专线(AnyTLS)
+      - 5台湾-专线(AnyTLS)
+  - name: M
+    type: select
+    proxies:
+      - 🇰🇷8韩国集群-全网优化(M)
+      - 🇺🇸11美国西集群-全网优化(M)
+      - 🇺🇸12美国旧金山-全网优化(M)
+      - 🇸🇬15新加坡-全网优化(M)
+      - 🇩🇪16德国-电信/联通(M)
+      - 🇬🇧17英国-全网优化(M)
+      - 🇨🇦18加拿大-全网优化(M)
+      - 🇦🇺19澳洲-移动优化(M)
+      - 🇧🇷20巴西-全网优化(M)
+      - 🇨🇱21智利-全网优化(M)
+      - 🇫🇷23法国-全网优化(M)
+      - 🇲🇽27墨西哥-全网优化(M)
+      - 🇳🇱28荷兰-全网优化(M)
+      - 🇺🇸29美国旧金山-全网优化(M)
+      - 🇪🇸31西班牙-全网优化(M)
+      - 🇲🇾35马来西亚-移动/联通(M)
+      - 🇺🇸39美国华盛顿-全网优化(M)
+      - 🇨🇭41瑞士-全网优化(M)
+      - 🇿🇦43南非-约翰内斯堡(M)
+      - 🇭🇰1香港集群-全网优化(M)
+      - 🇭🇰3香港集群-全网优化(M)
+      - 4台湾-联通优化(M)
+      - 5台湾-联通/移动(M)
 rules:
   - DOMAIN,subapi.doggysub.uk,DIRECT
   - PROCESS-NAME,v2ray,DIRECT

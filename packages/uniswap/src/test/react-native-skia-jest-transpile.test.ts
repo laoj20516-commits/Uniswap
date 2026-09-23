@@ -12,15 +12,11 @@
  * `yarn test:jest-esm` in `packages/uniswap`.
  */
 
- 
-const {
-  assertSkiaManualMockContract,
-} = require('ui/skia-jest-manual-mock.cjs') as {
+const { assertSkiaManualMockContract } = require('ui/skia-jest-manual-mock.cjs') as {
   assertSkiaManualMockContract: (mod: Record<string, unknown>) => void
 }
 
-const skiaManualMockExpected =
-  process.env.JEST_MOCK_REACT_NATIVE_SKIA !== 'false'
+const skiaManualMockExpected = process.env.JEST_MOCK_REACT_NATIVE_SKIA !== 'false'
 
 type SkiaModule = Record<string, unknown>
 
@@ -34,7 +30,6 @@ function isUntransformedEsmFailure(message: string): boolean {
 
 function requireSkiaModule(): { ok: true; mod: SkiaModule } | { ok: false; message: string } {
   try {
-     
     const mod = require('@shopify/react-native-skia') as SkiaModule
     return { ok: true, mod }
   } catch (e) {

@@ -6,15 +6,21 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { SearchTokensConfig, loadSearchTokensConfig } from './config/searchTokensConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getSearchTokensTTLMs } from './routeCacheTTL.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { VALID_CHAINS, getChainId, validateChain } from '../graphql/services/chainService.js'
+import { resolveGraphqlChainFromTokenFields } from '../graphql/utils/validation.js'
 import { isTestnetChainId } from '../constants/chainAddresses.js'
 import { Chain } from '../types/chain.js'
 import { getProxiedImageUrl } from '../utils/getTokenProject.js'
+import {
+  getGraphQLNativeTokenDisplay,
+  resolveGraphQLNativeTokenInput,
+} from '../graphql/services/graphqlNativeTokenDisplay.js'
 import type { SearchTokensRequest } from '../types/connectrpc.js'
 import type { LocalTokenDataSource, Amount } from '../types/dataSource.types.js'
 import {
@@ -32,10 +38,18 @@ import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
  * @returns Valid Chain enum string in uppercase format
  * @throws Error if chain is invalid or cannot be converted
  */
-function toProtobufChain(chain: string | Chain | null | undefined): Chain {
+function toProtobufChain(chain: string | number | Chain | null | undefined): Chain {
   // Handle null/undefined
-  if (!chain) {
+  if (chain == null || chain === '') {
     throw new Error('toProtobufChain: Chain cannot be null or undefined')
+  }
+
+  if (typeof chain === 'number') {
+    const resolved = resolveGraphqlChainFromTokenFields(chain)
+    if (!resolved) {
+      throw new Error(`toProtobufChain: Invalid numeric chain "${chain}"`)
+    }
+    return resolved
   }
 
   // If already a Chain enum value, validate and return
@@ -138,101 +152,125 @@ function validateRequest(
   }
 }
 
-/**
- * Filter tokens by chain IDs
- */
-function filterByChainIds(
-  tokens: LocalTokenDataSource[],
-  chainIds: number[],
-  filterTestnets: boolean,
-  config?: SearchTokensConfig
-): LocalTokenDataSource[] {
-  if (chainIds.length === 0) {
-    return tokens
+function compareByRelevance(a: LocalTokenDataSource, b: LocalTokenDataSource): number {
+  const aTVL = extractTVL(a)
+  const bTVL = extractTVL(b)
+  if (bTVL !== aTVL) {
+    return bTVL - aTVL
+  }
+  return extractVolume(b) - extractVolume(a)
+}
+
+function resolveTokenChainIdForSearch(
+  token: LocalTokenDataSource,
+  config?: SearchTokensConfig,
+): number | null {
+  if (token.chainId) {
+    return token.chainId
+  }
+  if (!token.chain) {
+    return null
+  }
+  try {
+    const validatedChain = toProtobufChain(token.chain)
+    return getChainId(validatedChain)
+  } catch (error) {
+    if (config?.enableDetailedLogging) {
+      getLogger().debug('SearchTokens: Invalid chain while resolving chainId', {
+        tokenId: token.id,
+        chain: token.chain,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+    return null
+  }
+}
+
+function tokenMatchesSearchQuery(token: LocalTokenDataSource, lowerQuery: string): boolean {
+  const symbol = (token.symbol || '').toLowerCase()
+  const name = (token.name || '').toLowerCase()
+  const address = (token.address || '').toLowerCase()
+  const tokenId = (token.id || '').toLowerCase()
+  return (
+    symbol.includes(lowerQuery) ||
+    name.includes(lowerQuery) ||
+    address.includes(lowerQuery) ||
+    tokenId.includes(lowerQuery)
+  )
+}
+
+/** Keep only the best `maxSize` matches by TVL/volume while scanning (avoid sorting the full token list). */
+function insertTopKByRelevance(
+  top: LocalTokenDataSource[],
+  candidate: LocalTokenDataSource,
+  maxSize: number,
+): void {
+  if (maxSize <= 0) {
+    return
+  }
+  if (top.length === maxSize && compareByRelevance(candidate, top[maxSize - 1]!) >= 0) {
+    return
   }
 
-  return tokens.filter((token: LocalTokenDataSource) => {
-    let tokenChainId: number | null = null
+  let insertAt = top.length
+  for (let i = 0; i < top.length; i++) {
+    if (compareByRelevance(candidate, top[i]!) < 0) {
+      insertAt = i
+      break
+    }
+  }
+  top.splice(insertAt, 0, candidate)
+  if (top.length > maxSize) {
+    top.length = maxSize
+  }
+}
 
-    if (token.chainId) {
-      // Use chainId directly if available
-      tokenChainId = token.chainId
-    } else if (token.chain) {
-      // Validate and normalize chain before converting to chainId
-      try {
-        const validatedChain = toProtobufChain(token.chain)
-        tokenChainId = getChainId(validatedChain)
-      } catch (error) {
-        // Invalid chain, skip this token
-        if (config?.enableDetailedLogging) {
-          getLogger().debug('SearchTokens: Invalid chain in filterByChainIds', {
-            tokenId: token.id,
-            chain: token.chain,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
-        return false
+/**
+ * Single-pass search with optional top-K relevance ranking (ConnectRPC SearchTokens production path).
+ */
+function searchLocalTokensWithTopK(
+  tokens: LocalTokenDataSource[],
+  params: {
+    searchQuery: string
+    chainIds: number[]
+    filterTestnets: boolean
+    minQueryLength: number
+    config: SearchTokensConfig
+  },
+): LocalTokenDataSource[] {
+  const { searchQuery, chainIds, filterTestnets, minQueryLength, config } = params
+  const hasQuery = searchQuery.length >= minQueryLength
+  const lowerQuery = hasQuery ? searchQuery.toLowerCase() : ''
+  const chainIdSet = chainIds.length > 0 ? new Set(chainIds) : null
+  const maxCollect = config.maxResults
+  const collected: LocalTokenDataSource[] = []
+
+  for (const token of tokens) {
+    const tokenChainId = resolveTokenChainIdForSearch(token, config)
+    if (!tokenChainId) {
+      continue
+    }
+    if (filterTestnets && isTestnetChainId(tokenChainId)) {
+      continue
+    }
+    if (chainIdSet && !chainIdSet.has(tokenChainId)) {
+      continue
+    }
+    if (hasQuery && !tokenMatchesSearchQuery(token, lowerQuery)) {
+      continue
+    }
+
+    if (config.sortByRelevance) {
+      insertTopKByRelevance(collected, token, maxCollect)
+    } else {
+      collected.push(token)
+      if (collected.length >= maxCollect) {
+        break
       }
     }
-
-    if (!tokenChainId) {
-      return false
-    }
-
-    if (filterTestnets && isTestnetChainId(tokenChainId)) {
-      return false
-    }
-
-    return chainIds.includes(tokenChainId)
-  })
-}
-
-/**
- * Filter tokens by search query
- */
-function filterBySearchQuery(
-  tokens: LocalTokenDataSource[],
-  searchQuery: string,
-  minQueryLength: number
-): LocalTokenDataSource[] {
-  if (!searchQuery || searchQuery.length < minQueryLength) {
-    return tokens
   }
 
-  const lowerQuery = searchQuery.toLowerCase()
-  return tokens.filter((token: LocalTokenDataSource) => {
-    const symbol = (token.symbol || '').toLowerCase()
-    const name = (token.name || '').toLowerCase()
-    const address = (token.address || '').toLowerCase()
-    const tokenId = (token.id || '').toLowerCase()
-
-    // Match by symbol, name, address, or tokenId
-    return (
-      symbol.includes(lowerQuery) ||
-      name.includes(lowerQuery) ||
-      address.includes(lowerQuery) ||
-      tokenId.includes(lowerQuery)
-    )
-  })
-}
-
-/**
- * Sort tokens by relevance (TVL, volume, etc.)
- */
-function sortByRelevance(tokens: LocalTokenDataSource[]): LocalTokenDataSource[] {
-  return [...tokens].sort((a, b) => {
-    // Primary sort: TVL
-    const aTVL = extractTVL(a)
-    const bTVL = extractTVL(b)
-    if (bTVL !== aTVL) {
-      return bTVL - aTVL
-    }
-
-    // Secondary sort: Volume
-    const aVolume = extractVolume(a)
-    const bVolume = extractVolume(b)
-    return bVolume - aVolume
-  })
+  return collected
 }
 
 /**
@@ -281,8 +319,38 @@ function convertToSearchToken(
     }
   }
 
+  let validatedChain: Chain | null = null
+  if (token.chain) {
+    try {
+      validatedChain = toProtobufChain(token.chain)
+    } catch {
+      validatedChain = null
+    }
+  }
+
+  const chainForNative = validatedChain ?? Chain.Ethereum
+  if (
+    !tokenAddress &&
+    resolveGraphQLNativeTokenInput(chainForNative, undefined, token.standard ?? undefined)
+  ) {
+    tokenAddress = getGraphQLNativeTokenDisplay(chainForNative)?.lookupAddress
+  }
+
   if (!tokenAddress) {
     return null
+  }
+
+  if (
+    resolveGraphQLNativeTokenInput(
+      chainForNative,
+      tokenAddress,
+      token.standard ?? undefined,
+    )
+  ) {
+    const display = getGraphQLNativeTokenDisplay(chainForNative)
+    if (display) {
+      tokenAddress = display.lookupAddress
+    }
   }
 
   // Get logo URL
@@ -394,7 +462,7 @@ export async function getSearchTokens(
       })
     }
 
-    // Get all local tokens
+    // Get all local tokens (merged once; startup warmup keeps this off the ConnectRPC SLA path)
     const allLocalTokens = getLocalTokens()
 
     if (allLocalTokens.length === 0) {
@@ -402,21 +470,16 @@ export async function getSearchTokens(
       return new SearchTokensResponse()
     }
 
-    // Filter tokens by chain IDs
-    let filteredTokens = filterByChainIds(allLocalTokens, chainIds, fullConfig.filterTestnets, fullConfig)
-
-    // Filter tokens by search query
-    filteredTokens = filterBySearchQuery(filteredTokens, searchQuery, fullConfig.minSearchQueryLength)
-
-    // Sort by relevance if enabled
-    if (fullConfig.sortByRelevance) {
-      filteredTokens = sortByRelevance(filteredTokens)
-    }
-
-    // Limit results
-    if (filteredTokens.length > fullConfig.maxResults) {
-      filteredTokens = filteredTokens.slice(0, fullConfig.maxResults)
-    }
+    // Cap top-K collection to the requested page window (+ one page buffer) so short navbar
+    // queries (size≈50) do not maintain a 1000-item heap over the full local token list.
+    const collectLimit = Math.min(fullConfig.maxResults, page * size + size)
+    const filteredTokens = searchLocalTokensWithTopK(allLocalTokens, {
+      searchQuery,
+      chainIds,
+      filterTestnets: fullConfig.filterTestnets,
+      minQueryLength: fullConfig.minSearchQueryLength,
+      config: { ...fullConfig, maxResults: collectLimit },
+    })
 
     // Apply pagination
     const startIndex = (page - 1) * size
@@ -512,8 +575,8 @@ export async function initializeSearchTokensCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeSearchTokensCleanup()
   }, 2000)

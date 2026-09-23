@@ -1,0 +1,1 @@
+{"operationName":"DailyProtocolVolume","variables":{"version":"V3"},"query":"query DailyProtocolVolume($version: ProtocolVersion!) {\n  historicalProtocolVolume(chain: ETHEREUM, version: $version, duration: MONTH) {\n    value\n    __typename\n  }\n}"}

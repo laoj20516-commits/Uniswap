@@ -186,7 +186,7 @@ const config: HardhatUserConfig = {
     noColors: true,
     coinmarketcap: process.env.COINMARKETCAP_API_KEY,
     token: 'ETH',
-    gasPriceApi: 'https://api.etherscan.io/api?module=proxy&action=eth_gasPrice'
+    gasPriceApi: 'https://api.etherscan.io/v2/api?chainid=1&module=proxy&action=eth_gasPrice'
   },
   paths: {
     sources: './contracts',

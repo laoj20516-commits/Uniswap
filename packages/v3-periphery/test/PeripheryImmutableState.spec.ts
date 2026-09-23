@@ -1,6 +1,6 @@
-import { Contract } from 'ethers'
+﻿import { Contract } from 'ethers'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 import type { Fixture } from './shared/fixtureTypes'
 import { PeripheryImmutableStateTest, IWETH9 } from '../typechain'
 import { expect } from './shared/expect'

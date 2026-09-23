@@ -1,7 +1,11 @@
 import { Currency } from '@uniswap/sdk-core'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { areCurrencyIdsEqual, buildWrappedNativeCurrencyId, currencyId } from 'uniswap/src/utils/currencyId'
+import {
+  areCurrencyIdsEqual,
+  buildWrappedNativeCurrencyId,
+  currencyId,
+} from 'uniswap/src/utils/currencyId'
 
 export function getWrapType(
   inputCurrency: Currency | null | undefined,
@@ -14,9 +18,15 @@ export function getWrapType(
   const inputChainId = inputCurrency.chainId as UniverseChainId
   const wrappedCurrencyId = buildWrappedNativeCurrencyId(inputChainId)
 
-  if (inputCurrency.isNative && areCurrencyIdsEqual(currencyId(outputCurrency), wrappedCurrencyId)) {
+  if (
+    inputCurrency.isNative &&
+    areCurrencyIdsEqual(currencyId(outputCurrency), wrappedCurrencyId)
+  ) {
     return WrapType.Wrap
-  } else if (outputCurrency.isNative && areCurrencyIdsEqual(currencyId(inputCurrency), wrappedCurrencyId)) {
+  } else if (
+    outputCurrency.isNative &&
+    areCurrencyIdsEqual(currencyId(inputCurrency), wrappedCurrencyId)
+  ) {
     return WrapType.Unwrap
   }
 

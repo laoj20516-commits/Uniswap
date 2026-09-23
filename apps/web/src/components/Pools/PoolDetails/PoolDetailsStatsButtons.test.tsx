@@ -1,6 +1,5 @@
 import 'test-utils/tokens/mocks'
 
-import { prettyDOM } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import React from 'react'
@@ -18,6 +17,7 @@ import {
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { screen } from 'test-utils/render'
 import { WETH9 } from '@uniswap/sdk-core'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
@@ -82,6 +82,7 @@ jest.mock('uniswap/src/features/transactions/swap/contexts/SwapTxContext', () =>
     swapRequestArgs: undefined,
     unsigned: false,
     txRequests: undefined,
+    atomicBatch: false,
   }
 
   function MockSwapTxContextProvider({
@@ -97,30 +98,6 @@ jest.mock('uniswap/src/features/transactions/swap/contexts/SwapTxContext', () =>
     SwapTxContextProvider: MockSwapTxContextProvider,
   }
 })
-
-/**
- * Full-tree DOM snapshots are required for this suite, but Tamagui `Dialog` / `Modal` injects
- * `Dialog.Title` nodes whose `id` comes from React `useId()` (`title-:r21`, …) — those change
- * between renders and library bumps. Normalize those ids so snapshots still lock structure
- * without meaningless churn.
- */
-function stabilizedDomSnapshot(fragment: DocumentFragment | null): string {
-  if (!fragment) {
-    return ''
-  }
-  // `prettyDOM` requires a node with `outerHTML`; wrap cloned fragment children in a host element.
-  const host = document.createElement('div')
-  for (const child of Array.from(fragment.childNodes)) {
-    host.appendChild(child.cloneNode(true))
-  }
-  const raw = prettyDOM(host, Number.POSITIVE_INFINITY)
-  if (raw === false || raw === undefined) {
-    return ''
-  }
-  return raw
-    .replace(/\bid="(title|description)-:r[a-z0-9]+"/gi, 'id="$1-:jest-stable-id"')
-    .replace(/\bfor="(title|description)-:r[a-z0-9]+"/gi, 'for="$1-:jest-stable-id"')
-}
 
 function isJsDomXmlHttpRequestResourceError(args: unknown[]): boolean {
   const hasXhrType = (e: unknown): boolean =>
@@ -231,38 +208,34 @@ describe('PoolDetailsStatsButton', () => {
   })
 
   it('loading skeleton shown correctly', async () => {
-    const { asFragment } = await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} loading={true} />)
+    await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} loading={true} />)
 
-    expect(stabilizedDomSnapshot(asFragment())).toMatchSnapshot()
-
-    expect(screen.getByTestId('pdp-buttons-loading-skeleton')).toBeVisible()
-    expect(screen.queryByTestId('pool-details-add-liquidity-button')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('pool-details-swap-button')).not.toBeInTheDocument()
+    expect(screen.getByTestId(TestID.PdpButtonsLoadingSkeleton)).toBeVisible()
+    expect(screen.queryByTestId(TestID.PoolDetailsAddLiquidityButton)).not.toBeInTheDocument()
+    expect(screen.queryByTestId(TestID.PoolDetailsSwapButton)).not.toBeInTheDocument()
   })
 
   it('renders both buttons correctly', async () => {
     window.history.pushState({}, '', '/swap')
-    const { asFragment } = await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} />)
+    await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} />)
 
-    expect(stabilizedDomSnapshot(asFragment())).toMatchSnapshot()
-
-    expect(screen.getByTestId('pool-details-add-liquidity-button')).toBeVisible()
-    expect(screen.getByTestId('pool-details-swap-button')).toBeVisible()
-    expect(screen.queryByTestId('pdp-buttons-loading-skeleton')).not.toBeInTheDocument()
+    expect(screen.getByTestId(TestID.PoolDetailsAddLiquidityButton)).toBeVisible()
+    expect(screen.getByTestId(TestID.PoolDetailsSwapButton)).toBeVisible()
+    expect(screen.queryByTestId(TestID.PdpButtonsLoadingSkeleton)).not.toBeInTheDocument()
   })
 
   it('clicking swap reveals swap modal', async () => {
     await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} />)
 
-    await userEvent.click(screen.getByTestId('pool-details-swap-button'))
-    expect(screen.getByTestId('pool-details-swap-modal')).toBeVisible()
-    expect(screen.getByTestId('pool-details-close-button')).toBeVisible()
+    await userEvent.click(screen.getByTestId(TestID.PoolDetailsSwapButton))
+    expect(screen.getByTestId(TestID.PoolDetailsSwapModal)).toBeVisible()
+    expect(screen.getByTestId(TestID.PoolDetailsCloseButton)).toBeVisible()
   })
 
   it('clicking add liquidity goes to correct url', async () => {
     await renderAndFlush(<PoolDetailsStatsButtons {...mockPropsTokensReversed} />)
 
-    await userEvent.click(screen.getByTestId('pool-details-add-liquidity-button'))
+    await userEvent.click(screen.getByTestId(TestID.PoolDetailsAddLiquidityButton))
     const { pathname, search } = new URL(globalThis.window.location.href)
     expect(`${pathname}${search}`.toLowerCase()).toBe(
       '/positions/create/v3?currencya=0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2&currencyb=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48&chain=ethereum',

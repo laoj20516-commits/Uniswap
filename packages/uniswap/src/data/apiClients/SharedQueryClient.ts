@@ -6,7 +6,7 @@ import { ONE_DAY_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
  * Default `gcTime` when a query does not set its own.
  *
  * **Production:** unused cache is kept ~1 day so navigate-away/back avoids refetch; queries with
- * different retention should set `gcTime` (e.g. `MAX_REACT_QUERY_CACHE_TIME_MS` from `utilities`).
+ * different retention should set `gcTime` (e.g. `REACT_QUERY_GC_TIME_MS` from `utilities`).
  *
  * **Tests (`NODE_ENV === 'test'`):** default `gcTime` is `0` so TanStack does not schedule long
  * `setTimeout` GC timers after unmount (avoids Jest `--detectOpenHandles` noise). This is only the
@@ -16,8 +16,11 @@ import { ONE_DAY_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
  * (`packages/uniswap/jest-setup-after-env.js`, `apps/extension/jest-setup-after-env.js`) so client
  * state does not leak across cases; short default `gcTime` complements that.
  *
+ * **Per-query production GC:** prefer `REACT_QUERY_GC_TIME_MS` or `reactQueryGcTimeMs(duration)` so Jest
+ * does not schedule multi-day timers while production keeps long-lived caches.
+ *
  * **Simulating long cache in one test:** pass an explicit large `gcTime`, e.g.
- * `useQuery({ ..., gcTime: LONG_QUERY_GC_TIME_MS_FOR_TESTS })` or `MAX_REACT_QUERY_CACHE_TIME_MS`.
+ * `useQuery({ ..., gcTime: LONG_QUERY_GC_TIME_MS_FOR_TESTS })`.
  */
 const defaultQueryGcTimeMs = process.env.NODE_ENV === 'test' ? 0 : ONE_DAY_MS
 
@@ -34,7 +37,7 @@ export const SharedQueryClient = new QueryClient({
       gcTime: defaultQueryGcTimeMs,
       // Retry once, only if the error is a 500 fetch error.
       retry: (failureCount, error): boolean => {
-        if (failureCount < 2 && error instanceof FetchError && error.response.status === 500) {
+        if (failureCount < 2 && error instanceof FetchError && error.response?.status === 500) {
           return true
         }
 

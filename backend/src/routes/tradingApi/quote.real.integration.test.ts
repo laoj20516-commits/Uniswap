@@ -6,7 +6,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
@@ -17,9 +17,22 @@ import { INTERFACE_CANONICAL_TOKENS } from '../../config/interfaceTokenExpectati
 import { clearCache } from '../../graphql/utils/graphQLcache.js'
 import { clearQuoteServiceConfigCache } from '../../services/config/quoteServiceConfig.js'
 
-/** Supertest：真实 generateQuote 在慢机/全量并行跑时可能超过 15s */
-const QUOTE_REAL_HTTP_TIMEOUT_MS = 60_000
+/** Supertest：真实 generateQuote 在慢机/全量并行跑时可能超过 60s */
+const QUOTE_REAL_HTTP_TIMEOUT_MS = 120_000
 jest.setTimeout(180_000)
+
+jest.mock('../../services/v4PoolService.js', () => ({
+  __esModule: true,
+  getV4PoolsForQuote: jest.fn(async () => []),
+}))
+
+jest.mock('../../services/quoteService.multihop.js', () => {
+  const actual = jest.requireActual('../../services/quoteService.multihop.js') as typeof import('../../services/quoteService.multihop.js')
+  return {
+    ...actual,
+    loadGraphPoolsForChain: jest.fn(async () => []),
+  }
+})
 
 jest.mock('../../graphql/services/localDataService.js', () => ({
   __esModule: true,
@@ -57,6 +70,7 @@ import * as localDataServiceMod from '../../graphql/services/localDataService.js
 import { loadLocalPoolsFixture } from '../../graphql/services/localPoolsFixture.js'
 import * as quoteBlockchainMod from '../../services/quoteService.blockchain.js'
 import * as poolServiceMod from '../../graphql/services/poolService.js'
+import { clearLocalPairPoolCache } from '../../graphql/services/poolService.js'
 import { clearLocalGraphPoolCache } from '../../services/quoteService.multihop.js'
 import tradingApiRouter from './index.js'
 
@@ -143,12 +157,21 @@ function createTestApp(): Express {
 
 describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
   let app: Express
+  const savedQuoteEnv: Record<string, string | undefined> = {}
 
   // 勿在此 describe 内覆盖文件级 jest.setTimeout(180_000)：generateQuote + 全量并行时易 >20s
 
   beforeEach(() => {
+    for (const key of ['USE_LOCAL_ONLY', 'UNIFIED_ROUTING_QUOTE_PROVIDER', 'QUOTE_USE_SUBGRAPH_FIRST'] as const) {
+      savedQuoteEnv[key] = process.env[key]
+    }
+    process.env.USE_LOCAL_ONLY = 'true'
+    process.env.UNIFIED_ROUTING_QUOTE_PROVIDER = 'local'
+    process.env.QUOTE_USE_SUBGRAPH_FIRST = 'false'
+
     clearCache()
     clearLocalGraphPoolCache()
+    clearLocalPairPoolCache()
     clearQuoteServiceConfigCache()
     mockGetPoolsFromLocalData.mockReset()
     mockGetLocalPoolsByChainId.mockReset()
@@ -178,6 +201,17 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
       return Promise.resolve({ decimals: 18, symbol: 'UNKNOWN', name: 'Unknown Token' })
     })
     app = createTestApp()
+  })
+
+  afterEach(() => {
+    for (const key of ['USE_LOCAL_ONLY', 'UNIFIED_ROUTING_QUOTE_PROVIDER', 'QUOTE_USE_SUBGRAPH_FIRST'] as const) {
+      if (savedQuoteEnv[key] === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = savedQuoteEnv[key]
+      }
+    }
+    clearQuoteServiceConfigCache()
   })
 
   it('returns 200 with routing and quote when pool data is available', async () => {

@@ -39,8 +39,8 @@ import TokenWarningModal from 'uniswap/src/features/tokens/TokenWarningModal'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { areCurrenciesEqual, currencyId } from 'uniswap/src/utils/currencyId'
-import { addressesAreEquivalent } from 'utils/addressesAreEquivalent'
 import { getInitialLogoUrl } from 'utils/getInitialLogoURL'
+import { shouldStayOnTokenDetailsPage } from 'components/Tokens/TokenDetails/shouldStayOnTokenDetailsPage'
 
 const DividerLine = deprecatedStyled(Hr)`
   margin-top: 40px;
@@ -67,7 +67,7 @@ function TDPBreadcrumb() {
   )
 }
 
-function getCurrencyURLAddress(currency?: Currency): string {
+function getCurrencyURLAddress(currency?: Currency | null): string {
   if (!currency) {
     return ''
   }
@@ -104,19 +104,18 @@ function TDPSwapComponent() {
 
   const handleCurrencyChange = useCallback(
     (tokens: CurrencyState, isBridgePair?: boolean) => {
-      const inputCurrencyURLAddress = getCurrencyURLAddress(tokens.inputCurrency)
-      const outputCurrencyURLAddress = getCurrencyURLAddress(tokens.outputCurrency)
-
-      const inputEquivalent =
-        addressesAreEquivalent(inputCurrencyURLAddress, address) &&
-        tokens.inputCurrency?.chainId === currencyChainId
-      const outputEquivalent =
-        addressesAreEquivalent(outputCurrencyURLAddress, address) &&
-        tokens.outputCurrency?.chainId === currencyChainId
-
-      if (inputEquivalent || outputEquivalent || isBridgePair) {
+      if (
+        shouldStayOnTokenDetailsPage({
+          tokens,
+          tdpAddress: address,
+          tdpChainId: currencyChainId,
+          isBridgePair,
+        })
+      ) {
         return
       }
+
+      const inputCurrencyURLAddress = getCurrencyURLAddress(tokens.inputCurrency)
 
       const newDefaultToken = tokens.outputCurrency ?? tokens.inputCurrency
 

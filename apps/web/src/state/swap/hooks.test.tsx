@@ -159,6 +159,7 @@ describe('hooks', () => {
       const result = serializeSwapStateToURLParameters({
         chainId: UniverseChainId.Mainnet,
         inputCurrency: UNI[UniverseChainId.Mainnet],
+        outputCurrency: null,
         typedValue: '',
         independentField: CurrencyField.INPUT,
       })
@@ -219,6 +220,7 @@ describe('hooks', () => {
       const result = serializeSwapStateToURLParameters({
         chainId: UniverseChainId.Mainnet,
         inputCurrency: UNI[UniverseChainId.Mainnet],
+        outputCurrency: null,
       })
 
       expect(result).toBe(`?chain=mainnet&inputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}`)
@@ -346,38 +348,7 @@ describe('hooks', () => {
       })
     })
 
-    describe('Connected wallet with balance', () => {
-      jest.mock('graphql/data/apollo/TokenBalancesProvider', () => ({
-        useTokenBalancesQuery: () => ({
-          data: {
-            portfolios: [
-              {
-                tokenBalances: [
-                  {
-                    token: nativeOnChain(UniverseChainId.Polygon),
-                    denominatedValue: {
-                      value: 1000,
-                    },
-                  },
-                  {
-                    token: ETH_MAINNET,
-                    denominatedValue: {
-                      value: 800,
-                    },
-                  },
-                  {
-                    token: UNI[UniverseChainId.Optimism],
-                    denominatedValue: {
-                      value: 500,
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        }),
-      }))
-
+    describe('Connected wallet with URL-driven currency state', () => {
       test('input mainnet ETH, testnet mode disabled', async () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({

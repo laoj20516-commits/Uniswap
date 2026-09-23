@@ -1,11 +1,11 @@
-﻿import { renderHook as renderHookBase } from '@testing-library/react'
-import type { ReactNode } from 'react'
+﻿import type { ReactNode } from 'react'
 import {
   isPermit2MissingProviderError,
   Permit2MissingProviderError,
   usePermit2Context,
 } from 'contexts/Permit2Context'
 import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
+import { renderHook, type RenderHookUnitOptions } from 'test-utils/renderHookUnit'
 
 function FragmentWrapper({ children }: { children: ReactNode }) {
   return <>{children}</>
@@ -13,9 +13,9 @@ function FragmentWrapper({ children }: { children: ReactNode }) {
 
 async function renderHookWithFlush<Result, Props>(
   hook: (initialProps: Props) => Result,
-  options?: Parameters<typeof renderHookBase<Result, Props>>[1],
+  options?: RenderHookUnitOptions<Props>,
 ) {
-  const result = renderHookBase(hook, options)
+  const result = renderHook(hook, options)
   await flushProviderAsyncState()
   return result
 }

@@ -16,6 +16,7 @@ import { SwapStatus } from '../../../types/tradingApi.js'
 import type { GetSwapsResponse } from '../../../types/tradingApi.js'
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { MAX_TX_HASHES_PER_REQUEST, SWAPS_REQUEST_ID_PREFIX } from '../config/swapsConfig.js'
+import { fromTradingApiChainId } from '../utils/tradingApiChainId.js'
 
 /**
  * Get transaction status from chain.
@@ -77,7 +78,7 @@ export async function getSwapHistoryService(
   chainId: ChainId
 ): Promise<GetSwapsResponse> {
   const requestId = generateRequestId(SWAPS_REQUEST_ID_PREFIX) as GetSwapsResponse['requestId']
-  const chainIdNumber = chainId as unknown as number
+  const chainIdNumber = fromTradingApiChainId(chainId)
 
   try {
     if (!txHashes || txHashes.length === 0) {

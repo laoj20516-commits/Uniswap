@@ -1,6 +1,6 @@
 import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { PoolState, useComputePoolState } from 'hooks/usePools'
 import { USDC, USDT } from 'uniswap/src/constants/tokens'
 

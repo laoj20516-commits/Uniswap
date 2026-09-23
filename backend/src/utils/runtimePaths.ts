@@ -40,6 +40,10 @@ export function getBackendSrcDir(): string {
 }
 
 export function getBackendWebDir(): string {
+  const override = process.env.BACKEND_WEB_DIR?.trim()
+  if (override) {
+    return path.isAbsolute(override) ? override : path.resolve(process.cwd(), override)
+  }
   return path.join(getBackendSrcDir(), 'web')
 }
 

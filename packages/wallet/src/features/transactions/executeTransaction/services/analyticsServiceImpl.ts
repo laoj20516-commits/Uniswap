@@ -1,6 +1,9 @@
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import type { SwapTradeBaseProperties, UniverseEventProperties } from 'uniswap/src/features/telemetry/types'
+import type {
+  SwapTradeBaseProperties,
+  UniverseEventProperties,
+} from 'uniswap/src/features/telemetry/types'
 import {
   TransactionOriginType,
   type OnChainTransactionDetails,
@@ -31,7 +34,10 @@ export function createAnalyticsService(ctx: {
   return {
     trackTransactionEvent,
 
-    trackSwapSubmitted(transaction: OnChainTransactionDetails, analytics?: SwapTradeBaseProperties): void {
+    trackSwapSubmitted(
+      transaction: OnChainTransactionDetails,
+      analytics?: SwapTradeBaseProperties,
+    ): void {
       if (!analytics) {
         if (transaction.transactionOriginType === TransactionOriginType.Internal) {
           ctx.logger.error(new Error('Missing `analytics` for swap'), {

@@ -14,7 +14,8 @@
     "chai-hardhat-augment.d.ts",
     "hardhat.config.ts",
     "test/**/*.ts",
-    "../abis/**/*.ts"
+    "../abis/**/*.ts",
+    "../abis/**/*.json"
   ],
   "exclude": ["../src/**/*.test.ts"]
 }

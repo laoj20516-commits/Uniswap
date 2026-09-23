@@ -9,12 +9,11 @@ import {
   type WalletByAddressOption,
 } from 'uniswap/src/components/lists/items/types'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
 import { USDC, WETH } from 'uniswap/src/test/fixtures/lib/sdk'
 import { currencyId } from 'uniswap/src/utils/currencyId'
-import type { Address } from 'viem'
 
 function currencyInfoFromSdk(token: Token): CurrencyInfo {
   return {
@@ -70,7 +69,7 @@ describe('lists/items/types', () => {
       expect(opt.token1CurrencyInfo.currencyId).toBe(currencyId(WETH))
     })
 
-    it('WalletByAddressOption uses viem Address', () => {
+    it('WalletByAddressOption uses ambient Address', () => {
       const opt: WalletByAddressOption = {
         type: OnchainItemListOptionType.WalletByAddress,
         address: SAMPLE_ADDRESS,

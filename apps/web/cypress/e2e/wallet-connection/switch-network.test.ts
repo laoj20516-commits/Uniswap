@@ -1,9 +1,4 @@
-import {
-  getTestSelector,
-  resetHardhatChain,
-  stubEthereumRequest,
-  switchChainProgrammatic,
-} from '../../utils'
+import { getTestSelector, getTokenOptionSelector, resetHardhatChain, stubEthereumRequest, switchChainProgrammatic, TestID } from '../../utils'
 
 /**
  * WEB-4923: Chain switches use {@link switchChainProgrammatic}
@@ -11,11 +6,17 @@ import {
  * chain selector UI. Resets use the same EIP-1193 path via {@link resetHardhatChain}.
  *
  * Stubs use {@link stubEthereumRequest} (`.as` before `.callsFake`) so Cypress typings match runtime.
+ *
+ * @deprecated Migrated to Playwright (one concern per file for `reportSlowTests` / parallel workers):
+ * `src/pages/App/WalletConnection.switchNetwork*.e2e.test.ts`
+ * (+ `WalletConnection.switchNetwork.e2e.shared.ts`).
+ * Historical issue: {@link visitSwapConnected} only `cy.visit('/swap')` and assumed Hardhat
+ * auto-connect. Playwright now uses `gotoSwapWithManualMockConnect` (Connect → mock wallet).
  */
 
 function visitSwapConnected() {
   cy.visit('/swap')
-  cy.get(getTestSelector('web3-status-connected'))
+  cy.get(getTestSelector(TestID.Web3StatusConnected))
 }
 
 function rejectsNetworkSwitchWith(rejection: unknown) {
@@ -31,23 +32,23 @@ function rejectsNetworkSwitchWith(rejection: unknown) {
   switchChainProgrammatic('Polygon')
 
   cy.get('@walletSwitchRequest').should('have.been.called')
-  cy.get(getTestSelector('web3-status-connected'))
+  cy.get(getTestSelector(TestID.Web3StatusConnected))
 }
 
-describe('network switching', () => {
+describe.skip('network switching (migrated → WalletConnection.switchNetwork*.e2e.test.ts)', () => {
   afterEach(resetHardhatChain)
 
   it('should not display message on user rejection', () => {
     visitSwapConnected()
     const USER_REJECTION = { code: 4001 }
     rejectsNetworkSwitchWith(USER_REJECTION)
-    cy.get(getTestSelector('popups')).should('not.contain', 'Failed to switch networks')
+    cy.contains('Failed to switch networks').should('not.exist')
   })
 
   it('should display message on unknown error', () => {
     visitSwapConnected()
     rejectsNetworkSwitchWith(new Error('Unknown error'))
-    cy.get(getTestSelector('popups')).contains('Failed to switch networks')
+    cy.contains('Failed to switch networks').should('be.visible')
   })
 
   it('should add missing chain', () => {
@@ -89,14 +90,14 @@ describe('network switching', () => {
 
     switchChainProgrammatic('Polygon')
 
-    cy.get(getTestSelector('web3-status-connected')).should('be.visible')
+    cy.get(getTestSelector(TestID.Web3StatusConnected)).should('be.visible')
   })
 
   it('switches networks', () => {
     visitSwapConnected()
 
     cy.get('#swap-currency-output .open-currency-select-button').click()
-    cy.get(getTestSelector('token-option-1-USDT')).click()
+    cy.get(getTokenOptionSelector(1, 'USDT')).click()
 
     cy.get('#swap-currency-input .token-amount-input').clear().type('1')
     cy.get('#swap-currency-output .token-amount-input').should('not.equal', '')
@@ -104,7 +105,7 @@ describe('network switching', () => {
     switchChainProgrammatic('Polygon')
 
     cy.wait('@wallet_switchEthereumChain')
-    cy.get(getTestSelector('web3-status-connected'))
+    cy.get(getTestSelector(TestID.Web3StatusConnected))
     cy.url().should('contain', 'chain=polygon')
 
     cy.get('#swap-currency-input .token-amount-input').should('have.value', '')
@@ -121,13 +122,13 @@ describe('network switching', () => {
     it('should switch network from URL param', () => {
       cy.visit('/swap?chain=optimism')
       cy.wait('@wallet_switchEthereumChain')
-      cy.get(getTestSelector('web3-status-connected'))
+      cy.get(getTestSelector(TestID.Web3StatusConnected))
     })
 
     it('should switch network with inputCurrency from URL param', () => {
       cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
       cy.wait('@wallet_switchEthereumChain')
-      cy.get(getTestSelector('web3-status-connected'))
+      cy.get(getTestSelector(TestID.Web3StatusConnected))
       cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'USDC')
     })
 
@@ -147,14 +148,14 @@ describe('network switching', () => {
       cy.hardhat().then((hardhat) => {
         cy.wrap(hardhat.provider.network.chainId).should('eq', 1)
       })
-      cy.get(getTestSelector('web3-status-connected'))
+      cy.get(getTestSelector(TestID.Web3StatusConnected))
       cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'WBTC')
     })
 
     it('should be able to switch network after loading from URL param', () => {
       cy.visit('/swap?chain=optimism&outputCurrency=0x0b2c639c533813f4aa9d7837caf62653d097ff85')
       cy.wait('@wallet_switchEthereumChain')
-      cy.get(getTestSelector('web3-status-connected'))
+      cy.get(getTestSelector(TestID.Web3StatusConnected))
       cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'USDC')
 
       switchChainProgrammatic('Ethereum')
@@ -169,9 +170,9 @@ describe('network switching', () => {
       cy.hardhat().then((hardhat) => {
         const sendSpy = cy.spy(hardhat.provider, 'send')
         cy.visit('/swap')
-        cy.get(getTestSelector('web3-status-connected'))
+        cy.get(getTestSelector(TestID.Web3StatusConnected))
         cy.get('#swap-currency-input .open-currency-select-button').click()
-        cy.get(getTestSelector('chain-selector')).last().click()
+        cy.get(getTestSelector(TestID.ChainSelector)).last().click()
         cy.contains('Arbitrum').click()
         cy.wrap(sendSpy).should('not.be.calledWith', 'wallet_switchEthereumChain')
         cy.wrap(hardhat.provider.network.chainId).should('eq', 1)

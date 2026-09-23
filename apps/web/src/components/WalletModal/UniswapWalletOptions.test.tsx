@@ -6,6 +6,7 @@ import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UNISWAP_EXTENSION_CONNECTOR, WALLET_CONNECT_CONNECTOR } from 'test-utils/wagmi/fixtures'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('components/WalletModal/useOrderedConnections', () => ({
   useConnectorWithId: jest.fn(),
@@ -43,7 +44,7 @@ describe('UniswapWalletOptions Test', () => {
     mocked(useFeatureFlag).mockReturnValue(false)
     const { asFragment } = await renderAndFlush(<UniswapWalletOptions />)
     expect(asFragment()).toMatchSnapshot()
-    const connectWallet = screen.getByTestId('connect-uniswap-extension')
+    const connectWallet = screen.getByTestId(TestID.ConnectUniswapExtension)
     expect(connectWallet).toBeInTheDocument()
   })
 })

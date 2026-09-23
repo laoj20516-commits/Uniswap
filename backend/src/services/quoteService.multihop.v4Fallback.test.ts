@@ -66,7 +66,7 @@ function makeV2Pool(
   }
 }
 
-describe('quoteService.multihop - v4 trade fallback', () => {
+describe('quoteService.multihop - v4 trade conversion', () => {
   let getRouteSpy: any
 
   beforeEach(() => {
@@ -81,7 +81,7 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     getRouteSpy = jest.spyOn(LocalGraphRouteProvider.prototype as any, 'getRoute')
   })
 
-  it('returns empty legacy route when provider trade contains V4Pool, then falls back to legacy BFS', async () => {
+  it('should convert provider V4 trade into classic v4-pool hops (local mixed closed loop)', async () => {
     const wethDai = makeV2Pool(
       { address: WETH_MAINNET, symbol: 'WETH', name: 'Wrapped Ether', decimals: 18 },
       { address: DAI_MAINNET, symbol: 'DAI', name: 'Dai Stablecoin', decimals: 18 },
@@ -96,25 +96,39 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     )
     mockGetLocalPoolsByChainId.mockReturnValue([wethDai, daiUsdc])
 
+    const tokenInAmt = {
+      quotient: { toString: () => '1000000000000000000' },
+      currency: { address: WETH_MAINNET, decimals: 18, symbol: 'WETH', wrapped: true },
+      wrapped: {
+        quotient: { toString: () => '1000000000000000000' },
+        currency: { address: WETH_MAINNET, decimals: 18, symbol: 'WETH' },
+      },
+    }
+    const tokenOutAmt = {
+      quotient: { toString: () => '1000000' },
+      currency: { address: USDC_MAINNET, decimals: 6, symbol: 'USDC', wrapped: true },
+      wrapped: {
+        quotient: { toString: () => '1000000' },
+        currency: { address: USDC_MAINNET, decimals: 6, symbol: 'USDC' },
+      },
+    }
+
+    jest.spyOn(v4Pool, 'getOutputAmount').mockResolvedValue([
+      {
+        quotient: { toString: () => '1000000' },
+        currency: { address: USDC_MAINNET, decimals: 6, symbol: 'USDC' },
+        wrapped: tokenOutAmt.wrapped,
+      },
+    ] as any)
+
     getRouteSpy.mockResolvedValue({
       tradeType: TradeType.EXACT_INPUT,
       swaps: [{ route: { pools: [v4Pool] } }],
+      inputAmount: tokenInAmt,
+      outputAmount: tokenOutAmt,
     })
 
-    mockGetLocalPoolsForTokenPair.mockImplementation((chainId: unknown, tokenA: unknown, tokenB: unknown) => {
-      const a = String(tokenA).toLowerCase()
-      const b = String(tokenB).toLowerCase()
-      const native = DEFAULT_NATIVE_ADDRESS.toLowerCase()
-      const weth = WETH_MAINNET.toLowerCase()
-      const usdc = USDC_MAINNET.toLowerCase()
-      const dai = DAI_MAINNET.toLowerCase()
-      const pair = [a, b].sort().join(',')
-      if (Number(chainId) !== 1) {return []}
-      if (pair === [native, usdc].sort().join(',') || pair === [weth, usdc].sort().join(',')) {return []}
-      if (pair === [native, dai].sort().join(',') || pair === [weth, dai].sort().join(',')) {return [wethDai]}
-      if (pair === [dai, usdc].sort().join(',')) {return [daiUsdc]}
-      return []
-    })
+    mockGetLocalPoolsForTokenPair.mockReturnValue([])
 
     const result = await buildRouteAndQuote(
       { v3Pools: [], v2Pools: [] },
@@ -132,11 +146,9 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     )
 
     expect(result.route).toHaveLength(1)
-    expect(result.route[0]).toHaveLength(2)
-    expect(result.route[0].map((hop: { type: string }) => hop.type)).toEqual(['v2-pool', 'v2-pool'])
+    expect(result.route[0]).toHaveLength(1)
+    expect(result.route[0][0].type).toBe('v4-pool')
     expect(result.quote === '0').toBe(false)
-
     expect(getRouteSpy).toHaveBeenCalled()
-    expect(mockGetLocalPoolsForTokenPair).toHaveBeenCalled()
   })
 })

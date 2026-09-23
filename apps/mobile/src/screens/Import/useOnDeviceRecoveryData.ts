@@ -6,7 +6,6 @@ import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balance
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { getLogger } from 'utilities/src/logger/logger'
-import { Address } from 'viem'
 import { NUMBER_OF_WALLETS_TO_GENERATE } from 'wallet/src/features/onboarding/OnboardingContext'
 import {
   AddressWithBalanceAndName,
@@ -39,7 +38,7 @@ function useStoredAddressesForMnemonic(mnemonicId: Address | undefined): {
         derivationIndices.map((index) => {
           try {
             return Keyring.generateAndStorePrivateKey(mnemonicId, index)
-          } catch (error) {
+          } catch {
             getLogger().error(`Failed to generate address for mnemonicId: ${mnemonicId}`, {
               tags: { file: 'useOnDeviceRecoveryData', function: 'getAddresses' },
             })
@@ -50,7 +49,10 @@ function useStoredAddressesForMnemonic(mnemonicId: Address | undefined): {
 
       const filteredAddresses = possibleAddresses
         .map((address, index): RecoveryWalletInfo | undefined =>
-          address && storedAddresses.find((storedAddress) => areAddressesEqual(storedAddress as Address, address as Address))
+          address &&
+          storedAddresses.find((storedAddress) =>
+            areAddressesEqual(storedAddress as Address, address as Address),
+          )
             ? { address, derivationIndex: index }
             : undefined,
         )
@@ -81,12 +83,15 @@ export function useOnDeviceRecoveryData(mnemonicId: Address | undefined): {
   totalBalance: number | undefined
   loading: boolean
 } {
-  const { addressesWithIndex, loading: addressesLoading } = useStoredAddressesForMnemonic(mnemonicId)
+  const { addressesWithIndex, loading: addressesLoading } =
+    useStoredAddressesForMnemonic(mnemonicId)
   const addresses = useMemo(
     () =>
       addressesWithIndex
         .map((info): Address => info.address as Address)
-        .filter((address): address is Address => typeof address === 'string' && address.startsWith('0x')),
+        .filter(
+          (address): address is Address => typeof address === 'string' && address.startsWith('0x'),
+        ),
     [addressesWithIndex],
   )
 
@@ -101,13 +106,17 @@ export function useOnDeviceRecoveryData(mnemonicId: Address | undefined): {
     },
     skip: !addresses.length,
   })
-  const balances = balancesData?.portfolios?.map((portfolio) => portfolio?.tokensTotalDenominatedValue?.value ?? 0)
+  const balances = balancesData?.portfolios?.map(
+    (portfolio) => portfolio?.tokensTotalDenominatedValue?.value ?? 0,
+  )
   const totalBalance = balances?.reduce((acc, balance) => acc + balance, 0)
 
   const { loading: ensLoading, ensMap } = useAddressesEnsNames(addresses)
 
   // Need to fetch unitags for each derivation index and cannot use a fetch due (see comment at top of func)
-  const unitagStates: Array<ReturnType<typeof useUnitagByAddress>> = Array(NUMBER_OF_WALLETS_TO_GENERATE)
+  const unitagStates: Array<ReturnType<typeof useUnitagByAddress>> = Array(
+    NUMBER_OF_WALLETS_TO_GENERATE,
+  )
 
   unitagStates[0] = useUnitagByAddress(addresses[0])
   unitagStates[1] = useUnitagByAddress(addresses[1])

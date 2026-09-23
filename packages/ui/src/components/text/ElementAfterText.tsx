@@ -15,7 +15,12 @@ const DEFAULT_TEXT_PROPS: TextProps = {
   variant: 'body2',
 }
 
-export function ElementAfterText({ element, text, wrapperProps, textProps }: ElementAfterTextProps): JSX.Element {
+export function ElementAfterText({
+  element,
+  text,
+  wrapperProps,
+  textProps,
+}: ElementAfterTextProps): JSX.Element {
   const { postTextElementPositionProps, onTextLayout } = usePostTextElementPositionProps()
 
   if (isInterfaceDesktop) {
@@ -29,7 +34,12 @@ export function ElementAfterText({ element, text, wrapperProps, textProps }: Ele
     )
   } else {
     return (
-      <Flex row alignItems="center" pr={postTextElementPositionProps ? '$spacing24' : undefined} {...wrapperProps}>
+      <Flex
+        row
+        alignItems="center"
+        pr={postTextElementPositionProps ? '$spacing24' : undefined}
+        {...wrapperProps}
+      >
         <Text {...DEFAULT_TEXT_PROPS} onTextLayout={onTextLayout} {...textProps}>
           {text}
         </Text>

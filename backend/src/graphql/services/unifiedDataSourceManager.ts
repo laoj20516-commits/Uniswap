@@ -14,27 +14,28 @@
  * @see {@link ./localDataService.ts} For file reading utilities
  */
 
-import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
-import { getChainId } from '../client.js'
 import type { Chain } from '../../types/chain.js'
 import type {
-  UnifiedDataSourceStructure,
-  UnifiedDataSourceMetadata,
-  LocalTokenDataSource,
+  ActivityDataSource,
+  FeeData,
+  HistoricalPriceDataPointStructure,
+  HistoricalProtocolStatsDataPointStructure,
+  HistoricalTVLDataPointStructure,
+  HistoricalVolumeDataPointStructure,
   LocalPoolDataSource,
   LocalPortfolioDataSource,
-  NFTAssetDataSourceStructure,
+  LocalTokenDataSource,
   LocalTransactionDataSource,
-  FeeData,
+  NFTAssetDataSourceStructure,
   RewardsCampaignData,
-  ActivityDataSource,
   TokenListDataSource,
-  HistoricalTVLDataPointStructure,
-  HistoricalPriceDataPointStructure,
-  HistoricalVolumeDataPointStructure,
-  HistoricalProtocolStatsDataPointStructure,
+  UnifiedDataSourceMetadata,
+  UnifiedDataSourceStructure,
 } from '../../types/dataSource.types.js'
+import { getLogger } from '../../utils/logger.js'
+import { getChainId } from '../client.js'
+import { resolveGraphqlChainFromTokenFields } from '../utils/validation.js'
 import { getUnifiedDataSource } from './localDataService.js'
 
 /**
@@ -257,7 +258,8 @@ export class UnifiedDataSourceManager {
 
     return (
       tokens.find((token) => {
-        const tokenChainId = token.chainId || (token.chain ? getChainId(token.chain) : null)
+        const resolvedChain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+        const tokenChainId = token.chainId || (resolvedChain ? getChainId(resolvedChain) : null)
         if (tokenChainId !== chainId) {
           return false
         }
@@ -303,7 +305,10 @@ export class UnifiedDataSourceManager {
    * const v3Pools = manager.getPoolsByChainAndVersion('ETHEREUM', 'V3')
    * ```
    */
-  public getPoolsByChainAndVersion(chain?: Chain, protocolVersion?: 'V2' | 'V3' | 'V4'): LocalPoolDataSource[] {
+  public getPoolsByChainAndVersion(
+    chain?: Chain,
+    protocolVersion?: 'V2' | 'V3' | 'V4',
+  ): LocalPoolDataSource[] {
     const pools = this.getPools()
     if (pools.length === 0) {
       return []
@@ -446,7 +451,10 @@ export class UnifiedDataSourceManager {
    * const tvlData = manager.getHistoricalTVL('8453', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913')
    * ```
    */
-  public getHistoricalTVL(chainId: string, tokenAddress: string): HistoricalTVLDataPointStructure[] {
+  public getHistoricalTVL(
+    chainId: string,
+    tokenAddress: string,
+  ): HistoricalTVLDataPointStructure[] {
     if (!this.isInitialized()) {
       getLogger().warn('UnifiedDataSourceManager: getHistoricalTVL called before initialization')
       return []
@@ -477,7 +485,10 @@ export class UnifiedDataSourceManager {
    * const priceData = manager.getHistoricalPrice('8453', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913')
    * ```
    */
-  public getHistoricalPrice(chainId: string, tokenAddress: string): HistoricalPriceDataPointStructure[] {
+  public getHistoricalPrice(
+    chainId: string,
+    tokenAddress: string,
+  ): HistoricalPriceDataPointStructure[] {
     if (!this.isInitialized()) {
       getLogger().warn('UnifiedDataSourceManager: getHistoricalPrice called before initialization')
       return []
@@ -508,7 +519,10 @@ export class UnifiedDataSourceManager {
    * const volumeData = manager.getHistoricalVolume('8453', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913')
    * ```
    */
-  public getHistoricalVolume(chainId: string, tokenAddress: string): HistoricalVolumeDataPointStructure[] {
+  public getHistoricalVolume(
+    chainId: string,
+    tokenAddress: string,
+  ): HistoricalVolumeDataPointStructure[] {
     if (!this.isInitialized()) {
       getLogger().warn('UnifiedDataSourceManager: getHistoricalVolume called before initialization')
       return []
@@ -540,7 +554,9 @@ export class UnifiedDataSourceManager {
    */
   public getHistoricalProtocolStats(chainId: string): HistoricalProtocolStatsDataPointStructure[] {
     if (!this.isInitialized()) {
-      getLogger().warn('UnifiedDataSourceManager: getHistoricalProtocolStats called before initialization')
+      getLogger().warn(
+        'UnifiedDataSourceManager: getHistoricalProtocolStats called before initialization',
+      )
       return []
     }
 
@@ -667,4 +683,3 @@ export class UnifiedDataSourceManager {
 export function getUnifiedDataSourceManager(): UnifiedDataSourceManager {
   return UnifiedDataSourceManager.getInstance()
 }
-

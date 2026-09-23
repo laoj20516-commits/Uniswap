@@ -6,6 +6,7 @@ import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('hooks/useUSDPrice', () => ({
   useCurrencyAmountFiatValue: () => ({ data: undefined, isLoading: false }),
@@ -78,7 +79,7 @@ describe('LimitFormFeeSection', () => {
       parsedAmounts: {},
       fee: undefined,
     })
-    expect(screen.queryByTestId('limit-form-fee-section')).not.toBeInTheDocument()
+    expect(screen.queryByTestId(TestID.LimitFormFeeSection)).not.toBeInTheDocument()
   })
 
   it('should render fee row when derivedLimitInfo.fee and outputCurrency are set', async () => {
@@ -91,7 +92,7 @@ describe('LimitFormFeeSection', () => {
         recipient: '0x0000000000000000000000000000000000000002',
       },
     })
-    const section = screen.getByTestId('limit-form-fee-section')
+    const section = screen.getByTestId(TestID.LimitFormFeeSection)
     expect(section).toBeInTheDocument()
     // Label splits "Fee" and "(0.25%)" across text nodes; use substring match.
     expect(within(section).getByText('Fee', { exact: false })).toBeInTheDocument()
@@ -100,7 +101,7 @@ describe('LimitFormFeeSection', () => {
   it('should not render when fee is set but outputCurrency is missing', async () => {
     mockUseSwapAndLimitContext.mockReturnValue({
       ...baseSwapContext,
-      currencyState: { inputCurrency: DAI, outputCurrency: undefined },
+      currencyState: { inputCurrency: DAI, outputCurrency: null },
     } as unknown as ReturnType<typeof useSwapAndLimitContext>)
 
     await renderWithLimitContext({
@@ -112,6 +113,6 @@ describe('LimitFormFeeSection', () => {
         recipient: '0x0000000000000000000000000000000000000002',
       },
     })
-    expect(screen.queryByTestId('limit-form-fee-section')).not.toBeInTheDocument()
+    expect(screen.queryByTestId(TestID.LimitFormFeeSection)).not.toBeInTheDocument()
   })
 })

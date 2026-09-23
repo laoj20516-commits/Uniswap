@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { BlurView } from 'expo-blur'
 import React, { memo, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,12 +16,21 @@ import { useAppStackNavigation } from 'src/app/navigation/types'
 import { pulseAnimation } from 'src/components/buttons/utils'
 import { openModal } from 'src/features/modals/modalSlice'
 import { useHapticFeedback } from 'src/utils/haptics/useHapticFeedback'
-import { Flex, FlexProps, FlexReanimated, LinearGradient, Text, TouchableArea, useIsDarkMode, useSporeColors } from 'ui/src'
+import {
+  Flex,
+  FlexProps,
+  FlexReanimated,
+  LinearGradient,
+  Text,
+  TouchableArea,
+  useIsDarkMode,
+  useSporeColors,
+} from 'ui/src'
 import { Search } from 'ui/src/components/icons'
 import { borderRadii, fonts, opacify } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useHighestBalanceNativeCurrencyId } from 'uniswap/src/features/dataApi/balances'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { selectFilteredChainIds } from 'uniswap/src/features/transactions/swap/contexts/selectors'
 import { prepareSwapFormState } from 'uniswap/src/features/transactions/types/transactionState'
@@ -64,19 +72,33 @@ export function NavBar(): JSX.Element {
 
     // When the 2 buttons overflow, we set `isNarrow` to true and adjust the design accordingly.
     // To test this, you can use an iPhone Mini set to Spanish.
-    setIsNarrow(exploreButtonLayout.width + swapButtonLayout.width + NAV_BAR_GAP + NAV_BAR_MARGIN_SIDES > screenWidth)
+    setIsNarrow(
+      exploreButtonLayout.width + swapButtonLayout.width + NAV_BAR_GAP + NAV_BAR_MARGIN_SIDES >
+        screenWidth,
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exploreButtonLayout?.width, swapButtonLayout?.width, screenWidth])
 
-  const onExploreLayout = useCallback((e: LayoutChangeEvent) => setExploreButtonLayout(e.nativeEvent.layout), [])
+  const onExploreLayout = useCallback(
+    (e: LayoutChangeEvent) => setExploreButtonLayout(e.nativeEvent.layout),
+    [],
+  )
 
-  const onSwapLayout = useCallback((e: LayoutChangeEvent) => setSwapButtonLayout(e.nativeEvent.layout), [])
+  const onSwapLayout = useCallback(
+    (e: LayoutChangeEvent) => setSwapButtonLayout(e.nativeEvent.layout),
+    [],
+  )
 
   return (
     <>
-      <Flex opacity={isDarkMode ? 1 : 0.3} overflow="hidden" pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Flex
+        opacity={isDarkMode ? 1 : 0.3}
+        overflow="hidden"
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
         <LinearGradient
-          colors={[opacify(50, colors.black!.val), opacify(0, colors.black!.val)]}
+          colors={[opacify(50, colors.black.val), opacify(0, colors.black.val)]}
           end={[0, 0.8]}
           height="100%"
           start={[0, 1]}
@@ -121,7 +143,10 @@ type SwapTabBarButtonProps = {
   onSwapLayout: (event: LayoutChangeEvent) => void
 }
 
-const SwapFAB = memo(function _SwapFAB({ activeScale = 0.96, onSwapLayout }: SwapTabBarButtonProps) {
+const SwapFAB = memo(function _SwapFAB({
+  activeScale = 0.96,
+  onSwapLayout,
+}: SwapTabBarButtonProps) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { defaultChainId } = useEnabledChains()
@@ -164,7 +189,13 @@ const SwapFAB = memo(function _SwapFAB({ activeScale = 0.96, onSwapLayout }: Swa
   })
 
   return (
-    <Flex centered height={SWAP_BUTTON_HEIGHT} pointerEvents="box-none" position="relative" onLayout={onSwapLayout}>
+    <Flex
+      centered
+      height={SWAP_BUTTON_HEIGHT}
+      pointerEvents="box-none"
+      position="relative"
+      onLayout={onSwapLayout}
+    >
       <TapGestureHandler testID={ElementName.Swap} onGestureEvent={onGestureEvent}>
         <FlexReanimated
           centered
@@ -208,7 +239,11 @@ type ExploreTabBarButtonProps = {
   onLayout: (event: LayoutChangeEvent) => void
 }
 
-function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: ExploreTabBarButtonProps): JSX.Element {
+function ExploreTabBarButton({
+  activeScale = 0.98,
+  onLayout,
+  isNarrow,
+}: ExploreTabBarButtonProps): JSX.Element {
   const dispatch = useDispatch()
   const colors = useSporeColors()
   const isDarkMode = useIsDarkMode()
@@ -246,7 +281,7 @@ function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: Explore
         backgroundColor: '$surface1',
         style: {
           borderWidth: 1,
-          borderColor: colors.surface3!.val,
+          borderColor: colors.surface3.val,
         },
       }
 

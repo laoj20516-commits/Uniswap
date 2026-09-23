@@ -13,10 +13,16 @@ import { resolveKnownStatsigTier } from '../utils/statsigTier.js'
 /** Gate names are Statsig slugs — must match `gatingFlags.ts` / interface `flags.ts`. */
 const TIER_GATE_OVERRIDES: Record<StatsigEnvironmentTierValue, Record<string, boolean>> = {
   /**
-   * Local dev / default tier: keep internal test gate on (matches non-tier legacy behavior for unknown gates = true).
+   * Local dev / default tier: internal test gate on; common product gates on for full local UX
+   * (overridable via FEATURE_FLAG_* env, which takes priority in statsig.ts).
    */
   development: {
     dummy_flag_test: true,
+    embedded_wallet: true,
+    'smart-wallet': true,
+    uniswapx: true,
+    gql_token_lists: true,
+    'mev-blocker': true,
   },
   beta: {
     dummy_flag_test: true,

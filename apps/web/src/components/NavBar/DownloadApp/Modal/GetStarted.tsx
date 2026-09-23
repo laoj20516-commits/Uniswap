@@ -4,7 +4,7 @@ import { TokenCarousel } from 'components/NavBar/DownloadApp/Modal/TokenCarousel
 import { DownloadWalletRow } from 'components/WalletModal/DownloadWalletRow'
 import { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Flex, Image } from 'ui/src'
+import { Button, Flex, Image, XStack } from 'ui/src'
 import { UNISWAP_MONO_LOGO_LARGE } from 'ui/src/assets'
 import { iconSizes } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -84,18 +84,20 @@ export function GetStarted({
         }
       >
         <Flex gap="$spacing20" width="100%" px="$spacing32" pb="$spacing24">
-          <Flex row>
+          <XStack>
             <Trace logPress element={ElementName.CreateAWallet}>
+              {/* testID on the pressable host only — a wrapper + Button both mapping create-account
+                  breaks Playwright strict mode (Button also surfaces host test id / dd-action). */}
               <Button
                 testID={TestID.CreateAccount}
                 variant="branded"
-                onPress={() => setPage(Page.ChooseUnitag)}
                 display={isEmbeddedWalletEnabled ? 'flex' : 'none'}
+                onPress={() => setPage(Page.ChooseUnitag)}
               >
                 {t('nav.createAccount.button')}
               </Button>
             </Trace>
-          </Flex>
+          </XStack>
           <Trace logPress element={ElementName.ConnectExistingWallet}>
             <Button variant="branded" emphasis="text-only" onPress={toConnectWalletDrawer}>
               {t('downloadApp.modal.connectExistingWallet')}

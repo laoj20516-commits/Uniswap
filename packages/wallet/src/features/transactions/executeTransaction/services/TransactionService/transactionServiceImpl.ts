@@ -40,11 +40,17 @@ export function createTransactionService(ctx: {
     /**
      * Send a transaction to the blockchain
      */
-    async executeTransaction(params: ExecuteTransactionParams): Promise<{ transactionResponse: TransactionResponse }> {
+    async executeTransaction(
+      params: ExecuteTransactionParams,
+    ): Promise<{ transactionResponse: TransactionResponse }> {
       const { chainId, account, options, typeInfo, analytics } = params
       let request = options.request
 
-      logger.debug('TransactionService', 'sendTransaction', `Sending tx on ${getChainLabel(chainId)} to ${request.to}`)
+      logger.debug(
+        'TransactionService',
+        'sendTransaction',
+        `Sending tx on ${getChainLabel(chainId)} to ${request.to}`,
+      )
 
       if (account.type === AccountType.Readonly) {
         throw new Error('Account must support signing')
@@ -75,7 +81,12 @@ export function createTransactionService(ctx: {
         const { transactionResponse, populatedRequest, timestampBeforeSend } =
           await transactionSigner.signAndSendTransaction({ request })
 
-        logger.debug('TransactionService', 'sendTransaction', 'Tx submitted:', transactionResponse.hash)
+        logger.debug(
+          'TransactionService',
+          'sendTransaction',
+          'Tx submitted:',
+          transactionResponse.hash,
+        )
 
         // Get the current block number
         const baseProvider = provider as BaseProvider
@@ -166,10 +177,11 @@ export function createTransactionService(ctx: {
         // If using Flashbots with auth, it will already account for pending private transactions
         // Otherwise, add the local pending private transactions
         if (!usePrivate && isPrivateRpcSupportedOnChain(chainId)) {
-          const pendingPrivateTransactionCount = await transactionRepository.getPendingPrivateTransactionCount({
-            address: account.address,
-            chainId,
-          })
+          const pendingPrivateTransactionCount =
+            await transactionRepository.getPendingPrivateTransactionCount({
+              address: account.address,
+              chainId,
+            })
 
           return {
             nonce: nonce + pendingPrivateTransactionCount,

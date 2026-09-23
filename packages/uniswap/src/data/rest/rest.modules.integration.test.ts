@@ -12,13 +12,21 @@ jest.mock('uniswap/src/config', () => ({
   },
 }))
 
-import { TWITTER_CONVERSION_URL, CONVERSION_EVENTS } from 'uniswap/src/data/rest/conversionTracking/constants'
+import {
+  ALL_NETWORKS_ARG,
+  restQueryEnabled,
+  uniswapGetTransport,
+  uniswapPostTransport,
+} from 'uniswap/src/data/rest/base'
+import {
+  CONVERSION_EVENTS,
+  TWITTER_CONVERSION_URL,
+} from 'uniswap/src/data/rest/conversionTracking/constants'
 import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
 import {
   fetchChallengeRequest,
   fetchCreateWalletRequest,
 } from 'uniswap/src/data/rest/embeddedWallet/requests'
-import { ALL_NETWORKS_ARG, restQueryEnabled, uniswapGetTransport, uniswapPostTransport } from 'uniswap/src/data/rest/base'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 
 describe('data/rest module graph (integration smoke, Jest-safe subset)', () => {

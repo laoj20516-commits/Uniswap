@@ -1,57 +1,16 @@
-import { Currency, CurrencyAmount, Price, Token, TradeType } from '@uniswap/sdk-core'
-import { useMemo } from 'react'
+import { Currency, CurrencyAmount, Price, TradeType } from '@uniswap/sdk-core'
+import { useEffect, useMemo, useRef } from 'react'
 import { PollingInterval } from 'uniswap/src/constants/misc'
+import { isUniverseChainId } from 'uniswap/src/features/chains/types'
 import {
-  USDB_BLAST,
-  USDC,
-  USDC_ARBITRUM,
-  USDC_AVALANCHE,
-  USDC_BASE,
-  USDC_BNB,
-  USDC_CELO,
-  USDC_OPTIMISM,
-  USDC_POLYGON,
-  USDC_SEPOLIA,
-  USDC_SOLANA,
-  USDC_SONEIUM,
-  USDC_UNICHAIN,
-  USDC_UNICHAIN_SEPOLIA,
-  USDC_WORLD_CHAIN,
-  USDC_ZKSYNC,
-  USDC_ZORA,
-  USDT_MONAD_TESTNET,
-} from 'uniswap/src/constants/tokens'
-import { UniverseChainId, isUniverseChainId } from 'uniswap/src/features/chains/types'
+  STABLECOIN_AMOUNT_OUT,
+  isCurrencySpotPriceStablecoin,
+} from 'uniswap/src/features/transactions/hooks/spotPrice'
 import { useTrade } from 'uniswap/src/features/transactions/swap/hooks/useTrade'
 import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
-import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
+import { currencyId } from 'uniswap/src/utils/currencyId'
 
-const USDC_DEFAULT_MIN = 1_000e6
-const USDC_18_DEFAULT_MIN = 1_000e18
-const USDC_SONEIUM_DEFAULT_MIN = 3_0000e4
-
-// Stablecoin amounts used when calculating spot price for a given currency.
-// The amount is large enough to filter low liquidity pairs.
-export const STABLECOIN_AMOUNT_OUT: Record<UniverseChainId, CurrencyAmount<Token>> = {
-  [UniverseChainId.Mainnet]: CurrencyAmount.fromRawAmount(USDC, USDC_DEFAULT_MIN),
-  [UniverseChainId.ArbitrumOne]: CurrencyAmount.fromRawAmount(USDC_ARBITRUM, USDC_DEFAULT_MIN),
-  [UniverseChainId.Avalanche]: CurrencyAmount.fromRawAmount(USDC_AVALANCHE, USDC_DEFAULT_MIN),
-  [UniverseChainId.Base]: CurrencyAmount.fromRawAmount(USDC_BASE, USDC_DEFAULT_MIN),
-  [UniverseChainId.Blast]: CurrencyAmount.fromRawAmount(USDB_BLAST, USDC_18_DEFAULT_MIN),
-  [UniverseChainId.Bnb]: CurrencyAmount.fromRawAmount(USDC_BNB, USDC_18_DEFAULT_MIN),
-  [UniverseChainId.Celo]: CurrencyAmount.fromRawAmount(USDC_CELO, USDC_18_DEFAULT_MIN),
-  [UniverseChainId.MonadTestnet]: CurrencyAmount.fromRawAmount(USDT_MONAD_TESTNET, USDC_DEFAULT_MIN),
-  [UniverseChainId.Optimism]: CurrencyAmount.fromRawAmount(USDC_OPTIMISM, USDC_DEFAULT_MIN),
-  [UniverseChainId.Polygon]: CurrencyAmount.fromRawAmount(USDC_POLYGON, USDC_DEFAULT_MIN),
-  [UniverseChainId.Sepolia]: CurrencyAmount.fromRawAmount(USDC_SEPOLIA, USDC_DEFAULT_MIN),
-  [UniverseChainId.Solana]: CurrencyAmount.fromRawAmount(USDC_SOLANA, USDC_DEFAULT_MIN),
-  [UniverseChainId.Soneium]: CurrencyAmount.fromRawAmount(USDC_SONEIUM, USDC_SONEIUM_DEFAULT_MIN),
-  [UniverseChainId.Unichain]: CurrencyAmount.fromRawAmount(USDC_UNICHAIN, USDC_DEFAULT_MIN),
-  [UniverseChainId.UnichainSepolia]: CurrencyAmount.fromRawAmount(USDC_UNICHAIN_SEPOLIA, USDC_DEFAULT_MIN),
-  [UniverseChainId.WorldChain]: CurrencyAmount.fromRawAmount(USDC_WORLD_CHAIN, USDC_DEFAULT_MIN),
-  [UniverseChainId.Zksync]: CurrencyAmount.fromRawAmount(USDC_ZKSYNC, USDC_DEFAULT_MIN),
-  [UniverseChainId.Zora]: CurrencyAmount.fromRawAmount(USDC_ZORA, USDC_DEFAULT_MIN),
-}
+export { STABLECOIN_AMOUNT_OUT } from 'uniswap/src/features/transactions/hooks/spotPrice'
 
 /**
  * Returns the price in USDC of the input currency
@@ -71,17 +30,30 @@ export function useUSDCPrice(
 
   // avoid requesting quotes for stablecoin input
   const currencyIsStablecoin = Boolean(
-    stablecoin && currency && areCurrencyIdsEqual(currencyId(currency), currencyId(stablecoin)),
+    stablecoin && currency && isCurrencySpotPriceStablecoin(currency, stablecoin),
   )
   const amountSpecified = currencyIsStablecoin ? undefined : quoteAmount
+  const skipQuote = !quoteAmount || currencyIsStablecoin
 
-  const { trade, isLoading } = useTrade({
+  const { trade, isLoading, isFetching } = useTrade({
     amountSpecified,
     otherCurrency: currency,
     tradeType: TradeType.EXACT_OUTPUT,
     pollInterval,
     isUSDQuote: true,
+    skip: skipQuote,
   })
+
+  const quoteLoading = Boolean(isLoading || isFetching)
+  const lastPriceEntryRef = useRef<{ currencyKey: string; price: Price<Currency, Currency> }>()
+
+  const currencyKey = currency ? currencyId(currency) : undefined
+
+  useEffect(() => {
+    if (currencyKey !== lastPriceEntryRef.current?.currencyKey) {
+      lastPriceEntryRef.current = undefined
+    }
+  }, [currencyKey])
 
   return useMemo(() => {
     if (!stablecoin) {
@@ -90,16 +62,28 @@ export function useUSDCPrice(
 
     if (currencyIsStablecoin) {
       // handle stablecoin
-      return { price: new Price(stablecoin, stablecoin, '1', '1'), isLoading: false }
+      return {
+        price: new Price(stablecoin, stablecoin, '1', '1') as Price<Currency, Currency>,
+        isLoading: false,
+      }
     }
 
-    if (!trade || !isClassic(trade) || !trade.routes?.[0] || !quoteAmount || !currency) {
-      return { price: undefined, isLoading }
+    if (trade && isClassic(trade) && trade.routes?.[0] && quoteAmount && currency && currencyKey) {
+      const { numerator, denominator } = trade.routes[0].midPrice
+      const price = new Price(currency, stablecoin, denominator, numerator) as Price<
+        Currency,
+        Currency
+      >
+      lastPriceEntryRef.current = { currencyKey, price }
+      return { price, isLoading: quoteLoading }
     }
 
-    const { numerator, denominator } = trade.routes[0].midPrice
-    return { price: new Price(currency, stablecoin, denominator, numerator), isLoading }
-  }, [currency, stablecoin, currencyIsStablecoin, quoteAmount, trade, isLoading])
+    if (quoteLoading && currencyKey && lastPriceEntryRef.current?.currencyKey === currencyKey) {
+      return { price: lastPriceEntryRef.current.price, isLoading: true }
+    }
+
+    return { price: undefined, isLoading: quoteLoading }
+  }, [currency, currencyIsStablecoin, currencyKey, quoteAmount, quoteLoading, stablecoin, trade])
 }
 
 export function useUSDCValue(
@@ -123,7 +107,9 @@ export function useUSDCValue(
  * @param currencyAmount
  * @returns Returns fiat value of the currency amount, and loading status of the currency<->stable quote
  */
-export function useUSDCValueWithStatus(currencyAmount: CurrencyAmount<Currency> | undefined | null): {
+export function useUSDCValueWithStatus(
+  currencyAmount: CurrencyAmount<Currency> | undefined | null,
+): {
   value: CurrencyAmount<Currency> | null
   isLoading: boolean
 } {
@@ -138,7 +124,7 @@ export function useUSDCValueWithStatus(currencyAmount: CurrencyAmount<Currency> 
     } catch {
       return {
         value: null,
-        isLoading: false,
+        isLoading,
       }
     }
   }, [currencyAmount, isLoading, price])

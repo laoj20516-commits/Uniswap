@@ -9,6 +9,9 @@
  */
 
 import { z } from 'zod'
+import { QUOTE_SLIPPAGE_TOLERANCE_MAX } from '@uniswap/trading-api-route-types'
+
+export { QUOTE_SLIPPAGE_TOLERANCE_MAX }
 
 /**
  * Quote 允许的 chainId 集合：与 Uniswap routing-api injector-sor.ts 的 SUPPORTED_CHAINS 一致。
@@ -28,9 +31,10 @@ export const QUOTE_SUPPORTED_CHAIN_IDS: readonly number[] = [
   81457,    // BLAST
   7777777,  // ZORA
   324,      // ZKSYNC
+  59144,    // LINEA
   480,      // WORLDCHAIN
   196,      // XLAYER (OKX X Layer mainnet)
-  10143,    // MONAD_TESTNET
+  143,      // MONAD
   1301,     // UNICHAIN_SEPOLIA (GraphQL ASTROCHAIN_SEPOLIA)
   84532,    // BASE_SEPOLIA
   130,      // UNICHAIN
@@ -53,9 +57,6 @@ export const QuoteChainIdSchema = z
 
 /** amount 最大长度（routing-api: .max(77)，对应 < 2^256） */
 export const QUOTE_AMOUNT_MAX_LENGTH = 77
-
-/** quote 请求中 slippageTolerance 上限（%），与 routing-api 一致 */
-export const QUOTE_SLIPPAGE_TOLERANCE_MAX = 20
 
 /** quote 请求中 deadline 上限（秒），与 routing-api 一致（180 分钟） */
 export const QUOTE_DEADLINE_MAX_SECONDS = 10800

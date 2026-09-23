@@ -1,3 +1,7 @@
+import {
+  DEFAULT_TOKEN_AMOUNT_FIELD_ID,
+  resolveFormFieldIdentity,
+} from 'components/formFieldIdentity'
 import { loadingOpacityMixin } from 'components/Loader/styled'
 import styled from 'lib/styled-components'
 import React, { forwardRef } from 'react'
@@ -78,6 +82,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const locale = useCurrentLocale()
+    const {
+      'data-testid': dataTestIdFromRest,
+      id: idFromRest,
+      name: nameFromRest,
+      ...restWithoutDataTestId
+    } = rest as InputProps & { 'data-testid'?: string; id?: string; name?: string }
 
     const enforcer = (nextUserInput: string) => {
       if (nextUserInput === '' || inputRegex.test(escapeRegExp(nextUserInput))) {
@@ -96,16 +106,26 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
 
     const valueFormattedWithLocale = formatValueWithLocale(value)
 
+    // Chrome Issues closed-loop: always emit non-empty id + name (even with autoComplete="off").
+    const { id: fieldId, name: fieldName } = resolveFormFieldIdentity({
+      id: idFromRest,
+      name: nameFromRest,
+      testId: testId ?? dataTestIdFromRest,
+      fallbackId: DEFAULT_TOKEN_AMOUNT_FIELD_ID,
+    })
+
     return (
       <StyledInput
-        {...rest}
+        {...restWithoutDataTestId}
         ref={ref}
+        id={fieldId}
+        name={fieldName}
         value={
           prependSymbol && value
             ? prependSymbol + valueFormattedWithLocale
             : valueFormattedWithLocale
         }
-        data-testid={testId}
+        data-testid={testId ?? dataTestIdFromRest}
         onChange={(event) => {
           if (prependSymbol) {
             const value = event.target.value

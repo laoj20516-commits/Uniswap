@@ -1,4 +1,4 @@
-/* eslint-disable complexity */
+ 
 import { Percent } from '@uniswap/sdk-core'
 import { TFunction } from 'i18next'
 import isEqual from 'lodash/isEqual'
@@ -24,7 +24,10 @@ import {
 } from 'uniswap/src/features/behaviorHistory/selectors'
 import { CurrencyInfo, TokenList } from 'uniswap/src/features/dataApi/types'
 import { useTransactionGasWarning } from 'uniswap/src/features/gas/hooks'
-import { LocalizationContextState, useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
+import {
+  LocalizationContextState,
+  useLocalizationContext,
+} from 'uniswap/src/features/language/LocalizationContext'
 import { getTokenWarningSeverity } from 'uniswap/src/features/tokens/safetyUtils'
 import { useDismissedTokenWarnings } from 'uniswap/src/features/tokens/slice/hooks'
 import {
@@ -33,9 +36,13 @@ import {
 } from 'uniswap/src/features/transactions/hooks/useParsedTransactionWarnings'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { useSwapTxContext } from 'uniswap/src/features/transactions/swap/contexts/SwapTxContext'
-import { formatPriceImpact, getPriceImpact } from 'uniswap/src/features/transactions/swap/review/hooks/usePriceImpact'
+import {
+  formatPriceImpact,
+  getPriceImpact,
+} from 'uniswap/src/features/transactions/swap/review/hooks/usePriceImpact'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import { isBridge } from 'uniswap/src/features/transactions/swap/utils/routing'
+import { isWrapAction } from 'uniswap/src/features/transactions/swap/utils/wrap'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import { useIsOffline } from 'utilities/src/connection/useIsOffline'
@@ -57,11 +64,14 @@ export function getSwapWarnings(
     warnings.push(getNetworkWarning(t))
   }
 
-  const { currencyBalances, currencyAmounts, currencies, trade } = derivedSwapInfo
+  const { currencyBalances, currencyAmounts, currencies, trade, wrapType } = derivedSwapInfo
+  const isWrap = isWrapAction(wrapType)
 
   // token is blocked
-  const isInputTokenBlocked = currencies[CurrencyField.INPUT]?.safetyInfo?.tokenList === TokenList.Blocked
-  const isOutputTokenBlocked = currencies[CurrencyField.OUTPUT]?.safetyInfo?.tokenList === TokenList.Blocked
+  const isInputTokenBlocked =
+    currencies[CurrencyField.INPUT]?.safetyInfo?.tokenList === TokenList.Blocked
+  const isOutputTokenBlocked =
+    currencies[CurrencyField.OUTPUT]?.safetyInfo?.tokenList === TokenList.Blocked
   const inputTokenSymbol = currencies[CurrencyField.INPUT]?.currency.symbol
   const outputTokenSymbol = currencies[CurrencyField.OUTPUT]?.currency.symbol
   const buttonText = t('swap.warning.tokenBlocked.button', {
@@ -72,7 +82,10 @@ export function getSwapWarnings(
       type: WarningLabel.BlockedToken,
       severity: WarningSeverity.Blocked,
       action: WarningAction.DisableReview,
-      buttonText: !inputTokenSymbol || !outputTokenSymbol ? t('swap.warning.tokenBlockedFallback.button') : buttonText,
+      buttonText:
+        !inputTokenSymbol || !outputTokenSymbol
+          ? t('swap.warning.tokenBlockedFallback.button')
+          : buttonText,
     })
   }
 
@@ -99,7 +112,8 @@ export function getSwapWarnings(
     })
   }
 
-  if (trade.error) {
+  // Wrap/unwrap synthesizes a local trade and does not need a routing quote — ignore quote errors.
+  if (trade.error && !isWrap) {
     warnings.push(getSwapWarningFromError(trade.error, t, derivedSwapInfo))
   }
 
@@ -161,7 +175,8 @@ function formIncomplete(derivedSwapInfo: DerivedSwapInfo): boolean {
 }
 
 export function useNeedsBridgingWarning(derivedSwapInfo: DerivedSwapInfo): boolean {
-  const isBridgeTrade = derivedSwapInfo.trade.trade !== null && isBridge(derivedSwapInfo.trade.trade)
+  const isBridgeTrade =
+    derivedSwapInfo.trade.trade !== null && isBridge(derivedSwapInfo.trade.trade)
   const hasDismissedBridgingWarning = useSelector(selectHasDismissedBridgingWarning)
   return isBridgeTrade && !hasDismissedBridgingWarning
 }
@@ -173,7 +188,8 @@ export function useNeedsLowNativeBalanceWarning({
   derivedSwapInfo: DerivedSwapInfo
   isMax: boolean
 }): boolean {
-  const needsLowNativeBalanceWarning = isMax && derivedSwapInfo.currencyAmounts[CurrencyField.INPUT]?.currency.isNative
+  const needsLowNativeBalanceWarning =
+    isMax && derivedSwapInfo.currencyAmounts[CurrencyField.INPUT]?.currency.isNative
   const hasDismissedLowNetworkTokenWarning = useSelector(selectHasDismissedLowNetworkTokenWarning)
   return !!needsLowNativeBalanceWarning && !hasDismissedLowNetworkTokenWarning
 }
@@ -197,9 +213,8 @@ export function usePrefilledNeedsTokenProtectionWarning(
   const { tokenWarningDismissed: inputTokenWarningPreviouslyDismissed } = useDismissedTokenWarnings(
     inputCurrencyInfo?.currency,
   )
-  const { tokenWarningDismissed: outputTokenWarningPreviouslyDismissed } = useDismissedTokenWarnings(
-    outputCurrencyInfo?.currency,
-  )
+  const { tokenWarningDismissed: outputTokenWarningPreviouslyDismissed } =
+    useDismissedTokenWarnings(outputCurrencyInfo?.currency)
 
   const currenciesWithProtectionWarnings: CurrencyInfo[] = useMemo(() => {
     const tokens: CurrencyInfo[] = []
@@ -209,10 +224,14 @@ export function usePrefilledNeedsTokenProtectionWarning(
     const outputCurrencyId = outputCurrencyInfo && currencyId(outputCurrencyInfo.currency)
     const isInputPrefilled =
       inputCurrencyId &&
-      prefilledCurrencies?.some((currency) => currencyId(currency).toLowerCase() === inputCurrencyId.toLowerCase())
+      prefilledCurrencies?.some(
+        (currency) => currencyId(currency).toLowerCase() === inputCurrencyId.toLowerCase(),
+      )
     const isOutputPrefilled =
       outputCurrencyId &&
-      prefilledCurrencies?.some((currency) => currencyId(currency).toLowerCase() === outputCurrencyId.toLowerCase())
+      prefilledCurrencies?.some(
+        (currency) => currencyId(currency).toLowerCase() === outputCurrencyId.toLowerCase(),
+      )
 
     if (
       inputCurrencyInfo &&
@@ -258,7 +277,11 @@ export function useParsedSwapWarnings(): ParsedWarnings {
 
   const swapWarnings = useSwapWarnings(derivedSwapInfo)
 
-  const gasWarning = useTransactionGasWarning({ account, derivedInfo: derivedSwapInfo, gasFee: gasFee.value })
+  const gasWarning = useTransactionGasWarning({
+    account,
+    derivedInfo: derivedSwapInfo,
+    gasFee: gasFee.value,
+  })
 
   const allWarnings = useMemo(() => {
     return !gasWarning ? swapWarnings : [...swapWarnings, gasWarning]
@@ -267,10 +290,15 @@ export function useParsedSwapWarnings(): ParsedWarnings {
   return useFormattedWarnings(allWarnings)
 }
 
-function getSwapWarningFromError(error: Error, t: TFunction, derivedSwapInfo: DerivedSwapInfo): Warning {
+function getSwapWarningFromError(
+  error: Error,
+  t: TFunction,
+  derivedSwapInfo: DerivedSwapInfo,
+): Warning {
   // Trade object is null for quote not found case
   const isBridgeTrade =
-    derivedSwapInfo.currencies.input?.currency.chainId !== derivedSwapInfo.currencies.output?.currency.chainId
+    derivedSwapInfo.currencies.input?.currency.chainId !==
+    derivedSwapInfo.currencies.output?.currency.chainId
 
   if (error instanceof FetchError) {
     // Special case: rate limit errors are not parsed by errorCode

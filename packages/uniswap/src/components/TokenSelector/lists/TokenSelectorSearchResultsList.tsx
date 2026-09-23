@@ -54,7 +54,8 @@ function _TokenSelectorSearchResultsList({
   const bridgingErrorText = getSwappableTokensErrorText(error, t)
 
   const emptyElement = useMemo(
-    () => (debouncedSearchFilter ? <NoResultsFound searchFilter={debouncedSearchFilter} /> : undefined),
+    () =>
+      debouncedSearchFilter ? <NoResultsFound searchFilter={debouncedSearchFilter} /> : undefined,
     [debouncedSearchFilter],
   )
   return (

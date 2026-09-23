@@ -52,6 +52,20 @@ export interface RiskDatabase {
 let riskDatabaseCache: RiskDatabase | null = null
 let lastUpdateTime = 0
 
+function isRiskDatabase(value: unknown): value is RiskDatabase {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+  const o = value as Record<string, unknown>
+  if (typeof o.version !== 'string' || typeof o.updatedAt !== 'number') {
+    return false
+  }
+  if (!o.entries || typeof o.entries !== 'object' || Array.isArray(o.entries)) {
+    return false
+  }
+  return true
+}
+
 /**
  * Load risk database from file or URL
  *
@@ -76,8 +90,11 @@ export async function loadRiskDatabase(
         })
         return null
       }
-      const data = await response.json()
-      riskDatabaseCache = data as RiskDatabase
+      const data: unknown = await response.json()
+      if (!isRiskDatabase(data)) {
+        throw new Error('Invalid risk database structure from URL')
+      }
+      riskDatabaseCache = data
       lastUpdateTime = getCurrentTimestamp()
       return riskDatabaseCache
     }
@@ -105,20 +122,19 @@ export async function loadRiskDatabase(
 
     const fileContent = await readFile(filePath, 'utf-8')
     const parsed = parseSafe(fileContent)
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!isRiskDatabase(parsed)) {
       throw new Error('Invalid JSON or non-object structure in risk database file')
     }
-    const data = parsed as unknown as RiskDatabase
-    riskDatabaseCache = data
+    riskDatabaseCache = parsed
     lastUpdateTime = getCurrentTimestamp()
 
     getLogger().debug('Chain Risk Database: Loaded from file', {
       filePath,
-      entryCount: Object.keys(data.entries).reduce((sum, chain) => sum + data.entries[chain].length, 0),
-      chains: Object.keys(data.entries),
+      entryCount: Object.keys(parsed.entries).reduce((sum, chain) => sum + parsed.entries[chain].length, 0),
+      chains: Object.keys(parsed.entries),
     })
 
-    return data
+    return parsed
   } catch (error) {
     getLogger().error('Chain Risk Database: Failed to load', {
       error: error instanceof Error ? error.message : String(error),

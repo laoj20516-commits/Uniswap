@@ -47,7 +47,12 @@ type AccountListItem =
   | { type: AccountListItemType.ViewOnlyHeader }
   | { type: AccountListItemType.ViewOnlyAccount; account: AccountWithPortfolioValue }
 
-export function AccountList({ accounts, onPress, isVisible, onClose }: AccountListProps): JSX.Element {
+export function AccountList({
+  accounts,
+  onPress,
+  isVisible,
+  onClose,
+}: AccountListProps): JSX.Element {
   const colors = useSporeColors()
   const addresses = useMemo(() => accounts.map((a) => a.address), [accounts])
 
@@ -81,13 +86,17 @@ export function AccountList({ accounts, onPress, isVisible, onClose }: AccountLi
   }, [accounts, data, isPortfolioValueLoading])
 
   const signerAccounts = useMemo(() => {
-    return accountsWithPortfolioValue.filter((account) => account.account.type === AccountType.SignerMnemonic)
+    return accountsWithPortfolioValue.filter(
+      (account) => account.account.type === AccountType.SignerMnemonic,
+    )
   }, [accountsWithPortfolioValue])
 
   const hasSignerAccounts = signerAccounts.length > 0
 
   const viewOnlyAccounts = useMemo(() => {
-    return accountsWithPortfolioValue.filter((account) => account.account.type === AccountType.Readonly)
+    return accountsWithPortfolioValue.filter(
+      (account) => account.account.type === AccountType.Readonly,
+    )
   }, [accountsWithPortfolioValue])
 
   const hasViewOnlyAccounts = viewOnlyAccounts.length > 0
@@ -111,12 +120,19 @@ export function AccountList({ accounts, onPress, isVisible, onClose }: AccountLi
     const items: AccountListItem[] = []
 
     if (hasSignerAccounts) {
-      items.push(...signerAccounts.map((account) => ({ type: AccountListItemType.SignerAccount, account })))
+      items.push(
+        ...signerAccounts.map((account) => ({ type: AccountListItemType.SignerAccount, account })),
+      )
     }
 
     if (hasViewOnlyAccounts) {
       items.push({ type: AccountListItemType.ViewOnlyHeader })
-      items.push(...viewOnlyAccounts.map((account) => ({ type: AccountListItemType.ViewOnlyAccount, account })))
+      items.push(
+        ...viewOnlyAccounts.map((account) => ({
+          type: AccountListItemType.ViewOnlyAccount,
+          account,
+        })),
+      )
     }
 
     return items
@@ -138,7 +154,8 @@ export function AccountList({ accounts, onPress, isVisible, onClose }: AccountLi
 
   const keyExtractor = useCallback(
     (item: AccountListItem, index: number) =>
-      item.type === AccountListItemType.SignerAccount || item.type === AccountListItemType.ViewOnlyAccount
+      item.type === AccountListItemType.SignerAccount ||
+      item.type === AccountListItemType.ViewOnlyAccount
         ? item.account.account.address
         : item.type.toString() + index,
     [],
@@ -148,14 +165,14 @@ export function AccountList({ accounts, onPress, isVisible, onClose }: AccountLi
     <Flex shrink>
       {/* TODO(MOB-646): attempt to switch gradients to react-native-svg#LinearGradient and avoid new clear color */}
       <LinearGradient
-        colors={[opacify(0, colors.surface1!.val), colors.surface1!.val]}
+        colors={[opacify(0, colors.surface1.val), colors.surface1.val]}
         end={{ x: 0, y: 0 }}
         start={{ x: 0, y: 1 }}
         style={ListSheet.topGradient}
       />
       <FlatList data={accountsToRender} keyExtractor={keyExtractor} renderItem={renderItem} />
       <LinearGradient
-        colors={[opacify(0, colors.surface1!.val), colors.surface1!.val]}
+        colors={[opacify(0, colors.surface1.val), colors.surface1.val]}
         end={{ x: 0, y: 1 }}
         start={{ x: 0, y: 0 }}
         style={ListSheet.bottomGradient}

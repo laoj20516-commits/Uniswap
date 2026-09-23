@@ -7,25 +7,19 @@
  * V3 使用 @laotl5342/v3-sdk，V2 使用 @laotl5342/v2-sdk。
  */
 
-import { Token, CurrencyAmount, TradeType, Percent, ChainId } from '@laotl5342/sdk-core'
+import { Token, CurrencyAmount, TradeType, Percent } from '@laotl5342/sdk-core'
 import { Pool, Route, Trade as V3Trade } from '@laotl5342/v3-sdk'
 import { Pair, Route as V2Route, Trade as V2Trade } from '@laotl5342/v2-sdk'
 import { SwapRouter } from '@laotl5342/router-sdk'
-import { SWAP_ROUTER_02_ADDRESSES } from '@uniswap/smart-order-router'
+import { parseTokenInRouteDecimals } from '@uniswap/trading-api-route-types'
+import { resolveSwapRouter02Address } from '../routes/tradingApi/contracts/swapContractEncoding.js'
 import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute } from './quoteService.types.js'
 import { getWrappedNativeAddress } from './quoteService.addresses.js'
 import { getTickAtSqrtRatioX96Safe } from './quoteService.calculations.js'
 import { getLogger } from '../utils/logger.js'
 
-/** 与 @laotl5342/router-sdk AlphaRouter 一致：sdk-core 未收录链时的 SwapRouter02 主网地址 */
-const SWAP_ROUTER_02_ADDRESS_FALLBACK = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'
-
 function swapRouter02ContractAddress(chainId: number): string {
-  const fromSor = SWAP_ROUTER_02_ADDRESSES(chainId as ChainId)
-  if (typeof fromSor === 'string' && fromSor.trim() !== '') {
-    return fromSor.trim()
-  }
-  return SWAP_ROUTER_02_ADDRESS_FALLBACK
+  return resolveSwapRouter02Address(chainId)
 }
 
 /**
@@ -96,7 +90,7 @@ export async function encodeSwapRouter02FromClassicQuote(
     const params = SwapRouter.swapCallParameters(trade, {
       slippageTolerance: new Percent(slippageBips, 10000),
       recipient,
-      deadline,
+      deadlineOrPreviousBlockhash: deadline,
     })
     const to = swapRouter02ContractAddress(chainId)
     return { calldata: params.calldata, value: params.value?.toString() ?? '0', to }
@@ -155,8 +149,8 @@ async function buildV3Trade(
     for (const p of v3Pools) {
       const tokenInAddr = await resolveTokenAddress(chainId, p.tokenIn.address)
       const tokenOutAddr = await resolveTokenAddress(chainId, p.tokenOut.address)
-      const tokenA = new Token(chainId, tokenInAddr, p.tokenIn.decimals, p.tokenIn.symbol ?? 'Unknown', p.tokenIn.symbol ?? 'Unknown')
-      const tokenB = new Token(chainId, tokenOutAddr, p.tokenOut.decimals, p.tokenOut.symbol ?? 'Unknown', p.tokenOut.symbol ?? 'Unknown')
+      const tokenA = new Token(chainId, tokenInAddr, parseTokenInRouteDecimals(p.tokenIn.decimals), p.tokenIn.symbol ?? 'Unknown', p.tokenIn.symbol ?? 'Unknown')
+      const tokenB = new Token(chainId, tokenOutAddr, parseTokenInRouteDecimals(p.tokenOut.decimals), p.tokenOut.symbol ?? 'Unknown', p.tokenOut.symbol ?? 'Unknown')
       const fee = typeof p.fee === 'string' ? parseInt(p.fee, 10) : p.fee
       const sqrtRatioX96 = p.sqrtRatioX96
       const liquidity = p.liquidity
@@ -172,8 +166,8 @@ async function buildV3Trade(
     }
     const inputAddr = await resolveTokenAddress(chainId, v3Pools[0].tokenIn.address)
     const outputAddr = await resolveTokenAddress(chainId, v3Pools[v3Pools.length - 1].tokenOut.address)
-    const inputToken = new Token(chainId, inputAddr, v3Pools[0].tokenIn.decimals, v3Pools[0].tokenIn.symbol ?? 'Unknown', v3Pools[0].tokenIn.symbol ?? 'Unknown')
-    const outputToken = new Token(chainId, outputAddr, v3Pools[v3Pools.length - 1].tokenOut.decimals, v3Pools[v3Pools.length - 1].tokenOut.symbol ?? 'Unknown', v3Pools[v3Pools.length - 1].tokenOut.symbol ?? 'Unknown')
+    const inputToken = new Token(chainId, inputAddr, parseTokenInRouteDecimals(v3Pools[0].tokenIn.decimals), v3Pools[0].tokenIn.symbol ?? 'Unknown', v3Pools[0].tokenIn.symbol ?? 'Unknown')
+    const outputToken = new Token(chainId, outputAddr, parseTokenInRouteDecimals(v3Pools[v3Pools.length - 1].tokenOut.decimals), v3Pools[v3Pools.length - 1].tokenOut.symbol ?? 'Unknown', v3Pools[v3Pools.length - 1].tokenOut.symbol ?? 'Unknown')
     const v3Route = new Route(pools, inputToken, outputToken)
     const inputAmount = CurrencyAmount.fromRawAmount(inputToken, opts.amountRaw)
     const outputAmount = CurrencyAmount.fromRawAmount(outputToken, opts.quoteRaw)
@@ -204,16 +198,16 @@ async function buildV2Trade(
     for (const p of v2Pools) {
       const addr0 = await resolveTokenAddress(chainId, p.reserve0.token.address)
       const addr1 = await resolveTokenAddress(chainId, p.reserve1.token.address)
-      const token0 = new Token(chainId, addr0, p.reserve0.token.decimals, p.reserve0.token.symbol ?? 'Unknown', p.reserve0.token.symbol ?? 'Unknown')
-      const token1 = new Token(chainId, addr1, p.reserve1.token.decimals, p.reserve1.token.symbol ?? 'Unknown', p.reserve1.token.symbol ?? 'Unknown')
+      const token0 = new Token(chainId, addr0, parseTokenInRouteDecimals(p.reserve0.token.decimals), p.reserve0.token.symbol ?? 'Unknown', p.reserve0.token.symbol ?? 'Unknown')
+      const token1 = new Token(chainId, addr1, parseTokenInRouteDecimals(p.reserve1.token.decimals), p.reserve1.token.symbol ?? 'Unknown', p.reserve1.token.symbol ?? 'Unknown')
       const reserve0Amount = CurrencyAmount.fromRawAmount(token0, p.reserve0.quotient)
       const reserve1Amount = CurrencyAmount.fromRawAmount(token1, p.reserve1.quotient)
       pairs.push(new Pair(reserve0Amount, reserve1Amount))
     }
     const inputAddr = await resolveTokenAddress(chainId, v2Pools[0].tokenIn.address)
     const outputAddr = await resolveTokenAddress(chainId, v2Pools[v2Pools.length - 1].tokenOut.address)
-    const inputToken = new Token(chainId, inputAddr, v2Pools[0].tokenIn.decimals, v2Pools[0].tokenIn.symbol ?? 'Unknown', v2Pools[0].tokenIn.symbol ?? 'Unknown')
-    const outputToken = new Token(chainId, outputAddr, v2Pools[v2Pools.length - 1].tokenOut.decimals, v2Pools[v2Pools.length - 1].tokenOut.symbol ?? 'Unknown', v2Pools[v2Pools.length - 1].tokenOut.symbol ?? 'Unknown')
+    const inputToken = new Token(chainId, inputAddr, parseTokenInRouteDecimals(v2Pools[0].tokenIn.decimals), v2Pools[0].tokenIn.symbol ?? 'Unknown', v2Pools[0].tokenIn.symbol ?? 'Unknown')
+    const outputToken = new Token(chainId, outputAddr, parseTokenInRouteDecimals(v2Pools[v2Pools.length - 1].tokenOut.decimals), v2Pools[v2Pools.length - 1].tokenOut.symbol ?? 'Unknown', v2Pools[v2Pools.length - 1].tokenOut.symbol ?? 'Unknown')
     const v2Route = new V2Route(pairs, inputToken, outputToken)
     const v2Trade = opts.isExactInput
       ? V2Trade.exactIn(v2Route, CurrencyAmount.fromRawAmount(inputToken, opts.amountRaw))

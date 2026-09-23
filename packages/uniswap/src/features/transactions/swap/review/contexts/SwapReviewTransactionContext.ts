@@ -50,22 +50,33 @@ export const useSwapReviewTransactionState = (): SwapReviewTransactionContextSta
 }
 
 export function useIsSwapReviewLoading(): boolean {
-  const { derivedSwapInfo, acceptedDerivedSwapInfo, isWrap, indicativeTrade, acceptedTrade, trade } =
-    useSwapReviewTransactionState()
-  // A missing `acceptedTrade` or `trade` can happen when the user leaves the app and comes back to the review screen after 1 minute when the TTL for the quote has expired.
-  // When that happens, we remove the quote from the cache before refetching, so there's no `trade`.
-  return !derivedSwapInfo || !acceptedDerivedSwapInfo || (!isWrap && !indicativeTrade && (!acceptedTrade || !trade))
+  const {
+    derivedSwapInfo,
+    isWrap,
+    indicativeTrade,
+    acceptedTrade,
+    trade,
+    acceptedDerivedSwapInfo,
+  } = useSwapReviewTransactionState()
+  if (!derivedSwapInfo) {
+    return true
+  }
+  const hasTradeSnapshot = Boolean(
+    trade || indicativeTrade || acceptedTrade || acceptedDerivedSwapInfo?.trade.trade,
+  )
+  // Keep review footer mounted once any trade snapshot exists (quote refresh may briefly null `trade`).
+  return !isWrap && !hasTradeSnapshot
 }
 
 export function useIsSwapMissingParams(): boolean {
-  const { currencyInInfo, currencyOutInfo, acceptedDerivedSwapInfo, derivedSwapInfo } = useSwapReviewTransactionState()
+  const { currencyInInfo, currencyOutInfo, acceptedDerivedSwapInfo, derivedSwapInfo } =
+    useSwapReviewTransactionState()
+  const amountsSource = acceptedDerivedSwapInfo ?? derivedSwapInfo
   return (
     !currencyInInfo ||
     !currencyOutInfo ||
-    !derivedSwapInfo?.currencyAmounts[CurrencyField.INPUT] ||
-    !derivedSwapInfo?.currencyAmounts[CurrencyField.OUTPUT] ||
-    !acceptedDerivedSwapInfo?.currencyAmounts[CurrencyField.INPUT] ||
-    !acceptedDerivedSwapInfo?.currencyAmounts[CurrencyField.OUTPUT]
+    !amountsSource?.currencyAmounts[CurrencyField.INPUT] ||
+    !amountsSource?.currencyAmounts[CurrencyField.OUTPUT]
   )
 }
 

@@ -1,5 +1,4 @@
 import { NFTItem } from 'wallet/src/features/nfts/types'
-import type { Address } from 'viem'
 
 export type NftViewProps = {
   item: NFTItem

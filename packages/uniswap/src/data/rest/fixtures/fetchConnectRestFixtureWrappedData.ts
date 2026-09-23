@@ -8,9 +8,7 @@ type WrappedFixture = {
   data: JsonValue
 }
 
-type FixtureWorkerPayload =
-  | { ok: 1; data: JsonValue }
-  | { ok: 0; status?: number; error?: string }
+type FixtureWorkerPayload = { ok: 1; data: JsonValue } | { ok: 0; status?: number; error?: string }
 
 const ALL_NETWORKS_FIXTURE_FILE_RE = /\.ALL_NETWORKS\.json$/i
 

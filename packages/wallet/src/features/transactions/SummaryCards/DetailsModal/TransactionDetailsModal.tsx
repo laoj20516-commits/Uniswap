@@ -8,7 +8,10 @@ import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { AuthTrigger } from 'uniswap/src/features/auth/types'
-import { FORMAT_DATE_TIME_MEDIUM, useFormattedDateTime } from 'uniswap/src/features/language/localizedDayjs'
+import {
+  FORMAT_DATE_TIME_MEDIUM,
+  useFormattedDateTime,
+} from 'uniswap/src/features/language/localizedDayjs'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import {
   TransactionDetails,
@@ -63,7 +66,10 @@ export function TransactionDetailsHeader({
 }): JSX.Element {
   const { t } = useTranslation()
 
-  const dateString = useFormattedDateTime(dayjs(transactionDetails.addedTime), FORMAT_DATE_TIME_MEDIUM)
+  const dateString = useFormattedDateTime(
+    dayjs(transactionDetails.addedTime),
+    FORMAT_DATE_TIME_MEDIUM,
+  )
   const title = getTransactionSummaryTitle(transactionDetails, t)
 
   const { menuItems, openActionsModal } = transactionActions
@@ -85,7 +91,12 @@ export function TransactionDetailsHeader({
       </Flex>
       {menuItems.length > 0 ? (
         isWeb ? (
-          <ContextMenu closeOnClick itemId={transactionDetails.id} menuOptions={menuItems} onLeftClick>
+          <ContextMenu
+            closeOnClick
+            itemId={transactionDetails.id}
+            menuOptions={menuItems}
+            onLeftClick
+          >
             <TouchableArea hoverable borderRadius="$roundedFull" p="$spacing4">
               <Ellipsis color="$neutral2" size="$icon.20" />
             </TouchableArea>
@@ -111,16 +122,44 @@ export function TransactionDetailsContent({
 
   const getContentComponent = (): JSX.Element | null => {
     if (isApproveTransactionInfo(typeInfo)) {
-      return <ApproveTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <ApproveTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else if (isNFTApproveTransactionInfo(typeInfo)) {
-      return <NftTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <NftTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else if (isNFTMintTransactionInfo(typeInfo)) {
-      return <NftTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <NftTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else if (isNFTTradeTransactionInfo(typeInfo)) {
-      return <NftTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <NftTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else if (isReceiveTokenTransactionInfo(typeInfo) || isSendTokenTransactionInfo(typeInfo)) {
       return (
-        <TransferTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+        <TransferTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
       )
     } else if (isBridgeTransactionInfo(typeInfo)) {
       return <BridgeTransactionDetails typeInfo={typeInfo} onClose={onClose} />
@@ -129,11 +168,32 @@ export function TransactionDetailsContent({
     } else if (isWCConfirmTransactionInfo(typeInfo)) {
       return <></>
     } else if (isWrapTransactionInfo(typeInfo)) {
-      return <WrapTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
-    } else if (isOnRampPurchaseTransactionInfo(typeInfo) || isOnRampTransferTransactionInfo(typeInfo)) {
-      return <OnRampTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <WrapTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
+    } else if (
+      isOnRampPurchaseTransactionInfo(typeInfo) ||
+      isOnRampTransferTransactionInfo(typeInfo)
+    ) {
+      return (
+        <OnRampTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else if (isOffRampSaleTransactionInfo(typeInfo)) {
-      return <OffRampTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+      return (
+        <OffRampTransactionDetails
+          transactionDetails={transactionDetails}
+          typeInfo={typeInfo}
+          onClose={onClose}
+        />
+      )
     } else {
       return null
     }
@@ -166,7 +226,9 @@ export function TransactionDetailsModal({
   const { t } = useTranslation()
   const { typeInfo, status, addedTime } = transactionDetails
   const [isShowingMore, setIsShowingMore] = useState(false)
-  const hasMoreInfoRows = [TransactionType.Swap, TransactionType.Bridge].includes(transactionDetails.typeInfo.type)
+  const hasMoreInfoRows = [TransactionType.Swap, TransactionType.Bridge].includes(
+    transactionDetails.typeInfo.type,
+  )
 
   // Hide both separators if it's an Nft transaction. Hide top separator if it's an unknown type transaction.
   const isNftTransaction = isNFTActivity(typeInfo)
@@ -205,14 +267,23 @@ export function TransactionDetailsModal({
   }
 
   const OFFRAMP_PENDING_STALE_TIME_IN_MINUTES = 20
-  const isTransactionStale = dayjs().diff(dayjs(addedTime), 'minute') >= OFFRAMP_PENDING_STALE_TIME_IN_MINUTES
-  const showOffRampPendingCard = isOffRampSaleTransactionInfo(typeInfo) && status === 'pending' && isTransactionStale
+  const isTransactionStale =
+    dayjs().diff(dayjs(addedTime), 'minute') >= OFFRAMP_PENDING_STALE_TIME_IN_MINUTES
+  const showOffRampPendingCard =
+    isOffRampSaleTransactionInfo(typeInfo) && status === 'pending' && isTransactionStale
 
   return (
     <>
       <Modal isDismissible alignment="top" name={ModalName.TransactionDetails} onClose={onClose}>
-        <Flex gap="$spacing12" pb={isWeb ? '$none' : '$spacing12'} px={isWeb ? '$none' : '$spacing24'}>
-          <TransactionDetailsHeader transactionActions={transactionActions} transactionDetails={transactionDetails} />
+        <Flex
+          gap="$spacing12"
+          pb={isWeb ? '$none' : '$spacing12'}
+          px={isWeb ? '$none' : '$spacing24'}
+        >
+          <TransactionDetailsHeader
+            transactionActions={transactionActions}
+            transactionDetails={transactionDetails}
+          />
           {!hideTopSeparator && <Separator />}
           <TransactionDetailsContent transactionDetails={transactionDetails} onClose={onClose} />
           {!hideBottomSeparator && hasMoreInfoRows && (

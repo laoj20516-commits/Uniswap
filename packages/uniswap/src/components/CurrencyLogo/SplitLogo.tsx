@@ -50,7 +50,12 @@ export function SplitLogo({
         width={iconSize - 1 /* -1 to allow for space between the icons */}
       >
         {inputLogoUrl ? (
-          <TokenLogo hideNetworkLogo url={inputLogoUrl} chainId={chainId ?? undefined} size={size} />
+          <TokenLogo
+            hideNetworkLogo
+            url={inputLogoUrl}
+            chainId={chainId ?? undefined}
+            size={size}
+          />
         ) : (
           <CurrencyLogo hideNetworkLogo currencyInfo={inputCurrencyInfo} size={size} />
         )}
@@ -65,7 +70,12 @@ export function SplitLogo({
         width={iconSize - 1 /* -1 to allow for space between the icons */}
       >
         {outputLogoUrl ? (
-          <TokenLogo hideNetworkLogo url={outputLogoUrl} chainId={chainId ?? undefined} size={size} />
+          <TokenLogo
+            hideNetworkLogo
+            url={outputLogoUrl}
+            chainId={chainId ?? undefined}
+            size={size}
+          />
         ) : (
           <CurrencyLogo hideNetworkLogo currencyInfo={outputCurrencyInfo} size={size} />
         )}

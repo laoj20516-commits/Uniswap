@@ -5,7 +5,9 @@ import { Chain as BackendChainId } from 'uniswap/src/data/graphql/uniswap-data-a
 import type { ElementNameType } from 'uniswap/src/features/telemetry/constants/trace'
 import type { Chain as WagmiChain } from 'wagmi/chains'
 
-export function isUniverseChainId(chainId?: number | UniverseChainId | null): chainId is UniverseChainId {
+export function isUniverseChainId(
+  chainId?: number | UniverseChainId | null,
+): chainId is UniverseChainId {
   return !!chainId && ALL_CHAIN_IDS.includes(chainId as UniverseChainId)
 }
 
@@ -17,12 +19,12 @@ export enum UniverseChainId {
   Blast = UniswapSDKChainId.BLAST,
   Bnb = UniswapSDKChainId.BNB,
   Celo = UniswapSDKChainId.CELO,
-  MonadTestnet = UniswapSDKChainId.MONAD_TESTNET,
+  Monad = UniswapSDKChainId.MONAD,
   Optimism = UniswapSDKChainId.OPTIMISM,
   Polygon = UniswapSDKChainId.POLYGON,
   Sepolia = UniswapSDKChainId.SEPOLIA,
   Soneium = UniswapSDKChainId.SONEIUM,
-  Solana =  UniswapSDKChainId.SOLANA,
+  Solana = UniswapSDKChainId.SOLANA,
   Unichain = UniswapSDKChainId.UNICHAIN,
   UnichainSepolia = UniswapSDKChainId.UNICHAIN_SEPOLIA,
   WorldChain = UniswapSDKChainId.WORLDCHAIN,
@@ -45,18 +47,21 @@ export const SUPPORTED_CHAIN_IDS: UniverseChainId[] = [
   UniverseChainId.Soneium,
   UniverseChainId.Zora,
   UniverseChainId.Zksync,
+  UniverseChainId.Monad,
   UniverseChainId.Solana,
 ]
 
 export const SUPPORTED_TESTNET_CHAIN_IDS: UniverseChainId[] = [
   UniverseChainId.Sepolia,
   UniverseChainId.UnichainSepolia,
-  UniverseChainId.MonadTestnet,
   UniverseChainId.Solana,
 ]
 
 // This order is used as a fallback for chain ordering but will otherwise defer to useOrderedChainIds
-export const ALL_CHAIN_IDS: UniverseChainId[] = [...SUPPORTED_CHAIN_IDS, ...SUPPORTED_TESTNET_CHAIN_IDS]
+export const ALL_CHAIN_IDS: UniverseChainId[] = [
+  ...SUPPORTED_CHAIN_IDS,
+  ...SUPPORTED_TESTNET_CHAIN_IDS,
+]
 
 export interface EnabledChainsInfo {
   chains: UniverseChainId[]
@@ -85,7 +90,10 @@ export interface RetryOptions {
   maxWait: number
 }
 
-export type GqlChainId = Exclude<BackendChainId, BackendChainId.UnknownChain | BackendChainId.EthereumGoerli>
+export type GqlChainId = Exclude<
+  BackendChainId,
+  BackendChainId.UnknownChain | BackendChainId.EthereumGoerli
+>
 
 export interface BackendChain {
   chain: GqlChainId
@@ -117,7 +125,6 @@ export interface UniverseChainInfo extends WagmiChain {
   readonly explorer: {
     name: string
     url: `${string}/`
-    apiURL?: string
   }
   readonly rpcUrls: {
     [RPCType.Default]: ChainRPCUrls

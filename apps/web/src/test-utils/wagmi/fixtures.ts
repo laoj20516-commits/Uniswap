@@ -1,45 +1,64 @@
-import { Connector } from 'wagmi'
+import type { Connector } from 'wagmi'
+import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 
-export const INJECTED_CONNECTOR = {
-  id: 'injected',
+/**
+ * Deterministic wagmi Connector stubs for Jest (WalletModal ordering, connect UI).
+ * Ids/types match production {@link CONNECTION_PROVIDER_IDS} / EIP-6963 RDNS — not live
+ * `injected()` factories (those need a browser provider and unstable ids in jsdom).
+ */
+function stubConnector(partial: Pick<Connector, 'id' | 'name' | 'type'> & Partial<Connector>): Connector {
+  return partial as Connector
+}
+
+/** Generic injected fallback (`window.ethereum` without EIP-6963 announce). */
+export const INJECTED_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_ID,
   name: 'Install MetaMask',
-  type: 'injected',
-} as unknown as Connector
-export const METAMASK_INJECTED_CONNECTOR = {
-  id: 'io.metamask',
+  type: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_TYPE,
+})
+
+/** MetaMask EIP-6963 injector — production RDNS `io.metamask`. */
+export const METAMASK_INJECTED_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.METAMASK_RDNS,
   name: 'Install MetaMask',
-  type: 'injected',
-} as unknown as Connector
-export const COINBASE_INJECTED_CONNECTOR = {
-  id: 'com.coinbase.wallet',
+  type: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_TYPE,
+})
+
+export const COINBASE_INJECTED_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.COINBASE_RDNS,
   name: 'Install Coinbase',
-  type: 'injected',
-} as unknown as Connector
-export const COINBASE_SDK_CONNECTOR = {
-  id: 'coinbaseWalletSDK',
+  type: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_TYPE,
+})
+
+export const COINBASE_SDK_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID,
   name: 'Coinbase Wallet',
   type: 'coinbaseWallet',
-} as unknown as Connector
-export const UNISWAP_MOBILE_CONNECTOR = {
-  id: 'uniswapWalletConnect',
+})
+
+export const UNISWAP_MOBILE_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID,
   name: 'Uniswap Wallet',
   type: 'uniswapWalletConnect',
-} as unknown as Connector
-export const UNISWAP_EXTENSION_CONNECTOR = {
-  id: 'org.uniswap.app',
+})
+
+export const UNISWAP_EXTENSION_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS,
   name: 'Uniswap Extension',
-  type: 'injected',
-} as unknown as Connector
-export const WALLET_CONNECT_CONNECTOR = {
-  id: 'walletConnect',
+  type: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_TYPE,
+})
+
+export const WALLET_CONNECT_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID,
   name: 'WalletConnect',
   type: 'walletConnect',
   getProvider: () => {
     return Promise.resolve({ modal: { setTheme: jest.fn() } })
   },
-} as unknown as Connector
-export const EMBEDDED_WALLET_CONNECTOR = {
-  id: 'embeddedUniswapWalletConnector',
+})
+
+export const EMBEDDED_WALLET_CONNECTOR = stubConnector({
+  id: CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID,
   name: 'Uniswap Wallet',
   type: 'embeddedUniswapWallet',
-} as unknown as Connector
+})

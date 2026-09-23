@@ -1,11 +1,17 @@
 import { WatchQueryFetchPolicy } from '@apollo/client'
 import { useMemo } from 'react'
-import { Address } from 'viem'
 import { useBalances } from 'uniswap/src/data/balances/hooks/useBalances'
-import { Chain, Maybe } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  Maybe,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
-import { buildCurrencyId, buildNativeCurrencyId, currencyIdToChain } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  currencyIdToChain,
+} from 'uniswap/src/utils/currencyId'
 
 export function useCrossChainBalances({
   address,

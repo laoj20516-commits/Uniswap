@@ -13,6 +13,7 @@
 export {
   AbiCoder,
   defaultAbiCoder,
+  Interface,
   type Result,
 } from '@ethersproject/abi'
 

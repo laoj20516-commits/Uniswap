@@ -15,6 +15,48 @@ const ARTIFACTS_DIR = path.join(ROOT, 'artifacts')
 const OUT_DIR = path.join(ROOT, 'typechain')
 const TARGET = 'ethers-v5'
 
+/** Drop identical ABI fragments (e.g. duplicate SliceOutOfBounds from BytesLib + CalldataDecoder). */
+function dedupeAbiFragments(abi) {
+  const seen = new Set()
+  const out = []
+  for (const fragment of abi) {
+    const key = JSON.stringify({
+      type: fragment.type,
+      name: fragment.name,
+      inputs: fragment.inputs,
+      outputs: fragment.outputs,
+      stateMutability: fragment.stateMutability,
+      anonymous: fragment.anonymous,
+    })
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(fragment)
+  }
+  return out
+}
+
+/** Rewrite artifact ABIs in place when Hardhat left duplicate custom errors (ethers Interface logs them). */
+function dedupeArtifactAbis(paths) {
+  let rewritten = 0
+  for (const p of paths) {
+    try {
+      const raw = fs.readFileSync(p, 'utf8')
+      const data = JSON.parse(raw)
+      if (!Array.isArray(data?.abi) || data.abi.length === 0) continue
+      const deduped = dedupeAbiFragments(data.abi)
+      if (deduped.length === data.abi.length) continue
+      data.abi = deduped
+      fs.writeFileSync(p, `${JSON.stringify(data, null, 2)}\n`)
+      rewritten += 1
+    } catch {
+      // skip unreadable/non-JSON
+    }
+  }
+  if (rewritten > 0) {
+    console.log(`run-typechain: deduped ABI in ${rewritten} artifact(s)`)
+  }
+}
+
 /** 递归收集 artifacts 下所有合约 JSON，排除 build-info 与 .dbg.json */
 function collectArtifactPaths(dir, list = []) {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return list
@@ -50,6 +92,8 @@ async function main() {
     console.log('run-typechain: no artifact with ABI found under artifacts/, skipping.')
     return
   }
+
+  dedupeArtifactAbis(withAbi)
 
   const { runTypeChain } = require('typechain')
   const result = await runTypeChain({

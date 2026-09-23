@@ -134,7 +134,9 @@ function FeeOnTransferDisplay({
           />
           <Flex row gap="$spacing6" alignItems="center">
             <AlertTriangleFilled color="$neutral2" size="$icon.16" />
-            <SwapDetailsRow.ValueLabel value={formatPercent(feeOnTransferProps.inputTokenInfo.fee.toFixed(8))} />
+            <SwapDetailsRow.ValueLabel
+              value={formatPercent(feeOnTransferProps.inputTokenInfo.fee.toFixed(8))}
+            />
           </Flex>
         </SwapDetailsRow.Outer>
       )}
@@ -157,7 +159,9 @@ function FeeOnTransferDisplay({
           />
           <Flex row gap="$spacing6" alignItems="center">
             <AlertTriangleFilled color="$neutral2" size="$icon.16" />
-            <SwapDetailsRow.ValueLabel value={formatPercent(feeOnTransferProps.outputTokenInfo.fee.toFixed(8))} />
+            <SwapDetailsRow.ValueLabel
+              value={formatPercent(feeOnTransferProps.outputTokenInfo.fee.toFixed(8))}
+            />
           </Flex>
         </SwapDetailsRow.Outer>
       )}
@@ -230,7 +234,13 @@ function MaxSlippageDisplay({
   )
 }
 
-function RouteDisplay({ isBridge, isUniswapXContext }: { isBridge: boolean; isUniswapXContext: boolean }): JSX.Element {
+function RouteDisplay({
+  isBridge,
+  isUniswapXContext,
+}: {
+  isBridge: boolean
+  isUniswapXContext: boolean
+}): JSX.Element {
   const { t } = useTranslation()
   const tooltip = isBridge ? (
     <AcrossRoutingInfoTooltip />
@@ -242,7 +252,11 @@ function RouteDisplay({ isBridge, isUniswapXContext }: { isBridge: boolean; isUn
 
   return (
     <SwapDetailsRow.Outer>
-      <SwapDetailsRow.Label label={t('common.bestRoute')} analyticsTitle="Route" tooltip={tooltip} />
+      <SwapDetailsRow.Label
+        label={t('common.bestRoute')}
+        analyticsTitle="Route"
+        tooltip={tooltip}
+      />
       {isBridge ? (
         <Flex row gap="$spacing6" alignItems="center">
           <AcrossLogo size="$icon.16" />
@@ -302,7 +316,9 @@ export function YouReceiveDetails({
   const { isBlocked } = useIsBlocked(account?.address)
   const { formScreenWarning } = useParsedSwapWarnings()
   const inlineWarning =
-    formScreenWarning && formScreenWarning.displayedInline && !isBlocked ? formScreenWarning : undefined
+    formScreenWarning && formScreenWarning.displayedInline && !isBlocked
+      ? formScreenWarning
+      : undefined
   const isPriceImpactWarning =
     inlineWarning?.warning.type === WarningLabel.PriceImpactHigh ||
     inlineWarning?.warning.type === WarningLabel.PriceImpactMedium
@@ -320,8 +336,12 @@ export function YouReceiveDetails({
 
   const outputCurrency = derivedSwapInfo.currencies.output
   const formattedPostFeesAmount =
-    outputCurrency && receivedAmountPostFees ? `${receivedAmountPostFees} ${outputCurrency.currency.symbol}` : undefined
-  const minimumAmount = swapTxContext.trade?.minimumAmountOut(slippageToleranceToPercent(currentSlippageTolerance))
+    outputCurrency && receivedAmountPostFees
+      ? `${receivedAmountPostFees} ${outputCurrency.currency.symbol}`
+      : undefined
+  const minimumAmount = swapTxContext.trade?.minimumAmountOut(
+    slippageToleranceToPercent(currentSlippageTolerance),
+  )
   const formattedMinimumAmount = `${formatCurrencyAmount({
     amount: minimumAmount,
     locale: 'en-US',
@@ -384,7 +404,9 @@ export function YouReceiveDetails({
                 autoSlippageEnabled={!customSlippageTolerance}
               />
             )}
-            {swapTxContext.trade && <RouteDisplay isBridge={isBridge} isUniswapXContext={isUniswapXContext} />}
+            {swapTxContext.trade && (
+              <RouteDisplay isBridge={isBridge} isUniswapXContext={isUniswapXContext} />
+            )}
           </Flex>
         </HeightAnimator>
       </Flex>

@@ -23,7 +23,11 @@ export function SettingsLanguageModal({ onClose }: SettingsLanguageModalProps): 
   return (
     <Modal name={ModalName.LanguageSelector} onClose={onClose}>
       <Flex centered mt="$spacing16">
-        <Flex backgroundColor={opacify(12, colors.blueBase)} borderRadius="$rounded12" p="$spacing12">
+        <Flex
+          backgroundColor={opacify(12, colors.blueBase)}
+          borderRadius="$rounded12"
+          p="$spacing12"
+        >
           <Language color="$blueBase" size="$icon.24" strokeWidth={1.5} />
         </Flex>
       </Flex>
@@ -37,7 +41,11 @@ export function SettingsLanguageModal({ onClose }: SettingsLanguageModalProps): 
           </Text>
         </Flex>
         <Flex row>
-          <Button testID={TestID.OpenDeviceLanguageSettings} emphasis="secondary" onPress={openLanguageSettings}>
+          <Button
+            testID={TestID.OpenDeviceLanguageSettings}
+            emphasis="secondary"
+            onPress={openLanguageSettings}
+          >
             {t('settings.setting.language.button.navigate')}
           </Button>
         </Flex>

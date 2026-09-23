@@ -1,15 +1,15 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+﻿import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { NoDelegateCallTest } from '../typechain/test/NoDelegateCallTest'
 import { expect } from './shared/expect'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('NoDelegateCall', () => {
-  let wallet: SignerWithAddress, other: SignerWithAddress
+  let wallet: SignerWithAddress
 
   before('get signers', async () => {
-    ;[wallet, other] = await ethers.getSigners()
+    ;[wallet] = await ethers.getSigners()
   })
 
   const noDelegateCallFixture = async () => {

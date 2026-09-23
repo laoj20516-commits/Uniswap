@@ -21,9 +21,7 @@ const COSIGNER_DATA = {
 };
 
 describe("V2DutchOrder", () => {
-  const getFullOrderInfo = (
-    data: Partial<CosignedV2DutchOrderInfo>
-  ): CosignedV2DutchOrderInfo => {
+  const getFullOrderInfo = (data: Partial<CosignedV2DutchOrderInfo>): CosignedV2DutchOrderInfo => {
     return Object.assign(
       {
         deadline: NOW + 1000,
@@ -49,13 +47,11 @@ describe("V2DutchOrder", () => {
         ],
         cosignature: "0x",
       },
-      data
+      data,
     );
   };
 
-  const getOrderInfo = (
-    data: Partial<UnsignedV2DutchOrderInfo>
-  ): UnsignedV2DutchOrderInfo => {
+  const getOrderInfo = (data: Partial<UnsignedV2DutchOrderInfo>): UnsignedV2DutchOrderInfo => {
     return Object.assign(
       {
         deadline: NOW + 1000,
@@ -81,7 +77,7 @@ describe("V2DutchOrder", () => {
         ],
         cosignature: undefined,
       },
-      data
+      data,
     );
   };
 
@@ -114,9 +110,7 @@ describe("V2DutchOrder", () => {
     };
     const order = UnsignedV2DutchOrder.fromJSON(orderInfoJSON, 1);
     expect(order.info.input.startAmount).toEqual(BigNumber.from("1000000"));
-    expect(order.info.outputs[0].startAmount).toEqual(
-      BigNumber.from("1000000")
-    );
+    expect(order.info.outputs[0].startAmount).toEqual(BigNumber.from("1000000"));
   });
 
   it("valid signature over inner order", async () => {
@@ -130,7 +124,7 @@ describe("V2DutchOrder", () => {
     const fullOrder = CosignedV2DutchOrder.fromUnsignedOrder(
       order,
       fullOrderInfo.cosignerData,
-      fullOrderInfo.cosignature
+      fullOrderInfo.cosignature,
     );
     expect(fullOrder.getSigner(signature)).toEqual(await wallet.getAddress());
   });
@@ -143,11 +137,7 @@ describe("V2DutchOrder", () => {
     const order = new UnsignedV2DutchOrder(orderInfo, 1);
     const fullOrderHash = order.cosignatureHash(orderInfo.cosignerData);
     const cosignature = await wallet.signMessage(fullOrderHash);
-    const signedOrder = CosignedV2DutchOrder.fromUnsignedOrder(
-      order,
-      COSIGNER_DATA,
-      cosignature
-    );
+    const signedOrder = CosignedV2DutchOrder.fromUnsignedOrder(order, COSIGNER_DATA, cosignature);
 
     expect(signedOrder.recoverCosigner()).toEqual(await wallet.getAddress());
   });
@@ -159,13 +149,9 @@ describe("V2DutchOrder", () => {
         timestamp: order.info.cosignerData.decayStartTime - 100,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.cosignerData.outputOverrides[0]
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.cosignerData.outputOverrides[0]);
     });
 
     it("resolves with original value when overrides == 0", () => {
@@ -180,7 +166,7 @@ describe("V2DutchOrder", () => {
             outputOverrides: [BigNumber.from(0)],
           },
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -189,9 +175,7 @@ describe("V2DutchOrder", () => {
       expect(resolved.input.token).toEqual(order.info.input.token);
       expect(resolved.input.amount).toEqual(order.info.input.startAmount);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].startAmount);
     });
 
     it("resolves at decayStartTime", () => {
@@ -200,15 +184,11 @@ describe("V2DutchOrder", () => {
         timestamp: order.info.cosignerData.decayStartTime,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.cosignerData.outputOverrides[0]
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.cosignerData.outputOverrides[0]);
     });
 
     it("resolves at decayEndTime", () => {
@@ -217,15 +197,11 @@ describe("V2DutchOrder", () => {
         timestamp: order.info.cosignerData.decayEndTime,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     it("resolves after decayEndTime", () => {
@@ -234,15 +210,11 @@ describe("V2DutchOrder", () => {
         timestamp: order.info.cosignerData.decayEndTime + 100,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     //TODO: The tests below this line are not testing anything
@@ -259,22 +231,18 @@ describe("V2DutchOrder", () => {
             outputOverrides: [RAW_AMOUNT.mul(102).div(100)],
           },
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.cosignerData.decayStartTime - 1,
         filler: exclusiveFiller,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.cosignerData.outputOverrides[0]
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.cosignerData.outputOverrides[0]);
     });
 
     it("resolves when filler doesnt have exclusivity", () => {
@@ -291,7 +259,7 @@ describe("V2DutchOrder", () => {
             outputOverrides: [RAW_AMOUNT.mul(102).div(100)],
           },
         }),
-        1
+        1,
       );
 
       const resolved = order.resolve({
@@ -299,15 +267,11 @@ describe("V2DutchOrder", () => {
         filler: nonExclusiveFiller,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.cosignerData.outputOverrides[0]
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.cosignerData.outputOverrides[0]);
     });
 
     it("resolves when filler doesnt have exclusivity but decayStartTime is past", () => {
@@ -324,22 +288,18 @@ describe("V2DutchOrder", () => {
             outputOverrides: [RAW_AMOUNT.mul(102).div(100)],
           },
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.cosignerData.decayEndTime,
         filler: nonExclusiveFiller,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     it("resolves when filler is not set but there is exclusivity", () => {
@@ -355,21 +315,17 @@ describe("V2DutchOrder", () => {
             outputOverrides: [RAW_AMOUNT.mul(102).div(100)],
           },
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.cosignerData.decayStartTime - 1,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
-      expect(resolved.input.amount).toEqual(
-        order.info.cosignerData.inputOverride
-      );
+      expect(resolved.input.amount).toEqual(order.info.cosignerData.inputOverride);
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.cosignerData.outputOverrides[0]
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.cosignerData.outputOverrides[0]);
     });
   });
 });

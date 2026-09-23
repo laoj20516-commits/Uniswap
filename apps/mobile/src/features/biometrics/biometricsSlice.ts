@@ -6,7 +6,6 @@ import { BiometricAuthenticationStatus } from 'src/features/biometrics/biometric
 // Biometrics State
 //------------------------------------------------------------------------------------------------
 
-// eslint-disable-next-line import/no-unused-modules
 export interface BiometricsState {
   authenticationStatus: BiometricAuthenticationStatus
   deviceSupportsBiometrics: boolean | undefined
@@ -71,19 +70,24 @@ export const biometricsReducer = biometricsSlice.reducer
 // Biometrics Selectors
 //------------------------------
 
-export const selectDeviceSupportsBiometrics = (state: { biometrics: BiometricsState }): boolean | undefined =>
-  state.biometrics.deviceSupportsBiometrics
+export const selectDeviceSupportsBiometrics = (state: {
+  biometrics: BiometricsState
+}): boolean | undefined => state.biometrics.deviceSupportsBiometrics
 
-const selectIsEnrolled = (state: { biometrics: BiometricsState }): boolean | undefined => state.biometrics.isEnrolled
+const selectIsEnrolled = (state: { biometrics: BiometricsState }): boolean | undefined =>
+  state.biometrics.isEnrolled
 
-const selectSupportedAuthenticationTypes = (state: { biometrics: BiometricsState }): AuthenticationType[] | undefined =>
-  state.biometrics.supportedAuthenticationTypes
+const selectSupportedAuthenticationTypes = (state: {
+  biometrics: BiometricsState
+}): AuthenticationType[] | undefined => state.biometrics.supportedAuthenticationTypes
 
-export const selectAuthenticationStatus = (state: { biometrics: BiometricsState }): BiometricAuthenticationStatus =>
-  state.biometrics.authenticationStatus
+export const selectAuthenticationStatus = (state: {
+  biometrics: BiometricsState
+}): BiometricAuthenticationStatus => state.biometrics.authenticationStatus
 
-export const selectAuthenticationStatusIsAuthenticated = (state: { biometrics: BiometricsState }): boolean =>
-  selectAuthenticationStatus(state) === BiometricAuthenticationStatus.Authenticated
+export const selectAuthenticationStatusIsAuthenticated = (state: {
+  biometrics: BiometricsState
+}): boolean => selectAuthenticationStatus(state) === BiometricAuthenticationStatus.Authenticated
 
 export const selectOsBiometricAuthEnabled = createSelector(
   [selectDeviceSupportsBiometrics, selectIsEnrolled],

@@ -15,11 +15,23 @@
 
 import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
+import {
+  CSRF_COOKIE_NAME,
+  CSRF_HEADER_NAME,
+  CSRF_ROUTE_PATH,
+} from 'utilities/src/csrf/names.js';
+import {
+  isNodeDevelopmentEnv,
+  isNodeProductionEnv,
+  isNodeTestEnv,
+  isTruthyProcessEnvFlag,
+  readProcessEnvVar,
+} from 'utilities/src/environment/nodeProcessEnv.js';
 import { parseSafe } from '../../types/scalars.js';
 import { getLogger } from '../../utils/logger.js';
 import {
   validateAndLogResponse,
-  validateSwappableTokensOrdering,
+  validateSwappableTokensResponseOrdering,
 } from '../../utils/validateTradingApiResponse.js';
 import { parseTradingApiPostBody, toValidationErrorResponse } from './parseTradingApiRequest.js';
 // Import LocalTokenDataSource to ensure type consistency with dataSource.types.ts
@@ -53,7 +65,6 @@ import type {
   Quote,
   QuoteRequest,
   QuoteResponse,
-  TransactionRequest5792,
   WalletCheckDelegationRequestBody,
   WalletEncode7702RequestBody,
 } from '../../types/tradingApi.js';
@@ -68,13 +79,16 @@ import {
   getChainAddressInfo,
   getChainFromChainId,
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
+  UNISWAP_DELEGATION_ADDRESS,
 } from '../../constants/chainAddresses.js';
 import { STABLECOIN_DECIMALS_BY_KEY } from '../../constants/tokenKeys.js';
-import { generateQuote } from '../../services/quoteService.js';
+import { generateUnifiedRoutingQuote } from '../../services/generateUnifiedRoutingQuote.js';
+import { tryOfficialTradingApiQuotePassthrough } from '../../services/tryOfficialTradingApiQuotePassthrough.js';
 import { getTokenInfo } from '../../services/quoteService.blockchain.js';
 import { getWrappedNativeAddress, NATIVE_TOKEN_ADDRESS, getChainAddresses } from '../../services/quoteService.addresses.js';
 import type {
   ClassicQuoteData,
+  DutchOrderQuoteData,
   DutchOrderV2QuoteData,
   DutchOrderV3QuoteData,
   LocalFirstShortcutsMeta,
@@ -82,7 +96,8 @@ import type {
   URAQuoteResponse,
 } from '../../services/quoteService.types.js';
 import type { UnsignedPriorityOrderInfoJSON, UnsignedV3DutchOrderInfoJSON } from '../../services/quoteService.types.js';
-import { generateLimitOrderQuote } from '../../services/quoteService.orderUtils.js';
+import { generateLimitOrderQuote, generateOrderHash } from '../../services/quoteService.orderUtils.js';
+import { DutchOrder } from '@laotl5342/uniswapx-sdk';
 import { BigNumber } from '@ethersproject/bignumber';
 import { parseUnits, formatUnits } from '@ethersproject/units';
 // ✅ Trading API 直接使用后端 chainId，无需转换
@@ -92,17 +107,31 @@ import { currencyFromChainIdAndAddress, isNativeCurrency } from '../../graphql/u
 import { isNativeAssetSymbol } from '../../types/tradingApi.js';
 import { Chain } from '../../types/chain.js';
 import type { Chain as GraphQLChain } from '../../types/chain.js';
-import { loadSwappableTokensConfig, getBridgingChainsFromLocalMappings } from './config/swappableTokensConfig.js';
+import { getBridgingChainsFromLocalMappings } from './config/swappableTokensConfig.js';
 import { MAX_TX_HASHES_PER_REQUEST } from './config/swapsConfig.js';
 import { checkApprovalService, checkApprovalLPService } from './services/approvalService.js';
 // @trading-api-generator-preserve:imports-begin
 import { createSwapService, getGasEstimatesForClassicQuote } from './services/swapService.js';
+import { buildSwap5792Calls } from './services/swap5792Service.js';
+import { buildClassicPermitDataForQuote } from './services/classicPermitDataService.js';
 import { DEFAULT_GAS_STRATEGY, type GasStrategy } from './services/gasEstimates.js';
 import {
   analyzeClassicQuoteInterfaceAlignment,
   narrowToClassicQuoteWithRoute,
 } from './quoteClassicInterfaceAlignment.js';
 import { toTradingApiClassicQuote } from './mapClassicQuoteDataToTradingApi.js';
+import {
+  applyProductionDefaultQuoteSlippage,
+  buildUnifiedQuoteServiceRequest,
+  resolveTradingApiQuoteSlippage,
+} from '@uniswap/trading-api-route-types';
+import {
+  sendTradingApiQuoteGenerationError,
+} from './handleTradingApiQuoteError.js';
+import {
+  emitTradingApiE2eTrace,
+  emitTradingApiHandlerOutcomeE2e,
+} from './tradingApiE2eTrace.js';
 // @trading-api-generator-preserve:imports-end
 import {
   createLPPositionService,
@@ -117,13 +146,24 @@ import { encode7702Service, Encode7702NotImplementedError, Encode7702ValidationE
 import { walletCheckDelegationService, CheckDelegationNotImplementedError } from './services/walletCheckDelegationService.js';
 import { getSwapHistoryService } from './services/swapHistoryService.js';
 import { getTokenInfoOnChain } from './services/onChainAnalysis.js';
+import {
+  extractIndicativeOutputAmount,
+  resolveIndicativeQuoteRoutingType,
+} from './services/indicativeQuoteHelpers.js';
+import {
+  isCrossChainQuote,
+  resolveTradingApiQuoteRoutingType,
+} from '../../services/resolveCrossChainQuoteRouting.js';
 import { createOrderService } from './services/orderService.js';
+import { settleLocalDutchV2AfterTradingApiOrder } from '../../services/uniswapxLocalSettlement.js';
 import { createSendService } from './services/sendService.js';
 import { getSwappableTokensService } from './services/swappableTokensService.js';
 import { getCurrentTimestamp, generateTimestamp, deadlineFromNowUnixSec } from '../../services/time-helpers/index.js'
 import { validateSlippageTolerance, validateDeadline } from './utils/validateTransactionParams.js'
-import { parseAndValidateChainId } from './utils/parseQueryParams.js'
+import { parseAndValidateChainId, parseTxHashesQueryParam } from './utils/parseQueryParams.js'
 import { generateRequestId } from '../../services/hash-helpers.js';
+import { shouldAttachGasEstimatesOnQuoteResponse, getQuoteRequestDeadlineMs, getRemainingQuoteHandlerBudgetMs, getUniswapXQuoteAttemptBudgetMs } from '../../services/config/quoteDataSourceConfig.js';
+import { withServiceDeadline } from '../../utils/rpcOperationTimeout.js';
 import { generateNonceNumber, generateEncodedOrder } from '../../services/quoteService.orderUtils.js';
 import {
   getAllSupportedChainsInfo,
@@ -166,11 +206,11 @@ function toChainIdNumber(value: ChainId | number): number {
 
 /**
  * 解析 api.json 中定义的可选 header x-universal-router-version（/quote、/swap、/swap_5792、/swap_7702）。
- * 合法值 '1.2' | '2.0'，默认 '2.0'。与 packages/uniswap/src/data/tradingApi/__generated__ 中 UniversalRouterVersion 一致。
+ * 合法值 '1.2' | '2.0' | '2.2.0'，默认 '2.0'。2.2.0 用于 permissioned v4 pool 路由（上游 Trading API 对齐）。
  */
-function getUniversalRouterVersion(req: Request): '1.2' | '2.0' {
+function getUniversalRouterVersion(req: Request): '1.2' | '2.0' | '2.2.0' {
   const raw = req.get('x-universal-router-version')?.trim();
-  if (raw === '1.2' || raw === '2.0') {return raw;}
+  if (raw === '1.2' || raw === '2.0' || raw === '2.2.0') {return raw;}
   return '2.0';
 }
 
@@ -187,16 +227,20 @@ function getPermitDataFromQuote(quote: URAQuoteResponse['quote']): QuoteResponse
 }
 
 /**
+ * Development / VALIDATE_RESPONSES=true → run OpenAPI response validation.
+ * Uses Node helpers from utilities (not platform `isDevEnv` — that can stub-throw on backend).
+ */
+function shouldValidateTradingApiResponses(): boolean {
+  return isNodeDevelopmentEnv() || readProcessEnvVar('VALIDATE_RESPONSES') === 'true'
+}
+
+/**
  * 是否在 HTTP JSON 中附带 `localFirstShortcuts`（dev/test 默认可抓包确认本地优先路径；生产需显式 QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS）。
  */
 function shouldExposeLocalFirstShortcutsOnQuoteResponse(): boolean {
-  const env = process.env.NODE_ENV;
-  if (env === 'development' || env === 'test') {return true;}
-  if (process.env.VALIDATE_RESPONSES === 'true') {return true;}
-  const raw = process.env.QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS;
-  if (raw === undefined || raw === '') {return false;}
-  const n = raw.trim().toLowerCase();
-  return n === '1' || n === 'true' || n === 'yes' || n === 'on';
+  if (isNodeDevelopmentEnv() || isNodeTestEnv()) {return true;}
+  if (readProcessEnvVar('VALIDATE_RESPONSES') === 'true') {return true;}
+  return isTruthyProcessEnvFlag('QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS')
 }
 
 type CanonicalMarketPrice = {
@@ -209,14 +253,15 @@ type CanonicalMarketPrice = {
 /**
  * 将内部 UnsignedV3DutchOrderInfoJSON 映射为 Trading API 的 DutchOrderInfoV3。
  * 内部类型缺少 chainId 且 input 无 token，此处补全以与 API 定义一致。
+ * chainId 使用请求体已校验的 OpenAPI `ChainId`（QuoteRequest.tokenInChainId），无需 number→enum 双断言。
  */
 function mapV3OrderInfoToDutchOrderInfoV3(
   orderInfo: UnsignedV3DutchOrderInfoJSON,
-  chainIdNum: number,
+  chainId: DutchOrderInfoV3['chainId'],
   inputToken: string
 ): DutchOrderInfoV3 {
   return {
-    chainId: chainIdNum as unknown as DutchOrderInfoV3['chainId'],
+    chainId,
     nonce: orderInfo.nonce,
     reactor: orderInfo.reactor,
     swapper: orderInfo.swapper,
@@ -262,17 +307,50 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     const response = await checkApprovalService(requestBody)
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'ApprovalResponse', 'check_approval')
     }
 
     const duration = getCurrentTimestamp() - startTime
+    const needsApproval = response.approval != null
     getLogger().info(`check_approval endpoint completed in ${duration}ms`, {
       chainId: requestBody.chainId,
       token: requestBody.token,
       walletAddress: requestBody.walletAddress,
+      amount: requestBody.amount,
       requestId: response.requestId,
+      needsApproval,
+      needsRevoke: response.cancel != null,
+      durationMs: duration,
     })
+
+    try {
+      emitTradingApiE2eTrace({
+        req,
+        url: '/api/trading/v1/check_approval',
+        status: 200,
+        durationMs: duration,
+        code: needsApproval ? 'CHECK_APPROVAL_NEEDS_APPROVAL' : 'CHECK_APPROVAL_NOT_NEEDED',
+        message: needsApproval
+          ? 'check_approval returned ERC-20 approval calldata'
+          : 'check_approval returned approval:null',
+        requestId: response.requestId,
+        severity: 'warn',
+        spanName: 'Check approval',
+        spanOp: 'check_approval',
+        context: {
+          chainId: requestBody.chainId,
+          token: requestBody.token,
+          walletAddress: requestBody.walletAddress,
+          amount: requestBody.amount,
+          needsApproval,
+          needsRevoke: response.cancel != null,
+          durationMs: duration,
+        },
+      })
+    } catch {
+      // Best-effort E2E trace only.
+    }
 
     return res.status(200).json(response)
   } catch (error: unknown) {
@@ -280,7 +358,28 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     getLogger().error(`Error in check_approval endpoint (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+      body: req.body,
     })
+
+    try {
+      emitTradingApiE2eTrace({
+        req,
+        url: '/api/trading/v1/check_approval',
+        status: 500,
+        durationMs: duration,
+        code: 'CHECK_APPROVAL_FAILED',
+        message: error instanceof Error ? error.message : 'check_approval failed',
+        requestId: `check_approval_error_${startTime}`,
+        severity: 'error',
+        spanName: 'Check approval',
+        spanOp: 'check_approval',
+        context: {
+          durationMs: duration,
+        },
+      })
+    } catch {
+      // Best-effort E2E trace only.
+    }
 
     if (error instanceof Error) {
       // Map specific error messages to appropriate error codes
@@ -311,6 +410,12 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
       if (error.message.includes('RPC provider not configured')) {
         return res.status(500).json({
           errorCode: 'BlockchainError',
+          detail: error.message,
+        })
+      }
+      if (error.message.includes('request deadline exceeded') || error.message.includes('timeout')) {
+        return res.status(504).json({
+          errorCode: 'RequestDurationLimitReached',
           detail: error.message,
         })
       }
@@ -364,6 +469,11 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
+
+    const officialPassthrough = await tryOfficialTradingApiQuotePassthrough('quote', req, requestBody);
+    if (officialPassthrough?.handled) {
+      return res.status(officialPassthrough.status).json(officialPassthrough.body);
+    }
 
     // 金额下界：必须 > 0（schema 仅校验为非负整数串）
     if (!requestBody.amount || requestBody.amount === '0') {
@@ -473,8 +583,6 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
     timings.validationMs = getCurrentTimestamp() - startTime
     // ✅ Use getChainAddresses to get chain-specific addresses (Permit2, Reactor) for quote processing
-    // Note: For chainId 143 (Wormhole bridged tokens), tokenAddress is required but may not be available here
-    // In this context, we use the token addresses from the request if available
     const tBeforeChainAddresses = getCurrentTimestamp()
     const tokenAddress = mappedTokenIn || mappedTokenOut || undefined
     const chainAddresses = await getChainAddresses(chainId, tokenAddress)
@@ -513,74 +621,104 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     const isWrap = isTokenInNative && (mappedTokenOut?.toLowerCase() ?? '') === (wrappedAddress?.toLowerCase() ?? '')
     const isUnwrap = (mappedTokenIn?.toLowerCase() ?? '') === (wrappedAddress?.toLowerCase() ?? '') && isTokenOutNative
 
-    if (isWrap) {
-      routingType = 'WRAP'
-    } else if (isUnwrap) {
-      routingType = 'UNWRAP'
-    } else if (
-      requestBody.tokenInChainId !== requestBody.tokenOutChainId &&
-      (requestBody.routingPreference === 'BEST_PRICE' || requestBody.routingPreference === undefined)
-    ) {
-      // 与前端完全一致：前端跨链时发送 routingPreference: 'BEST_PRICE'（useQuoteRoutingParams），
-      // 后端使用同一请求字段名 routingPreference 与取值 'BEST_PRICE' 判定 BRIDGE，不单靠 chainId 推断
-      routingType = 'BRIDGE'
-    } else if (requestBody.routingPreference === 'FASTEST') {
-      // 保持与现有 Trading API 行为兼容：FASTEST → DUTCH_V2（UniswapX V2）
-      routingType = 'DUTCH_V2'
-    } else if (requestBody.routingPreference === 'UNISWAPX') {
-      // 为了兼容前端老的 UNISWAPX 路由偏好，这里优先选择 DUTCH_V3（UniswapX V3）
-      routingType = 'DUTCH_V3'
-    } else {
-      routingType = 'CLASSIC'
-    }
+    // Shared production rule: WRAP/UNWRAP → cross-chain BRIDGE → same-chain preference (FASTEST/UNISWAPX/CLASSIC)
+    routingType = resolveTradingApiQuoteRoutingType({
+      tokenInChainId: chainId,
+      tokenOutChainId: tokenOutChainIdNum,
+      isWrap,
+      isUnwrap,
+      routingPreference: requestBody.routingPreference,
+      protocols: requestBody.protocols,
+    })
 
     // ✅ 语义约定（与 token-list-bridge-utils verify.ts / types 一致）：
     //    NATIVE_ADDRESS_FOR_TRADING_API (0x0000) + tokenInChainId=1 = L1 ETH（主网 1 原生），跨桥起点。
     //    请求中保留 0x0000，不替换为符号，以便 bridge/swappable 用 bridgeInfo[destChainId].tokenAddress 解析 L2。
     // protocols: user-selected quote types (V2, V3, V4, UniswapX) from frontend TradeRoutingPreferenceScreen,
     // filtered by chain in useProtocolsForChain; used to request those quote types from quoteService.
-    const quoteServiceRequest = {
+    const resolvedSlippage = applyProductionDefaultQuoteSlippage(
+      resolveTradingApiQuoteSlippage(requestBody),
+      { isUsdSpotQuote: requestBody.isUSDQuote === true },
+    )
+    const quoteServiceRequest = buildUnifiedQuoteServiceRequest({
       tokenIn: requestBody.tokenIn,
       tokenInChainId: chainId,
       tokenOut: requestBody.tokenOut,
       tokenOutChainId: tokenOutChainIdNum,
       amount: requestBody.amount,
       type: requestBody.type,
-      configs: [
-        {
-          routingType,
+      routingType,
+      protocols: requestBody.protocols,
+      recipient: requestBody.swapper,
+      isUSDQuote: requestBody.isUSDQuote === true,
+      resolvedSlippage,
+    })
+
+    // Generate quote via unified routing provider (alpha-router | local), same as POST /api/quote
+    // FASTEST (DUTCH_V2) / UNISWAPX (DUTCH_V3): fall back to CLASSIC when UniswapX path fails
+    // (chain not supported, etc.) so clients always get a quote when possible.
+    // Hard ceiling under frontend Trading API axios timeout (see getQuoteRequestDeadlineMs).
+    const tBeforeGenerateQuote = getCurrentTimestamp()
+    const quoteRequestDeadlineMs = getQuoteRequestDeadlineMs()
+    const handlerDeadlineAt = performance.now() + quoteRequestDeadlineMs
+    let quoteServiceResponse: URAQuoteResponse
+    // DUTCH_V2 may come from routingPreference FASTEST or from protocols UNISWAPX_V2 (web default).
+    const shouldFallbackUniswapXToClassic =
+      routingType === 'DUTCH_V2' ||
+      (requestBody.routingPreference === 'UNISWAPX' && routingType === 'DUTCH_V3')
+    if (shouldFallbackUniswapXToClassic) {
+      const uniswapXBudgetMs = getUniswapXQuoteAttemptBudgetMs(handlerDeadlineAt)
+      try {
+        quoteServiceResponse = await withServiceDeadline(
+          () =>
+            generateUnifiedRoutingQuote(quoteServiceRequest, {
+              universalRouterVersion,
+              deadlineAt: handlerDeadlineAt,
+            }),
+          uniswapXBudgetMs,
+          'quote',
+        )
+      } catch (uniswapXError) {
+        // Official FASTEST: UniswapX miss/timeout still returns a CLASSIC quote when one exists.
+        // Share one handler SLA — do not burn a second full QUOTE_REQUEST_DEADLINE_MS on CLASSIC.
+        getLogger().info(`${requestBody.routingPreference}: ${routingType} failed, falling back to CLASSIC`, {
+          error: uniswapXError instanceof Error ? uniswapXError.message : String(uniswapXError),
+        })
+        const classicQuoteServiceRequest = buildUnifiedQuoteServiceRequest({
+          tokenIn: requestBody.tokenIn,
+          tokenInChainId: chainId,
+          tokenOut: requestBody.tokenOut,
+          tokenOutChainId: tokenOutChainIdNum,
+          amount: requestBody.amount,
+          type: requestBody.type,
+          routingType: 'CLASSIC',
           protocols: requestBody.protocols,
           recipient: requestBody.swapper,
-          enableFeeOnTransferFeeFetching: false,
-        },
-      ],
-    }
-
-    // Generate quote using quoteService
-    // When routingPreference is FASTEST (DUTCH_V2), fall back to CLASSIC if DUTCH_V2 fails (e.g. chain not supported),
-    // so clients always get a quote when possible (replacement for deprecated indicative_quote).
-    const tBeforeGenerateQuote = getCurrentTimestamp()
-    let quoteServiceResponse: Awaited<ReturnType<typeof generateQuote>>
-    if (requestBody.routingPreference === 'FASTEST' && routingType === 'DUTCH_V2') {
-      try {
-        quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
-      } catch (dutchV2Error) {
-        getLogger().info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
-          error: dutchV2Error instanceof Error ? dutchV2Error.message : String(dutchV2Error),
+          isUSDQuote: requestBody.isUSDQuote === true,
+          resolvedSlippage,
         })
-        const classicQuoteServiceRequest = {
-          ...quoteServiceRequest,
-          configs: [
-            {
-              ...quoteServiceRequest.configs[0],
-              routingType: 'CLASSIC' as const,
-            },
-          ],
-        }
-        quoteServiceResponse = await generateQuote(classicQuoteServiceRequest, { universalRouterVersion })
+        const remainingMs = getRemainingQuoteHandlerBudgetMs(handlerDeadlineAt)
+        quoteServiceResponse = await withServiceDeadline(
+          () =>
+            generateUnifiedRoutingQuote(classicQuoteServiceRequest, {
+              universalRouterVersion,
+              deadlineAt: handlerDeadlineAt,
+            }),
+          remainingMs,
+          'quote',
+        )
       }
     } else {
-      quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
+      const remainingMs = getRemainingQuoteHandlerBudgetMs(handlerDeadlineAt)
+      quoteServiceResponse = await withServiceDeadline(
+        () =>
+          generateUnifiedRoutingQuote(quoteServiceRequest, {
+            universalRouterVersion,
+            deadlineAt: handlerDeadlineAt,
+          }),
+        remainingMs,
+        'quote',
+      )
     }
     timings.generateQuoteMs = getCurrentTimestamp() - tBeforeGenerateQuote
     const tBeforeResponseBuild = getCurrentTimestamp()
@@ -622,12 +760,13 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
       const v3OrderInfoForApi = mapV3OrderInfoToDutchOrderInfoV3(
         v3Internal.orderInfo,
-        toChainIdNumber(requestBody.tokenInChainId),
-        requestBody.tokenIn
+        requestBody.tokenInChainId,
+        // Prefer resolved wrapped-native inputToken from quote builder (not request 0x000…0).
+        v3Internal.inputToken || requestBody.tokenIn
       );
       const v3ForTradingApi: DutchQuoteV3 = {
         encodedOrder: v3Internal.encodedOrder,
-        orderId: (v3Internal.quoteId || v3Internal.orderHash) as DutchQuoteV3['orderId'],
+        orderId: (v3Internal.orderHash || v3Internal.quoteId) as DutchQuoteV3['orderId'],
         orderInfo: v3OrderInfoForApi,
         portionBips: v3Internal.portionBips,
         portionAmount: v3Internal.portionAmount,
@@ -674,7 +813,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
       const pForTradingApi: PriorityQuote = {
         encodedOrder: pInternal.encodedOrder,
-        orderId: (pInternal.quoteId || pInternal.orderHash) as PriorityQuote['orderId'],
+        orderId: (pInternal.orderHash || pInternal.quoteId) as PriorityQuote['orderId'],
         orderInfo: orderInfoWithCosigner,
         portionBips: pInternal.portionBips,
         portionAmount: pInternal.portionAmount,
@@ -698,8 +837,18 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       const v2Internal = quoteServiceResponse.quote as DutchOrderV2QuoteData;
       quoteForResponse = {
         ...v2Internal,
-        orderId: (v2Internal.quoteId ?? v2Internal.orderHash) as string,
+        orderId: (v2Internal.orderHash ?? v2Internal.quoteId) as string,
         slippageTolerance: Number(v2Internal.slippageTolerance),
+      } as Quote;
+    } else if (routingEnum === Routing.DUTCH_LIMIT) {
+      // DUTCH_LIMIT (V1)：orderId 必须是密码学 orderHash，供 web orderHashes 轮询
+      const v1Internal = quoteServiceResponse.quote as DutchOrderQuoteData;
+      quoteForResponse = {
+        ...v1Internal,
+        orderId: (v1Internal.orderHash || v1Internal.quoteId) as string,
+        ...(v1Internal.slippageTolerance != null && {
+          slippageTolerance: Number(v1Internal.slippageTolerance),
+        }),
       } as Quote;
     } else {
       // 其他路由类型保持简化映射（CLASSIC、BRIDGE、WRAP/UNWRAP 等）
@@ -715,22 +864,15 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       }
 
       // Attach gasEstimates to ClassicQuote when request sends gasStrategies (same shape as Swap/Send).
-      // 本地优先模式默认关闭（QUOTE_ATTACH_GAS_ESTIMATES=false 或 USE_LOCAL_ONLY=true）以避免慢 RPC 阻塞 quote。
+      // Anvil E2E skips attachment by default (see shouldAttachGasEstimatesOnQuoteResponse) — swap still estimates gas.
       if (routingEnum === Routing.CLASSIC && classicForResponse) {
-        const attachGasEstimatesByEnv = (() => {
-          const raw = process.env.QUOTE_ATTACH_GAS_ESTIMATES
-          if (raw === undefined || raw === '') {
-            return process.env.USE_LOCAL_ONLY !== 'true'
-          }
-          const normalized = raw.trim().toLowerCase()
-          return normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on'
-        })()
+        const attachGasEstimatesByEnv = shouldAttachGasEstimatesOnQuoteResponse()
         const quoteRequestWithGas = requestBody as QuoteRequest & { gasStrategies?: GasStrategy[] };
         const rawGasStrategies = (req.body as { gasStrategies?: unknown })?.gasStrategies
         const requestExplicitlyAsksGasEstimates =
           (Array.isArray(rawGasStrategies) && rawGasStrategies.length > 0) ||
           (!!quoteRequestWithGas.gasStrategies && quoteRequestWithGas.gasStrategies.length > 0)
-        const shouldAttachGasEstimates = attachGasEstimatesByEnv || requestExplicitlyAsksGasEstimates
+        const shouldAttachGasEstimates = attachGasEstimatesByEnv && requestExplicitlyAsksGasEstimates
         const gasStrategies: GasStrategy[] =
           requestExplicitlyAsksGasEstimates
             ? (quoteRequestWithGas.gasStrategies ?? [DEFAULT_GAS_STRATEGY])
@@ -747,7 +889,8 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
               classicForResponse,
               sender,
               chainIdNum,
-              gasStrategies
+              gasStrategies,
+              requestBody.isUSDQuote === true ? { isUsdSpotQuote: true } : undefined
             );
             if (gasEstimates.length > 0) {
               classicForResponse = { ...classicForResponse, gasEstimates };
@@ -831,17 +974,41 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       }
     }
 
+    let permitDataForResponse = getPermitDataFromQuote(quoteServiceResponse.quote);
+    let permitSignatureForResponse: string | undefined;
+    if (!permitDataForResponse && routingEnum === Routing.CLASSIC) {
+      try {
+        const built = await buildClassicPermitDataForQuote({
+          requestBody,
+          classicQuote: quoteForResponse as ClassicQuote,
+          universalRouterVersion,
+        });
+        if (built) {
+          permitDataForResponse = built.permitData;
+          permitSignatureForResponse = built.permitSignature;
+        }
+      } catch (permitErr) {
+        getLogger().warn('POST /v1/quote', 'Failed to build CLASSIC permitData', {
+          requestId,
+          error: permitErr instanceof Error ? permitErr.message : String(permitErr),
+        });
+      }
+    }
+
     const response: QuoteResponse & {
       marketPricePerBaseUnitQuoteRaw?: string;
       marketPrice?: CanonicalMarketPrice;
       localFirstShortcuts?: LocalFirstShortcutsMeta;
+      /** Local fork: connect-flow signature reusable for PERMIT2_PERMIT without a second wallet sign. */
+      permitSignature?: string;
     } = {
       requestId:
         getRequestIdFromQuote(quoteServiceResponse.quote) ??
         `req_${generateTimestamp('iso')}_${Math.random().toString(36).slice(2, 11)}`,
       quote: quoteForResponse,
       routing: routingEnum,
-      permitData: getPermitDataFromQuote(quoteServiceResponse.quote),
+      permitData: permitDataForResponse,
+      ...(permitSignatureForResponse ? { permitSignature: permitSignatureForResponse } : {}),
       ...(marketPricePerBaseUnitQuoteRaw != null && { marketPricePerBaseUnitQuoteRaw }),
       ...(marketPrice != null && { marketPrice }),
       ...(shouldExposeLocalFirstShortcutsOnQuoteResponse() && quoteServiceResponse.localFirstShortcuts
@@ -874,7 +1041,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     }
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'QuoteResponse', 'aggregator_quote');
     }
 
@@ -884,6 +1051,19 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       routing: quoteServiceResponse.routing,
       durationMs: duration,
       timing: timings,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/quote',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? requestId,
+      spanName: 'Trading quote',
+      spanOp: 'trading.quote',
+      kind: 'quote',
+      success: true,
+      context: { routing: quoteServiceResponse.routing },
     });
 
     return res.status(200).json(response);
@@ -896,29 +1076,21 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       stack: error instanceof Error ? error.stack : undefined,
     });
 
-    // Bridge quote fetch failures are a known business-path failure (not an unknown server crash).
-    // Return a domain error code so frontend can classify and present actionable state.
-    if (
-      error instanceof Error &&
-      error.message.includes('Failed to fetch bridge quote and placeholder fallback is disabled')
-    ) {
-      return res.status(500).json({
-        errorCode: 'BridgeQuoteUnavailable',
-        detail: error.message,
-      });
-    }
-
-    if (error instanceof Error) {
-      return res.status(500).json({
-        errorCode: 'InternalServerError',
-        detail: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      errorCode: 'InternalServerError',
-      detail: 'Unknown error',
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/quote',
+      status: 500,
+      durationMs: duration,
+      requestId,
+      spanName: 'Trading quote',
+      spanOp: 'trading.quote',
+      kind: 'quote',
+      success: false,
+      message: errorMessage,
     });
+
+    sendTradingApiQuoteGenerationError(res, error, 'InternalServerError');
+    return res;
   }
 });
 
@@ -948,8 +1120,14 @@ router.post('/v1/order', async (req: Request, res: Response) => {
     // Create order using order service
     const response = await createOrderService(requestBody);
 
+    // Production web posts DUTCH_V2 via Trading API `/v1/order` (saga `submitOrder`).
+    // Local stacks cosign + Anvil-fill the same way gateway `/rfq` does.
+    if (response.orderId) {
+      await settleLocalDutchV2AfterTradingApiOrder(response.orderId)
+    }
+
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'OrderResponse', 'post_order');
     }
 
@@ -1025,7 +1203,7 @@ router.get('/v1/orders', async (req: Request, res: Response) => {
     });
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'GetOrdersResponse', 'get_order');
     }
 
@@ -1088,15 +1266,27 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
     }
 
     // Create swap transaction using swap service
-    const response = await createSwapService(requestBody);
+    const response = await createSwapService(requestBody, { universalRouterVersion });
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CreateSwapResponse', 'create_swap_transaction');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`create_swap_transaction completed in ${duration}ms`);
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `swap_${startTime}`,
+      spanName: 'Trading swap',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: true,
+    });
 
     return res.status(200).json(response);
   } catch (error: unknown) {
@@ -1104,6 +1294,19 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
     getLogger().error(`Error in create_swap_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap',
+      status: 500,
+      durationMs: duration,
+      requestId: `swap_error_${startTime}`,
+      spanName: 'Trading swap',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: false,
+      message: error instanceof Error ? error.message : 'create_swap_transaction failed',
     });
 
     if (error instanceof Error) {
@@ -1124,6 +1327,7 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
 /**
  * 从 query 解析 GET /v1/swaps 参数，与前端实际查询参数名称与类型一致。
  * 前端：fetchSwaps(params: { txHashes: TransactionHash[]; chainId: ChainId }) → query 仅含 txHashes、chainId。
+ * OpenAPI：transactionHashesParam（form / explode:false）或重复 key 的 string[]。
  * @param source 请求 query（仅读取 txHashes、chainId）
  * @returns { txHashes: string[], chainId: string } 或 null（必填项缺失时）
  */
@@ -1131,9 +1335,7 @@ function parseSwapsParams(source: Record<string, unknown>): { txHashes: string[]
   const txHashesParam = source.txHashes
   const chainIdParam = source.chainId != null ? String(source.chainId).trim() : ''
   if (txHashesParam === undefined || txHashesParam === '' || !chainIdParam) {return null}
-  const txHashesArray: string[] = Array.isArray(txHashesParam)
-    ? (txHashesParam as unknown[]).map((h) => String(h).trim()).filter((h) => h.length > 0)
-    : String(txHashesParam).split(',').map((h) => h.trim()).filter((h) => h.length > 0)
+  const txHashesArray = parseTxHashesQueryParam(txHashesParam)
   if (txHashesArray.length === 0) {return null}
   return { txHashes: txHashesArray, chainId: chainIdParam }
 }
@@ -1167,11 +1369,11 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
       });
     }
 
-    // ✅ 使用统一 helper 解析并校验 chainId
+    // ✅ 使用统一 helper 解析并校验 chainId（返回 OpenAPI Trading API ChainId）
     let validatedChainId: ChainId
     try {
-      const { backendChainId } = parseAndValidateChainId(chainIdParam, 'chainId')
-      validatedChainId = backendChainId as ChainId
+      const { tradingApiChainId } = parseAndValidateChainId(chainIdParam, 'chainId')
+      validatedChainId = tradingApiChainId
     } catch (error) {
       if (error instanceof AddressValidator.ValidationError) {
         return res.status(400).json({
@@ -1186,7 +1388,7 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
     const response = await getSwapHistoryService(txHashesArray, validatedChainId);
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'GetSwapsResponse', 'get_swaps');
     }
 
@@ -1236,6 +1438,11 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
     }
     const requestBody = parsed.data;
 
+    const officialPassthrough = await tryOfficialTradingApiQuotePassthrough('indicative_quote', req, requestBody);
+    if (officialPassthrough?.handled) {
+      return res.status(officialPassthrough.status).json(officialPassthrough.body);
+    }
+
     // 验证必需字段
     if (!requestBody.tokenIn || !requestBody.tokenOut || !requestBody.amount || !requestBody.type) {
       return res.status(400).json({
@@ -1252,38 +1459,48 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
 
     const requestId = generateRequestId('req');
 
-    // 使用 generateQuote 获取快速报价（指示性报价不包含 gas）
-    // 注意：这是已弃用的端点，建议使用 /quote 端点并设置 routingPreference='FASTEST'
+    const tokenInChainId = requestBody.tokenInChainId || 1;
+    const tokenOutChainId = requestBody.tokenOutChainId || 1;
+    // 与 POST /v1/quote 生产路径一致：跨链 → BRIDGE（Across），同链 → CLASSIC
+    const indicativeRoutingType = resolveIndicativeQuoteRoutingType(tokenInChainId, tokenOutChainId);
+
+    // 使用 generateUnifiedRoutingQuote（与 POST /api/quote 同 provider：alpha-router | local）
     const quoteServiceRequest = {
       tokenIn: requestBody.tokenIn,
-      tokenInChainId: requestBody.tokenInChainId || 1,
+      tokenInChainId,
       tokenOut: requestBody.tokenOut,
-      tokenOutChainId: requestBody.tokenOutChainId || 1,
+      tokenOutChainId,
       amount: requestBody.amount,
       type: requestBody.type,
       configs: [
         {
-          routingType: 'CLASSIC' as const,
+          routingType: indicativeRoutingType,
           protocols: [],
           recipient: UNCONNECTED_ADDRESS,
-          enableFeeOnTransferFeeFetching: false,
+          enableFeeOnTransferFeeFetching: true,
         },
       ],
     };
 
     try {
-      const quoteServiceResponse = await generateQuote(quoteServiceRequest, {
-        universalRouterVersion: getUniversalRouterVersion(req),
-      });
+      const indicativeDeadlineMs = getQuoteRequestDeadlineMs()
+      const deadlineAt = performance.now() + indicativeDeadlineMs
+      const quoteServiceResponse = await withServiceDeadline(
+        () =>
+          generateUnifiedRoutingQuote(quoteServiceRequest, {
+            universalRouterVersion: getUniversalRouterVersion(req),
+            deadlineAt,
+            // Indicative only needs amounts — do not escalate mixed V4 locals to SOR for calldata
+            // (that path often burns the full ~8.5s SLA → 500).
+            requireExecutableCalldata: false,
+          }),
+        indicativeDeadlineMs,
+        'indicative_quote',
+      );
 
-      // 提取报价信息
+      // 提取报价信息（CLASSIC quote 或 BRIDGE output.amount）
       const inputAmount = requestBody.amount;
-      let outputAmount = '0';
-
-      if (quoteServiceResponse.routing === 'CLASSIC' && 'route' in quoteServiceResponse.quote) {
-        const classicQuote = quoteServiceResponse.quote as ClassicQuoteData;
-        outputAmount = classicQuote.quote;
-      }
+      const outputAmount = extractIndicativeOutputAmount(quoteServiceResponse);
 
       // 获取代币信息（简化版本，仅返回基本信息）
       const tokenInInfo = await getTokenInfoOnChain(requestBody.tokenIn, requestBody.tokenInChainId || 1);
@@ -1307,7 +1524,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       };
 
       // Validate response in development or when VALIDATE_RESPONSES=true
-      if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      if (shouldValidateTradingApiResponses()) {
         validateAndLogResponse(response, 'IndicativeQuoteResponse', 'indicative_quote');
       }
 
@@ -1320,10 +1537,8 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
         error: quoteError instanceof Error ? quoteError.message : String(quoteError),
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
-      return res.status(500).json({
-        errorCode: 'QuoteGenerationError',
-        detail: quoteError instanceof Error ? quoteError.message : 'Failed to generate quote',
-      });
+      sendTradingApiQuoteGenerationError(res, quoteError, 'QuoteGenerationError');
+      return res;
     }
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
@@ -1332,17 +1547,8 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       stack: error instanceof Error ? error.stack : undefined,
     });
 
-    if (error instanceof Error) {
-      return res.status(500).json({
-        errorCode: 'InternalServerError',
-        detail: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      errorCode: 'InternalServerError',
-      detail: 'Unknown error',
-    });
+    sendTradingApiQuoteGenerationError(res, error, 'InternalServerError');
+    return res;
   }
 });
 
@@ -1391,7 +1597,7 @@ router.post('/v1/send', async (req: Request, res: Response) => {
     const response = await createSendService(requestBody);
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CreateSendResponse', 'create_send');
     }
 
@@ -1434,7 +1640,7 @@ router.get('/v1/bridging/chains', (_req: Request, res: Response) => {
     requestId: generateRequestId(),
     chains,
   }
-  if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+  if (shouldValidateTradingApiResponses()) {
     validateAndLogResponse(payload, 'BridgingChainsResponse', 'get_bridging_chains')
   }
   res.status(200).json(payload)
@@ -1518,7 +1724,7 @@ async function handleSwappableTokensRequest(
     let frontendChainId: number
     try {
       const parsed = parseAndValidateChainId(chainIdParam, 'tokenInChainId')
-      finalChain = parsed.chain as unknown as Chain
+      finalChain = parsed.chain
       backendChainId = parsed.backendChainId
       frontendChainId = backendChainId
     } catch (error) {
@@ -1656,12 +1862,14 @@ async function handleSwappableTokensRequest(
     })
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'GetSwappableTokensResponse', 'get_swappable_tokens')
-      // Ordering validation for native tokenIn (chain order = configured bridging chains, aligned with production)
+      // Ordering validation for native tokenIn (mainnet uses official cross-network display order)
       if (isNativeToken) {
-        const config = loadSwappableTokensConfig()
-        const ordering = validateSwappableTokensOrdering(response, Array.from(config.configuredSubgraphChainIds))
+        const ordering = validateSwappableTokensResponseOrdering(response, {
+          isNativeToken: true,
+          tokenInChainId: backendChainId,
+        })
         if (!ordering.valid) {
           getLogger().warn('Swappable tokens ordering validation failed', { errors: ordering.errors })
         }
@@ -1756,6 +1964,15 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
 
     const requestId = `req_${generateTimestamp('iso')}_${Math.random().toString(36).slice(2, 11)}`;
 
+    if (isCrossChainQuote(requestBody.tokenInChainId, requestBody.tokenOutChainId)) {
+      return res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: 'Limit orders are same-chain only. Use POST /v1/quote with routingPreference BEST_PRICE for cross-chain (BRIDGE).',
+        tokenInChainId: requestBody.tokenInChainId,
+        tokenOutChainId: requestBody.tokenOutChainId,
+      });
+    }
+
     // 先获取经典报价作为基础
     const quoteServiceRequest = {
       tokenIn: requestBody.tokenIn,
@@ -1769,15 +1986,23 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
           routingType: 'CLASSIC' as const,
           protocols: [],
           recipient: requestBody.swapper,
-          enableFeeOnTransferFeeFetching: false,
+          enableFeeOnTransferFeeFetching: true,
         },
       ],
     };
 
     try {
-      const classicQuoteResponse = await generateQuote(quoteServiceRequest, {
-        universalRouterVersion: getUniversalRouterVersion(req),
-      });
+      const limitOrderDeadlineMs = getQuoteRequestDeadlineMs()
+      const deadlineAt = performance.now() + limitOrderDeadlineMs
+      const classicQuoteResponse = await withServiceDeadline(
+        () =>
+          generateUnifiedRoutingQuote(quoteServiceRequest, {
+            universalRouterVersion: getUniversalRouterVersion(req),
+            deadlineAt,
+          }),
+        limitOrderDeadlineMs,
+        'limit_order_quote',
+      );
 
       if (classicQuoteResponse.routing !== 'CLASSIC' || !('route' in classicQuoteResponse.quote)) {
         return res.status(500).json({
@@ -1856,7 +2081,6 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
               routingType: 'LIMIT_ORDER' as const,
               protocols: [],
               recipient: requestBody.swapper,
-              enableFeeOnTransferFeeFetching: false,
             },
           ],
         },
@@ -1946,10 +2170,17 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         ],
       };
       const encodedOrder = generateEncodedOrder(orderInfoForEncoding);
+      // Production Trading API: orderId is the ExclusiveDutchOrder hash (not requestId).
+      let limitOrderHash: string
+      try {
+        limitOrderHash = DutchOrder.parse(encodedOrder, chainIdNum).hash()
+      } catch {
+        limitOrderHash = generateOrderHash(orderInfoForEncoding)
+      }
 
       const quote: DutchQuote = {
         encodedOrder,
-        orderId: limitOrderQuote.requestId || requestId,
+        orderId: limitOrderHash,
         orderInfo,
         quoteId: limitOrderQuote.requestId || requestId,
       };
@@ -1961,7 +2192,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
       };
 
       // Validate response in development or when VALIDATE_RESPONSES=true
-      if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      if (shouldValidateTradingApiResponses()) {
         validateAndLogResponse(response, 'LimitOrderQuoteResponse', 'get_limit_order_quote');
       }
 
@@ -2026,12 +2257,24 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
     const response = await checkApprovalLPService(requestBody);
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CheckApprovalLPResponse', 'check_approval_lp');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`check_approval_lp completed in ${duration}ms`);
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/approve',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_approve_${startTime}`,
+      spanName: 'Trading LP approve',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
 
     return res.status(200).json(response);
   } catch (error: unknown) {
@@ -2039,6 +2282,19 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
     getLogger().error(`Error in check_approval_lp (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/approve',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_approve_error_${startTime}`,
+      spanName: 'Trading LP approve',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'check_approval_lp failed',
     });
 
     if (error instanceof Error) {
@@ -2081,17 +2337,41 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
 
     const response = await createLPPositionService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CreateLPPositionResponse', 'create_lp_position');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`create_lp_position completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/create',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_create_${startTime}`,
+      spanName: 'Trading LP create',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/create',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_create_error_${startTime}`,
+        spanName: 'Trading LP create',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({
         errorCode: error.code,
         detail: error.message,
@@ -2100,6 +2380,19 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
     getLogger().error(`Error in create_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/create',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_create_error_${startTime}`,
+      spanName: 'Trading LP create',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'create_lp_position failed',
     });
 
     if (error instanceof Error) {
@@ -2138,22 +2431,59 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
 
     const response = await increaseLPPositionService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'IncreaseLPPositionResponse', 'increase_lp_position');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`increase_lp_position completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/increase',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_increase_${startTime}`,
+      spanName: 'Trading LP increase',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/increase',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_increase_error_${startTime}`,
+        spanName: 'Trading LP increase',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in increase_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/increase',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_increase_error_${startTime}`,
+      spanName: 'Trading LP increase',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'increase_lp_position failed',
     });
 
     if (error instanceof Error) {
@@ -2192,22 +2522,59 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
 
     const response = await decreaseLPPositionService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'DecreaseLPPositionResponse', 'decrease_lp_position');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`decrease_lp_position completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/decrease',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_decrease_${startTime}`,
+      spanName: 'Trading LP decrease',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/decrease',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_decrease_error_${startTime}`,
+        spanName: 'Trading LP decrease',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in decrease_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/decrease',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_decrease_error_${startTime}`,
+      spanName: 'Trading LP decrease',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'decrease_lp_position failed',
     });
 
     if (error instanceof Error) {
@@ -2246,22 +2613,59 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
 
     const response = await claimLPFeesService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'ClaimLPFeesResponse', 'claim_lp_fees');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`claim_lp_fees completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/claim',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_claim_${startTime}`,
+      spanName: 'Trading LP claim',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/claim',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_claim_error_${startTime}`,
+        spanName: 'Trading LP claim',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in claim_lp_fees (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/claim',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_claim_error_${startTime}`,
+      spanName: 'Trading LP claim',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'claim_lp_fees failed',
     });
 
     if (error instanceof Error) {
@@ -2300,22 +2704,59 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
 
     const response = await migrateLPPositionService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'MigrateLPPositionResponse', 'migrate_lp_position');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`migrate_lp_position completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/migrate',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_migrate_${startTime}`,
+      spanName: 'Trading LP migrate',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/migrate',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_migrate_error_${startTime}`,
+        spanName: 'Trading LP migrate',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in migrate_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/migrate',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_migrate_error_${startTime}`,
+      spanName: 'Trading LP migrate',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'migrate_lp_position failed',
     });
 
     if (error instanceof Error) {
@@ -2354,22 +2795,59 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
 
     const response = await claimLPRewardsService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'ClaimLPRewardsResponse', 'claim_lp_rewards');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`claim_lp_rewards completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/claim_rewards',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `lp_claim_rewards_${startTime}`,
+      spanName: 'Trading LP claim rewards',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof LPNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/lp/claim_rewards',
+        status: 501,
+        durationMs: duration,
+        requestId: `lp_claim_rewards_error_${startTime}`,
+        spanName: 'Trading LP claim rewards',
+        spanOp: 'trading.lp',
+        kind: 'lp',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in claim_lp_rewards (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/lp/claim_rewards',
+      status: 500,
+      durationMs: duration,
+      requestId: `lp_claim_rewards_error_${startTime}`,
+      spanName: 'Trading LP claim rewards',
+      spanOp: 'trading.lp',
+      kind: 'lp',
+      success: false,
+      message: error instanceof Error ? error.message : 'claim_lp_rewards failed',
     });
 
     if (error instanceof Error) {
@@ -2408,7 +2886,7 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
 
     const response = await encode7702Service(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'Encode7702ResponseBody', 'wallet_encode_7702');
     }
 
@@ -2445,6 +2923,63 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
 
 
 /**
+ * Check permissioned-token status for a wallet (allowlist / adapter metadata).
+ *
+ * @route GET /v1/permissions
+ * @route POST /v1/permissions
+ */
+async function handleCheckPermissions(req: Request, res: Response): Promise<Response> {
+  const startTime = getCurrentTimestamp();
+  try {
+    const { checkPermissions } = await import('./services/checkPermissionsService.js');
+    const body = req.method === 'GET' ? req.query : req.body;
+    const chainIdRaw = body?.chainId;
+    const chainId =
+      typeof chainIdRaw === 'string' ? Number(chainIdRaw) : typeof chainIdRaw === 'number' ? chainIdRaw : NaN;
+    const walletAddress =
+      typeof body?.walletAddress === 'string'
+        ? body.walletAddress
+        : typeof body?.swapper === 'string'
+          ? body.swapper
+          : undefined;
+    const tokensRaw = body?.tokens;
+    const tokens =
+      typeof tokensRaw === 'string'
+        ? tokensRaw.split(',').map((t: string) => t.trim()).filter(Boolean)
+        : Array.isArray(tokensRaw)
+          ? tokensRaw.filter((t): t is string => typeof t === 'string')
+          : undefined;
+
+    if (!Number.isFinite(chainId) || chainId <= 0 || !walletAddress) {
+      return res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: 'chainId and walletAddress are required',
+      });
+    }
+
+    const response = await checkPermissions({ chainId, walletAddress, tokens });
+
+    const duration = getCurrentTimestamp() - startTime;
+    getLogger().info(`check_permissions completed in ${duration}ms`);
+
+    return res.status(200).json(response);
+  } catch (error: unknown) {
+    const duration = getCurrentTimestamp() - startTime;
+    getLogger().error(`Error in check_permissions (${duration}ms):`, {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return res.status(500).json({
+      errorCode: 'InternalServerError',
+      detail: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+}
+
+router.get('/v1/permissions', handleCheckPermissions);
+router.post('/v1/permissions', handleCheckPermissions);
+
+/**
  * Get wallet delegation info
  *  * Gets the current delegation status and message for a smart contract wallet across different chains. Returns delegation information for each chain ID in the request.
  *
@@ -2465,22 +3000,59 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
 
     const response = await walletCheckDelegationService(requestBody);
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'WalletCheckDelegationResponseBody', 'wallet_check_delegation');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`wallet_check_delegation completed in ${duration}ms`);
 
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/wallet/check_delegation',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `check_delegation_${startTime}`,
+      spanName: 'Trading check delegation',
+      spanOp: 'trading.check_delegation',
+      kind: 'check_delegation',
+      success: true,
+    });
+
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     if (error instanceof CheckDelegationNotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/wallet/check_delegation',
+        status: 501,
+        durationMs: duration,
+        requestId: `check_delegation_error_${startTime}`,
+        spanName: 'Trading check delegation',
+        spanOp: 'trading.check_delegation',
+        kind: 'check_delegation',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in wallet_check_delegation (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/wallet/check_delegation',
+      status: 500,
+      durationMs: duration,
+      requestId: `check_delegation_error_${startTime}`,
+      spanName: 'Trading check delegation',
+      spanOp: 'trading.check_delegation',
+      kind: 'check_delegation',
+      success: false,
+      message: error instanceof Error ? error.message : 'wallet_check_delegation failed',
     });
 
     if (error instanceof Error) {
@@ -2509,7 +3081,10 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
 router.post('/v1/swap_5792', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
+    const universalRouterVersion = getUniversalRouterVersion(req);
+    if (process.env.VERBOSE_LOGS === 'true') {
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
+    }
     const parsed = parseTradingApiPostBody<CreateSwap5792Request>(req, 'CreateSwap5792Request');
     if (!parsed.success) {
       return res.status(400).json(toValidationErrorResponse(parsed)!);
@@ -2527,55 +3102,43 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
       }
     }
 
-    // Build CreateSwapRequest from CreateSwap5792Request (same quote shape; optional permitData, deadline, urgency)
-    const swapRequest: CreateSwapRequest = {
-      quote: requestBody.quote,
-      ...(requestBody.permitData != null && { permitData: requestBody.permitData }),
-      ...(requestBody.deadline != null && { deadline: requestBody.deadline }),
-      ...(requestBody.urgency != null && { urgency: requestBody.urgency }),
-    };
+    // Production EIP-5792: ERC20 approve(s) → Permit2→UR approve → swap (buildSwap5792Calls)
+    const assembled = await buildSwap5792Calls(requestBody, { universalRouterVersion });
 
-    const swapResponse = await createSwapService(swapRequest);
-    const swap = swapResponse.swap;
-
-    if (!swap?.to || !swap?.data || swap?.chainId == null) {
-      getLogger().error('create_swap_5792_transaction: swap missing required fields', {
-        hasTo: Boolean(swap?.to),
-        hasData: Boolean(swap?.data),
-        hasChainId: swap?.chainId != null,
-      });
+    if (assembled.calls.length === 0) {
       return res.status(500).json({
         errorCode: 'InternalServerError',
-        detail: 'Swap transaction missing required fields (to, data, chainId).',
+        detail: 'Swap 5792 assembled zero calls.',
       });
     }
 
-    // Convert TransactionRequest to EIP-5792 call format (to, data, value; chainId is on response)
-    const call: TransactionRequest5792 = {
-      to: swap.to,
-      data: swap.data,
-      value: swap.value ?? '0',
-      ...(swap.gasLimit != null && { gasLimit: swap.gasLimit }),
-      ...(swap.maxFeePerGas != null && { maxFeePerGas: swap.maxFeePerGas }),
-      ...(swap.maxPriorityFeePerGas != null && { maxPriorityFeePerGas: swap.maxPriorityFeePerGas }),
-      ...(swap.gasPrice != null && { gasPrice: swap.gasPrice }),
-    };
-
     const response: CreateSwap5792Response = {
-      requestId: swapResponse.requestId,
-      from: swap.from ?? NATIVE_ADDRESS_FOR_TRADING_API,
-      chainId: swap.chainId,
-      calls: [call],
-      ...(swapResponse.gasFee != null && { gasFee: swapResponse.gasFee }),
+      requestId: assembled.requestId,
+      from: assembled.from,
+      chainId: assembled.chainId as CreateSwap5792Response['chainId'],
+      calls: assembled.calls,
+      ...(assembled.gasFee != null && { gasFee: assembled.gasFee }),
     };
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CreateSwap5792Response', 'create_swap_5792_transaction');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`create_swap_5792_transaction completed in ${duration}ms`);
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap_5792',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `swap_5792_${startTime}`,
+      spanName: 'Trading swap 5792',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: true,
+    });
 
     return res.status(200).json(response);
   } catch (error: unknown) {
@@ -2583,6 +3146,19 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
     getLogger().error(`Error in create_swap_5792_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap_5792',
+      status: 500,
+      durationMs: duration,
+      requestId: `swap_5792_error_${startTime}`,
+      spanName: 'Trading swap 5792',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: false,
+      message: error instanceof Error ? error.message : 'create_swap_5792_transaction failed',
     });
 
     if (error instanceof Error) {
@@ -2611,7 +3187,10 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
 router.post('/v1/swap_7702', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
+    const universalRouterVersion = getUniversalRouterVersion(req);
+    if (process.env.VERBOSE_LOGS === 'true') {
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
+    }
     // Extract and validate request body
     const parsed = parseTradingApiPostBody<CreateSwap7702Request>(req, 'CreateSwap7702Request');
     if (!parsed.success) {
@@ -2638,7 +3217,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
       ...(requestBody.urgency != null && { urgency: requestBody.urgency }),
     };
 
-    const swapResponse = await createSwapService(swapRequest);
+    const swapResponse = await createSwapService(swapRequest, { universalRouterVersion });
     const swap = swapResponse.swap;
 
     if (!swap?.to || !swap?.data || swap?.chainId == null) {
@@ -2669,7 +3248,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     }
 
     const smartContractDelegationAddress =
-      requestBody.smartContractDelegationAddress ?? '0x000000009B1D0aF20D8C6d0A44e162d11F9b8f00'; // Calibur
+      requestBody.smartContractDelegationAddress ?? UNISWAP_DELEGATION_ADDRESS
     const encodeResult = await encode7702Service({
       calls: [
         {
@@ -2691,12 +3270,24 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     };
 
     // Validate response in development or when VALIDATE_RESPONSES=true
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(response, 'CreateSwap7702Response', 'create_swap_7702_transaction');
     }
 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info(`create_swap_7702_transaction completed in ${duration}ms`);
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap_7702',
+      status: 200,
+      durationMs: duration,
+      requestId: response.requestId ?? `swap_7702_${startTime}`,
+      spanName: 'Trading swap 7702',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: true,
+    });
 
     return res.status(200).json(response);
   } catch (error: unknown) {
@@ -2705,11 +3296,36 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
       return res.status(400).json({ errorCode: 'RequestValidationError', detail: error.message });
     }
     if (error instanceof Encode7702NotImplementedError) {
+      emitTradingApiHandlerOutcomeE2e({
+        req,
+        url: '/api/trading/v1/swap_7702',
+        status: 501,
+        durationMs: duration,
+        requestId: `swap_7702_error_${startTime}`,
+        spanName: 'Trading swap 7702',
+        spanOp: 'trading.swap',
+        kind: 'swap',
+        success: false,
+        message: error.message,
+      });
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
     getLogger().error(`Error in create_swap_7702_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    emitTradingApiHandlerOutcomeE2e({
+      req,
+      url: '/api/trading/v1/swap_7702',
+      status: 500,
+      durationMs: duration,
+      requestId: `swap_7702_error_${startTime}`,
+      spanName: 'Trading swap 7702',
+      spanOp: 'trading.swap',
+      kind: 'swap',
+      success: false,
+      message: error instanceof Error ? error.message : 'create_swap_7702_transaction failed',
     });
 
     if (error instanceof Error) {
@@ -2734,19 +3350,19 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
  *
  * @route GET /csrf-token
  */
-router.get('/csrf-token', async (_req: Request, res: Response) => {
+router.get(CSRF_ROUTE_PATH, async (_req: Request, res: Response) => {
   try {
     // Generate a secure random token (32 bytes = 64 hex characters)
     const token = randomBytes(32).toString('hex');
 
     // Set CSRF token in response header (optional, for client convenience)
-    res.setHeader('x-csrf-token', token);
+    res.setHeader(CSRF_HEADER_NAME, token);
 
     // Set CSRF token in cookie (accessible to JavaScript for frontend compatibility)
-    const isSecure = process.env.NODE_ENV === 'production';
+    const isSecure = isNodeProductionEnv();
     const sameSite = isSecure ? 'None' : 'Lax';
     const cookieOptions = [
-      `csrf-token=${token}`,
+      `${CSRF_COOKIE_NAME}=${token}`,
       'path=/',
       `SameSite=${sameSite}`,
       ...(isSecure ? ['Secure'] : []),
@@ -2789,7 +3405,7 @@ router.get('/v1/chains', (_req: Request, res: Response) => {
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info('GET /v1/chains: Success', { chainCount: chains.length, duration: `${duration}ms` });
     const payload = { chains };
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(payload, 'ChainsListResponse', 'get_chains');
     }
     return res.status(200).json(payload);
@@ -2833,7 +3449,7 @@ router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } 
     const duration = getCurrentTimestamp() - startTime;
     getLogger().info('GET /v1/chains/:chainId: Success', { chainId, duration: `${duration}ms` });
     const payload = { chain };
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (shouldValidateTradingApiResponses()) {
       validateAndLogResponse(payload, 'ChainByIdResponse', 'get_chain_by_id');
     }
     return res.status(200).json(payload);

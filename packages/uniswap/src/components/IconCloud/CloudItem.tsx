@@ -159,7 +159,15 @@ export function CloudItem<T extends ItemData>({
   const duration = 200 / (22 - rotation)
 
   return (
-    <Flex position="absolute" group="item" top={y} left={x} width={size} height={size} transformOrigin="center center">
+    <Flex
+      position="absolute"
+      group="item"
+      top={y}
+      left={x}
+      width={size}
+      height={size}
+      transformOrigin="center center"
+    >
       <Flex animation="bouncy" enterStyle={{ y: 30 }}>
         <TokenIconPositioner
           animation="bouncy"

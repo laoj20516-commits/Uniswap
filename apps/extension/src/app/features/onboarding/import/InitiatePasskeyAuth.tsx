@@ -1,4 +1,7 @@
-import { Action, AuthenticationTypes } from '@uniswap/client-embeddedwallet/dist/uniswap/embeddedwallet/v1/service_pb'
+import {
+  Action,
+  AuthenticationTypes,
+} from '@uniswap/client-embeddedwallet/dist/uniswap/embeddedwallet/v1/service_pb'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router-dom'
@@ -18,6 +21,7 @@ import { fetchChallengeRequest } from 'uniswap/src/data/rest/embeddedWallet/requ
 import { parseMessage } from 'uniswap/src/extension/messagePassing/platform'
 import {
   ExtensionToInterfaceRequestType,
+  PasskeyCredentialErrorSchema,
   PasskeyCredentialRetrievedSchema,
   PasskeyRequest,
   PasskeySignInFlowOpenedSchema,
@@ -25,7 +29,11 @@ import {
 import { EXTENSION_PASSKEY_AUTH_PATH } from 'uniswap/src/features/passkey/constants'
 import { useEmbeddedWalletBaseUrl } from 'uniswap/src/features/passkey/hooks/useEmbeddedWalletBaseUrl'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ExtensionOnboardingFlow, ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import {
+  ExtensionOnboardingFlow,
+  ExtensionOnboardingScreens,
+} from 'uniswap/src/types/screens/extension'
 import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 import { useInterval } from 'utilities/src/time/timing'
@@ -40,7 +48,8 @@ import { v4 as uuid } from 'uuid'
  * +-------------+                                +---------------+                              +------------+
  *  |                                                     |                                                  |
  *  |-- Opens popup via chrome.windows.create ----------->|                                                  |
- *  |   /auth/passkey/extension?request_id=XXX         |                                                  |
+ *  |   /auth/passkey/extension?request_id=XXX            |                                                  |
+ *  |   &extensionIdOverride=<chrome.runtime.id>          |                                                  |
  *  |                                                     |                                                  |
  *  |<-- "Did the extension actually open this window?" --|                                                  |
  *  |    chrome.runtime.sendMessage(EXTENSION_ID,         |                                                  |
@@ -115,8 +124,15 @@ function InitiatePasskeyAuthContent(): JSX.Element {
   const popupWindow = useRef<chrome.windows.Window | undefined>(undefined)
 
   useEffect(() => {
-    let handleMessagePasskeySignInFlowOpened: Parameters<typeof chrome.runtime.onMessageExternal.addListener>[0]
-    let handleMessagePasskeyCredentialRetrieved: Parameters<typeof chrome.runtime.onMessageExternal.addListener>[0]
+    let handleMessagePasskeySignInFlowOpened: Parameters<
+      typeof chrome.runtime.onMessageExternal.addListener
+    >[0]
+    let handleMessagePasskeyCredentialRetrieved: Parameters<
+      typeof chrome.runtime.onMessageExternal.addListener
+    >[0]
+    let handleMessagePasskeyCredentialError: Parameters<
+      typeof chrome.runtime.onMessageExternal.addListener
+    >[0]
 
     const initiatePasskeyAuth = async (): Promise<void> => {
       if (initiated.current) {
@@ -157,15 +173,43 @@ function InitiatePasskeyAuthContent(): JSX.Element {
 
         chrome.runtime.onMessageExternal.addListener(handleMessagePasskeyCredentialRetrieved)
 
+        handleMessagePasskeyCredentialError = async (message: unknown) => {
+          const parsedMessage = parseMessage(message, PasskeyCredentialErrorSchema)
+
+          if (!parsedMessage) {
+            return
+          }
+
+          if (parsedMessage.requestId !== requestId) {
+            getLogger().debug(
+              'InitiatePasskeyAuth.tsx',
+              'handleMessagePasskeyCredentialError',
+              'Mismatched request ID',
+              { requestId, message },
+            )
+            return
+          }
+
+          closeWindow(popupWindow.current)
+          handleError(new Error(parsedMessage.error), 'handleMessagePasskeyCredentialError')
+        }
+
+        chrome.runtime.onMessageExternal.addListener(handleMessagePasskeyCredentialError)
+
         handleMessagePasskeySignInFlowOpened = async (
           message: unknown,
           _sender: unknown,
           sendResponse: (response: unknown) => void,
         ) => {
           try {
-            getLogger().debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Message received', {
-              message,
-            })
+            getLogger().debug(
+              'InitiatePasskeyAuth.tsx',
+              'handleMessagePasskeySignInFlowOpened',
+              'Message received',
+              {
+                message,
+              },
+            )
 
             const parsedMessage = parseMessage(message, PasskeySignInFlowOpenedSchema)
 
@@ -174,10 +218,15 @@ function InitiatePasskeyAuthContent(): JSX.Element {
             }
 
             if (parsedMessage.requestId !== requestId) {
-              getLogger().debug('InitiatePasskeyAuth.tsx', 'handleMessagePasskeySignInFlowOpened', 'Mismatched request ID', {
-                requestId,
-                message,
-              })
+              getLogger().debug(
+                'InitiatePasskeyAuth.tsx',
+                'handleMessagePasskeySignInFlowOpened',
+                'Mismatched request ID',
+                {
+                  requestId,
+                  message,
+                },
+              )
               return
             }
 
@@ -199,11 +248,20 @@ function InitiatePasskeyAuthContent(): JSX.Element {
 
         chrome.runtime.onMessageExternal.addListener(handleMessagePasskeySignInFlowOpened)
 
+        // Unpacked / --load-extension IDs drift from TRUSTED_CHROME_EXTENSION_IDS.local.
+        // Pass chrome.runtime.id so the popup's sendMessage hits this install (not Statsig default).
+        const popupParams = new URLSearchParams({
+          request_id: requestId,
+          extensionIdOverride: chrome.runtime.id,
+        })
         popupWindow.current = await openPopupWindow({
-          url: `${webAppBaseUrl}${EXTENSION_PASSKEY_AUTH_PATH}?request_id=${requestId}`,
+          url: `${webAppBaseUrl}${EXTENSION_PASSKEY_AUTH_PATH}?${popupParams.toString()}`,
           width: POPUP_WIDTH,
           height: POPUP_HEIGHT,
         })
+        if (popupWindow.current?.id != null) {
+          await bringWindowToFront(popupWindow.current.id, { centered: true })
+        }
       } catch (e) {
         handleError(e, 'initiatePasskeyAuth')
       }
@@ -215,6 +273,7 @@ function InitiatePasskeyAuthContent(): JSX.Element {
       closeWindow(popupWindow.current)
       chrome.runtime.onMessageExternal.removeListener(handleMessagePasskeySignInFlowOpened)
       chrome.runtime.onMessageExternal.removeListener(handleMessagePasskeyCredentialRetrieved)
+      chrome.runtime.onMessageExternal.removeListener(handleMessagePasskeyCredentialError)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -272,11 +331,13 @@ function InitiatePasskeyAuthContent(): JSX.Element {
           size="small"
           emphasis="secondary"
           icon={<X />}
-          onPress={() => navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.SelectImportMethod}`)}
+          onPress={() =>
+            navigate(`/${TopLevelRoutes.Onboarding}/${OnboardingRoutes.SelectImportMethod}`)
+          }
         />
       </Flex>
 
-      <Flex gap="$spacing32" centered>
+      <Flex gap="$spacing32" centered testID={TestID.ExtensionOnboardingInitiatePasskeyAuth}>
         <UniswapLogo size={80} />
 
         <Text>{t('onboarding.importPasskey.continueInSecureWindow')}</Text>

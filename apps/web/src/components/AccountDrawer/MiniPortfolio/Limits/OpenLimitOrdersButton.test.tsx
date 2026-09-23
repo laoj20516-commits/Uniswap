@@ -1,7 +1,8 @@
 import { useOpenLimitOrders } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { OpenLimitOrdersButton } from 'components/AccountDrawer/MiniPortfolio/Limits/OpenLimitOrdersButton'
 import { mocked } from 'test-utils/mocked'
-import { act, fireEvent, screen } from 'test-utils/render'
+import userEvent from '@testing-library/user-event'
+import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -23,10 +24,9 @@ const mockLimitActivity = {
 describe('OpenLimitOrdersButton', () => {
   it('should not render if there are no open limit orders', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({ openLimitOrders: [], loading: false })
-    const { container } = await renderAndFlush(
-      <OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />,
-    )
-    expect(container.firstChild?.firstChild?.firstChild).toBeNull()
+    await renderAndFlush(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
+    expect(screen.queryByText(/open limit/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
   it('should render if there are open limit orders', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({
@@ -40,17 +40,16 @@ describe('OpenLimitOrdersButton', () => {
     expect(screen.getByText('1 open limit')).toBeInTheDocument()
   })
   it('should call the callback when clicked', async () => {
+    const user = userEvent.setup()
     mocked(useOpenLimitOrders).mockReturnValue({
       openLimitOrders: [mockLimitActivity],
       loading: false,
     })
     const clickCallback = jest.fn()
-    const { container } = await renderAndFlush(
+    await renderAndFlush(
       <OpenLimitOrdersButton account="0x123" openLimitsMenu={clickCallback} />,
     )
-    act(() => {
-      fireEvent.click(container.firstChild?.firstChild as HTMLElement)
-    })
+    await user.click(screen.getByText('1 open limit'))
     expect(clickCallback).toHaveBeenCalled()
   })
   it('should have a warning when the limit is reached', async () => {

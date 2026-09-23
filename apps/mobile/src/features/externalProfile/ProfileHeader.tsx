@@ -46,7 +46,9 @@ interface ProfileHeaderProps {
   address: Address
 }
 
-export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHeaderProps): JSX.Element {
+export const ProfileHeader = memo(function ProfileHeader({
+  address,
+}: ProfileHeaderProps): JSX.Element {
   const colors = useSporeColors()
   const dispatch = useDispatch()
   const isDarkMode = useIsDarkMode()
@@ -57,7 +59,8 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
 
   // Note that if a user has a Unitag AND ENS, this prioritizes the Unitag's metadata over the ENS metadata
   const nameToFetchENSMetadata =
-    (displayName?.type === DisplayNameType.ENS || displayName?.type === DisplayNameType.Unitag) && displayName?.name
+    (displayName?.type === DisplayNameType.ENS || displayName?.type === DisplayNameType.Unitag) &&
+    displayName?.name
       ? displayName.name
       : undefined
 
@@ -78,7 +81,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
   // Wait for avatar, then render avatar extracted colors or unicon colors if no avatar
   const fixedGradientColors: [string, string] = useMemo(() => {
     if (avatarLoading || (hasAvatar && !avatarColors)) {
-      return [colors.surface1!.val, colors.surface1!.val]
+      return [colors.surface1.val, colors.surface1.val]
     }
     if (hasAvatar && avatarColors && avatarColors.base) {
       return [avatarColors.base, avatarColors.base]
@@ -124,7 +127,11 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
 
   return (
     <Flex backgroundColor="$surface1" gap="$spacing16" pt={spacing.spacing60 + testnetBannerHeight}>
-      <StatusBar translucent backgroundColor="transparent" barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+      />
       {/* fixed gradient at 0.2 opacity overlaid on surface1 */}
       <Flex
         animation="fast"
@@ -136,7 +143,14 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
         right={0}
         top={0}
       >
-        <Flex backgroundColor="$surface1" bottom={0} left={0} position="absolute" right={0} top={0} />
+        <Flex
+          backgroundColor="$surface1"
+          bottom={0}
+          left={0}
+          position="absolute"
+          right={0}
+          top={0}
+        />
         <Flex grow opacity={0.2}>
           <LinearGradient
             colors={fixedGradientColors}
@@ -176,10 +190,16 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
               size={HEADER_ICON_SIZE}
               variant="heading3"
             />
-            {bio ? <LongText color={colors.neutral2!.val} initialDisplayedLines={2} text={bio} /> : null}
+            {bio ? (
+              <LongText color={colors.neutral2.val} initialDisplayedLines={2} text={bio} />
+            ) : null}
           </Flex>
           {(twitter || showENSName) && (
-            <ScrollView horizontal contentContainerStyle={{ px: '$spacing24' }} showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              horizontal
+              contentContainerStyle={{ px: '$spacing24' }}
+              showsHorizontalScrollIndicator={false}
+            >
               <Flex row gap="$spacing16">
                 {twitter ? (
                   <TouchableArea onPress={onPressTwitter}>
@@ -241,7 +261,12 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
             >
               <Flex row alignItems="center" gap="$spacing8">
                 <SendAction color="$neutral2" size="$icon.20" />
-                <Text allowFontScaling={true} color="$neutral2" maxFontSizeMultiplier={1.2} variant="buttonLabel1">
+                <Text
+                  allowFontScaling={true}
+                  color="$neutral2"
+                  maxFontSizeMultiplier={1.2}
+                  variant="buttonLabel1"
+                >
                   {t('common.button.send')}
                 </Text>
               </Flex>

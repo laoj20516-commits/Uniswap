@@ -15,6 +15,12 @@ import type { Express } from 'express'
 import type { ClassicQuoteData, LimitOrderQuoteData } from '../../services/quoteService.types.js'
 import type { LimitOrderQuoteResponse } from '../../types/tradingApi.js'
 
+jest.mock('../../services/generateUnifiedRoutingQuote.js', () => ({
+  generateUnifiedRoutingQuote: jest.fn(),
+  generateUnifiedRoutingQuoteAfterOfficialFallback: jest.fn(),
+  generateUnifiedRoutingQuoteWithProvider: jest.fn(),
+}))
+
 jest.mock('../../services/quoteService.js', () => ({
   generateQuote: jest.fn(),
 }))
@@ -37,12 +43,16 @@ jest.mock('../../services/quoteService.addresses.js', () => ({
   getChainAddresses: jest.fn(),
 }))
 
+import * as unifiedQuote from '../../services/generateUnifiedRoutingQuote.js'
 import * as quoteService from '../../services/quoteService.js'
 import * as quoteBlockchain from '../../services/quoteService.blockchain.js'
 import * as orderUtils from '../../services/quoteService.orderUtils.js'
 import * as quoteAddresses from '../../services/quoteService.addresses.js'
 import tradingApiRouter from './index.js'
 
+const mockGenerateUnifiedRoutingQuote = unifiedQuote.generateUnifiedRoutingQuote as jest.MockedFunction<
+  typeof unifiedQuote.generateUnifiedRoutingQuote
+>
 const mockGenerateQuote = quoteService.generateQuote as jest.MockedFunction<typeof quoteService.generateQuote>
 const mockGetTokenInfo = quoteBlockchain.getTokenInfo as jest.MockedFunction<typeof quoteBlockchain.getTokenInfo>
 const mockGenerateLimitOrderQuote = orderUtils.generateLimitOrderQuote as jest.MockedFunction<
@@ -75,6 +85,7 @@ describe('POST /v1/limit_order_quote integration', () => {
 
   beforeEach(() => {
     app = createTestApp()
+    mockGenerateUnifiedRoutingQuote.mockReset()
     mockGenerateQuote.mockReset()
     mockGetTokenInfo.mockReset()
     mockGenerateLimitOrderQuote.mockReset()
@@ -92,7 +103,7 @@ describe('POST /v1/limit_order_quote integration', () => {
       route: [[]],
       routeString: 'WETH/USDC',
     }
-    mockGenerateQuote.mockResolvedValue({ routing: 'CLASSIC', quote: classicQuote })
+    mockGenerateUnifiedRoutingQuote.mockResolvedValue({ routing: 'CLASSIC', quote: classicQuote })
 
     mockGetTokenInfo.mockImplementation((token: string) =>
       Promise.resolve({ decimals: token === TOKEN_OUT || token === TOKEN_OUT_ARB ? 6 : 18 })
@@ -228,7 +239,7 @@ describe('POST /v1/limit_order_quote integration', () => {
   })
 
   it('returns 500 when classic quote is not CLASSIC routing', async () => {
-    mockGenerateQuote.mockResolvedValueOnce({
+    mockGenerateUnifiedRoutingQuote.mockResolvedValueOnce({
       routing: 'DUTCH_V2',
       quote: { orderInfo: {} },
     })

@@ -1,8 +1,8 @@
 import { BigNumber, ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-import { OrderInfo, UniswapXOrder } from "../order";
-import { ValidationInfo } from "../order/validation";
+import { OrderInfo, UniswapXOrder } from "../order/index.js";
+import { ValidationInfo } from "../order/validation.js";
 
 /**
  * Builder for generating orders
@@ -34,8 +34,7 @@ export abstract class OrderBuilder {
   }
 
   validation(info: ValidationInfo): OrderBuilder {
-    this.orderInfo.additionalValidationContract =
-      info.additionalValidationContract;
+    this.orderInfo.additionalValidationContract = info.additionalValidationContract;
     this.orderInfo.additionalValidationData = info.additionalValidationData;
     return this;
   }
@@ -51,17 +50,11 @@ export abstract class OrderBuilder {
     invariant(this.orderInfo.deadline !== undefined, "deadline not set");
     invariant(
       this.orderInfo.deadline > Date.now() / 1000,
-      `Deadline must be in the future: ${this.orderInfo.deadline}`
+      `Deadline must be in the future: ${this.orderInfo.deadline}`,
     );
     invariant(this.orderInfo.swapper !== undefined, "swapper not set");
-    invariant(
-      this.orderInfo.additionalValidationContract !== undefined,
-      "validation contract not set"
-    );
-    invariant(
-      this.orderInfo.additionalValidationData !== undefined,
-      "validation data not set"
-    );
+    invariant(this.orderInfo.additionalValidationContract !== undefined, "validation contract not set");
+    invariant(this.orderInfo.additionalValidationData !== undefined, "validation data not set");
     return {
       reactor: this.orderInfo.reactor,
       swapper: this.orderInfo.swapper,

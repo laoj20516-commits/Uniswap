@@ -1,47 +1,146 @@
 import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
-import { ExpandoRow } from 'components/AccountDrawer/MiniPortfolio/ExpandoRow'
+import {
+  EXPANDO_ROW_HEADER_HEIGHT,
+  ExpandoRowHeader,
+} from 'components/AccountDrawer/MiniPortfolio/ExpandoRow'
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
 import PortfolioRow, {
+  PORTFOLIO_TOKEN_ROW_HEIGHT,
   PortfolioSkeleton,
 } from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
+import {
+  buildTokensTabListItems,
+  TokensTabListItem,
+} from 'components/AccountDrawer/MiniPortfolio/Tokens/tokensTabListItems'
 import { DeltaArrow } from 'components/Tokens/TokenDetails/Delta'
-import { useAccount } from 'hooks/useAccount'
+import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useTokenContextMenu } from 'hooks/useTokenContextMenu'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
-import { useCallback, useState } from 'react'
-import { Trans } from 'react-i18next'
-import { useTranslation } from 'react-i18next'
+import { CSSProperties, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import AutoSizer from 'react-virtualized-auto-sizer'
+import { areEqual, VariableSizeList } from 'react-window'
 import { ThemedText } from 'theme/components'
 import { EllipsisTamaguiStyle } from 'theme/components/styles'
-import { AnimatePresence, Flex, Text, Tooltip } from 'ui/src'
+import { Flex, Text, Tooltip } from 'ui/src'
 import { ContextMenu } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { NATIVE_TOKEN_PLACEHOLDER } from 'uniswap/src/constants/addresses'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { useSortedPortfolioBalances } from 'uniswap/src/features/dataApi/balances'
+import { buildSortedPortfolioBalancesFromQueryData } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { portfolioTokenRowTestId, TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
 import { getChainUrlParam } from 'utils/chainParams'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
+type TokensListData = {
+  items: TokensTabListItem[]
+  showHiddenTokens: boolean
+  toggleHiddenTokens: () => void
+}
+
+/** Matches `@types/react-window` `ListChildComponentProps` + typed `itemData` (same pattern as OnchainItemList.web). */
+type TokensTabVirtualRowProps = {
+  index: number
+  style: CSSProperties
+  data: TokensListData
+}
+
+function getTokensTabItemSize(item: TokensTabListItem): number {
+  return item.kind === 'hiddenHeader' ? EXPANDO_ROW_HEADER_HEIGHT : PORTFOLIO_TOKEN_ROW_HEIGHT
+}
+
+const TokensTabVirtualRow = memo(function TokensTabVirtualRow({
+  index,
+  style,
+  data,
+}: TokensTabVirtualRowProps) {
+  const item = data.items[index]
+  if (!item) {
+    return null
+  }
+
+  if (item.kind === 'hiddenHeader') {
+    return (
+      <Flex style={style}>
+        <ExpandoRowHeader
+          numItems={item.numItems}
+          isExpanded={data.showHiddenTokens}
+          toggle={data.toggleHiddenTokens}
+        />
+      </Flex>
+    )
+  }
+
+  return (
+    <Flex style={style}>
+      <TokenRow tokenBalance={item.tokenBalance} />
+    </Flex>
+  )
+}, areEqual)
+
 export default function Tokens() {
   const accountDrawer = useAccountDrawer()
-  const account = useAccount()
+  const { isTestnetModeEnabled } = useEnabledChains()
 
   const [showHiddenTokens, setShowHiddenTokens] = useState(false)
 
-  const { data: sortedPortfolioBalances, loading } = useSortedPortfolioBalances({
-    address: account?.address,
-  })
+  // Adaptive path only: read provider query (cacheOnly). AuthenticatedHeader subscribes while the
+  // drawer is open; PrefetchBalancesWrapper warms on hover — TokensTab must not subscribe again.
+  const adaptiveBalancesQuery = useTokenBalancesQuery({ cacheOnly: true })
+  const sortedPortfolioBalances = useMemo(
+    () =>
+      buildSortedPortfolioBalancesFromQueryData(adaptiveBalancesQuery.data, isTestnetModeEnabled),
+    [adaptiveBalancesQuery.data, isTestnetModeEnabled],
+  )
+  const { balances: visibleBalances, hiddenBalances } = sortedPortfolioBalances
 
-  const isLoading = loading && !sortedPortfolioBalances
+  const isLoading =
+    Boolean(adaptiveBalancesQuery.loading) &&
+    !adaptiveBalancesQuery.data &&
+    visibleBalances.length === 0 &&
+    hiddenBalances.length === 0
 
-  const hiddenBalances = sortedPortfolioBalances?.hiddenBalances ?? []
-  const visibleBalances = sortedPortfolioBalances?.balances ?? []
+  const toggleHiddenTokens = useCallback(() => {
+    setShowHiddenTokens((prev) => !prev)
+  }, [])
+
+  const listItems = useMemo(
+    () =>
+      buildTokensTabListItems({
+        visibleBalances,
+        hiddenBalances,
+        showHiddenTokens,
+      }),
+    [visibleBalances, hiddenBalances, showHiddenTokens],
+  )
+
+  const listData = useMemo<TokensListData>(
+    () => ({
+      items: listItems,
+      showHiddenTokens,
+      toggleHiddenTokens,
+    }),
+    [listItems, showHiddenTokens, toggleHiddenTokens],
+  )
+
+  const listRef = useRef<VariableSizeList>(null)
+  const getItemSize = useCallback(
+    (index: number) => {
+      const item = listItems[index]
+      return item ? getTokensTabItemSize(item) : PORTFOLIO_TOKEN_ROW_HEIGHT
+    },
+    [listItems],
+  )
+
+  useEffect(() => {
+    listRef.current?.resetAfterIndex(0, true)
+  }, [listItems])
 
   if (isLoading) {
     return <PortfolioSkeleton />
@@ -60,23 +159,25 @@ export default function Tokens() {
     )
   }
 
-  const toggleHiddenTokens = () => setShowHiddenTokens((showHiddenTokens) => !showHiddenTokens)
-
   return (
-    <AnimatePresence>
-      {visibleBalances.map((tokenBalance) => (
-        <TokenRow key={tokenBalance.id} tokenBalance={tokenBalance} />
-      ))}
-      <ExpandoRow
-        isExpanded={showHiddenTokens}
-        toggle={toggleHiddenTokens}
-        numItems={hiddenBalances.length}
-      >
-        {hiddenBalances.map((tokenBalance) => (
-          <TokenRow key={tokenBalance.id} tokenBalance={tokenBalance} />
-        ))}
-      </ExpandoRow>
-    </AnimatePresence>
+    <Flex flex={1} width="100%" height="100%" minHeight={0} data-testid={TestID.MiniPortfolioTokensList}>
+      <AutoSizer disableWidth>
+        {({ height }: { height: number }) => (
+          <VariableSizeList
+            ref={listRef}
+            height={height}
+            width="100%"
+            itemCount={listItems.length}
+            itemSize={getItemSize}
+            itemData={listData}
+            itemKey={(index, data) => data.items[index]?.key ?? String(index)}
+            overscanCount={6}
+          >
+            {TokensTabVirtualRow}
+          </VariableSizeList>
+        )}
+      </AutoSizer>
+    </Flex>
   )
 }
 
@@ -119,6 +220,7 @@ function TokenRow({ tokenBalance }: { tokenBalance: PortfolioBalance }) {
 
   const portfolioRow = (
     <PortfolioRow
+      testID={portfolioTokenRowTestId(chainId, tokenAddress)}
       left={<PortfolioLogo chainId={chainId} currencies={[currency]} size={40} />}
       title={
         <Text variant="subheading2" {...EllipsisTamaguiStyle}>

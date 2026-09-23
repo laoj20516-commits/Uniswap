@@ -1,6 +1,9 @@
 import { useMemo } from 'react'
 import { OnchainItemListOptionType, PoolOption } from 'uniswap/src/components/lists/items/types'
-import { PoolSearchResultHydrated, PoolSearchResultStored } from 'uniswap/src/features/search/SearchResult'
+import {
+  PoolSearchResultHydrated,
+  PoolSearchResultStored,
+} from 'uniswap/src/features/search/SearchResult'
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { CurrencyId } from 'uniswap/src/types/currency'
 
@@ -10,7 +13,12 @@ export function usePoolSearchResultsToPoolOptions(
   // combine all pool search results' tokens' currencyIds in an array of de-duped currencyIds
   // & then fetch currencyInfos for all
   const currencyIds: CurrencyId[] = useMemo(
-    () => Array.from(new Set(searchResults.flatMap((result) => [result.token0CurrencyId, result.token1CurrencyId]))),
+    () =>
+      Array.from(
+        new Set(
+          searchResults.flatMap((result) => [result.token0CurrencyId, result.token1CurrencyId]),
+        ),
+      ),
     [searchResults],
   )
   const currencyInfos = useCurrencyInfos(currencyIds)
@@ -24,12 +32,26 @@ export function usePoolSearchResultsToPoolOptions(
     // build PoolOptions
     return searchResults
       .map((searchResult): PoolOption | undefined => {
-        const { chainId, poolId, protocolVersion, hookAddress, feeTier, token0CurrencyId, token1CurrencyId } =
-          searchResult
+        const {
+          chainId,
+          poolId,
+          protocolVersion,
+          hookAddress,
+          feeTier,
+          token0CurrencyId,
+          token1CurrencyId,
+        } = searchResult
         const token0CurrencyInfo = currencyIdToCurrencyInfo[token0CurrencyId.toLowerCase()]
         const token1CurrencyInfo = currencyIdToCurrencyInfo[token1CurrencyId.toLowerCase()]
 
-        if (!poolId || !chainId || !protocolVersion || !feeTier || !token0CurrencyInfo || !token1CurrencyInfo) {
+        if (
+          !poolId ||
+          !chainId ||
+          !protocolVersion ||
+          !feeTier ||
+          !token0CurrencyInfo ||
+          !token1CurrencyInfo
+        ) {
           return undefined
         }
 
@@ -47,7 +69,9 @@ export function usePoolSearchResultsToPoolOptions(
           tvlUSD: 'tvlUSD' in searchResult ? searchResult.tvlUSD : undefined,
           volume24hUSD: 'volume24hUSD' in searchResult ? searchResult.volume24hUSD : undefined,
           liquidityChange24hPercent:
-            'liquidityChange24hPercent' in searchResult ? searchResult.liquidityChange24hPercent : undefined,
+            'liquidityChange24hPercent' in searchResult
+              ? searchResult.liquidityChange24hPercent
+              : undefined,
           apr24hPercent: 'apr24hPercent' in searchResult ? searchResult.apr24hPercent : undefined,
         }
       })

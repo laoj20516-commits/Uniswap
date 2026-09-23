@@ -29,8 +29,10 @@ const FIXTURE_YAML = path.join(DIR, 'fixtures', 'merged-mihomo-profile.yaml')
 const FIXTURE_APPDATA_SANITIZED = path.join(DIR, 'fixtures', 'R535-from-appdata.sanitized.yaml')
 const SCRIPT_SWMQ = path.join(DIR, 'profiles', 'swmqCVqEyh6Z.js')
 const SCRIPT_GLOBAL = path.join(DIR, 'profiles', 'Script.js')
+const MERGE_YAML = path.join(DIR, 'profiles', 'Merge.yaml')
 const SYNC_PS1 = path.join(DIR, 'sync-to-verge.ps1')
 const SYNC_CJS = path.join(DIR, 'tools', 'sync-to-verge.cjs')
+const { mergeYamlChecks } = require('./tools/merge-yaml-checks.cjs')
 
 function loadFixtureConfig() {
   const text = fs.readFileSync(FIXTURE_YAML, 'utf8')
@@ -68,17 +70,90 @@ function assertCloudflareProbeReplaced(groups) {
   const lb = groups.find((g) => g && g.name === '♻️自动选择')
   assert.ok(lb)
   assert.match(String(lb.url), /gstatic\.com\/generate_204/)
+  assert.ok(!lb.lazy)
   assert.ok(!lb.timeout || lb.timeout >= 10000)
 
   const fb = groups.find((g) => g && g.name === '🔯故障转移')
   assert.ok(fb)
   assert.match(String(fb.url), /gstatic\.com\/generate_204/)
+  assert.ok(!fb.lazy)
+}
+
+function assertNoCloudflareGenerate204Probes(groups) {
+  for (const g of groups) {
+    if (!g || g.url == null) continue
+    const url = String(g.url)
+    if (/generate_204/i.test(url) && /cloudflare/i.test(url)) {
+      assert.fail(`group ${g.name} still uses cloudflare probe: ${url}`)
+    }
+  }
 }
 
 function assertCursorAutoStreamSafeWhenPresent(groups) {
   const cur = groups.find((g) => g && g.name === 'CURSOR_AUTO')
   if (!cur || !Array.isArray(cur.proxies)) return
   assert.ok(!cur.proxies.some((n) => /anytls|tuic/i.test(String(n))))
+  assert.ok(
+    !cur.proxies.some((n) => String(n).toUpperCase() === 'DIRECT'),
+    'CURSOR_AUTO must not include DIRECT (url-test would pick it and break dev/browser on CN networks)',
+  )
+}
+
+function assertCursorStreamNoDirectWhenPresent(groups) {
+  const cs = groups.find((g) => g && g.name === 'CURSOR_STREAM')
+  if (!cs || !Array.isArray(cs.proxies)) return
+  assert.ok(
+    !cs.proxies.some((n) => String(n).toUpperCase() === 'DIRECT'),
+    'CURSOR_STREAM must not include DIRECT (TUN fake-ip buffers Chat/Agent SSE)',
+  )
+}
+
+function isLikelyMixedRelayName(name) {
+  return /[（(]\s*M\s*[）)]/i.test(String(name))
+}
+
+function assertNoMieruOrMixedRelayProxies(config) {
+  const proxies = config && config.proxies
+  assert.ok(Array.isArray(proxies))
+  for (const px of proxies) {
+    if (!px) continue
+    assert.notEqual(String(px.type || '').toLowerCase(), 'mieru', `mieru proxy should be pruned: ${px.name}`)
+    assert.ok(!isLikelyMixedRelayName(px.name), `(M) proxy should be pruned: ${px.name}`)
+  }
+}
+
+function assertNoMixedRelayInHealthCheckGroups(groups) {
+  for (const g of groups) {
+    if (!g || (g.type !== 'url-test' && g.type !== 'fallback')) continue
+    if (!Array.isArray(g.proxies)) continue
+    for (const n of g.proxies) {
+      assert.ok(!isLikelyMixedRelayName(n), `group ${g.name} still lists (M) proxy: ${n}`)
+    }
+  }
+}
+
+function assertMixedRelayStrippedFromSelectGroups(groups) {
+  for (const g of groups) {
+    if (!g || g.type !== 'select' || g.name === 'M') continue
+    if (!Array.isArray(g.proxies)) continue
+    for (const n of g.proxies) {
+      assert.ok(!isLikelyMixedRelayName(n), `select ${g.name} still lists (M) leaf: ${n}`)
+    }
+  }
+}
+
+function assertChinaSafeDns(out) {
+  const dns = out.dns
+  assert.ok(dns)
+  assert.equal(dns['respect-rules'], false)
+  assert.equal(dns.ipv6, false)
+  assert.equal(out.ipv6, false)
+  assert.ok(!String(dns.nameserver.join('\n')).includes('8.8.8.8'))
+  assert.ok(!String(dns['default-nameserver'].join('\n')).includes('system'))
+  const match = out.rules.find((r) => typeof r === 'string' && r.startsWith('MATCH,'))
+  assert.ok(match)
+  assert.ok(!String(match).endsWith(',GLOBAL'))
+  assert.ok(!String(match).endsWith(',CURSOR_AUTO'))
 }
 
 function defaultAppDataSubscriptionPath() {
@@ -206,6 +281,9 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
       const api2RuleIdx = rules.findIndex(
         (r) => typeof r === 'string' && r.startsWith('DOMAIN,api2.cursor.sh,'),
       )
+      const agentApi5RuleIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,agent.api5.cursor.sh,'),
+      )
       const knowledgeMcpRuleIdx = rules.findIndex((r) =>
         typeof r === 'string' ? r.startsWith('DOMAIN,knowledge-mcp.global.api.aws,') : false,
       )
@@ -219,13 +297,24 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,node.exe,'),
       )
       const api2Line = api2RuleIdx >= 0 ? rules[api2RuleIdx] : ''
+      const agentLine = agentApi5RuleIdx >= 0 ? rules[agentApi5RuleIdx] : ''
       assert.ok(
         api2RuleIdx >= 0 && cursorShIdx >= 0 && api2RuleIdx < cursorShIdx,
         'api2.cursor.sh explicit rule must precede DOMAIN-SUFFIX,cursor.sh',
       )
       assert.ok(
-        typeof api2Line === 'string' && !String(api2Line).endsWith(',DIRECT'),
-        'api2.cursor.sh should use auto proxy pool (mainland DIRECT to AWS often times out)',
+        typeof api2Line === 'string' && String(api2Line).endsWith(',CURSOR_FIX_AUTO'),
+        'api2.cursor.sh should use CURSOR_FIX_AUTO Hy2 pool (avoid TUN DIRECT SSE buffering)',
+      )
+      assert.ok(
+        typeof agentLine === 'string' && String(agentLine).endsWith(',CURSOR_FIX_AUTO'),
+        'agent.api5.cursor.sh should use CURSOR_FIX_AUTO for Agent SSE',
+      )
+      const knowledgeLine =
+        knowledgeMcpRuleIdx >= 0 ? rules[knowledgeMcpRuleIdx] : ''
+      assert.ok(
+        typeof knowledgeLine === 'string' && String(knowledgeLine).endsWith(',CURSOR_STREAM'),
+        'knowledge-mcp.global.api.aws should use CURSOR_STREAM',
       )
       assert.ok(knowledgeMcpRuleIdx >= 0, 'knowledge-mcp.global.api.aws explicit rule must exist')
       assert.ok(
@@ -396,6 +485,24 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         dns.fallback.some((r) => String(r) === '223.5.5.5' || String(r) === '119.29.29.29'),
         'dns.fallback should include local reachable DNS defaults',
       )
+      assert.ok(
+        Array.isArray(dns['fake-ip-filter']) &&
+          dns['fake-ip-filter'].some((x) => String(x) === '+.cursor.sh'),
+        'Cursor DIRECT: fake-ip-filter should include +.cursor.sh',
+      )
+      assert.ok(
+        Array.isArray(nsp['+.cursor.sh']) &&
+          nsp['+.cursor.sh'].some((x) => String(x) === '223.5.5.5'),
+        'Cursor DIRECT: nameserver-policy should resolve cursor.sh via domestic DNS',
+      )
+      assert.ok(
+        nsp['+.google.com'] == null,
+        'Google/YouTube must not use domestic nameserver-policy (avoids DNS pollution to wrong IPs)',
+      )
+      const ipv6MsftReject = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,ipv6.msftconnecttest.com,REJECT'),
+      )
+      assert.ok(ipv6MsftReject, 'ipv6.msftconnecttest.com should REJECT when kernel IPv6 is off')
     })
 
     test(`${path.basename(
@@ -496,29 +603,71 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
 
     test(`${path.basename(
       scriptPath,
+    )}: CURSOR_FIX_AUTO appends 自动选择 / 故障转移 as ultimate fallback`, () => {
+      const main = loadMainFromScriptFile(scriptPath)
+      const out = main(cloneConfig(loadFixtureConfig()), 'integration')
+      const gca = (out['proxy-groups'] || []).find((x) => x && x.name === 'CURSOR_FIX_AUTO')
+      assert.ok(gca && Array.isArray(gca.proxies) && gca.proxies.length > 0)
+      const joined = gca.proxies.map(String).join('\n')
+      assert.match(joined, /自动选择/)
+    })
+
+    test(`${path.basename(
+      scriptPath,
     )}: CURSOR_AUTO strips AnyTLS and Tuic; url-test/fallback use gstatic probe`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadFixtureConfig()), 'integration')
       const groups = out['proxy-groups']
       assert.ok(Array.isArray(groups))
       assertCursorAutoStreamSafeWhenPresent(groups)
+      assertCursorStreamNoDirectWhenPresent(groups)
       const cur = groups.find((g) => g && g.name === 'CURSOR_AUTO')
       assert.ok(cur && Array.isArray(cur.proxies))
       assertCloudflareProbeReplaced(groups)
+      assertNoMieruOrMixedRelayProxies(out)
+      assertNoMixedRelayInHealthCheckGroups(groups)
+      assertMixedRelayStrippedFromSelectGroups(groups)
+      assert.equal(out['unified-delay'], false)
+      assertChinaSafeDns(out)
     })
 
     test(`${path.basename(
       scriptPath,
-    )}: spotify routes to US leaf policy (not raw 故障转移 name in rule)`, () => {
+    )}: spotify routes to dev cursor policy (not raw 故障转移 name in rule)`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadFixtureConfig()), 'integration')
       const line = findRuleLine(
         out.rules,
         (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,spotify.com,'),
       )
-      assert.match(line, /🇺🇸29美国旧金山-全网优化\(AnyTLS\)|♻️自动选择/)
+      assert.match(
+        line,
+        /CURSOR_FIX_AUTO|CURSOR_AUTO|CURSOR_FIX|🇺🇸29美国旧金山-全网优化\(AnyTLS\)|♻️自动选择/,
+      )
       assert.ok(!line.endsWith(',🔯故障转移'), 'spotify should not bind to failover group alone')
     })
+
+    test(`${path.basename(
+      scriptPath,
+    )}: github.com prepends to cursor dev policy (not ♻️自动选择)`, () => {
+      const main = loadMainFromScriptFile(scriptPath)
+      const out = main(cloneConfig(loadFixtureConfig()), 'integration')
+      const gh = out.rules.find((r) => /^DOMAIN-SUFFIX,github\.com,/i.test(String(r)))
+      assert.ok(gh, 'expected github.com rule')
+      assert.match(String(gh), /CURSOR_FIX_AUTO|CURSOR_AUTO|CURSOR_FIX/)
+      assert.ok(!String(gh).includes('♻️自动选择'))
+    })
+
+    if (scriptPath === SCRIPT_GLOBAL) {
+      test(`${path.basename(scriptPath)}: registry.npmjs.org prepends to cursor dev policy (not ♻️自动选择)`, () => {
+        const main = loadMainFromScriptFile(scriptPath)
+        const out = main(cloneConfig(loadFixtureConfig()), 'integration')
+        const npm = out.rules.find((r) => String(r).includes('registry.npmjs.org'))
+        assert.ok(npm, 'expected registry.npmjs.org rule')
+        assert.match(String(npm), /CURSOR_FIX_AUTO|CURSOR_AUTO|CURSOR_FIX/)
+        assert.ok(!String(npm).includes('♻️自动选择'))
+      })
+    }
   }
 })
 
@@ -639,7 +788,57 @@ describe('AppData-shaped subscription (sanitized fixture + real main)', () => {
       const groups = out['proxy-groups']
       assert.ok(Array.isArray(groups))
       assertCloudflareProbeReplaced(groups)
+      assertNoCloudflareGenerate204Probes(groups)
       assertCursorAutoStreamSafeWhenPresent(groups)
+      assertCursorStreamNoDirectWhenPresent(groups)
+      assertNoMieruOrMixedRelayProxies(out)
+      assertNoMixedRelayInHealthCheckGroups(groups)
+      assertMixedRelayStrippedFromSelectGroups(groups)
+      assert.equal(out['unified-delay'], false)
+      assertChinaSafeDns(out)
+
+      const anvilRule = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,anvil.exe,'),
+      )
+      assert.ok(anvilRule, 'anvil.exe process rule must exist')
+      assert.ok(
+        !String(anvilRule).endsWith(',DIRECT'),
+        'anvil fork RPC must use DEV_PROXY (DIRECT TLS timeout on CN networks)',
+      )
+      assert.ok(String(anvilRule).endsWith(',DEV_PROXY'), 'anvil.exe should route via DEV_PROXY')
+      const anvilIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,anvil.exe,'),
+      )
+      const infuraIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,infura.io,'),
+      )
+      const infuraRule = infuraIdx >= 0 ? out.rules[infuraIdx] : ''
+      const nodeProcIdxEarly = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,node.exe,'),
+      )
+      const uniswapIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,gateway.uniswap.org,'),
+      )
+      assert.ok(anvilIdx >= 0 && infuraIdx >= 0, 'anvil and infura rules must exist')
+      assert.ok(
+        String(infuraRule).endsWith(',DEV_PROXY'),
+        'infura.io fork RPC must use DEV_PROXY (not CURSOR_AUTO[DIRECT])',
+      )
+      assert.ok(
+        infuraIdx < anvilIdx,
+        'infura.io domain rule should precede anvil.exe process rule (domain match first)',
+      )
+      assert.ok(uniswapIdx >= 0, 'gateway.uniswap.org dev rule must exist')
+      assert.ok(
+        nodeProcIdxEarly >= 0 && uniswapIdx < nodeProcIdxEarly,
+        'Uniswap domain rules must precede PROCESS-NAME,node.exe',
+      )
+      const devGroup = (out['proxy-groups'] || []).find((g) => g && g.name === 'DEV_PROXY')
+      assert.ok(devGroup, 'DEV_PROXY proxy group must exist for yarn dev')
+      assert.ok(
+        !devGroup.proxies.includes('DIRECT'),
+        'DEV_PROXY must not include DIRECT (CN TLS timeout)',
+      )
 
       const dnsR = out.dns
       assert.ok(dnsR && Array.isArray(dnsR.nameserver))
@@ -662,11 +861,12 @@ describe('AppData-shaped subscription (sanitized fixture + real main)', () => {
       )
       assert.ok(fbR.some((x) => String(x) === '223.5.5.5'))
       const ffR = dnsR['fallback-filter']
-      assert.ok(ffR && typeof ffR === 'object' && Array.isArray(ffR.domain))
+      assert.ok(ffR && typeof ffR === 'object')
       assert.ok(
-        ffR.domain.some((d) => String(d).includes('google')),
-        'existing subscription fallback-filter must be preserved',
+        !Array.isArray(ffR.domain),
+        'fallback-filter.domain removed to avoid polluted google/youtube fallback path',
       )
+      assert.equal(ffR.geoip, true)
     })
   }
 
@@ -681,11 +881,21 @@ describe('AppData-shaped subscription (sanitized fixture + real main)', () => {
     const out = main(cloneConfig(doc), 'live-appdata')
     assert.ok(Array.isArray(out.rules) && out.rules.length > 200)
     assertCloudflareProbeReplaced(out['proxy-groups'])
+    assertNoMieruOrMixedRelayProxies(out)
+    assertNoMixedRelayInHealthCheckGroups(out['proxy-groups'])
+  })
+})
+
+describe('Merge.yaml canonical template', () => {
+  test('passes clash-merge smoke structure checks', () => {
+    const text = fs.readFileSync(MERGE_YAML, 'utf8')
+    const errs = mergeYamlChecks(text)
+    assert.deepEqual(errs, [])
   })
 })
 
 describe('sync-to-verge.cjs (node + temp dest)', () => {
-  test('copies both profile scripts when --dest is set', () => {
+  test('copies profile scripts and Merge.yaml when --dest is set', () => {
     const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'verge-sync-node-'))
     try {
       const r = spawnSync(process.execPath, [SYNC_CJS, `--dest=${dest}`], { encoding: 'utf8' })
@@ -696,6 +906,9 @@ describe('sync-to-verge.cjs (node + temp dest)', () => {
       const c = fs.readFileSync(path.join(dest, 'Script.js'))
       const d = fs.readFileSync(path.join(DIR, 'profiles', 'Script.js'))
       assert.deepEqual(c, d)
+      const e = fs.readFileSync(path.join(dest, 'Merge.yaml'))
+      const f = fs.readFileSync(MERGE_YAML)
+      assert.deepEqual(e, f)
     } finally {
       fs.rmSync(dest, { recursive: true, force: true })
     }
@@ -704,7 +917,7 @@ describe('sync-to-verge.cjs (node + temp dest)', () => {
 
 describe('sync-to-verge.ps1 (real PowerShell + temp dest)', () => {
   test(
-    'copies both profile scripts to -Dest when provided',
+    'copies profile scripts and Merge.yaml to -Dest when provided',
     { skip: process.platform !== 'win32' },
     () => {
       const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'verge-sync-test-'))
@@ -721,6 +934,9 @@ describe('sync-to-verge.ps1 (real PowerShell + temp dest)', () => {
         const c = fs.readFileSync(path.join(dest, 'Script.js'))
         const d = fs.readFileSync(path.join(DIR, 'profiles', 'Script.js'))
         assert.deepEqual(c, d)
+        const e = fs.readFileSync(path.join(dest, 'Merge.yaml'))
+        const f = fs.readFileSync(MERGE_YAML)
+        assert.deepEqual(e, f)
       } finally {
         fs.rmSync(dest, { recursive: true, force: true })
       }

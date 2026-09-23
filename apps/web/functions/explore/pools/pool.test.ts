@@ -1,20 +1,24 @@
+import { cloudTestWebOrigin } from '../../test-utils/cloudTestWebOrigin'
+
+const origin = cloudTestWebOrigin()
+
 const pools = [
   {
     address: '0xCBCdF9626bC03E24f779434178A73a0B4bad62eD',
     network: 'ethereum',
     name: 'WBTC/WETH',
-    image: 'http://localhost:3000/api/image/pools/ethereum/0xCBCdF9626bC03E24f779434178A73a0B4bad62eD',
+    image: `${origin}/api/image/pools/ethereum/0xCBCdF9626bC03E24f779434178A73a0B4bad62eD`,
   },
   {
     address: '0xD1F1baD4c9E6c44DeC1e9bF3B94902205c5Cd6C3',
     network: 'optimism',
     name: 'USDC/WLD',
-    image: 'http://localhost:3000/api/image/pools/optimism/0xD1F1baD4c9E6c44DeC1e9bF3B94902205c5Cd6C3',
+    image: `${origin}/api/image/pools/optimism/0xD1F1baD4c9E6c44DeC1e9bF3B94902205c5Cd6C3`,
   },
 ]
 
 test.each(pools)('should inject metadata for valid pools', async (pool) => {
-  const url = 'http://localhost:3000/explore/pools/' + pool.network + '/' + pool.address
+  const url = `${origin}/explore/pools/${pool.network}/${pool.address}`
   const body = await fetch(new Request(url)).then((res) => res.text())
   // Avoid brittle full-document snapshots; assert only meta contracts.
   expect(body).toContain(`<meta property="og:title" content="${pool.name} on Uniswap" data-rh="true">`)
@@ -33,9 +37,9 @@ test.each(pools)('should inject metadata for valid pools', async (pool) => {
 })
 
 const invalidPools = [
-  'http://localhost:3000/explore/pools/ethereum/0xa0b869',
-  'http://localhost:3000/explore/pools/invalidnetwork',
-  'http://localhost:3000/explore/pools/optimism/0x0',
+  `${origin}/explore/pools/ethereum/0xa0b869`,
+  `${origin}/explore/pools/invalidnetwork`,
+  `${origin}/explore/pools/optimism/0x0`,
 ]
 
 test.each(invalidPools)('should not inject metadata for invalid pools', async (url) => {

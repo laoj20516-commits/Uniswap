@@ -66,7 +66,10 @@ export function useFilterCallbacks(
     setSearchFilter(null)
   }, [])
 
-  const onChangeText = useCallback((newSearchFilter: string) => setSearchFilter(newSearchFilter), [setSearchFilter])
+  const onChangeText = useCallback(
+    (newSearchFilter: string) => setSearchFilter(newSearchFilter),
+    [setSearchFilter],
+  )
 
   return {
     chainFilter,
@@ -79,7 +82,9 @@ export function useFilterCallbacks(
   }
 }
 
-const getNativeCurrencyNames = (chains: UniverseChainId[]): { chainId: UniverseChainId; name: string }[] =>
+const getNativeCurrencyNames = (
+  chains: UniverseChainId[],
+): { chainId: UniverseChainId; name: string }[] =>
   chains
     .map((chainId) => {
       return isTestnetChain(chainId)

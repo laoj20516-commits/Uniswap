@@ -1,12 +1,12 @@
-import { getTestSelector } from '../utils'
+import { getTestSelector, TestID } from '../utils'
 
-describe('Token explore filter', () => {
+describe.skip('Token explore filter (migrated → src/pages/Explore/TokenExploreFilter.e2e.test.ts)', () => {
   beforeEach(() => {
     cy.visit('/explore/tokens')
   })
 
   function aliasFilteredTokens(filter: string) {
-    cy.get(getTestSelector('token-name')).then((tokens) => {
+    cy.get(getTestSelector(TestID.TokenName)).then((tokens) => {
       cy.wrap(
         Array.from(tokens).filter((token) => token.innerText.toLowerCase().includes(filter)),
       ).as('filteredTokens')
@@ -14,9 +14,9 @@ describe('Token explore filter', () => {
   }
 
   function searchFor(filter: string) {
-    cy.get(getTestSelector('explore-tokens-search-input')).clear().type(filter).type('{enter}')
+    cy.get(getTestSelector(TestID.ExploreTokensSearchInput)).clear().type(filter).type('{enter}')
     // wait for it to finish the filtered render
-    cy.get(getTestSelector('token-name')).first().contains(filter, {
+    cy.get(getTestSelector(TestID.TokenName)).first().contains(filter, {
       matchCase: false,
     })
   }
@@ -30,7 +30,7 @@ describe('Token explore filter', () => {
         .map((_i, token) => token.innerText)
         .get()
 
-      cy.get(getTestSelector('token-name')).then((tokens) => {
+      cy.get(getTestSelector(TestID.TokenName)).then((tokens) => {
         const tokenTexts = Cypress.$(tokens)
           .map((_i, token) => token.innerText)
           .get()

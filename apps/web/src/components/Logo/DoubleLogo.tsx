@@ -9,6 +9,7 @@ import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { SplitLogo } from 'uniswap/src/components/CurrencyLogo/SplitLogo'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 import { isMobileApp } from 'utilities/src/platform'
 
 const MissingImageLogo = styled.div<{
@@ -78,8 +79,10 @@ export const DoubleCurrencyLogo = memo(function DoubleCurrencyLogo({
   includeNetwork?: boolean
 }) {
   const currencyInfos = [useCurrencyInfo(currencies?.[0]), useCurrencyInfo(currencies?.[1])]
-  const invalidCurrencyLogo0 = !currencyInfos[0]?.logoUrl
-  const invalidCurrencyLogo1 = !currencyInfos[1]?.logoUrl
+  const logoUrl0 = normalizeTokenLogoUrl(currencyInfos[0]?.logoUrl)
+  const logoUrl1 = normalizeTokenLogoUrl(currencyInfos[1]?.logoUrl)
+  const invalidCurrencyLogo0 = !logoUrl0
+  const invalidCurrencyLogo1 = !logoUrl1
   const chainId = includeNetwork ? currencyInfos[0]?.currency.chainId ?? null : null
 
   if (invalidCurrencyLogo0 && invalidCurrencyLogo1) {
@@ -91,11 +94,11 @@ export const DoubleCurrencyLogo = memo(function DoubleCurrencyLogo({
       />
     )
   }
-  if (invalidCurrencyLogo0 && currencyInfos[1]?.logoUrl) {
-    return <TokenLogo url={currencyInfos[1].logoUrl} size={size} chainId={chainId} />
+  if (invalidCurrencyLogo0 && logoUrl1) {
+    return <TokenLogo url={logoUrl1} size={size} chainId={chainId} />
   }
-  if (invalidCurrencyLogo1 && currencyInfos[0]?.logoUrl) {
-    return <TokenLogo url={currencyInfos[0]?.logoUrl} size={size} chainId={chainId} />
+  if (invalidCurrencyLogo1 && logoUrl0) {
+    return <TokenLogo url={logoUrl0} size={size} chainId={chainId} />
   }
   return (
     <SplitLogo

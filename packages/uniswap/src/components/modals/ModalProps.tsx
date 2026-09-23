@@ -5,6 +5,9 @@ import { ColorTokens, SpaceTokens, View } from 'ui/src'
 import { HandleBarProps } from 'uniswap/src/components/modals/HandleBar'
 import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 
+/** MOB-2526: shared with `AdaptiveWebModal` alignment prop. */
+export type ModalLayoutAlignment = 'center' | 'top'
+
 export type ModalProps = PropsWithChildren<{
   animatedPosition?: SharedValue<number>
   hideHandlebar?: boolean
@@ -35,7 +38,7 @@ export type ModalProps = PropsWithChildren<{
   skipLogImpression?: boolean
 
   // TODO MOB-2526 refactor Modal to more platform-agnostic
-  alignment?: 'center' | 'top'
+  alignment?: ModalLayoutAlignment
   hideScrim?: boolean
   maxWidth?: ComponentProps<typeof View>['maxWidth']
   maxHeight?: ComponentProps<typeof View>['maxHeight']
@@ -48,4 +51,6 @@ export type ModalProps = PropsWithChildren<{
   flex?: ComponentProps<typeof View>['flex']
   zIndex?: number
   focusHook?: ComponentProps<typeof BottomSheetView>['focusHook']
+  /** Host test id for web `AdaptiveWebModal` / sheet (E2E + RTL). */
+  testID?: string
 }>

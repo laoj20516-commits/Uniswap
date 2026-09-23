@@ -34,8 +34,10 @@ export function PillMultiToggle({
     setTabState({ ...tabState, currentTab })
     onSelectOption?.(currentTab)
   }
-  const setIntentIndicator = (intentAt: TabLayout | null): void => setTabState({ ...tabState, intentAt })
-  const setActiveIndicator = (activeAt: TabLayout | null): void => setTabState({ ...tabState, activeAt })
+  const setIntentIndicator = (intentAt: TabLayout | null): void =>
+    setTabState({ ...tabState, intentAt })
+  const setActiveIndicator = (activeAt: TabLayout | null): void =>
+    setTabState({ ...tabState, activeAt })
 
   const { activeAt, currentTab } = tabState
 
@@ -87,7 +89,12 @@ export function PillMultiToggle({
             />
           )}
         </AnimatePresence>
-        <Tabs.List disablePassBorderRadius backgroundColor="transparent" gap="$spacing12" loop={false}>
+        <Tabs.List
+          disablePassBorderRadius
+          backgroundColor="transparent"
+          gap="$spacing12"
+          loop={false}
+        >
           {options.map((tab) => {
             const { value, display } = tab
             return (
@@ -100,7 +107,10 @@ export function PillMultiToggle({
                 value={value}
                 onInteraction={handleOnInteraction}
               >
-                <Text color={isActiveTab(value) ? activeTextColor : '$neutral2'} variant="buttonLabel3">
+                <Text
+                  color={isActiveTab(value) ? activeTextColor : '$neutral2'}
+                  variant="buttonLabel3"
+                >
                   {display || value}
                 </Text>
               </Tabs.Tab>

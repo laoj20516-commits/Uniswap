@@ -37,13 +37,19 @@ export function Shine({ children, disabled }: ShineProps): JSX.Element {
     ...StyleSheet.absoluteFillObject,
     transform: [
       {
-        translateX: interpolate(xPosition.value, [0, 1], [layout ? -layout.width : 0, layout ? layout.width : 0]),
+        translateX: interpolate(
+          xPosition.value,
+          [0, 1],
+          [layout ? -layout.width : 0, layout ? layout.width : 0],
+        ),
       },
     ],
   }))
 
   const handleOnLayout = useEvent(
-    (event: { nativeEvent: { layout: React.SetStateAction<LayoutRectangle | null | undefined> } }): void => {
+    (event: {
+      nativeEvent: { layout: React.SetStateAction<LayoutRectangle | null | undefined> }
+    }): void => {
       setLayout(event.nativeEvent.layout)
     },
   )
@@ -58,10 +64,17 @@ export function Shine({ children, disabled }: ShineProps): JSX.Element {
       return BLACK_HEX_COLOR
     })()
 
-    return [opacify(0, hexColorForOpacifying), opacify(44, hexColorForOpacifying), opacify(0, hexColorForOpacifying)]
+    return [
+      opacify(0, hexColorForOpacifying),
+      opacify(44, hexColorForOpacifying),
+      opacify(0, hexColorForOpacifying),
+    ]
   }, [colors.black])
 
-  const maskedViewStyle = useMemo(() => ({ width: layout?.width, height: layout?.height }), [layout])
+  const maskedViewStyle = useMemo(
+    () => ({ width: layout?.width, height: layout?.height }),
+    [layout],
+  )
 
   if (disabled) {
     return children

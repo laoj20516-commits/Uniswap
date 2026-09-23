@@ -6,7 +6,6 @@ import { useTrendingTokensCurrencyInfos } from 'uniswap/src/components/TokenSele
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { Address } from 'viem'
 
 type Maybe<T> = T | null | undefined
 
@@ -28,17 +27,27 @@ export function useTrendingTokensOptions(
     loading: loadingTokens,
   } = useTrendingTokensCurrencyInfos(chainFilter)
 
-  const tokenOptions = useCurrencyInfosToTokenOptions({ currencyInfos: tokens, portfolioBalancesById })
+  const tokenOptions = useCurrencyInfosToTokenOptions({
+    currencyInfos: tokens,
+    portfolioBalancesById,
+  })
 
+  // Mirror TokenSelectorSwapOutputList: once trending token options exist, do not block the list on
+  // portfolio balance fetch (show tokens with empty balances while portfolio resolves or errors).
   // Apollo can keep `loading` true briefly after an error when `notifyOnNetworkStatusChange` is on;
   // once we have a terminal `error`, that source should not keep the combined loading flag true.
   const loading =
-    (loadingPorfolioBalancesById && !portfolioBalancesByIdError) || (loadingTokens && !tokensError)
+    tokenOptions != null
+      ? false
+      : (loadingPorfolioBalancesById && !portfolioBalancesByIdError) ||
+        (loadingTokens && !tokensError)
 
   const refetch = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
       await Promise.all([
-        portfolioBalancesByIdRefetch?.(_variables),
+        address ? portfolioBalancesByIdRefetch?.(_variables) : Promise.resolve(),
         refetchTokens?.(),
       ])
       return {
@@ -47,7 +56,7 @@ export function useTrendingTokensOptions(
         networkStatus: 7,
       } as ApolloQueryResult<TokenOption[] | undefined>
     },
-    [portfolioBalancesByIdRefetch, refetchTokens, tokenOptions],
+    [address, portfolioBalancesByIdRefetch, refetchTokens, tokenOptions],
   )
 
   // Use `== null` (not `!x`) so an empty map `{}` from a successful "no balances" response is not

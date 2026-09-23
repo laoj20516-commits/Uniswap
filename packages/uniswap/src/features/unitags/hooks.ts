@@ -1,4 +1,3 @@
-import { Address } from 'viem'
 import { useUnitagsAddressQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsAddressQuery'
 import { useUnitagsUsernameQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery'
 import { UnitagAddressResponse, UnitagUsernameResponse } from 'uniswap/src/features/unitags/types'
@@ -14,7 +13,11 @@ export const useUnitagByAddress = (
   return { unitag: data, loading: isLoading, pending: isPending, fetching: isFetching }
 }
 
-export const useUnitagByName = (username?: string): { unitag?: UnitagUsernameResponse; loading: boolean } => {
-  const { data, isLoading } = useUnitagsUsernameQuery({ params: username ? { username } : undefined })
+export const useUnitagByName = (
+  username?: string,
+): { unitag?: UnitagUsernameResponse; loading: boolean } => {
+  const { data, isLoading } = useUnitagsUsernameQuery({
+    params: username ? { username } : undefined,
+  })
   return { unitag: data, loading: isLoading }
 }

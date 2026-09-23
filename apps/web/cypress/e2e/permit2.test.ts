@@ -13,7 +13,7 @@ function initiateSwap(swapButtonText?: string) {
   cy.contains(swapButtonText ?? 'Confirm swap').click()
 }
 
-describe('Permit2', () => {
+describe.skip('Permit2 (migrated → src/pages/Swap/Permit2.e2e.test.ts)', () => {
   function setupInputs(inputToken: Token, outputToken: Token) {
     // Sets up a swap between inputToken and outputToken.
     cy.visit(`/swap/?inputCurrency=${inputToken.address}&outputCurrency=${outputToken.address}`)

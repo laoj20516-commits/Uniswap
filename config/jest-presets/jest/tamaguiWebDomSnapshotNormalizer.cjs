@@ -90,6 +90,50 @@ function normalizeTamaguiVolatileThemeHashes(html) {
 }
 
 /**
+ * Production serves token logos from `/web/{host}/…` static mirrors (see `webMirrorPath.ts`).
+ * Snapshots should use that canonical path so HTTPS CDN URLs and mirror paths compare equal.
+ */
+function normalizeSnapshotImageSrcValue(src) {
+  if (typeof src !== 'string' || !src) {
+    return src
+  }
+  const withoutQuery = src.split('?')[0].split('#')[0]
+  const coingeckoAssets = withoutQuery.match(/^https?:\/\/assets\.coingecko\.com\/(.+)$/i)
+  if (coingeckoAssets) {
+    return `/web/assets.coingecko.com/${coingeckoAssets[1]}`
+  }
+  const coingeckoCoinImages = withoutQuery.match(/^https?:\/\/coin-images\.coingecko\.com\/(.+)$/i)
+  if (coingeckoCoinImages) {
+    return `/web/coin-images.coingecko.com/${coingeckoCoinImages[1]}`
+  }
+  const githubRaw = withoutQuery.match(/^https?:\/\/raw\.githubusercontent\.com\/(.+)$/i)
+  if (githubRaw) {
+    return `/web/raw.githubusercontent.com/${githubRaw[1]}`
+  }
+  return withoutQuery
+}
+
+/**
+ * Radix/Tamagui Dialog injects visually hidden DialogTitle nodes for a11y; strip from snapshots.
+ */
+function normalizeDialogTitleAccessibilityNodes(html) {
+  return html.replace(
+    /<span[^>]*class="[^"]*font_unset[^"]*"[^>]*>\s*<h2[^>]*class="[^"]*is_DialogTitle[^"]*"[^>]*\/>\s*<\/span>\s*/gi,
+    '',
+  )
+}
+
+function normalizeSnapshotImageSrcAttributes(html) {
+  return html.replace(/\bsrc=(["'])([^"']+)\1/gi, (full, quote, src) => {
+    const normalized = normalizeSnapshotImageSrcValue(src)
+    if (normalized === src) {
+      return full
+    }
+    return `src=${quote}${normalized}${quote}`
+  })
+}
+
+/**
  * Collapse transparent border color spellings Tamagui/RN Web may alternate between.
  */
 function normalizeTransparentBorderColors(html) {
@@ -115,6 +159,8 @@ function normalizeTamaguiWebDomSnapshotString(html) {
   s = normalizeRnwAtomicClassTokens(s)
   s = normalizeTamaguiFontFingerprintClasses(s)
   s = normalizeTamaguiVolatileThemeHashes(s)
+  s = normalizeSnapshotImageSrcAttributes(s)
+  s = normalizeDialogTitleAccessibilityNodes(s)
   s = normalizeTransparentBorderColors(s)
   s = normalizeTouchableAreaSnapshotString(s)
   return s
@@ -127,6 +173,9 @@ module.exports = {
   normalizeRnwAtomicClassTokens,
   normalizeTamaguiFontFingerprintClasses,
   normalizeTamaguiVolatileThemeHashes,
+  normalizeSnapshotImageSrcValue,
+  normalizeSnapshotImageSrcAttributes,
+  normalizeDialogTitleAccessibilityNodes,
   normalizeTransparentBorderColors,
   normalizeTamaguiWebDomSnapshotString,
 }

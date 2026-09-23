@@ -1,4 +1,4 @@
-import { SignatureLike } from "@ethersproject/bytes";
+import type { SignatureLike } from "@ethersproject/bytes";
 import {
   PermitBatchTransferFrom,
   PermitBatchTransferFromData,
@@ -37,10 +37,7 @@ export type RelayFeeJSON = Omit<RelayFee, "startAmount" | "endAmount"> & {
   endAmount: string;
 };
 
-type RelayOrderNestedOrderInfo = Omit<
-  OrderInfo,
-  "additionalValidationContract" | "additionalValidationData"
->;
+type RelayOrderNestedOrderInfo = Omit<OrderInfo, "additionalValidationContract" | "additionalValidationData">;
 
 export type RelayOrderInfo = RelayOrderNestedOrderInfo & {
   input: RelayInput;
@@ -48,10 +45,7 @@ export type RelayOrderInfo = RelayOrderNestedOrderInfo & {
   universalRouterCalldata: string;
 };
 
-export type RelayOrderInfoJSON = Omit<
-  RelayOrderInfo,
-  "nonce" | "input" | "fee"
-> & {
+export type RelayOrderInfoJSON = Omit<RelayOrderInfo, "nonce" | "input" | "fee"> & {
   nonce: string;
   input: RelayInputJSON;
   fee: RelayFeeJSON;
@@ -109,7 +103,7 @@ export class RelayOrder implements OffChainOrder {
   constructor(
     public readonly info: RelayOrderInfo,
     public readonly chainId: number,
-    readonly _permit2Address?: string
+    readonly _permit2Address?: string,
   ) {
     if (_permit2Address) {
       this.permit2Address = _permit2Address;
@@ -120,11 +114,7 @@ export class RelayOrder implements OffChainOrder {
     }
   }
 
-  static fromJSON(
-    json: RelayOrderInfoJSON,
-    chainId: number,
-    _permit2Address?: string
-  ): RelayOrder {
+  static fromJSON(json: RelayOrderInfoJSON, chainId: number, _permit2Address?: string): RelayOrder {
     return new RelayOrder(
       {
         ...json,
@@ -143,7 +133,7 @@ export class RelayOrder implements OffChainOrder {
         },
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
@@ -179,7 +169,7 @@ export class RelayOrder implements OffChainOrder {
         universalRouterCalldata: universalRouterCalldata,
       },
       chainId,
-      permit2
+      permit2,
     );
   }
 
@@ -214,24 +204,15 @@ export class RelayOrder implements OffChainOrder {
    * @inheritdoc order
    */
   get blockOverrides(): BlockOverrides {
-    return undefined
+    return undefined;
   }
 
   serialize(): string {
     const abiCoder = new ethers.utils.AbiCoder();
     return abiCoder.encode(RELAY_ORDER_ABI, [
       [
-        [
-          this.info.reactor,
-          this.info.swapper,
-          this.info.nonce,
-          this.info.deadline,
-        ],
-        [
-          this.info.input.token,
-          this.info.input.amount,
-          this.info.input.recipient,
-        ],
+        [this.info.reactor, this.info.swapper, this.info.nonce, this.info.deadline],
+        [this.info.input.token, this.info.input.amount, this.info.input.recipient],
         [
           this.info.fee.token,
           this.info.fee.startAmount,
@@ -250,14 +231,9 @@ export class RelayOrder implements OffChainOrder {
   getSigner(signature: SignatureLike): string {
     return ethers.utils.computeAddress(
       ethers.utils.recoverPublicKey(
-        SignatureTransfer.hash(
-          this.toPermit(),
-          this.permit2Address,
-          this.chainId,
-          this.witness()
-        ),
-        signature
-      )
+        SignatureTransfer.hash(this.toPermit(), this.permit2Address, this.chainId, this.witness()),
+        signature,
+      ),
     );
   }
 
@@ -269,7 +245,7 @@ export class RelayOrder implements OffChainOrder {
       this.toPermit(),
       this.permit2Address,
       this.chainId,
-      this.witness()
+      this.witness(),
     ) as PermitBatchTransferFromData;
   }
 
@@ -277,9 +253,7 @@ export class RelayOrder implements OffChainOrder {
    * @inheritdoc OrderInterface
    */
   hash(): string {
-    return ethers.utils._TypedDataEncoder
-      .from(RELAY_WITNESS_TYPES)
-      .hash(this.witnessInfo());
+    return ethers.utils._TypedDataEncoder.from(RELAY_WITNESS_TYPES).hash(this.witnessInfo());
   }
 
   /**
@@ -297,7 +271,7 @@ export class RelayOrder implements OffChainOrder {
             startAmount: this.info.fee.startAmount,
             endAmount: this.info.fee.endAmount,
           },
-          options.timestamp
+          options.timestamp,
         ),
       },
     };

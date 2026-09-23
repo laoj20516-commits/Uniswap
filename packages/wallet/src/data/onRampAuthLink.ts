@@ -7,16 +7,26 @@ import { ON_RAMP_AUTH_MAX_LIMIT, createOnRampTransactionsAuth } from 'wallet/src
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { SignerManager } from 'wallet/src/features/wallet/signing/SignerManager'
 
-export function getOnRampAuthLink(accounts: Record<string, Account>, signerManager: SignerManager): ApolloLink {
+export function getOnRampAuthLink(
+  accounts: Record<string, Account>,
+  signerManager: SignerManager,
+): ApolloLink {
   return setContext(async (operation, prevContext) => {
     const account = accounts[operation.variables?.address]
 
-    if (account?.type !== AccountType.SignerMnemonic || operation.operationName !== GQLQueries.TransactionList) {
+    if (
+      account?.type !== AccountType.SignerMnemonic ||
+      operation.operationName !== GQLQueries.TransactionList
+    ) {
       return prevContext
     }
 
     try {
-      const onRampAuth = await createOnRampTransactionsAuth(ON_RAMP_AUTH_MAX_LIMIT, account, signerManager)
+      const onRampAuth = await createOnRampTransactionsAuth(
+        ON_RAMP_AUTH_MAX_LIMIT,
+        account,
+        signerManager,
+      )
 
       return {
         ...prevContext,

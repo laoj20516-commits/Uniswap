@@ -819,7 +819,7 @@ export async function getV4CandidatePools({
         fee = isPoolFeeDynamic(tokenA!, tokenB!, Number(subgraphPool.tickSpacing), subgraphPool.hooks, subgraphPool.id)
           ? DYNAMIC_FEE_FLAG
           : fee
-      } catch (err) {
+      } catch {
         log.info(
           { subgraphPool },
           `Dropping candidate pool for ${subgraphPool.token0.id}/${subgraphPool.token1.id}/${subgraphPool.feeTier} because fee tier not supported`
@@ -1198,7 +1198,7 @@ export async function getV3CandidatePools({
     let fee: FeeAmount
     try {
       fee = parseFeeAmount(subgraphPool.feeTier)
-    } catch (err) {
+    } catch {
       log.info(
         { subgraphPool },
         `Dropping candidate pool for ${subgraphPool.token0.id}/${subgraphPool.token1.id}/${subgraphPool.feeTier} because fee tier not supported`
@@ -1960,7 +1960,7 @@ export async function getMixedRouteCandidatePools({
       let fee: FeeAmount
       try {
         fee = Number(subgraphPool.feeTier)
-      } catch (err) {
+      } catch {
         log.info(
           { subgraphPool },
           `Dropping candidate pool for ${subgraphPool.token0.id}/${subgraphPool.token1.id}/${subgraphPool.feeTier}/${subgraphPool.tickSpacing}/${subgraphPool.hooks} because fee tier not supported`
@@ -1993,7 +1993,7 @@ export async function getMixedRouteCandidatePools({
       let fee: FeeAmount
       try {
         fee = parseFeeAmount(subgraphPool.feeTier)
-      } catch (err) {
+      } catch {
         log.info(
           { subgraphPool },
           `Dropping candidate pool for ${subgraphPool.token0.id}/${subgraphPool.token1.id}/${subgraphPool.feeTier} because fee tier not supported`

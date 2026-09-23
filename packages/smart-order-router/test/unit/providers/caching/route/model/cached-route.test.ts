@@ -130,7 +130,8 @@ describe('CachedRoute', () => {
       const route = new MixedRoute(
         [USDC_WETH_LOW, V4_ETH_WETH_FAKE_POOL[ChainId.MAINNET], ETH_USDT_V4_LOW],
         USDC_MAINNET,
-        USDT_MAINNET
+        USDT_MAINNET,
+        /* retainFakePools */ true
       )
       const cachedRoute = new CachedRoute({ route, percent: 100 })
 

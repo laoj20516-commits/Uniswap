@@ -11,8 +11,6 @@ import {
   WRAPPED_NATIVE_CURRENCY,
 } from '../../../../src'
 
-require('../../../../scripts/load-monorepo-env.cjs')()
-
 describe('PoolProvider', () => {
   it.skip('can fetch pool state (requires live JSON-RPC)', async () => {
     const chainProvider = ID_TO_PROVIDER(ChainId.MAINNET)

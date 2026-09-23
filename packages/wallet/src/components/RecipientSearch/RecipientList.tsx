@@ -27,7 +27,11 @@ const listFlexEnterExitProps = isWeb
   ? { animateEnter: 'fadeIn' as const }
   : { animateEnterExit: 'fadeInOut' as const }
 
-export function RecipientList({ onPress, sections, renderedInModal = false }: RecipientListProps): JSX.Element {
+export function RecipientList({
+  onPress,
+  sections,
+  renderedInModal = false,
+}: RecipientListProps): JSX.Element {
   const insets = useAppInsets()
 
   const sectionsWithStableKeys = useMemo(
@@ -79,7 +83,9 @@ export function RecipientList({ onPress, sections, renderedInModal = false }: Re
   )
 }
 
-function SectionHeader(info: { section: SectionListData<SearchableRecipient> }): JSX.Element | null {
+function SectionHeader(info: {
+  section: SectionListData<SearchableRecipient>
+}): JSX.Element | null {
   return info.section.title ? (
     <Flex animation="fast" backgroundColor="$surface1" py="$spacing8" {...listFlexEnterExitProps}>
       <Text color="$neutral2" variant="subheading2">
@@ -98,9 +104,15 @@ interface RecipientProps {
   onPress: (recipient: SearchableRecipient) => void
 }
 
-export const RecipientRow = memo(function RecipientRow({ recipient, onPress }: RecipientProps): JSX.Element {
+export const RecipientRow = memo(function RecipientRow({
+  recipient,
+  onPress,
+}: RecipientProps): JSX.Element {
   const domain = recipient.name
-    ? extractDomain(recipient.name, recipient.isUnitag ? SearchResultType.Unitag : SearchResultType.ENSAddress)
+    ? extractDomain(
+        recipient.name,
+        recipient.isUnitag ? SearchResultType.Unitag : SearchResultType.ENSAddress,
+      )
     : undefined
 
   const onPressWithAnalytics = (): void => {

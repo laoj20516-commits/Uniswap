@@ -1,12 +1,12 @@
 import { BigNumber, ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants";
-import { MissingConfiguration } from "../errors";
-import { DutchInput, DutchOrder, DutchOrderInfo, DutchOutput } from "../order";
-import { ValidationInfo } from "../order/validation";
+import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants.js";
+import { MissingConfiguration } from "../errors.js";
+import { DutchInput, DutchOrder, DutchOrderInfo, DutchOutput } from "../order/index.js";
+import { ValidationInfo } from "../order/validation.js";
 
-import { OrderBuilder } from "./OrderBuilder";
+import { OrderBuilder } from "./OrderBuilder.js";
 
 /**
  * Helper builder for generating dutch limit orders
@@ -23,10 +23,7 @@ export class DutchOrderBuilder extends OrderBuilder {
       .swapper(order.info.swapper)
       .nonce(order.info.nonce)
       .input(order.info.input)
-      .exclusiveFiller(
-        order.info.exclusiveFiller,
-        order.info.exclusivityOverrideBps
-      )
+      .exclusiveFiller(order.info.exclusiveFiller, order.info.exclusivityOverrideBps)
       .validation({
         additionalValidationContract: order.info.additionalValidationContract,
         additionalValidationData: order.info.additionalValidationData,
@@ -41,7 +38,7 @@ export class DutchOrderBuilder extends OrderBuilder {
   constructor(
     private chainId: number,
     reactorAddress?: string,
-    private permit2Address?: string
+    private permit2Address?: string,
   ) {
     super();
 
@@ -89,7 +86,7 @@ export class DutchOrderBuilder extends OrderBuilder {
     }
     invariant(
       output.startAmount.gte(output.endAmount),
-      `startAmount must be greater than endAmount: ${output.startAmount.toString()}`
+      `startAmount must be greater than endAmount: ${output.startAmount.toString()}`,
     );
     this.info.outputs.push(output);
     return this;
@@ -121,23 +118,14 @@ export class DutchOrderBuilder extends OrderBuilder {
   }
 
   // ensures that we only change non fee outputs
-  nonFeeRecipient(
-    newRecipient: string,
-    feeRecipient?: string
-  ): DutchOrderBuilder {
-    invariant(
-      newRecipient !== feeRecipient,
-      `newRecipient must be different from feeRecipient: ${newRecipient}`
-    );
+  nonFeeRecipient(newRecipient: string, feeRecipient?: string): DutchOrderBuilder {
+    invariant(newRecipient !== feeRecipient, `newRecipient must be different from feeRecipient: ${newRecipient}`);
     if (!this.info.outputs) {
       return this;
     }
     this.info.outputs = this.info.outputs.map((output) => {
       // if fee output then pass through
-      if (
-        feeRecipient &&
-        output.recipient.toLowerCase() === feeRecipient.toLowerCase()
-      ) {
+      if (feeRecipient && output.recipient.toLowerCase() === feeRecipient.toLowerCase()) {
         return output;
       }
 
@@ -149,10 +137,7 @@ export class DutchOrderBuilder extends OrderBuilder {
     return this;
   }
 
-  exclusiveFiller(
-    exclusiveFiller: string,
-    exclusivityOverrideBps: BigNumber
-  ): DutchOrderBuilder {
+  exclusiveFiller(exclusiveFiller: string, exclusivityOverrideBps: BigNumber): DutchOrderBuilder {
     this.info.exclusiveFiller = exclusiveFiller;
     this.info.exclusivityOverrideBps = exclusivityOverrideBps;
     return this;
@@ -162,32 +147,20 @@ export class DutchOrderBuilder extends OrderBuilder {
     invariant(this.info.decayStartTime !== undefined, "decayStartTime not set");
     invariant(this.info.input !== undefined, "input not set");
     invariant(this.info.decayEndTime !== undefined, "decayEndTime not set");
+    invariant(this.info.exclusiveFiller !== undefined, "exclusiveFiller not set");
+    invariant(this.info.exclusivityOverrideBps !== undefined, "exclusivityOverrideBps not set");
+    invariant(this.info.outputs !== undefined && this.info.outputs.length !== 0, "outputs not set");
     invariant(
-      this.info.exclusiveFiller !== undefined,
-      "exclusiveFiller not set"
+      this.info.decayEndTime !== undefined || this.getOrderInfo().deadline !== undefined,
+      "Must set either deadline or decayEndTime",
     );
     invariant(
-      this.info.exclusivityOverrideBps !== undefined,
-      "exclusivityOverrideBps not set"
+      !this.orderInfo.deadline || this.info.decayStartTime <= this.orderInfo.deadline,
+      `decayStartTime must be before or same as deadline: ${this.info.decayStartTime}`,
     );
     invariant(
-      this.info.outputs !== undefined && this.info.outputs.length !== 0,
-      "outputs not set"
-    );
-    invariant(
-      this.info.decayEndTime !== undefined ||
-        this.getOrderInfo().deadline !== undefined,
-      "Must set either deadline or decayEndTime"
-    );
-    invariant(
-      !this.orderInfo.deadline ||
-        this.info.decayStartTime <= this.orderInfo.deadline,
-      `decayStartTime must be before or same as deadline: ${this.info.decayStartTime}`
-    );
-    invariant(
-      !this.orderInfo.deadline ||
-        this.info.decayEndTime <= this.orderInfo.deadline,
-      `decayEndTime must be before or same as deadline: ${this.info.decayEndTime}`
+      !this.orderInfo.deadline || this.info.decayEndTime <= this.orderInfo.deadline,
+      `decayEndTime must be before or same as deadline: ${this.info.decayEndTime}`,
     );
 
     return new DutchOrder(
@@ -200,7 +173,7 @@ export class DutchOrderBuilder extends OrderBuilder {
         outputs: this.info.outputs,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
 }

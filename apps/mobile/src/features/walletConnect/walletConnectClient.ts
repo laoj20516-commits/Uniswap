@@ -18,20 +18,17 @@ let wcWeb3WalletReady: Promise<void> | undefined
 let wcWeb3WalletReadyResolve: (() => void) | undefined
 let wcWeb3WalletReadyReject: ((e: unknown) => void) | undefined
 
-function ensureReadyDeferred(): void {
-  if (wcWeb3WalletReady !== undefined) {
-    return
+function ensureReadyDeferred(): Promise<void> {
+  if (wcWeb3WalletReady === undefined) {
+    wcWeb3WalletReady = new Promise<void>((resolve, reject) => {
+      wcWeb3WalletReadyResolve = resolve
+      wcWeb3WalletReadyReject = reject
+    })
   }
-  wcWeb3WalletReady = new Promise<void>((resolve, reject) => {
-    wcWeb3WalletReadyResolve = resolve
-    wcWeb3WalletReadyReject = reject
-  })
+  return wcWeb3WalletReady
 }
 
-export const waitForWcWeb3WalletIsReady = (): Promise<void> => {
-  ensureReadyDeferred()
-  return wcWeb3WalletReady!
-}
+export const waitForWcWeb3WalletIsReady = (): Promise<void> => ensureReadyDeferred()
 
 function getProjectId(): string {
   if (isDevEnv()) {
@@ -51,13 +48,13 @@ export function assignWalletKitForTests(kit: Partial<IWalletKit>): void {
   if (process.env.NODE_ENV !== 'test') {
     throw new Error('assignWalletKitForTests is only for unit tests (NODE_ENV=test)')
   }
-  ensureReadyDeferred()
+  wcWeb3WalletReady = ensureReadyDeferred()
   wcWeb3Wallet = kit as IWalletKit
   wcWeb3WalletReadyResolve?.()
 }
 
 export async function initializeWeb3Wallet(): Promise<void> {
-  ensureReadyDeferred()
+  wcWeb3WalletReady = ensureReadyDeferred()
   try {
     // Dynamic imports keep WalletConnect off the critical path for any module that only imports
     // `waitForWcWeb3WalletIsReady` / `wcWeb3Wallet` (e.g. deep link sagas, tests).

@@ -6,7 +6,9 @@ import { AddressTransactionsSelector } from 'uniswap/src/features/transactions/s
 import { transactionActions } from 'uniswap/src/features/transactions/slice'
 import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import {
+  isFinalizedTxStatus,
   TransactionStatus,
+  type FinalizedTransactionDetails,
   type OnChainTransactionDetails,
   type TransactionDetails,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
@@ -22,7 +24,26 @@ interface TransactionRepositoryReduxContext {
   runSagaEffect: RunSagaEffect
 }
 
-export const createTransactionRepositoryRedux = (ctx: TransactionRepositoryReduxContext): TransactionRepository => {
+/** Aligns with `isFinalizedTx` validation in transactionDetails (Redux payload must be `FinalizedTransactionDetails`). */
+function buildFinalizedTransactionDetails(
+  transaction: OnChainTransactionDetails,
+  status: TransactionStatus,
+): FinalizedTransactionDetails {
+  if (status === TransactionStatus.Success) {
+    if (!transaction.hash) {
+      throw new Error('finalizeTransaction: success status requires transaction hash')
+    }
+    return { ...transaction, status, hash: transaction.hash }
+  }
+  if (isFinalizedTxStatus(status)) {
+    return { ...transaction, status }
+  }
+  throw new Error(`finalizeTransaction: status ${status} is not a finalized status`)
+}
+
+export const createTransactionRepositoryRedux = (
+  ctx: TransactionRepositoryReduxContext,
+): TransactionRepository => {
   return createAsyncTransactionRepository({
     sagaRepo: createSagaTransactionRepository(ctx),
     runSagaEffect: ctx.runSagaEffect,
@@ -61,7 +82,9 @@ interface SagaTransactionRepository {
 /**
  * Create a transaction repository that returns saga effects
  */
-function createSagaTransactionRepository(ctx: TransactionRepositoryReduxContext): SagaTransactionRepository {
+function createSagaTransactionRepository(
+  ctx: TransactionRepositoryReduxContext,
+): SagaTransactionRepository {
   // Create the transaction selector once
   const selectAddressTransactions = ctx.makeSelectAddressTransactions()
 
@@ -96,39 +119,40 @@ function createSagaTransactionRepository(ctx: TransactionRepositoryReduxContext)
     })
 
     return put(
-      ctx.actions.finalizeTransaction({
-        ...input.transaction,
-        // @ts-expect-error - TODO: fix this
-        status: input.status,
-      }),
+      ctx.actions.finalizeTransaction(
+        buildFinalizedTransactionDetails(input.transaction, input.status),
+      ),
     )
   }
 
-  const getPendingPrivateTransactionCount: SagaTransactionRepository['getPendingPrivateTransactionCount'] = (input) => {
-    // Return a select effect that will get and filter transactions
-    return select((state: UniswapState) => {
-      const pendingTransactions = selectAddressTransactions(state, input.address as Address)
+  const getPendingPrivateTransactionCount: SagaTransactionRepository['getPendingPrivateTransactionCount'] =
+    (input) => {
+      // Return a select effect that will get and filter transactions
+      return select((state: UniswapState) => {
+        const pendingTransactions = selectAddressTransactions(state, input.address as Address)
 
-      if (!pendingTransactions) {
-        return 0
-      }
+        if (!pendingTransactions) {
+          return 0
+        }
 
-      const filteredTransactions: TransactionDetails[] = pendingTransactions.filter((tx) => {
-        const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
-        return Boolean(
-          tx.chainId === input.chainId &&
-            tx.status === TransactionStatus.Pending &&
-            isClassic(tx) &&
-            Boolean(classicTx.options?.submitViaPrivateRpc) &&
-            classicTx.hash,
-        )
-      })
+        const filteredTransactions: TransactionDetails[] = pendingTransactions.filter((tx) => {
+          const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
+          return Boolean(
+            tx.chainId === input.chainId &&
+              tx.status === TransactionStatus.Pending &&
+              isClassic(tx) &&
+              Boolean(classicTx.options?.submitViaPrivateRpc) &&
+              classicTx.hash,
+          )
+        })
 
-      return filteredTransactions.length
-    }) as SagaGenerator<number, SelectEffect>
-  }
+        return filteredTransactions.length
+      }) as SagaGenerator<number, SelectEffect>
+    }
 
-  const getTransactionsByAddress: SagaTransactionRepository['getTransactionsByAddress'] = (input) => {
+  const getTransactionsByAddress: SagaTransactionRepository['getTransactionsByAddress'] = (
+    input,
+  ) => {
     // Return a select effect
     return select((state: UniswapState) => {
       const transactions = selectAddressTransactions(state, input.address as Address)
@@ -173,11 +197,16 @@ function createAsyncTransactionRepository(ctx: {
       await ctx.runSagaEffect(ctx.sagaRepo.finalizeTransaction(input))
     },
 
-    async getPendingPrivateTransactionCount(input: { address: string; chainId: UniverseChainId }): Promise<number> {
+    async getPendingPrivateTransactionCount(input: {
+      address: string
+      chainId: UniverseChainId
+    }): Promise<number> {
       return await ctx.runSagaEffect(ctx.sagaRepo.getPendingPrivateTransactionCount(input))
     },
 
-    async getTransactionsByAddress(input: { address: string }): Promise<TransactionDetails[] | undefined> {
+    async getTransactionsByAddress(input: {
+      address: string
+    }): Promise<TransactionDetails[] | undefined> {
       return await ctx.runSagaEffect(ctx.sagaRepo.getTransactionsByAddress(input))
     },
   }

@@ -7,6 +7,11 @@ import { validateTokenList } from 'utils/validateTokenList'
 
 const listCache = new Map<string, TokenList>()
 
+/** Clears in-memory list cache (for Jest isolation). */
+export function clearFetchTokenListCacheForTests(): void {
+  listCache.clear()
+}
+
 /**
  * Fetches and validates a token list.
  * For a given token list URL, we try to fetch the list from all the possible HTTP URLs.
@@ -42,6 +47,19 @@ export default async function fetchTokenList(
       throw new Error(message)
     }
     urls = uriToHttpUrls(`${translatedUri}${parsedENS.ensPath ?? ''}`)
+  } else if (listUrl.startsWith('file:')) {
+    // Jest/jsdom defines `window`; `file:` reads are Node-only (fixtures / tooling).
+    if (typeof process === 'undefined' || !process.versions?.node) {
+      throw new Error('Unrecognized list URL protocol.')
+    }
+    const { fileURLToPath } = await import(/* webpackIgnore: true */ 'node:url')
+    const { readFile } = await import(/* webpackIgnore: true */ 'node:fs/promises')
+    const filePath = fileURLToPath(listUrl)
+    const text = await readFile(filePath, 'utf-8')
+    const json = JSON.parse(text)
+    const list = skipValidation ? json : await validateTokenList(json)
+    listCache.set(listUrl, list)
+    return list
   } else {
     // 直接使用原始 URL，CoinGecko API 支持 CORS，可以直接从前端请求
     urls = uriToHttpUrls(listUrl)

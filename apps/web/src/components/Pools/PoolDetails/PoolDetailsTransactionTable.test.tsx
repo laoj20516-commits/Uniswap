@@ -10,6 +10,7 @@ import { mocked } from 'test-utils/mocked'
 import { usdcWethPoolAddress, validParams } from 'test-utils/pools/fixtures'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { screen } from 'test-utils/render'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('graphql/data/pools/usePoolTransactions', () => ({
   ...jest.requireActual<typeof import('graphql/data/pools/usePoolTransactions')>(
@@ -57,7 +58,7 @@ describe('PoolDetailsTransactionsTable', () => {
     const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
-    expect(screen.getByTestId('table-error-modal')).not.toBeNull()
+    expect(screen.getByTestId(TestID.TableErrorModal)).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
@@ -94,7 +95,7 @@ describe('PoolDetailsTransactionsTable', () => {
     const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
-    expect(screen.getByTestId('pool-details-transactions-table')).not.toBeNull()
+    expect(screen.getByTestId(TestID.PoolDetailsTransactionsTable)).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 })

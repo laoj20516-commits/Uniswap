@@ -1,37 +1,127 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`SwapRouter gas tests #exactInput 0 -> 1 -> 2 1`] = `170377`;
+exports[`SwapRouter gas tests #exactInput 0 -> 1 -> 2 1`] = `
+Object {
+  "calldataByteLength": 292,
+  "gasUsed": 170377,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput 0 -> 1 1`] = `105576`;
+exports[`SwapRouter gas tests #exactInput 0 -> 1 1`] = `
+Object {
+  "calldataByteLength": 260,
+  "gasUsed": 105576,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput 0 -> 1 minimal 1`] = `98047`;
+exports[`SwapRouter gas tests #exactInput 0 -> 1 minimal 1`] = `
+Object {
+  "calldataByteLength": 132,
+  "gasUsed": 98059,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput 0 -> WETH9 1`] = `125486`;
+exports[`SwapRouter gas tests #exactInput 0 -> WETH9 1`] = `
+Object {
+  "calldataByteLength": 580,
+  "gasUsed": 125486,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput 2 trades (via router) 1`] = `186551`;
+exports[`SwapRouter gas tests #exactInput 2 trades (via router) 1`] = `
+Object {
+  "calldataByteLength": 964,
+  "gasUsed": 186551,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput 3 trades (directly to sender) 1`] = `256083`;
+exports[`SwapRouter gas tests #exactInput 3 trades (directly to sender) 1`] = `
+Object {
+  "calldataByteLength": 1124,
+  "gasUsed": 256083,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInput WETH9 -> 0 1`] = `103901`;
+exports[`SwapRouter gas tests #exactInput WETH9 -> 0 1`] = `
+Object {
+  "calldataByteLength": 260,
+  "gasUsed": 103901,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInputSingle 0 -> 1 1`] = `104925`;
+exports[`SwapRouter gas tests #exactInputSingle 0 -> 1 1`] = `
+Object {
+  "calldataByteLength": 228,
+  "gasUsed": 104925,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInputSingle 0 -> WETH9 1`] = `124817`;
+exports[`SwapRouter gas tests #exactInputSingle 0 -> WETH9 1`] = `
+Object {
+  "calldataByteLength": 548,
+  "gasUsed": 124817,
+}
+`;
 
-exports[`SwapRouter gas tests #exactInputSingle WETH9 -> 0 1`] = `103250`;
+exports[`SwapRouter gas tests #exactInputSingle WETH9 -> 0 1`] = `
+Object {
+  "calldataByteLength": 228,
+  "gasUsed": 103250,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutput 0 -> 1 -> 2 1`] = `167150`;
+exports[`SwapRouter gas tests #exactOutput 0 -> 1 -> 2 1`] = `
+Object {
+  "calldataByteLength": 452,
+  "gasUsed": 167150,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutput 0 -> 1 1`] = `109574`;
+exports[`SwapRouter gas tests #exactOutput 0 -> 1 1`] = `
+Object {
+  "calldataByteLength": 420,
+  "gasUsed": 109574,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutput 0 -> WETH9 1`] = `126695`;
+exports[`SwapRouter gas tests #exactOutput 0 -> WETH9 1`] = `
+Object {
+  "calldataByteLength": 580,
+  "gasUsed": 126695,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutput WETH9 -> 0 1`] = `117576`;
+exports[`SwapRouter gas tests #exactOutput WETH9 -> 0 1`] = `
+Object {
+  "calldataByteLength": 516,
+  "gasUsed": 117576,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutputSingle 0 -> 1 1`] = `109708`;
+exports[`SwapRouter gas tests #exactOutputSingle 0 -> 1 1`] = `
+Object {
+  "calldataByteLength": 388,
+  "gasUsed": 109708,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutputSingle 0 -> WETH9 1`] = `126829`;
+exports[`SwapRouter gas tests #exactOutputSingle 0 -> WETH9 1`] = `
+Object {
+  "calldataByteLength": 548,
+  "gasUsed": 126829,
+}
+`;
 
-exports[`SwapRouter gas tests #exactOutputSingle WETH9 -> 0 1`] = `112153`;
+exports[`SwapRouter gas tests #exactOutputSingle WETH9 -> 0 1`] = `
+Object {
+  "calldataByteLength": 548,
+  "gasUsed": 112153,
+}
+`;
 
-exports[`SwapRouter gas tests 3 trades (directly to sender) 1`] = `177105`;
+exports[`SwapRouter gas tests 3 trades (directly to sender) 1`] = `
+Object {
+  "calldataByteLength": 772,
+  "gasUsed": 177105,
+}
+`;

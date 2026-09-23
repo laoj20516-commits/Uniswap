@@ -6,7 +6,11 @@ import { AccountType } from 'uniswap/src/features/accounts/types'
 import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/types'
 import { UNITAG_SUFFIX_NO_LEADING_DOT } from 'uniswap/src/features/unitags/constants'
 import { isExtension } from 'utilities/src/platform'
-import { CardType, IntroCardGraphicType, IntroCardProps } from 'wallet/src/components/introCards/IntroCard'
+import {
+  CardType,
+  IntroCardGraphicType,
+  IntroCardProps,
+} from 'wallet/src/components/introCards/IntroCard'
 import { selectHasSkippedUnitagPrompt } from 'wallet/src/features/behaviorHistory/selectors'
 import { useCanActiveAddressClaimUnitag } from 'wallet/src/features/unitags/hooks/useCanActiveAddressClaimUnitag'
 import { useHasAnyAccountsWithUnitag } from 'wallet/src/features/unitags/hooks/useHasAnyAccountsWithUnitag'
@@ -38,14 +42,16 @@ export function useSharedIntroCards({
 
   const hasSkippedUnitagPrompt = useSelector(selectHasSkippedUnitagPrompt)
   const { canClaimUnitag } = useCanActiveAddressClaimUnitag()
-  const { handleClaim: handleUnitagClaim, handleDismiss: handleUnitagDismiss } = useUnitagClaimHandler({
-    analyticsEntryPoint: 'home',
-    navigateToClaim: navigateToUnitagClaim,
-    navigateToIntro: navigateToUnitagIntro,
-  })
+  const { handleClaim: handleUnitagClaim, handleDismiss: handleUnitagDismiss } =
+    useUnitagClaimHandler({
+      analyticsEntryPoint: 'home',
+      navigateToClaim: navigateToUnitagClaim,
+      navigateToIntro: navigateToUnitagIntro,
+    })
 
   const hasAnyUnitags = useHasAnyAccountsWithUnitag()
-  const shouldPromptUnitag = isSignerAccount && !hasSkippedUnitagPrompt && canClaimUnitag && !hasAnyUnitags
+  const shouldPromptUnitag =
+    isSignerAccount && !hasSkippedUnitagPrompt && canClaimUnitag && !hasAnyUnitags
 
   return useMemo(() => {
     const output: IntroCardProps[] = []
@@ -87,5 +93,12 @@ export function useSharedIntroCards({
       cards: output,
       shouldPromptUnitag,
     }
-  }, [externalBackups, shouldPromptUnitag, t, navigateToBackupFlow, handleUnitagClaim, handleUnitagDismiss])
+  }, [
+    externalBackups,
+    shouldPromptUnitag,
+    t,
+    navigateToBackupFlow,
+    handleUnitagClaim,
+    handleUnitagDismiss,
+  ])
 }

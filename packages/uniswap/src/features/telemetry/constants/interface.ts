@@ -24,4 +24,5 @@ export enum InterfaceEventNameLocal {
   LimitedWalletSupportToastLearnMoreButtonClicked = 'Limited Wallet Support Learn More Button Clicked',
   WalletCapabilitiesDetected = 'Wallet Capabilities Detected',
   RecoverableGraphqlWsInterruptionSuppressed = 'Recoverable GraphQL WebSocket Subscription Interruption Suppressed',
+  ExtensionPasskeySignInReferrerDenied = 'Extension Passkey Sign In Referrer Denied',
 }

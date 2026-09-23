@@ -94,14 +94,14 @@ Object {
 exports[`NonfungiblePositionManager #permit owned by eoa gas 1`] = `
 Object {
   "calldataByteLength": 196,
-  "gasUsed": 64516,
+  "gasUsed": 64528,
 }
 `;
 
 exports[`NonfungiblePositionManager #permit owned by verifying contract gas 1`] = `
 Object {
   "calldataByteLength": 196,
-  "gasUsed": 68313,
+  "gasUsed": 68325,
 }
 `;
 

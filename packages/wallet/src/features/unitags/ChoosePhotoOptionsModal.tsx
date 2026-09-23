@@ -66,14 +66,24 @@ export const ChoosePhotoOptionsModal = ({
   if (hasNFTs) {
     options.push({
       item: (
-        <ChoosePhotoOption key={ElementName.OpenNftsList} type={PhotoAction.BrowseNftsList} onPress={onPressNftsList} />
+        <ChoosePhotoOption
+          key={ElementName.OpenNftsList}
+          type={PhotoAction.BrowseNftsList}
+          onPress={onPressNftsList}
+        />
       ),
     })
   }
 
   if (showRemoveOption) {
     options.push({
-      item: <ChoosePhotoOption key={ElementName.Remove} type={PhotoAction.RemovePhoto} onPress={onRemovePhoto} />,
+      item: (
+        <ChoosePhotoOption
+          key={ElementName.Remove}
+          type={PhotoAction.RemovePhoto}
+          onPress={onRemovePhoto}
+        />
+      ),
     })
   }
 
@@ -93,7 +103,12 @@ export const ChoosePhotoOptionsModal = ({
         </Flex>
       </Modal>
       {showNftsList && address && (
-        <ChooseNftModal address={address} setPhotoUri={setPhotoUri} onClose={onCloseNftsList} {...nftModalProps} />
+        <ChooseNftModal
+          address={address}
+          setPhotoUri={setPhotoUri}
+          onClose={onCloseNftsList}
+          {...nftModalProps}
+        />
       )}
     </>
   )
@@ -120,7 +135,9 @@ const ChoosePhotoOption = ({
   } => {
     if (type === PhotoAction.BrowseCameraRoll) {
       return {
-        buttonText: isExtension ? t('unitags.choosePhoto.option.computer') : t('unitags.choosePhoto.option.cameraRoll'),
+        buttonText: isExtension
+          ? t('unitags.choosePhoto.option.computer')
+          : t('unitags.choosePhoto.option.cameraRoll'),
         icon: isExtension ? <Share /> : <Camera />,
       }
     }

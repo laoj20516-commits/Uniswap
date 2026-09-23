@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react-hooks'
 import type { LayoutChangeEvent } from 'react-native'
-import { getHitSlop, useAutoHitSlop } from 'ui/src/components/touchable/TouchableArea/useAutoHitSlop'
+import {
+  getHitSlop,
+  useAutoHitSlop,
+} from 'ui/src/components/touchable/TouchableArea/useAutoHitSlop'
 import { isIOS } from 'utilities/src/platform'
 
 // Mock the isIOS value to test both iOS and Android cases
@@ -14,7 +17,7 @@ const createLayoutEvent = (width: number, height: number, x = 0, y = 0): LayoutC
     nativeEvent: {
       layout: { x, y, width, height },
     },
-  }) as LayoutChangeEvent
+  } as LayoutChangeEvent)
 
 // Helper constants
 const MIN_WIDTH_IOS = 44

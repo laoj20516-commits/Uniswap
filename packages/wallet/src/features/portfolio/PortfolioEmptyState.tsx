@@ -1,6 +1,13 @@
 import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ImageBackground, ImageSourcePropType, StyleProp, StyleSheet, ViewStyle, VirtualizedList } from 'react-native'
+import {
+  ImageBackground,
+  ImageSourcePropType,
+  StyleProp,
+  StyleSheet,
+  ViewStyle,
+  VirtualizedList,
+} from 'react-native'
 import { Flex, useIsDarkMode } from 'ui/src'
 import { CRYPTO_PURCHASE_BACKGROUND_DARK, CRYPTO_PURCHASE_BACKGROUND_LIGHT } from 'ui/src/assets'
 import { ArrowDownCircle, Buy as BuyIcon, PaperStack } from 'ui/src/components/icons'
@@ -46,7 +53,9 @@ export function PortfolioEmptyState({
   const BackgroundImageWrapperCallback = useCallback(
     ({ children }: { children: React.ReactNode }) => {
       return (
-        <BackgroundImage image={isDarkMode ? CRYPTO_PURCHASE_BACKGROUND_DARK : CRYPTO_PURCHASE_BACKGROUND_LIGHT}>
+        <BackgroundImage
+          image={isDarkMode ? CRYPTO_PURCHASE_BACKGROUND_DARK : CRYPTO_PURCHASE_BACKGROUND_LIGHT}
+        >
           {children}
         </BackgroundImage>
       )
@@ -70,7 +79,9 @@ export function PortfolioEmptyState({
         elementName: ElementName.EmptyStateReceive,
         icon:
           cexTransferProviders.length > 0 ? (
-            <OverlappingLogos logos={cexTransferProviders.map((provider) => provider.logos.lightLogo)} />
+            <OverlappingLogos
+              logos={cexTransferProviders.map((provider) => provider.logos.lightLogo)}
+            />
           ) : (
             <ArrowDownCircle color="$accent1" size="$icon.28" />
           ),
@@ -84,12 +95,21 @@ export function PortfolioEmptyState({
         onPress: onPressImport,
       },
     }),
-    [t, onPressBuy, BackgroundImageWrapperCallback, cexTransferProviders, onPressReceive, onPressImport],
+    [
+      t,
+      onPressBuy,
+      BackgroundImageWrapperCallback,
+      cexTransferProviders,
+      onPressReceive,
+      onPressImport,
+    ],
   )
 
   // Order options based on view only status, and wether we have a valid buy handler
   const sortedOptions =
-    isViewOnly && onPressImport ? [options.Import] : [...(onPressBuy ? [options.Buy] : []), options.Receive]
+    isViewOnly && onPressImport
+      ? [options.Import]
+      : [...(onPressBuy ? [options.Buy] : []), options.Receive]
 
   return (
     <Flex gap="$spacing8">

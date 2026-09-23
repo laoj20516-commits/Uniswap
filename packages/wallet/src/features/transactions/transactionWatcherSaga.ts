@@ -1,6 +1,5 @@
 /* eslint-disable max-lines */
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { TradeType } from '@uniswap/sdk-core'
 import { BigNumber, BigNumberish, providers } from 'ethers'
 import { formatEther } from 'ethers/lib/utils'
@@ -22,7 +21,11 @@ import {
   waitForFlashbotsProtectReceipt,
 } from 'uniswap/src/features/providers/FlashbotsRpcProvider'
 import { DEFAULT_FLASHBOTS_ENABLED } from 'uniswap/src/features/providers/createEthersProvider'
-import { MobileAppsFlyerEvents, WalletEventName } from 'uniswap/src/features/telemetry/events'
+import {
+  MobileAppsFlyerEvents,
+  SwapEventName,
+  WalletEventName,
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent, sendAppsFlyerEvent } from 'uniswap/src/features/telemetry/send'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import {
@@ -39,9 +42,19 @@ import {
   updateTransaction,
   upsertFiatOnRampTransaction,
 } from 'uniswap/src/features/transactions/slice'
-import { getRouteAnalyticsData, tradeRoutingToFillType } from 'uniswap/src/features/transactions/swap/analytics'
-import { SwapEventType, timestampTracker } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
-import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
+import {
+  getRouteAnalyticsData,
+  tradeRoutingToFillType,
+} from 'uniswap/src/features/transactions/swap/analytics'
+import {
+  SwapEventType,
+  timestampTracker,
+} from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
+import {
+  isBridge,
+  isClassic,
+  isUniswapX,
+} from 'uniswap/src/features/transactions/swap/utils/routing'
 import { toTradingApiSupportedChainId } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import {
   BaseSwapTransactionInfo,
@@ -62,6 +75,10 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { fetchFORTransaction } from 'wallet/src/features/fiatOnRamp/api'
 import { attemptCancelTransaction } from 'wallet/src/features/transactions/cancelTransactionSaga'
+import {
+  cancelOnChainTransactionWatch,
+  registerOnChainTransactionWatchTask,
+} from 'wallet/src/features/transactions/onChainTransactionWatchRegistry'
 import { OrderWatcher } from 'wallet/src/features/transactions/orderWatcherSaga'
 import { attemptReplaceTransaction } from 'wallet/src/features/transactions/replaceTransactionSaga'
 import {
@@ -90,7 +107,11 @@ const FINALIZED_BRIDGE_SWAP_STATUS = [
 ]
 const MIN_BRIDGE_WAIT_TIME = ONE_SECOND_MS * 3
 
-export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClient<NormalizedCacheObject> }) {
+export function* transactionWatcher({
+  apolloClient,
+}: {
+  apolloClient: ApolloClient<NormalizedCacheObject>
+}) {
   getLogger().debug('transactionWatcherSaga', 'transactionWatcher', 'Starting tx watcher')
 
   // Start the order watcher to allow off-chain order updates to propagate to watchTransaction
@@ -106,7 +127,10 @@ export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClie
       // If the transaction was a queued UniswapX order that never became submitted, update UI to show failure
       const txWithQueue = transaction as { queueStatus?: QueuedOrderStatus }
       if (isUniswapX(transaction) && txWithQueue.queueStatus === QueuedOrderStatus.Waiting) {
-        const updatedOrder = { ...transaction, queueStatus: QueuedOrderStatus.AppClosed } as TransactionDetails
+        const updatedOrder = {
+          ...transaction,
+          queueStatus: QueuedOrderStatus.AppClosed,
+        } as TransactionDetails
         yield* put(transactionActions.updateTransaction(updatedOrder))
         continue
       }
@@ -159,12 +183,21 @@ export function* watchFiatOnRampTransaction(transaction: FORTransactionDetails) 
   const { id } = transaction
   let forceFetch = false
 
-  getLogger().debug('transactionWatcherSaga', 'watchFiatOnRampTransaction', 'Watching for updates for fiat onramp tx:', id)
+  getLogger().debug(
+    'transactionWatcherSaga',
+    'watchFiatOnRampTransaction',
+    'Watching for updates for fiat onramp tx:',
+    id,
+  )
 
   try {
     while (true) {
       const activeAddress = (yield* select(selectActiveAccountAddress)) as Address | null
-      const updatedTransaction = yield* fetchUpdatedFORTransaction(transaction, forceFetch, activeAddress)
+      const updatedTransaction = yield* fetchUpdatedFORTransaction(
+        transaction,
+        forceFetch,
+        activeAddress,
+      )
 
       forceFetch = false
       // We've got an invalid response from backend
@@ -231,7 +264,12 @@ export function* watchTransaction({
 }): Generator<unknown> {
   const { chainId, id, hash } = transaction
 
-  getLogger().debug('transactionWatcherSaga', 'watchTransaction', 'Watching for updates for tx:', hash)
+  getLogger().debug(
+    'transactionWatcherSaga',
+    'watchTransaction',
+    'Watching for updates for tx:',
+    hash,
+  )
   const provider = yield* call(getProvider, chainId)
   const options = isUniswapX(transaction) ? undefined : transaction.options
   const timeoutTask = yield* fork(handleTimeout, transaction, apolloClient, provider)
@@ -302,7 +340,12 @@ export async function waitForReceipt(
 ): Promise<providers.TransactionReceipt | null> {
   const txReceipt = await provider.waitForTransaction(hash)
   if (txReceipt) {
-    getLogger().debug('transactionWatcherSaga', 'waitForTransactionReceipt', 'Tx receipt received', hash)
+    getLogger().debug(
+      'transactionWatcherSaga',
+      'waitForTransactionReceipt',
+      'Tx receipt received',
+      hash,
+    )
   }
   return txReceipt
 }
@@ -338,7 +381,10 @@ function* handleTimeout(
 
   const isInvalidated = yield* call(checkIfTransactionInvalidated, transaction, provider)
   if (isInvalidated) {
-    const failedTransaction = { ...transaction, status: TransactionStatus.Failed } as FinalizedTransactionDetails
+    const failedTransaction = {
+      ...transaction,
+      status: TransactionStatus.Failed,
+    } as FinalizedTransactionDetails
     yield* call(finalizeTransaction, {
       transaction: failedTransaction,
       apolloClient,
@@ -422,13 +468,20 @@ function* getFlashbotsTransactionStatus(transaction: TransactionDetails, hash: s
   }
 }
 
-function* waitForRemoteUpdate(transaction: TransactionDetails, provider: providers.Provider) {
+export function* waitForRemoteUpdate(
+  transaction: TransactionDetails,
+  provider: providers.Provider,
+) {
   let hash = transaction.hash
   let status = transaction.status
 
   // For UniswapX orders, we need to wait for the order to be filled before we can get the hash
   if (isUniswapX(transaction) && transaction.orderHash && transaction.queueStatus) {
-    const updatedOrder = yield* call(OrderWatcher.waitForOrderStatus, transaction.orderHash, transaction.queueStatus)
+    const updatedOrder = yield* call(
+      OrderWatcher.waitForOrderStatus,
+      transaction.orderHash,
+      transaction.queueStatus,
+    )
     hash = updatedOrder.hash
     status = updatedOrder.status
 
@@ -438,7 +491,10 @@ function* waitForRemoteUpdate(transaction: TransactionDetails, provider: provide
     }
   }
 
-  if ((isBridge(transaction) || isClassic(transaction)) && !transaction.options?.rpcSubmissionTimestampMs) {
+  if (
+    (isBridge(transaction) || isClassic(transaction)) &&
+    !transaction.options?.rpcSubmissionTimestampMs
+  ) {
     // Transaction was not submitted yet, ignore it for now
     // Once it's submitted, it'll be updated and the watcher will pick it up
     return undefined
@@ -458,7 +514,10 @@ function* waitForRemoteUpdate(transaction: TransactionDetails, provider: provide
 
   if (isClassic(transaction) && transaction.options?.submitViaPrivateRpc) {
     const flashbotsStatus = yield* call(getFlashbotsTransactionStatus, transaction, hash)
-    if (flashbotsStatus === TransactionStatus.Failed || flashbotsStatus === TransactionStatus.Canceled) {
+    if (
+      flashbotsStatus === TransactionStatus.Failed ||
+      flashbotsStatus === TransactionStatus.Canceled
+    ) {
       // Status is final and we won't get a receipt from ethers. Return early and finalize the transaction
       return { ...transaction, status: flashbotsStatus }
     }
@@ -480,7 +539,8 @@ function* waitForRemoteUpdate(transaction: TransactionDetails, provider: provide
 
   if (
     isBridge(transaction) &&
-    getFinalizedTransactionStatus(transaction.status, ethersReceipt?.status) === TransactionStatus.Success
+    getFinalizedTransactionStatus(transaction.status, ethersReceipt?.status) ===
+      TransactionStatus.Success
   ) {
     // Only the send part was successful, wait for receive part to be confirmed on chain.
     // Bridge swaps become non-cancellable after the send transaction is confirmed on chain.
@@ -525,10 +585,15 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
   yield* delay(MIN_BRIDGE_WAIT_TIME) // Wait minimum of 3 seconds before polling
   while (pollIndex < maxRetries) {
     const currentPollInterval = initialPollIntervalMs * Math.pow(backoffFactor, pollIndex)
-    getLogger().debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'polling for status', {
-      pollIndex,
-      currentPollInterval,
-    })
+    getLogger().debug(
+      'transactionWatcherSaga',
+      `[${txHash}] waitForBridgingStatus`,
+      'polling for status',
+      {
+        pollIndex,
+        currentPollInterval,
+      },
+    )
     yield* delay(currentPollInterval)
 
     const data = yield* call(fetchSwaps, {
@@ -537,7 +602,12 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
     })
 
     const currentSwapStatus = data.swaps?.[0]?.status
-    getLogger().debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'currentSwapStatus:', currentSwapStatus)
+    getLogger().debug(
+      'transactionWatcherSaga',
+      `[${txHash}] waitForBridgingStatus`,
+      'currentSwapStatus:',
+      currentSwapStatus,
+    )
     if (currentSwapStatus && FINALIZED_BRIDGE_SWAP_STATUS.includes(currentSwapStatus)) {
       swapStatus = currentSwapStatus
       break
@@ -567,7 +637,12 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
 
     pollIndex++
   }
-  getLogger().debug('transactionWatcherSaga', `[${transaction.id}] waitForBridgingStatus`, 'final swapStatus:', swapStatus)
+  getLogger().debug(
+    'transactionWatcherSaga',
+    `[${transaction.id}] waitForBridgingStatus`,
+    'final swapStatus:',
+    swapStatus,
+  )
   // If we didn't get a status after polling, assume it's failed
   return swapStatus ? SWAP_STATUS_TO_TX_STATUS[swapStatus] : TransactionStatus.Failed
 }
@@ -594,7 +669,11 @@ function* waitForReplacement(chainId: UniverseChainId, id: string) {
  * Monitor for transactions with the same nonce as the current transaction. If any duplicate is finalized, it means
  * the current transaction has been invalidated and wont be picked up on chain.
  */
-export function* waitForTxnInvalidated(chainId: UniverseChainId, id: string, nonce: BigNumberish | undefined) {
+export function* waitForTxnInvalidated(
+  chainId: UniverseChainId,
+  id: string,
+  nonce: BigNumberish | undefined,
+) {
   yield* race({
     sameNonceFinalized: call(waitForSameNonceFinalized, chainId, id, nonce),
     bridgeSendCompleted: call(waitForBridgeSendCompleted, chainId, id, nonce),
@@ -603,7 +682,11 @@ export function* waitForTxnInvalidated(chainId: UniverseChainId, id: string, non
   return true
 }
 
-export function* waitForSameNonceFinalized(chainId: UniverseChainId, id: string, nonce: BigNumberish | undefined) {
+export function* waitForSameNonceFinalized(
+  chainId: UniverseChainId,
+  id: string,
+  nonce: BigNumberish | undefined,
+) {
   while (true) {
     const { payload } = yield* take<ReturnType<typeof transactionActions.finalizeTransaction>>(
       transactionActions.finalizeTransaction.type,
@@ -626,7 +709,11 @@ export function* waitForSameNonceFinalized(chainId: UniverseChainId, id: string,
  * When we're canceling a bridge tx, we should invalidate the cancel tx as soon as the send part
  * of the bridge is confirmed on chain, instead of waiting for the full completion of the bridge.
  */
-export function* waitForBridgeSendCompleted(chainId: UniverseChainId, id: string, nonce: BigNumberish | undefined) {
+export function* waitForBridgeSendCompleted(
+  chainId: UniverseChainId,
+  id: string,
+  nonce: BigNumberish | undefined,
+) {
   while (true) {
     const { payload } = yield* take<ReturnType<typeof transactionActions.updateTransaction>>(
       transactionActions.updateTransaction.type,
@@ -656,7 +743,8 @@ function logSwapBridgeFinalizeAnalytics(
   actionData: ReturnType<typeof transactionActions.finalizeTransaction>,
 ): boolean {
   const { payload } = actionData
-  const { hash, chainId, addedTime, from, typeInfo, receipt, status, transactionOriginType } = payload
+  const { hash, chainId, addedTime, from, typeInfo, receipt, status, transactionOriginType } =
+    payload
   const { gasUsed, effectiveGasPrice, confirmedTime } = receipt ?? {}
   const { type } = typeInfo
 
@@ -665,12 +753,15 @@ function logSwapBridgeFinalizeAnalytics(
   }
 
   const routeTypeInfo = typeInfo as BaseSwapTransactionInfo | BridgeTransactionInfo
-  const { quoteId, gasUseEstimate, inputCurrencyId, outputCurrencyId, transactedUSDValue } = routeTypeInfo
+  const { quoteId, gasUseEstimate, inputCurrencyId, outputCurrencyId, transactedUSDValue } =
+    routeTypeInfo
 
-  const swapTypeInfo = type === TransactionType.Swap ? (routeTypeInfo as BaseSwapTransactionInfo) : undefined
+  const swapTypeInfo =
+    type === TransactionType.Swap ? (routeTypeInfo as BaseSwapTransactionInfo) : undefined
   const swapProperties = swapTypeInfo
     ? {
-        tradeType: swapTypeInfo.tradeType === TradeType.EXACT_INPUT ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
+        tradeType:
+          swapTypeInfo.tradeType === TradeType.EXACT_INPUT ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
         slippageTolerance: swapTypeInfo.slippageTolerance,
         route: swapTypeInfo.routeString,
         protocol: swapTypeInfo.protocol,
@@ -680,7 +771,9 @@ function logSwapBridgeFinalizeAnalytics(
 
   const bridgeProperties = {
     chain_id_in: chainId,
-    chain_id_out: (type === TransactionType.Bridge && currencyIdToChain(routeTypeInfo.outputCurrencyId)) || chainId,
+    chain_id_out:
+      (type === TransactionType.Bridge && currencyIdToChain(routeTypeInfo.outputCurrencyId)) ||
+      chainId,
   }
 
   const baseProperties = {
@@ -697,7 +790,11 @@ function logSwapBridgeFinalizeAnalytics(
     outputCurrencyId,
     gasUseEstimate,
     quoteId,
-    submitViaPrivateRpc: isUniswapX(payload) ? false : ('options' in payload && payload.options ? payload.options.submitViaPrivateRpc : false),
+    submitViaPrivateRpc: isUniswapX(payload)
+      ? false
+      : 'options' in payload && payload.options
+      ? payload.options.submitViaPrivateRpc
+      : false,
     transactedUSDValue,
     ...swapProperties,
     ...bridgeProperties,
@@ -762,7 +859,9 @@ function logSwapBridgeFinalizeAnalytics(
 /**
  * Send analytics events for finalized transactions
  */
-export function logTransactionEvent(actionData: ReturnType<typeof transactionActions.finalizeTransaction>): void {
+export function logTransactionEvent(
+  actionData: ReturnType<typeof transactionActions.finalizeTransaction>,
+): void {
   const { payload } = actionData
   const { chainId, typeInfo } = payload
   const { type } = typeInfo
@@ -792,17 +891,17 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
 }
 
 export function logTransactionTimeout(transaction: TransactionDetails) {
-  const flashbotsEnabled = getExperimentValue<Experiments.PrivateRpc, PrivateRpcProperties, boolean>(
+  const flashbotsEnabled = getExperimentValue<
     Experiments.PrivateRpc,
-    PrivateRpcProperties.FlashbotsEnabled,
-    DEFAULT_FLASHBOTS_ENABLED,
-  )
+    PrivateRpcProperties,
+    boolean
+  >(Experiments.PrivateRpc, PrivateRpcProperties.FlashbotsEnabled, DEFAULT_FLASHBOTS_ENABLED)
 
-  const flashbotsRefundPercent = getExperimentValue<Experiments.PrivateRpc, PrivateRpcProperties, number>(
+  const flashbotsRefundPercent = getExperimentValue<
     Experiments.PrivateRpc,
-    PrivateRpcProperties.RefundPercent,
-    FLASHBOTS_DEFAULT_REFUND_PERCENT,
-  )
+    PrivateRpcProperties,
+    number
+  >(Experiments.PrivateRpc, PrivateRpcProperties.RefundPercent, FLASHBOTS_DEFAULT_REFUND_PERCENT)
 
   sendAnalyticsEvent(WalletEventName.PendingTransactionTimeout, {
     use_flashbots: flashbotsEnabled,
@@ -829,11 +928,16 @@ function maybeLogGasEstimateAccuracy(transaction: TransactionDetails) {
   }
 
   const currentTimeMs = Date.now()
-  const transactionGasLimit = 'options' in transaction ? transaction.options.request.gasLimit : undefined
-  const userSubmissionTimestampMs = 'options' in transaction ? transaction.options.userSubmissionTimestampMs : undefined
-  const rpcSubmissionTimestampMs = 'options' in transaction ? transaction.options.rpcSubmissionTimestampMs : undefined
-  const rpcSubmissionDelayMs = 'options' in transaction ? transaction.options.rpcSubmissionDelayMs : undefined
-  const completionDelayMs = 'options' in transaction ? transaction.options.currentBlockFetchDelayMs : undefined
+  const transactionGasLimit =
+    'options' in transaction ? transaction.options.request.gasLimit : undefined
+  const userSubmissionTimestampMs =
+    'options' in transaction ? transaction.options.userSubmissionTimestampMs : undefined
+  const rpcSubmissionTimestampMs =
+    'options' in transaction ? transaction.options.rpcSubmissionTimestampMs : undefined
+  const rpcSubmissionDelayMs =
+    'options' in transaction ? transaction.options.rpcSubmissionDelayMs : undefined
+  const completionDelayMs =
+    'options' in transaction ? transaction.options.currentBlockFetchDelayMs : undefined
   const blockSubmitted = 'options' in transaction ? transaction.options.blockSubmitted : undefined
   const out_of_gas =
     !!transaction.receipt &&
@@ -862,7 +966,10 @@ function maybeLogGasEstimateAccuracy(transaction: TransactionDetails) {
       time_to_confirmed_ms: getDiff(currentTimeMs, rpcSubmissionTimestampMs),
       blocks_to_confirmed: getDiff(transaction.receipt?.blockNumber, blockSubmitted),
       user_experienced_delay_ms: getDiff(currentTimeMs, userSubmissionTimestampMs),
-      send_to_confirmation_delay_ms: getDiff(transaction.receipt?.confirmedTime, rpcSubmissionTimestampMs),
+      send_to_confirmation_delay_ms: getDiff(
+        transaction.receipt?.confirmedTime,
+        rpcSubmissionTimestampMs,
+      ),
       rpc_submission_delay_ms: rpcSubmissionDelayMs,
       current_block_fetch_delay_ms: completionDelayMs,
       gas_use_diff: gasUseDiff,
@@ -871,9 +978,12 @@ function maybeLogGasEstimateAccuracy(transaction: TransactionDetails) {
       gas_price_diff: gasPriceDiff,
       gas_price_diff_percentage: getPercentageError(gasPriceDiff, getGasPrice(estimate)),
       gas_price: transaction.receipt?.effectiveGasPrice,
-      max_priority_fee_per_gas: 'maxPriorityFeePerGas' in estimate ? estimate.maxPriorityFeePerGas : undefined,
+      max_priority_fee_per_gas:
+        'maxPriorityFeePerGas' in estimate ? estimate.maxPriorityFeePerGas : undefined,
       out_of_gas,
-      private_rpc: isClassic(transaction) ? transaction.options.submitViaPrivateRpc ?? false : false,
+      private_rpc: isClassic(transaction)
+        ? transaction.options.submitViaPrivateRpc ?? false
+        : false,
       is_shadow: estimate !== gasEstimates.activeEstimate,
       name: localGasStrategy?.conditions.name,
       display_limit_inflation_factor: localGasStrategy?.strategy.displayLimitInflationFactor,
@@ -901,7 +1011,10 @@ export function* finalizeTransaction({
     activeAddress,
   })
 
-  if (transaction.typeInfo.type === TransactionType.Swap || transaction.typeInfo.type === TransactionType.Bridge) {
+  if (
+    transaction.typeInfo.type === TransactionType.Swap ||
+    transaction.typeInfo.type === TransactionType.Bridge
+  ) {
     const hasDoneOneSwap = (yield* select(selectSwapTransactionsCount)) === 1
     if (hasDoneOneSwap) {
       // Only log event if it's a user's first ever swap
@@ -926,13 +1039,29 @@ export function* deleteTransaction(transaction: TransactionDetails) {
   )
 }
 
+export function* startOnChainTransactionWatch({
+  transaction,
+  apolloClient,
+}: {
+  transaction: TransactionDetails
+  apolloClient: ApolloClient<NormalizedCacheObject>
+}): Generator<unknown, void> {
+  yield* cancelOnChainTransactionWatch(transaction.from, transaction.chainId, transaction.id)
+  const task = yield* fork(watchTransaction, { transaction, apolloClient })
+  registerOnChainTransactionWatchTask(transaction.from, transaction.chainId, transaction.id, task)
+}
+
+export * from 'wallet/src/features/transactions/transactionWatcherReceiptPoll'
+
 export function* watchTransactionEvents() {
   // Watch for finalized transactions to send analytics events
   yield* takeEvery(transactionActions.finalizeTransaction.type, logTransactionEvent)
 }
 
 export function logSwapSuccess(
-  analyticsProps: Parameters<typeof sendAnalyticsEvent<SwapEventName.SWAP_TRANSACTION_COMPLETED>>[1],
+  analyticsProps: Parameters<
+    typeof sendAnalyticsEvent<SwapEventName.SWAP_TRANSACTION_COMPLETED>
+  >[1],
 ) {
   const hasSetSwapSuccess = timestampTracker.hasTimestamp(SwapEventType.FirstSwapSuccess)
   const elapsedTime = timestampTracker.setElapsedTime(SwapEventType.FirstSwapSuccess)
@@ -944,6 +1073,9 @@ export function logSwapSuccess(
     time_to_swap: hasSetSwapSuccess ? undefined : elapsedTime,
     time_to_swap_since_first_input: hasSetSwapSuccess
       ? undefined
-      : timestampTracker.getElapsedTime(SwapEventType.FirstSwapSuccess, SwapEventType.FirstSwapAction),
+      : timestampTracker.getElapsedTime(
+          SwapEventType.FirstSwapSuccess,
+          SwapEventType.FirstSwapAction,
+        ),
   })
 }

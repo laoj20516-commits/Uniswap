@@ -31,8 +31,8 @@ export function TokenItemChart({
   const { tokenColor } = useExtractedTokenColor(
     tokenItemData.logoUrl,
     tokenItemData.symbol,
-    /*background=*/ colors.surface1!.val,
-    /*default=*/ colors.neutral3!.val,
+    /*background=*/ colors.surface1.val,
+    /*default=*/ colors.neutral3.val,
   )
 
   const convertedPriceHistory = useMemo(
@@ -53,7 +53,7 @@ export function TokenItemChart({
     <LineChartProvider data={convertedPriceHistory}>
       <LineChart height={height} shape={curveNatural} width={width}>
         <LineChart.Path
-          color={tokenColor ?? colors.neutral2!.val}
+          color={tokenColor ?? colors.neutral2.val}
           pathProps={{ isTransitionEnabled: false }}
           width={2}
         />

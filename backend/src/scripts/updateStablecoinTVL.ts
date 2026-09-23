@@ -19,6 +19,7 @@ import fs from 'fs'
 import path from 'path'
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
+import { resolveGraphqlChainFromTokenFields } from '../graphql/utils/validation.js'
 import { TokenKey } from '../constants/tokenKeys.js'
 import {
   GET_TOKEN_TVL_QUERY,
@@ -227,7 +228,7 @@ async function fetchTVLFromSubgraph(
         const tvlValue = result.data.token.totalValueLockedUSD
         return typeof tvlValue === 'string' ? parseFloat(tvlValue) : tvlValue
       }
-    } catch (fallbackError) {
+    } catch {
       // Silently fail - token may not exist in subgraph
       return null
     }
@@ -323,7 +324,7 @@ async function findTokenIdForVolume(
         getLogger().debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
         return result.data.token.id
       }
-    } catch (fallbackError) {
+    } catch {
       // Token may not exist in subgraph
       getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${tokenIdWithChain})`)
       return null
@@ -463,14 +464,15 @@ async function updateStablecoinTVL() {
     if (!symbol || !stablecoinSymbols.includes(symbol)) {
       continue
     }
-    if (!token.chain || !token.chainId || !token.address || !token.market) {
+    const chain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+    if (!chain || !token.chainId || !token.address || !token.market) {
       continue
     }
 
-    if (!tokensByChain.has(token.chain)) {
-      tokensByChain.set(token.chain, [])
+    if (!tokensByChain.has(chain)) {
+      tokensByChain.set(chain, [])
     }
-    tokensByChain.get(token.chain)!.push(token)
+    tokensByChain.get(chain)!.push(token)
   }
 
   // Process each chain

@@ -2,3 +2,4 @@
 /cache
 /out
 broadcast/
+.permit2-deployed-bytecode.hex

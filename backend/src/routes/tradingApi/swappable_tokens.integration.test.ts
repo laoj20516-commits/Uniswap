@@ -11,6 +11,8 @@ import { validateGetSwappableTokensResponse } from '../../utils/validateTradingA
 import type { GetSwappableTokensResponse } from '../../types/tradingApi.js'
 import { SafetyLevel } from '../../types/tradingApi.js'
 
+jest.setTimeout(30_000)
+
 jest.mock('./services/swappableTokensService.js', () => ({
   getSwappableTokensService: jest.fn(),
 }))

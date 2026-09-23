@@ -48,7 +48,8 @@ export function WalletConnectModal({
 
   const activeAccount = useActiveAccount()
   const { sessions, hasPendingSessionError } = useWalletConnect(activeAccount?.address)
-  const [currentScreenState, setCurrentScreenState] = useState<ScannerModalState>(initialScreenState)
+  const [currentScreenState, setCurrentScreenState] =
+    useState<ScannerModalState>(initialScreenState)
   const [shouldFreezeCamera, setShouldFreezeCamera] = useState(false)
   const { preload, navigate } = useEagerExternalProfileRootNavigation()
   const dispatch = useDispatch()
@@ -86,14 +87,18 @@ export function WalletConnectModal({
       })
       if (!supportedURI) {
         setShouldFreezeCamera(true)
-        Alert.alert(t('walletConnect.error.unsupported.title'), t('walletConnect.error.unsupported.message'), [
-          {
-            text: t('common.button.tryAgain'),
-            onPress: (): void => {
-              setShouldFreezeCamera(false)
+        Alert.alert(
+          t('walletConnect.error.unsupported.title'),
+          t('walletConnect.error.unsupported.message'),
+          [
+            {
+              text: t('common.button.tryAgain'),
+              onPress: (): void => {
+                setShouldFreezeCamera(false)
+              },
             },
-          },
-        ])
+          ],
+        )
 
         return
       }
@@ -107,14 +112,18 @@ export function WalletConnectModal({
 
       if (supportedURI.type === URIType.WalletConnectURL) {
         setShouldFreezeCamera(true)
-        Alert.alert(t('walletConnect.error.unsupportedV1.title'), t('walletConnect.error.unsupportedV1.message'), [
-          {
-            text: t('common.button.ok'),
-            onPress: (): void => {
-              setShouldFreezeCamera(false)
+        Alert.alert(
+          t('walletConnect.error.unsupportedV1.title'),
+          t('walletConnect.error.unsupportedV1.message'),
+          [
+            {
+              text: t('common.button.ok'),
+              onPress: (): void => {
+                setShouldFreezeCamera(false)
+              },
             },
-          },
-        ])
+          ],
+        )
         return
       }
 
@@ -158,14 +167,18 @@ export function WalletConnectModal({
           const parsedUwulinkRequest: UwULinkRequest = JSON.parse(supportedURI.value)
           const isAllowed = isAllowedUwuLinkRequest(parsedUwulinkRequest, uwuLinkContractAllowlist)
           if (!isAllowed) {
-            Alert.alert(t('walletConnect.error.uwu.title'), t('walletConnect.error.uwu.unsupported'), [
-              {
-                text: t('common.button.ok'),
-                onPress: (): void => {
-                  setShouldFreezeCamera(false)
+            Alert.alert(
+              t('walletConnect.error.uwu.title'),
+              t('walletConnect.error.uwu.unsupported'),
+              [
+                {
+                  text: t('common.button.ok'),
+                  onPress: (): void => {
+                    setShouldFreezeCamera(false)
+                  },
                 },
-              },
-            ])
+              ],
+            )
             return
           }
 
@@ -173,14 +186,14 @@ export function WalletConnectModal({
             request: parsedUwulinkRequest,
             activeAccount,
             allowList: uwuLinkContractAllowlist,
-            providerManager: providerManager as any,
-            contractManager: contractManager as any,
+            providerManager,
+            contractManager,
           })
 
           dispatch(addRequest(wcRequest.request))
 
           onClose()
-        } catch (_) {
+        } catch {
           Alert.alert(t('walletConnect.error.uwu.title'), t('walletConnect.error.uwu.scan'), [
             {
               text: t('common.button.ok'),
@@ -245,8 +258,8 @@ export function WalletConnectModal({
   return (
     <Modal
       fullScreen
-      handlebarColor={colors.surface3!.val}
-      backgroundColor={colors.surface1!.val}
+      handlebarColor={colors.surface3.val}
+      backgroundColor={colors.surface1.val}
       name={ModalName.WalletConnectScan}
       onClose={onClose}
     >
@@ -284,14 +297,20 @@ export function WalletConnectModal({
             borderWidth="$spacing1"
             p="$spacing16"
             paddingEnd="$spacing24"
-            backgroundColor={colors.DEP_backgroundOverlay!.val}
+            backgroundColor={colors.DEP_backgroundOverlay.val}
             testID={TestID.QRCodeModalToggle}
             onPress={onPressBottomToggle}
           >
             <Flex row alignItems="center" gap="$spacing12">
-              {isScanningQr ? <QrCode color="$neutral1" size="$icon.24" /> : <Scan color="$neutral1" size="$icon.24" />}
-              <Text color={colors.neutral1!.val} variant="buttonLabel2">
-                {isScanningQr ? t('qrScanner.recipient.action.show') : t('qrScanner.recipient.action.scan')}
+              {isScanningQr ? (
+                <QrCode color="$neutral1" size="$icon.24" />
+              ) : (
+                <Scan color="$neutral1" size="$icon.24" />
+              )}
+              <Text color={colors.neutral1.val} variant="buttonLabel2">
+                {isScanningQr
+                  ? t('qrScanner.recipient.action.show')
+                  : t('qrScanner.recipient.action.scan')}
               </Text>
             </Flex>
           </TouchableArea>

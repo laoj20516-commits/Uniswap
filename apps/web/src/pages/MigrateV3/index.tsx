@@ -8,6 +8,7 @@ import { getLPBaseAnalyticsProperties } from 'components/Liquidity/analytics'
 import { PositionInfo } from 'components/Liquidity/types'
 import { parseRestPosition } from 'components/Liquidity/utils'
 import { LoadingRows } from 'components/Loader/styled'
+import NotFound from 'pages/NotFound'
 import { PoolProgressIndicator } from 'components/PoolProgressIndicator/PoolProgressIndicator'
 import useSelectChain from 'hooks/useSelectChain'
 import {
@@ -44,7 +45,7 @@ import { MultichainContextProvider } from 'state/multichain/MultichainContext'
 import { liquiditySaga } from 'state/sagas/liquidity/liquiditySaga'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { PositionField } from 'types/position'
-import { Flex, Main, Text, styled, useMedia } from 'ui/src'
+import { Button, Flex, Main, Text, styled, useMedia } from 'ui/src'
 import { ArrowDown } from 'ui/src/components/icons/ArrowDown'
 import { RotateLeft } from 'ui/src/components/icons/RotateLeft'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme/heights'
@@ -286,15 +287,43 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
   )
 }
 
+function MigrateV3LoadingShell() {
+  return (
+    <BodyWrapper data-testid="migrate-v3-page-loading">
+      <LoadingRows>
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+        <LoadingRow />
+      </LoadingRows>
+    </BodyWrapper>
+  )
+}
+
 /**
  * The page for migrating any v3 LP position to v4.
  */
 export default function MigrateV3() {
-  const { tokenId } = useParams<{ tokenId: string }>()
+  const { tokenId, chainName } = useParams<{ tokenId: string; chainName: string }>()
   const chainId = useChainIdFromUrlParam()
   const account = useAccount()
+  const navigate = useNavigate()
+  const { t } = useTranslation()
   const autoSlippageTolerance = useLPSlippageValue(ProtocolVersion.V3)
-  const { data, isLoading: positionLoading } = useGetPositionQuery(
+  const {
+    data,
+    isLoading: positionLoading,
+    isError: positionError,
+    error,
+    refetch,
+  } = useGetPositionQuery(
     account.address
       ? {
           owner: account.address,
@@ -312,28 +341,58 @@ export default function MigrateV3() {
   // Need the initial position when migrating out of range positions.
   const initialPosition = useInitialPosition(positionInfo)
 
-  // TODO (WEB-4920): show error state for non-v3 position here.
-  if (
-    positionLoading ||
-    !position ||
-    !positionInfo ||
-    positionInfo.version !== ProtocolVersion.V3
-  ) {
+  if (positionLoading) {
+    return <MigrateV3LoadingShell />
+  }
+
+  if (positionError) {
     return (
-      <BodyWrapper>
-        <LoadingRows>
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-          <LoadingRow />
-        </LoadingRows>
+      <BodyWrapper data-testid="migrate-v3-page-error">
+        <ErrorCallout errorMessage={error?.message} onPress={() => refetch()} />
+      </BodyWrapper>
+    )
+  }
+
+  if (!position || !positionInfo) {
+    return (
+      <BodyWrapper data-testid="migrate-v3-page-not-found">
+        <NotFound
+          title={<Text variant="heading2">{t('position.notFound')}</Text>}
+          subtitle={
+            <Flex centered maxWidth="75%" mt="$spacing20">
+              <Text color="$neutral2" variant="heading3" textAlign="center">
+                {t('position.notFound.description')}
+              </Text>
+            </Flex>
+          }
+          actionButton={
+            <Flex row centered>
+              <Button width="fit-content" variant="branded" onPress={() => navigate('/positions')}>
+                {t('common.backToPositions')}
+              </Button>
+            </Flex>
+          }
+        />
+      </BodyWrapper>
+    )
+  }
+
+  if (positionInfo.version !== ProtocolVersion.V3) {
+    return (
+      <BodyWrapper data-testid="migrate-v3-page-unsupported-version">
+        <Flex gap="$gap16" maxWidth={480}>
+          <Text variant="heading2">{t('position.migrate.unsupported.title')}</Text>
+          <Text variant="body1" color="$neutral2">
+            {t('position.migrate.unsupported.description')}
+          </Text>
+          <Button
+            width="fit-content"
+            variant="branded"
+            onPress={() => navigate(`/positions/v2/${chainName}/${tokenId}`)}
+          >
+            {t('position.migrate.viewPosition')}
+          </Button>
+        </Flex>
       </BodyWrapper>
     )
   }

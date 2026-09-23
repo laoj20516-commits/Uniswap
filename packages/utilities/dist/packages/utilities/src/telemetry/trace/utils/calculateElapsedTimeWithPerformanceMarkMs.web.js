@@ -3,9 +3,11 @@
  * @param markName the identifier for the performance mark to be created and measured.
  */
 export function calculateElapsedTimeWithPerformanceMarkMs(markName, fallbackStartTime) {
-    const elapsedTime = performance.mark(markName);
-    if (elapsedTime) {
-        return elapsedTime.startTime;
+    if (typeof performance?.mark === 'function') {
+        const elapsedTime = performance.mark(markName);
+        if (elapsedTime) {
+            return elapsedTime.startTime;
+        }
     }
     if (fallbackStartTime) {
         // On some browsers like iOS WebViews, performance.mark is not supported.

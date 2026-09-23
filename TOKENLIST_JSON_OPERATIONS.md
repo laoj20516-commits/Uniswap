@@ -483,3 +483,32 @@ node scripts/validate-tokenlist.js
 10. 🚀 **使用**：在代码中使用
 
 **建议定期验证和维护这个文件，确保数据质量和完整性！**
+
+对照官方 `PopupContent.tsx` 的拉取结果已确认：
+
+- 官方 **没有** `data-testid="popups"` 容器
+- Toast 是在 **`ActivityPopupContent` 根节点** 上使用 `TestID.ActivityPopup`，关闭按钮用 `TestID.ActivityPopupCloseIcon`
+- `FailedNetworkSwitchPopup` 走 `ToastRegularSimple`，**没有** 专用 test id
+
+因此本地 **不必** 在 `<Toaster>` 上补 `Popups`；应对齐官方：在生产代码加 `ActivityPopup`，并把 Cypress 里 `TestID.Popups` 的断言改掉。
+
+已完成对齐，变更如下：
+
+### 生产代码
+- `PopupContent.tsx`：在 `ActivityPopupContent` 根节点加 `testID={TestID.ActivityPopup}`，关闭按钮加 `testID={TestID.ActivityPopupCloseIcon}`
+
+### `testIDs.ts`
+- **新增**：`ActivityPopup`、`ActivityPopupCloseIcon`
+- **移除**：`Popups`、`WalletHeader`、`SecondaryIdentifiers`、`SecondaryIdentifiersDropdown`
+
+### Cypress
+| 文件 | 改动 |
+|------|------|
+| `logging.test.ts` / `fees.test.ts` | `TestID.Popups` → `TestID.ActivityPopup` |
+| `switch-network.test.ts` | 切链失败 toast 改为 `cy.contains('Failed to switch networks')`（与官方一致，无 test id） |
+| `wallet-dropdown.test.ts` | 已 skip 的主题用例改为通过 `wallet-back` 旁 settings 标题断言颜色 |
+| `uniTags.test.ts` | 最后一例改为断言 unitag 优先显示、ENS 不作为 primary（移除 secondary dropdown） |
+
+
+
+yarn cypress:run:wallet --spec "cypress/e2e/wallet-dropdown.test.ts

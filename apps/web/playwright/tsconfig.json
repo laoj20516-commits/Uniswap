@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Playwright E2E — aligned with functions/tsconfig.json + apps/web/tsconfig.json",
+  "extends": ["../../../config/tsconfig/web.json", "../tsconfig.paths.json"],
+  "references": [
+    { "path": "../../../packages/ui" },
+    { "path": "../../../packages/uniswap" },
+    { "path": "../../../packages/utilities" },
+    { "path": "../../../packages/sdk-core" },
+    { "path": "../../../packages/trading-api-route-types" },
+    { "path": "../../../packages/axios" }
+  ],
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": false,
+    "preserveSymlinks": false,
+    "sourceMap": false,
+    "target": "ESNext",
+    "moduleResolution": "node",
+    "types": ["node", "@playwright/test", "jest", "chrome", "react", "react-dom"]
+  },
+  "include": [
+    "../src/playwright/**/*.ts",
+    "../src/test-fixtures/anvil/**/*.ts",
+    "../src/tracing/e2eTraceCollector.types.ts",
+    "../src/tracing/types.ts",
+    "../src/tracing/playwrightSearchHistoryDiagnostic.types.ts",
+    "../src/tracing/playwrightUniversalSearchDiagnostic.types.ts",
+    "../src/tracing/playwrightUniversalSearchDiagnostic.ts",
+    "../src/components/Web3Provider/playwrightWagmiDiagnostics.types.ts",
+    "../src/react-app-env.d.ts",
+    "../src/theme/styled.d.ts",
+    "../src/types/global.d.ts",
+    "../src/env.d.ts",
+    "../../../index.d.ts"
+  ],
+  "exclude": [
+    "../src/**/*.test.ts",
+    "../src/**/*.integration.test.ts",
+    "../src/playwright/utils/walletProviderStub.ts",
+    "../src/playwright/utils/chainSwitch.ts",
+    "**/node_modules"
+  ]
+}

@@ -89,3 +89,25 @@ export function getAtomicSupportedChainIds(
     .filter(([_, capabilities]) => isAtomicBatchingSupported(capabilities))
     .map(([chainIdHex]) => parseInt(chainIdHex, 16))
 }
+
+enum Eip7702SigningStatus {
+  Supported = 'supported',
+  Ready = 'ready',
+}
+
+function isEip7702SigningSupported(chainCapabilities: ChainCapabilities): boolean {
+  const status = chainCapabilities?.eip7702?.status
+  return status === Eip7702SigningStatus.Supported || status === Eip7702SigningStatus.Ready
+}
+
+export function isEip7702SigningSupportedByChainId(
+  chainCapabilitiesResult: GetCapabilitiesResult,
+  chainId: number,
+): boolean {
+  const key = ensure0xHex(numberToHex(chainId))
+  const chainCapabilities = chainCapabilitiesResult[key]
+  if (!chainCapabilities) {
+    return false
+  }
+  return isEip7702SigningSupported(chainCapabilities)
+}

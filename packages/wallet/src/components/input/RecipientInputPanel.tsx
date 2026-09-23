@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Flex, Text, TouchableArea } from 'ui/src'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
-import type { Address } from 'viem'
 import { useAllTransactionsBetweenAddresses } from 'wallet/src/features/transactions/hooks/useAllTransactionsBetweenAddresses'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
 
@@ -20,7 +19,12 @@ export function RecipientInputPanel({
   onShowRecipientSelector,
 }: RecipientInputPanelProps): JSX.Element {
   return (
-    <TouchableArea px="$spacing32" py="$spacing16" testID={TestID.SelectRecipient} onPress={onShowRecipientSelector}>
+    <TouchableArea
+      px="$spacing32"
+      py="$spacing16"
+      testID={TestID.SelectRecipient}
+      onPress={onShowRecipientSelector}
+    >
       <Flex centered gap="$spacing4" py="$spacing12">
         <AddressDisplay
           centered
@@ -38,7 +42,10 @@ export function RecipientInputPanel({
 export function RecipientPrevTransfers({ recipient }: { recipient: string }): JSX.Element {
   const { t } = useTranslation()
   const activeAddress = useActiveAccountAddressWithThrow()
-  const previousTransactions = useAllTransactionsBetweenAddresses(activeAddress, recipient as Address | undefined)
+  const previousTransactions = useAllTransactionsBetweenAddresses(
+    activeAddress,
+    recipient as Address | undefined,
+  )
   const prevTxnsCount = previousTransactions?.length ?? 0
 
   return (

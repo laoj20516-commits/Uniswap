@@ -42,7 +42,9 @@ export const slice = createSlice({
     },
     setTokenVisibility: (
       state,
-      { payload: { currencyId, isVisible } }: PayloadAction<{ currencyId: string; isVisible: boolean }>,
+      {
+        payload: { currencyId, isVisible },
+      }: PayloadAction<{ currencyId: string; isVisible: boolean }>,
     ) => {
       state.tokens[currencyId] = { ...state.tokens[currencyId], isVisible }
     },

@@ -27,7 +27,9 @@ module.exports = {
   preset: 'jest-expo',
   // Same idea as `apps/mobile`: use `jest-preset-shared` so `jest-expo` is not overridden by a stray
   // `testEnvironment` from the default preset merge — then set jsdom explicitly (RN mapped to web).
-  testEnvironment: 'jsdom',
+  // jsdom + real `crypto.subtle` (Chrome parity for Scantastic RSA-OAEP / Keyring AES-GCM), with binary
+  // intrinsics kept in one realm; see the environment file for why plain 'jsdom' cannot run WebCrypto.
+  testEnvironment: require.resolve('../../config/jest-presets/jest/jsdom-webcrypto-environment.cjs'),
   transform: {
     '^.+\\.(t|j)sx?$': [
       'babel-jest',

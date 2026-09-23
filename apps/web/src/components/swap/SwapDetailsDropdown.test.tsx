@@ -10,6 +10,7 @@ import {
 } from 'test-utils/constants'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 describe('SwapDetailsDropdown.tsx', () => {
   it('renders a trade', async () => {
@@ -46,10 +47,10 @@ describe('SwapDetailsDropdown.tsx', () => {
         allowedSlippage={TEST_ALLOWED_SLIPPAGE}
       />,
     )
-    expect(screen.getByTestId('swap-details-header-row')).toBeInTheDocument()
-    expect(screen.getByTestId('trade-price-container')).toBeInTheDocument()
-    await userEvent.click(screen.getByTestId('swap-details-header-row'))
-    expect(screen.getByTestId('advanced-swap-details')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.SwapDetailsHeaderRow)).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.TradePriceContainer)).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId(TestID.SwapDetailsHeaderRow))
+    expect(screen.getByTestId(TestID.AdvancedSwapDetails)).toBeInTheDocument()
   })
 
   it('renders fee on input transfer information', async () => {
@@ -61,7 +62,7 @@ describe('SwapDetailsDropdown.tsx', () => {
         allowedSlippage={TEST_ALLOWED_SLIPPAGE}
       />,
     )
-    await userEvent.click(screen.getByTestId('swap-details-header-row'))
+    await userEvent.click(screen.getByTestId(TestID.SwapDetailsHeaderRow))
 
     expect(
       screen.getByText(
@@ -80,7 +81,7 @@ describe('SwapDetailsDropdown.tsx', () => {
         allowedSlippage={TEST_ALLOWED_SLIPPAGE}
       />,
     )
-    await userEvent.click(screen.getByTestId('swap-details-header-row'))
+    await userEvent.click(screen.getByTestId(TestID.SwapDetailsHeaderRow))
 
     expect(
       screen.getByText(

@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next'
-import { Flex, FlexProps, SpaceTokens, Text, isWeb, useSporeColors } from 'ui/src'
+import { Flex, FlexProps, SpaceTokens, Text, TouchableArea, isWeb, useSporeColors } from 'ui/src'
 import { X } from 'ui/src/components/icons'
 import { spacing } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
-import type { Address } from 'viem'
 import { isMobileApp } from 'utilities/src/platform'
 import { NftView } from 'wallet/src/components/nfts/NftView'
 import { NftViewWithContextMenu } from 'wallet/src/components/nfts/NftViewWithContextMenu'
@@ -87,7 +86,9 @@ export const ChooseNftModal = ({
                 {t('unitags.choosePhoto.option.nft')}
               </Text>
             </Flex>
-            <X position="absolute" left={0} size="$icon.24" cursor="pointer" color="$neutral2" onClick={onClose} />
+            <TouchableArea position="absolute" left={0} onPress={onClose}>
+              <X size="$icon.24" color="$neutral2" />
+            </TouchableArea>
           </Flex>
         ) : undefined}
         <Flex fill {...containerProps}>

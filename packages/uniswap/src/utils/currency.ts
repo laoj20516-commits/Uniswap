@@ -1,5 +1,4 @@
 import { Currency, Token } from '@uniswap/sdk-core'
-import { Address } from 'viem'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
@@ -54,7 +53,8 @@ export function deserializeToken(serializedToken: SerializedToken): Token {
   // Use saved bypassChecksum if available, otherwise determine from chainId or address format
   const bypassChecksum =
     serializedToken.bypassChecksum ??
-    (serializedToken.chainId === UniverseChainId.Solana || !serializedToken.address.startsWith('0x'))
+    (serializedToken.chainId === UniverseChainId.Solana ||
+      !serializedToken.address.startsWith('0x'))
   return new Token(
     serializedToken.chainId,
     serializedToken.address,
@@ -96,7 +96,7 @@ export function getCurrencyDisplayText(
     return symbolDisplayText
   }
 
-  return tokenAddressString && getValidAddress(tokenAddressString, true)
+  return tokenAddressString && getValidAddress(tokenAddressString, true, false)
     ? shortenAddress(tokenAddressString)
     : tokenAddressString
 }

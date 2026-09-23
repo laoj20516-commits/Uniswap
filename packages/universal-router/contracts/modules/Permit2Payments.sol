@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity ^0.8.24;
 
-import {IAllowanceTransfer} from '@laotl5342/permit2/src/interfaces/IAllowanceTransfer.sol';
-import {SafeCast160} from '@laotl5342/permit2/src/libraries/SafeCast160.sol';
+import {IAllowanceTransfer} from 'permit2/src/interfaces/IAllowanceTransfer.sol';
+import {SafeCast160} from 'permit2/src/libraries/SafeCast160.sol';
 import {Payments} from './Payments.sol';
 
 /// @title Payments through Permit2

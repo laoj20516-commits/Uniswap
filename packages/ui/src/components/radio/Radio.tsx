@@ -1,5 +1,11 @@
 import { PropsWithChildren, ReactElement, createContext, useContext, useState } from 'react'
-import { AnimatePresence, GetThemeValueForKey, RadioGroup, RadioGroupItemProps, RadioGroupProps } from 'tamagui'
+import {
+  AnimatePresence,
+  GetThemeValueForKey,
+  RadioGroup,
+  RadioGroupItemProps,
+  RadioGroupProps,
+} from 'tamagui'
 import { Flex } from 'ui/src/components/layout'
 import { SporeComponentVariant } from 'ui/src/components/types'
 
@@ -65,7 +71,11 @@ type RadioButtonProps = {
  * @param variant - determines the color of the button in the selected state (branded is pink)
  * @returns
  */
-export function RadioButton({ value, variant = 'default', ...rest }: RadioButtonProps): ReactElement {
+export function RadioButton({
+  value,
+  variant = 'default',
+  ...rest
+}: RadioButtonProps): ReactElement {
   const id = `radiogroup-${value}`
 
   const selectedValue = useContext(RadioButtonGroupContext)
@@ -79,9 +89,11 @@ export function RadioButton({ value, variant = 'default', ...rest }: RadioButton
   const indicatorSize = isPressed
     ? sizes.IndicatorSizePressed
     : isHovered
-      ? sizes.IndicatorSizeHovered
-      : sizes.IndicatorSizeDefault
-  const unselectedHoverIndicatorSize = isPressed ? sizes.UnselectedPressedIndicator : sizes.UnselectedHoverIndicator
+    ? sizes.IndicatorSizeHovered
+    : sizes.IndicatorSizeDefault
+  const unselectedHoverIndicatorSize = isPressed
+    ? sizes.UnselectedPressedIndicator
+    : sizes.UnselectedHoverIndicator
 
   // RadioGroup.Item is the outer container of the button.
   return (
@@ -156,7 +168,10 @@ export function RadioButton({ value, variant = 'default', ...rest }: RadioButton
   )
 }
 
-function getAccentColor(variant: SporeComponentVariant, isHovered: boolean): GetThemeValueForKey<'backgroundColor'> {
+function getAccentColor(
+  variant: SporeComponentVariant,
+  isHovered: boolean,
+): GetThemeValueForKey<'backgroundColor'> {
   if (variant === 'branded') {
     return isHovered ? '$accent1Hovered' : '$accent1'
   }

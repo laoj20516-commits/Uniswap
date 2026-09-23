@@ -26,7 +26,8 @@ export function MaxSlippageRow({
   const formatter = useLocalizationContext()
   const { formatPercent } = formatter
 
-  const acceptedTrade = acceptedDerivedSwapInfo.trade.trade ?? acceptedDerivedSwapInfo.trade.indicativeTrade
+  const acceptedTrade =
+    acceptedDerivedSwapInfo.trade.trade ?? acceptedDerivedSwapInfo.trade.indicativeTrade
 
   if (!acceptedTrade) {
     throw new Error('Invalid render of `MaxSlippageInfo` with no `trade`')
@@ -65,7 +66,13 @@ export function MaxSlippageRow({
             priceUxEnabled ? (
               <AutoSlippageBadge />
             ) : (
-              <Flex centered backgroundColor="$surface3" borderRadius="$roundedFull" px="$spacing4" py="$spacing2">
+              <Flex
+                centered
+                backgroundColor="$surface3"
+                borderRadius="$roundedFull"
+                px="$spacing4"
+                py="$spacing2"
+              >
                 <Text color="$neutral2" variant="buttonLabel3">
                   {t('swap.settings.slippage.control.auto')}
                 </Text>

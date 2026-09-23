@@ -29,8 +29,8 @@ describe('SwapAndLimitContext', () => {
 
     expect(swapAndLimitContext).toEqual({
       currencyState: {
-        inputCurrency: undefined,
-        outputCurrency: undefined,
+        inputCurrency: null,
+        outputCurrency: null,
       },
       setCurrencyState: expect.any(Function),
       currentTab: SwapTab.Swap,

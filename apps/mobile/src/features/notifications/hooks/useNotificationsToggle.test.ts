@@ -1,5 +1,6 @@
-import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
+import React from 'react'
 import { useDispatch } from 'react-redux'
 import { promptPushPermission } from 'src/features/notifications/Onesignal'
 import {
@@ -8,9 +9,7 @@ import {
 } from 'src/features/notifications/hooks/useNotificationOSPermissionsEnabled'
 import { useAddressNotificationToggle } from 'src/features/notifications/hooks/useNotificationsToggle'
 import { showNotificationSettingsAlert } from 'src/features/notifications/showNotificationSettingsAlert'
-import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useSelectAccountNotificationSetting } from 'wallet/src/features/wallet/hooks'
-import { Address } from 'viem'
 
 jest.mock('react-redux', () => ({
   ...jest.requireActual('react-redux'), // Keep all other exports
@@ -59,7 +58,6 @@ describe('useAddressNotificationToggle', () => {
     mockUseDispatch.mockReturnValue(mockDispatch)
   })
 
-  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   function setupHook({
     osPermissionStatus = NotificationPermission.Enabled,
     firebaseEnabled = true,
@@ -82,9 +80,12 @@ describe('useAddressNotificationToggle', () => {
     })
     const wrapper = ({ children }: { children: React.ReactNode }) =>
       React.createElement(QueryClientProvider, { client: queryClient }, children)
-    return renderHook(() => useAddressNotificationToggle({ address: mockAddress, onToggle: onPermissionChanged }), {
-      wrapper,
-    })
+    return renderHook(
+      () => useAddressNotificationToggle({ address: mockAddress, onToggle: onPermissionChanged }),
+      {
+        wrapper,
+      },
+    )
   }
 
   describe('initial states', () => {

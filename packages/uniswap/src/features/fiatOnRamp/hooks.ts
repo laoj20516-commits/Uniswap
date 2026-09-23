@@ -5,14 +5,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCountry } from 'react-native-localize'
 import { useDispatch } from 'react-redux'
-import { Address } from 'viem'
 import { useCurrencies } from 'uniswap/src/components/TokenSelector/hooks/useCurrencies'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
-import { useAppFiatCurrencyInfo, useFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
+import {
+  useAppFiatCurrencyInfo,
+  useFiatCurrencyInfo,
+} from 'uniswap/src/features/fiatCurrency/hooks'
 import {
   useFiatOnRampAggregatorCryptoQuoteQuery,
   useFiatOnRampAggregatorGetCountryQuery,
@@ -51,14 +53,23 @@ type Maybe<T> = T | null | undefined
 
 const SHORT_DELAY = 500
 
-export function useFormatExactCurrencyAmount(currencyAmount: string, currency: Maybe<Currency>): string | undefined {
+export function useFormatExactCurrencyAmount(
+  currencyAmount: string,
+  currency: Maybe<Currency>,
+): string | undefined {
   const formatter = useLocalizationContext()
 
   if (!currencyAmount || !currency) {
     return undefined
   }
 
-  const formattedAmount = getFormattedCurrencyAmount(currency, currencyAmount, formatter, false, ValueType.Exact)
+  const formattedAmount = getFormattedCurrencyAmount(
+    currency,
+    currencyAmount,
+    formatter,
+    false,
+    ValueType.Exact,
+  )
 
   // when formattedAmount is not empty it has an empty space in the end
   return formattedAmount === '' ? '0 ' : formattedAmount
@@ -129,7 +140,9 @@ export function useMeldFiatCurrencySupportInfo(
     supportedFiatCurrencies.fiatCurrencies.some(
       (currency): boolean => appFiatCurrencyCode === currency.fiatCurrencyCode.toLowerCase(),
     )
-  const meldSupportedFiatCurrency = appFiatCurrencySupported ? appFiatCurrencyInfo : fallbackCurrencyInfo
+  const meldSupportedFiatCurrency = appFiatCurrencySupported
+    ? appFiatCurrencyInfo
+    : fallbackCurrencyInfo
 
   return {
     appFiatCurrencySupportedInMeld: appFiatCurrencySupported,
@@ -138,7 +151,9 @@ export function useMeldFiatCurrencySupportInfo(
   }
 }
 
-function buildCurrencyIdForFORSupportedToken(supportedToken: FORSupportedToken): string | undefined {
+function buildCurrencyIdForFORSupportedToken(
+  supportedToken: FORSupportedToken,
+): string | undefined {
   const chainId = toSupportedChainId(supportedToken.chainId)
   return chainId
     ? supportedToken.address
@@ -175,13 +190,16 @@ export function useFiatOnRampSupportedTokens({
 
   const supportedTokensById: Record<string, FORSupportedToken> = useMemo(
     () =>
-      supportedTokensResponse?.supportedTokens.reduce<Record<string, FORSupportedToken>>((acc, token) => {
-        const currencyId = buildCurrencyIdForFORSupportedToken(token)
-        if (currencyId) {
-          acc[currencyId] = token
-        }
-        return acc
-      }, {}) ?? {},
+      supportedTokensResponse?.supportedTokens.reduce<Record<string, FORSupportedToken>>(
+        (acc, token) => {
+          const currencyId = buildCurrencyIdForFORSupportedToken(token)
+          if (currencyId) {
+            acc[currencyId] = token
+          }
+          return acc
+        },
+        {},
+      ) ?? {},
     [supportedTokensResponse],
   )
 
@@ -196,7 +214,9 @@ export function useFiatOnRampSupportedTokens({
     () =>
       Object.entries(supportedTokensById)
         .map(([currencyId, fiatOnRampToken]) => ({
-          currencyInfo: currencies?.find((currency) => currency.currencyId.toLowerCase() === currencyId.toLowerCase()),
+          currencyInfo: currencies?.find(
+            (currency) => currency.currencyId.toLowerCase() === currencyId.toLowerCase(),
+          ),
           meldCurrencyCode: fiatOnRampToken.cryptoCurrencyCode,
         }))
         .filter((item) => !!item.currencyInfo),
@@ -252,8 +272,10 @@ export function useFiatOnRampQuotes({
     baseCurrencyAmount && countryCode && quoteCurrencyCode && baseCurrencyCode && !balanceError
       ? {
           sourceAmount: baseCurrencyAmount,
-          sourceCurrencyCode: rampDirection === RampDirection.OFFRAMP ? quoteCurrencyCode : baseCurrencyCode,
-          destinationCurrencyCode: rampDirection === RampDirection.OFFRAMP ? baseCurrencyCode : quoteCurrencyCode,
+          sourceCurrencyCode:
+            rampDirection === RampDirection.OFFRAMP ? quoteCurrencyCode : baseCurrencyCode,
+          destinationCurrencyCode:
+            rampDirection === RampDirection.OFFRAMP ? baseCurrencyCode : quoteCurrencyCode,
           countryCode,
           walletAddress: walletAddress ?? undefined,
           state: countryState,
@@ -338,10 +360,8 @@ export function useIsSupportedFiatOnRampCurrency(
   skip: boolean = false,
 ): { currency: FiatOnRampCurrency | undefined; isLoading: boolean } {
   const fallbackCountryCode = getCountry()
-  const { currentData: ipCountryData, isLoading: isCountryLoading } = useFiatOnRampAggregatorGetCountryQuery(
-    undefined,
-    { skip },
-  )
+  const { currentData: ipCountryData, isLoading: isCountryLoading } =
+    useFiatOnRampAggregatorGetCountryQuery(undefined, { skip })
   const { meldSupportedFiatCurrency } = useMeldFiatCurrencySupportInfo(
     ipCountryData?.countryCode ?? fallbackCountryCode,
     skip,

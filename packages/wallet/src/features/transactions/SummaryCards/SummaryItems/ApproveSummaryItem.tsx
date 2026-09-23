@@ -27,7 +27,9 @@ export function ApproveSummaryItem({
 }): JSX.Element {
   const { t } = useTranslation()
   const { formatNumberOrString } = useLocalizationContext()
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transaction.chainId, transaction.typeInfo.tokenAddress))
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transaction.chainId, transaction.typeInfo.tokenAddress),
+  )
 
   const { approvalAmount } = transaction.typeInfo
 
@@ -35,10 +37,12 @@ export function ApproveSummaryItem({
     approvalAmount === INFINITE_AMOUNT
       ? t('transaction.amount.unlimited')
       : approvalAmount && approvalAmount !== ZERO_AMOUNT
-        ? formatNumberOrString({ value: approvalAmount, type: NumberType.TokenNonTx })
-        : ''
+      ? formatNumberOrString({ value: approvalAmount, type: NumberType.TokenNonTx })
+      : ''
 
-  const caption = `${amount ? amount + ' ' : ''}${getSymbolDisplayText(currencyInfo?.currency.symbol) ?? ''}`
+  const caption = `${amount ? amount + ' ' : ''}${
+    getSymbolDisplayText(currencyInfo?.currency.symbol) ?? ''
+  }`
 
   const icon = useMemo(
     () => (
@@ -54,5 +58,12 @@ export function ApproveSummaryItem({
     [currencyInfo, transaction.chainId, transaction.status],
   )
 
-  return <TransactionSummaryLayout caption={caption} icon={icon} index={index} transaction={transaction} />
+  return (
+    <TransactionSummaryLayout
+      caption={caption}
+      icon={icon}
+      index={index}
+      transaction={transaction}
+    />
+  )
 }

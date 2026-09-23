@@ -3,8 +3,8 @@ import { PropsWithChildren, useCallback, useLayoutEffect, useRef, useState } fro
 import { View } from 'react-native'
 import { AnimatePresence, Flex, Portal, TouchableArea, useWindowDimensions } from 'ui/src'
 import { zIndexes } from 'ui/src/theme'
-import { ContextMenuProps } from 'uniswap/src/components/menus/ContextMenuV2'
 import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent.native'
+import { ContextMenuProps } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 
 // used for positioning
@@ -82,7 +82,9 @@ export function ContextMenu({
 
         // lazy eval to avoid unnecessary calculations
         const estimatedMenuHeight =
-          menuItems.length * MENU_OPTION_HEIGHT + MENU_OPTION_GAP * (menuItems.length - 1) + MENU_PADDING * 2
+          menuItems.length * MENU_OPTION_HEIGHT +
+          MENU_OPTION_GAP * (menuItems.length - 1) +
+          MENU_PADDING * 2
 
         const getTop = (): number => {
           const aboveTriggerY: number = triggerY - estimatedMenuHeight - offsetY
@@ -121,7 +123,16 @@ export function ContextMenu({
         setIsMenuVisible(true)
       })
     }
-  }, [isOpen, screenWidth, menuItems.length, isPlacementRight, offsetX, offsetY, isPlacementAbove, screenHeight])
+  }, [
+    isOpen,
+    screenWidth,
+    menuItems.length,
+    isPlacementRight,
+    offsetX,
+    offsetY,
+    isPlacementAbove,
+    screenHeight,
+  ])
 
   useLayoutEffect(() => {
     recalculateMenuPosition()

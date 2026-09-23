@@ -1,55 +1,66 @@
-import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
+import { AllowanceTransfer, type PermitBatch, type PermitSingle } from '@uniswap/permit2-sdk'
+import {
+  getPermit2Address,
+  PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
+  PERMIT2_SIG_DEADLINE_SECONDS,
+  PERMIT2_TYPE,
+} from 'constants/permit2'
 import { useCallback } from 'react'
 import { EnhancedPermitSingle } from 'types/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
 import { Address, getAddress, isAddress } from 'viem'
 
-/**
- * EIP-712 域类型定义
- */
 interface EIP712Domain {
   name: string
   chainId: number
   verifyingContract: Address
 }
 
-/**
- * Permit2构建结果
- */
 interface Permit2BuildResult {
   domain: EIP712Domain
   types: typeof PERMIT2_TYPE
   message: EnhancedPermitSingle
 }
 
+function toBigInt(value: string | number | bigint | { toString(): string }): bigint {
+  if (typeof value === 'bigint') {
+    return value
+  }
+  if (typeof value === 'number') {
+    return BigInt(value)
+  }
+  if (typeof value === 'string') {
+    return BigInt(value)
+  }
+  return BigInt(value.toString())
+}
+
+function isPermitSingleValues(values: PermitSingle | PermitBatch): values is PermitSingle {
+  return !Array.isArray(values.details)
+}
+
 /**
- * usePermit2Builder Hook
- * 用于构建符合 Permit2 协议的 EIP-712 签名数据
+ * Builds Permit2 EIP-712 data via `@uniswap/permit2-sdk` `AllowanceTransfer.getPermitData`
+ * (same path as classic `usePermitAllowance`).
  */
 export function usePermit2Builder() {
-  /**
-   * 构建 Permit2 签名数据
-   */
   return useCallback(
     (params: {
       chainId: number
       token: Address
       spender: Address
       amount: bigint
-      deadline?: bigint
+      /** Allowance expiration (unix seconds). Defaults to 30d when omitted. */
+      expiration?: bigint
+      /** EIP-712 signature deadline (unix seconds). Defaults to 30m when omitted. */
+      sigDeadline?: bigint
       nonce: bigint
     }): Permit2BuildResult => {
-      getLogger().debug(
-        'usePermit2Builder',
-        'build',
-        '[usePermit2Builder] Building permit data:',
-        params,
-      )
+      getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Building permit data:', params)
 
       try {
-        const { chainId, token, spender, amount, deadline, nonce } = params
+        const { chainId, token, spender, amount, expiration, sigDeadline, nonce } = params
 
-        // 验证参数
         if (!isAddress(token)) {
           throw new Error('INVALID_TOKEN_ADDRESS')
         }
@@ -63,56 +74,69 @@ export function usePermit2Builder() {
           throw new Error('INVALID_NONCE')
         }
 
-        // 设置默认过期时间（24小时）
-        const defaultDeadline = BigInt(Math.floor(Date.now() / 1000) + 86400)
-        const finalDeadline = deadline ?? defaultDeadline
+        const nowSec = BigInt(Math.floor(Date.now() / 1000))
+        const finalExpiration = expiration ?? nowSec + BigInt(PERMIT2_ALLOWANCE_EXPIRATION_SECONDS)
+        const finalSigDeadline = sigDeadline ?? nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS)
 
-        // 验证过期时间
-        if (finalDeadline <= BigInt(Math.floor(Date.now() / 1000))) {
+        if (finalExpiration <= nowSec || finalSigDeadline <= nowSec) {
           throw new Error('INVALID_DEADLINE')
         }
 
-        // 构建 permit 对象
-        const permit = {
+        const permit: PermitSingle = {
           details: {
             token: getAddress(token),
-            amount,
-            expiration: finalDeadline,
-            nonce,
+            amount: amount.toString(),
+            expiration: finalExpiration.toString(),
+            nonce: nonce.toString(),
           },
           spender: getAddress(spender),
-          sigDeadline: finalDeadline,
-          chainId,
+          sigDeadline: finalSigDeadline.toString(),
         }
 
-        getLogger().debug(
-          'usePermit2Builder',
-          'build',
-          '[usePermit2Builder] Built permit object:',
+        const { domain, values } = AllowanceTransfer.getPermitData(
           permit,
+          getPermit2Address(chainId),
+          chainId,
         )
 
-        // 构建 EIP-712 域
-        const domain = {
-          name: 'Permit2',
-          chainId,
-          verifyingContract: getPermit2Address(chainId),
+        if (!isPermitSingleValues(values)) {
+          throw new Error('INVALID_PERMIT_VALUES')
         }
 
-        getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Built domain:', domain)
+        const verifyingContract = domain.verifyingContract
+        if (!verifyingContract || !isAddress(verifyingContract)) {
+          throw new Error('INVALID_PERMIT2_DOMAIN')
+        }
+
+        const message: EnhancedPermitSingle = {
+          details: {
+            token: getAddress(String(values.details.token)),
+            amount: toBigInt(String(values.details.amount)),
+            expiration: toBigInt(String(values.details.expiration)),
+            nonce: toBigInt(String(values.details.nonce)),
+          },
+          spender: getAddress(String(values.spender)),
+          sigDeadline: toBigInt(String(values.sigDeadline)),
+          chainId,
+        }
+
+        getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Built via SDK', {
+          domain,
+          message,
+        })
 
         return {
-          domain,
+          domain: {
+            name: String(domain.name ?? 'Permit2'),
+            chainId: Number(domain.chainId ?? chainId),
+            verifyingContract: getAddress(verifyingContract),
+          },
+          // SDK types match PERMIT2_TYPE layout; use static export for viem typing.
           types: PERMIT2_TYPE,
-          message: permit,
+          message,
         }
       } catch (err) {
-        getLogger().debug(
-          'usePermit2Builder',
-          'build',
-          '[usePermit2Builder] Error building permit data:',
-          err,
-        )
+        getLogger().debug('usePermit2Builder', 'build', '[usePermit2Builder] Error building permit data:', err)
         throw err
       }
     },

@@ -1,23 +1,22 @@
 # 数据同步与资产管理工具集
 
-基于OpenZeppelin智能合约技术的可升级资产管理系统。该系统支持资产委托、批量处理和高效同步功能。
+基于 OpenZeppelin **TransparentUpgradeableProxy + ProxyAdmin** 的可升级资产同步工具。合约实现说明见 [docs/CONTRACTS.md](./docs/CONTRACTS.md)。
 
 ## 系统架构
 
 该系统基于模块化设计，采用了以下关键组件：
 
-1. **数据节点**: 基于UUPS模式的可升级代理
-2. **节点工厂**: 创建与管理各用户数据节点
-3. **基础逻辑**: 基础功能模块
-4. **同步引擎**: 高效数据处理模块，支持批量操作
+1. **节点代理**: `TransparentUpgradeableProxy`（用户交互地址；存储在此）
+2. **节点工厂**: `SyncNodeFactory` — 创建与升级各用户节点
+3. **初始逻辑**: `EmptyLogic` / `DataNode`
+4. **同步引擎**: `SyncEngineV2` — sync / batch / maintain
 
 ### 主要特性
 
-- 可升级架构
-- 多重签名与权限控制
-- 高效异步处理
-- 批量数据同步
-
+- Transparent 可升级架构（非 UUPS）
+- 工厂角色控制实现升级；节点 Ownable 管业务
+- 批量同步与分页升级
+- ERC20 returndata 校验与防嵌套 `nonReentrant`
 ## 快速开始
 
 ### 环境要求

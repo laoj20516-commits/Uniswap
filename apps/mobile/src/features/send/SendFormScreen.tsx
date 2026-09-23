@@ -10,7 +10,10 @@ import { SendTokenForm } from 'src/features/send/SendTokenForm'
 import { SEND_CONTENT_RENDER_DELAY_MS } from 'src/features/send/constants'
 import { Flex, useSporeColors } from 'ui/src'
 import { Eye } from 'ui/src/components/icons'
-import { TokenSelectorModal, TokenSelectorVariation } from 'uniswap/src/components/TokenSelector/TokenSelector'
+import {
+  TokenSelectorModal,
+  TokenSelectorVariation,
+} from 'uniswap/src/components/TokenSelector/TokenSelector'
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
@@ -90,7 +93,7 @@ function SendFormScreenContent({ hideContent }: { hideContent: boolean }): JSX.E
           <Modal
             extendOnKeyboardVisible
             fullScreen
-            backgroundColor={colors.surface1!.val}
+            backgroundColor={colors.surface1.val}
             name={ModalName.TokenSelector}
             snapPoints={['65%', '100%']}
             onClose={onHideRecipientSelector}

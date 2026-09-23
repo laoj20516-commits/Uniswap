@@ -20,8 +20,13 @@ describe('useSwapNetworkChangeEffect', () => {
 
   it('does not call onSwapChainsChanged if input and output chain ids are the same', () => {
     const { rerender } = renderHook(
-      ({ inputChainId, outputChainId }: { inputChainId?: UniverseChainId; outputChainId?: UniverseChainId }) =>
-        useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
+      ({
+        inputChainId,
+        outputChainId,
+      }: {
+        inputChainId?: UniverseChainId
+        outputChainId?: UniverseChainId
+      }) => useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
       {
         initialProps: {
           inputChainId: UniverseChainId.Mainnet,
@@ -38,8 +43,13 @@ describe('useSwapNetworkChangeEffect', () => {
   })
   it('calls onSwapChainsChanged when input and output chain ids change', () => {
     const { rerender } = renderHook(
-      ({ inputChainId, outputChainId }: { inputChainId?: UniverseChainId; outputChainId?: UniverseChainId }) =>
-        useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
+      ({
+        inputChainId,
+        outputChainId,
+      }: {
+        inputChainId?: UniverseChainId
+        outputChainId?: UniverseChainId
+      }) => useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
       {
         initialProps: {
           inputChainId: UniverseChainId.Mainnet,
@@ -59,8 +69,13 @@ describe('useSwapNetworkChangeEffect', () => {
   })
   it('calls onSwapChainsChanged when input or output chain id changes', () => {
     const { rerender } = renderHook(
-      ({ inputChainId, outputChainId }: { inputChainId?: UniverseChainId; outputChainId?: UniverseChainId }) =>
-        useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
+      ({
+        inputChainId,
+        outputChainId,
+      }: {
+        inputChainId?: UniverseChainId
+        outputChainId?: UniverseChainId
+      }) => useSwapNetworkChangeEffect({ inputChainId, outputChainId }),
       {
         initialProps: {
           inputChainId: UniverseChainId.Mainnet,

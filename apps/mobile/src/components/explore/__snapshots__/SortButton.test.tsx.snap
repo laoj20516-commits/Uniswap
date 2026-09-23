@@ -2,16 +2,11 @@
 
 exports[`SortButton renders without error 1`] = `
 [
-  <View
+  <RCTView
     style={
       {
         "alignItems": "center",
-        "backgroundColor": {
-          "dynamic": {
-            "dark": "rgba(255,255,255,0.12)",
-            "light": "rgba(34,34,34,0.05)",
-          },
-        },
+        "backgroundColor": "rgba(34,34,34,0.05)",
         "borderBottomLeftRadius": 20,
         "borderBottomRightRadius": 20,
         "borderTopLeftRadius": 20,
@@ -24,15 +19,8 @@ exports[`SortButton renders without error 1`] = `
       }
     }
   >
-    <View
-      collapsable={false}
+    <RCTView
       focusVisibleStyle={{}}
-      forwardedRef={[Function]}
-      jestAnimatedStyle={
-        {
-          "value": {},
-        }
-      }
       onBlur={[Function]}
       onClick={[Function]}
       onFocus={[Function]}
@@ -61,19 +49,13 @@ exports[`SortButton renders without error 1`] = `
         }
       }
     >
-      <View
+      <RCTView
         collapsable={false}
         onBlur={[Function]}
         onFocus={[Function]}
         style={
           {
             "alignItems": "center",
-            "color": {
-              "dynamic": {
-                "dark": "#FFFFFF",
-                "light": "#222222",
-              },
-            },
             "flexDirection": "row",
             "gap": 8,
             "justifyContent": "center",
@@ -83,21 +65,20 @@ exports[`SortButton renders without error 1`] = `
         }
         testID="dropdown-toggle"
       >
-        <Text
-          allowFontScaling={true}
+        <RCTText
+          accessible={true}
+          allowFontScaling={false}
+          ellipsizeMode="tail"
+          isHighlighted={false}
           lineBreakMode="clip"
           maxFontSizeMultiplier={1.2}
           numberOfLines={1}
           onBlur={[Function]}
           onFocus={[Function]}
+          selectionColor={null}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "rgba(255, 255, 255, 0.65)",
-                  "light": "rgba(19, 19, 19, 0.63)",
-                },
-              },
+              "color": "rgba(19, 19, 19, 0.63)",
               "flexShrink": 1,
               "fontFamily": "Basel Grotesk",
               "fontSize": 15,
@@ -105,28 +86,11 @@ exports[`SortButton renders without error 1`] = `
               "lineHeight": 17.25,
             }
           }
-          suppressHighlighting={true}
         >
           Volume
-        </Text>
-        <View
+        </RCTText>
+        <RCTView
           collapsable={false}
-          forwardedRef={[Function]}
-          jestAnimatedStyle={
-            {
-              "value": {
-                "borderBottomLeftRadius": 999999,
-                "borderBottomRightRadius": 999999,
-                "borderTopLeftRadius": 999999,
-                "borderTopRightRadius": 999999,
-                "transform": [
-                  {
-                    "rotate": "270deg",
-                  },
-                ],
-              },
-            }
-          }
           onBlur={[Function]}
           onFocus={[Function]}
           style={
@@ -206,11 +170,11 @@ exports[`SortButton renders without error 1`] = `
               />
             </RNSVGGroup>
           </RNSVGSvgView>
-        </View>
-      </View>
-    </View>
-  </View>,
-  <View
+        </RCTView>
+      </RCTView>
+    </RCTView>
+  </RCTView>,
+  <RCTView
     pointerEvents="box-none"
     style={
       {

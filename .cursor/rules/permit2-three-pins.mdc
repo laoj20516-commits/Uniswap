@@ -1,0 +1,78 @@
+---
+description: Permit2 three-path layout (packages/permit2, UR lib/permit2, permit2-sdk nested) and UR sync tracks — do not cross-sync pins.
+alwaysApply: false
+---
+# Permit2: three paths + UR sync tracks
+
+Cross-package guardrails. Details: [permit2-sdk README](../../packages/permit2-sdk/README.md), [UR sync-tracks](../../packages/universal-router/docs/sync-tracks.md).
+
+## Three paths (intentional — same as Uniswap/sdks)
+
+| Path | Git pin | Purpose |
+|------|---------|---------|
+| **`packages/permit2`** | `Uniswap/permit2` @ **cc56ad0** (`solmate/src/…`) | **Solidity SoT** — edit contracts, `PermitSignature.sol`, UR dependency |
+| **`universal-router/lib/permit2`** | Copy of **`packages/permit2`** (via sync scripts) | **UR compile** — `remappings: permit2/=lib/permit2/`; do not hand-edit |
+| **`packages/permit2-sdk/permit2`** | `Uniswap/permit2` @ **0ded3a98** (`solmate/tokens/…`) | **SDK forge interop only** — `yarn test:forge`, `writeInterop.cjs` |
+
+**On-chain deployed Permit2** (mainnet / fork / TS `permit2Address()`): `0x000000000022D473030F116dDEE9F6B43aC78BA3`.
+
+**Interop CREATE2 Permit2** (local forge closed loop, not mainnet): `0x79DE8493EFbF6076A64E2Bd93ce196E2F7DBF005` with nested pin + `via_ir` + `optimizer` in `permit2-sdk/foundry.toml`. Upstream sdks `via_ir`-only → `0xf0ff…`.
+
+```
+packages/permit2 (cc56ad0)
+       │  yarn sync:libs / sync:mainnet-libs (UR track)
+       ▼
+universal-router/lib/permit2  →  UR compile + Hardhat/Forge
+
+packages/permit2-sdk/permit2 (0ded3a98)  →  writeInterop + test/Permit2.t.sol
+       ✓  yarn workspace @laotl5342/permit2-sdk sync:nested-permit2
+       ✗  never copy packages/permit2 into nested (cc56ad0 breaks interop)
+```
+
+## Anti-patterns
+
+- **Copying `packages/permit2` into `permit2-sdk/permit2`** — breaks `InvariantTest` / CREATE2 / remappings.
+- **Hand-editing `lib/permit2`** — overwritten on next UR sync.
+- **Using nested `permit2-sdk/permit2` to compile UR** — wrong commit and import paths.
+- **Confusing interop `0x79DE…` with mainnet `0x0000…22D4…`.**
+
+## UR sync tracks (only affects `lib/`, including `lib/permit2`)
+
+See [sync-tracks.md](../../packages/universal-router/docs/sync-tracks.md). State: `packages/universal-router/.ur-sync-track.json` (gitignored).
+
+| Track | Update `lib/permit2` | When |
+|-------|----------------------|------|
+| **mainnet** | `yarn workspace @laotl5342/universal-router sync:mainnet-libs` (or `sync:mainnet`) | Bytecode verify vs `0x66a98…`, 5-field swap |
+| **upstream** | `yarn workspace @laotl5342/universal-router sync:libs` (or `sync:upstream`) | UR main development, 6-field swap |
+
+**`yarn sync:libs` is blocked on mainnet track.** `sync:libs:force` switches to upstream.
+
+**`permit2-sdk/permit2` is independent of UR track.**
+
+## Decision tree
+
+```
+Changed packages/permit2?
+├─ Need mainnet UR bytecode / verify:mainnet-bytecode?
+│    → sync:mainnet (or sync:mainnet-libs) → compile → verify
+├─ Developing upstream UR (6-field, new paths)?
+│    → sync:upstream (or sync:libs on upstream track) → compile
+└─ Only packages/permit2 forge tests?
+     → yarn workspace @laotl5342/permit2 test
+
+Changed permit2-sdk TS or interop?
+├─ Unit + forge closed loop
+│    → yarn workspace @laotl5342/permit2-sdk test:all
+├─ Nested pin corrupted
+│    → yarn workspace @laotl5342/permit2-sdk sync:nested-permit2 → test:forge
+└─ UR Hardhat Permit2 signing
+     → ensure @laotl5342/permit2-sdk dist (ensure-permit2-sdk / turbo on test:hardhat)
+```
+
+## Runtime matrix
+
+| Scenario | Contract source | Signing |
+|----------|-----------------|---------|
+| UR Hardhat fork | On-chain Permit2 @ `0x0000…22D4…` | `@laotl5342/permit2-sdk` TS (`getPermitData` + local signer) |
+| UR compile | `lib/permit2` ← `packages/permit2` | N/A |
+| `permit2-sdk test:forge` | nested @ 0ded3a98 | TS ↔ Solidity digest lock |

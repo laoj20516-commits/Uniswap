@@ -1,7 +1,7 @@
 import { Trade } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Fraction, Percent, TradeType } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import type { ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import {
   ALLOWED_PRICE_IMPACT_HIGH,
@@ -13,6 +13,7 @@ import {
   ZERO_PERCENT,
 } from 'constants/misc'
 import { DefaultTheme } from 'lib/styled-components'
+import type { PriceChartData } from 'components/Charts/PriceChart'
 
 const THIRTY_BIPS_FEE = new Percent(30, BIPS_BASE)
 const INPUT_FRACTION_AFTER_FEE = ONE_HUNDRED_PERCENT.subtract(THIRTY_BIPS_FEE)
@@ -160,4 +161,30 @@ export function getPriceImpactColor(priceImpact: Percent): keyof DefaultTheme | 
     default:
       return undefined
   }
+}
+
+/**
+ * Removes outliers from price data using the Interquartile Range (IQR) method.
+ * Used by features/Liquidity pool price charts (upstream parity).
+ */
+export function removeOutliers(entries: PriceChartData[]): PriceChartData[] {
+  if (entries.length < 4) {
+    return entries
+  }
+
+  const values = entries.map((entry) => entry.value).sort((a, b) => a - b)
+
+  const q1Index = Math.floor(values.length * 0.25)
+  const q3Index = Math.floor(values.length * 0.75)
+  const q1 = values[q1Index]
+  const q3 = values[q3Index]
+
+  const iqr = q3 - q1
+  const lowerBound = q1 - 1.5 * iqr
+  const upperBound = q3 + 1.5 * iqr
+
+  return entries.filter((entry) => {
+    const value = entry.value
+    return value >= lowerBound && value <= upperBound
+  })
 }

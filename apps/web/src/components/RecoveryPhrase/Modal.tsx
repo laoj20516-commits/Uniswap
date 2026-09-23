@@ -1,19 +1,27 @@
 import { ModalContent } from 'components/NavBar/DownloadApp/Modal/Content'
 import { useModalState } from 'hooks/useModalState'
 import { usePasskeyAuthWithHelpModal } from 'hooks/usePasskeyAuthWithHelpModal'
+import { useAtom } from 'jotai'
 import ms from 'ms'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'react-feather'
 import { useTranslation } from 'react-i18next'
+import {
+  coalesceRecoveryPhraseExport,
+  parseRecoveryPhraseWords,
+  recoveryPhraseSeedWordsAtom,
+} from 'state/recoveryPhraseSeedWords'
 import { CopyHelper } from 'theme/components/CopyHelper'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Flex, Loader, Text, styled } from 'ui/src'
 import { EyeSlash } from 'ui/src/components/icons/EyeSlash'
 import { LockedDocument } from 'ui/src/components/icons/LockedDocument'
+import { zIndexes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { exportSeedPhrase } from 'uniswap/src/features/passkey/utils'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { useOnClickOutside } from 'utilities/src/react/hooks'
+import { getLogger } from 'utilities/src/logger/logger'
+import { useEvent, useOnClickOutside } from 'utilities/src/react/hooks'
 
 const StyledX = styled(X, {
   color: '$neutral2',
@@ -58,39 +66,86 @@ function Seed({
 export function RecoveryPhraseModal() {
   const { t } = useTranslation()
   const { isOpen, closeModal } = useModalState(ModalName.RecoveryPhrase)
-  const [seedPhrase, setSeedPhrase] = useState<string[] | undefined>(undefined)
+  const [seedPhrase, setSeedPhrase] = useAtom(recoveryPhraseSeedWordsAtom)
   const [isRevealed, setIsRevealed] = useState(false)
-  const handleClose = () => {
+  const hideRevealTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearHideRevealTimeout = useEvent(() => {
+    if (hideRevealTimeoutRef.current !== null) {
+      clearTimeout(hideRevealTimeoutRef.current)
+      hideRevealTimeoutRef.current = null
+    }
+  })
+
+  const applyExportedPhrase = useEvent((phrase: string | undefined) => {
+    // Never clear an already-exported phrase on undefined (e.g. cancelled follow-up export).
+    if (phrase === undefined) {
+      return
+    }
+    const words = parseRecoveryPhraseWords(phrase)
+    if (!words) {
+      getLogger().error(new Error('Recovery phrase export returned unexpected word count'), {
+        tags: { file: 'RecoveryPhrase/Modal.tsx', function: 'applyExportedPhrase' },
+        extra: { wordCount: phrase.trim().split(/\s+/).filter(Boolean).length },
+      })
+      return
+    }
+    setSeedPhrase(words)
+  })
+
+  const handleClose = useEvent(() => {
+    clearHideRevealTimeout()
     closeModal()
     setIsRevealed(false)
     setSeedPhrase(undefined)
-  }
+  })
+
   const seedPhraseContentRef = useRef<HTMLDivElement>(null)
-  useOnClickOutside(seedPhraseContentRef, () => setIsRevealed(false))
-  const { mutate: exportSeedPhraseWithHelpModal } = usePasskeyAuthWithHelpModal(
-    async (): Promise<string | undefined> => {
-      return await exportSeedPhrase()
-    },
-    {
-      onSuccess: (seedPhrase) => {
-        setSeedPhrase(seedPhrase?.split(' '))
-      },
-    },
+  useOnClickOutside(
+    seedPhraseContentRef,
+    isRevealed ? () => setIsRevealed(false) : undefined,
   )
 
-  // After revealing passphrase, hide it after 1 minute
-  const handleReveal = () => {
+  const { mutateAsync: exportSeedPhraseAsync } = usePasskeyAuthWithHelpModal(
+    async (): Promise<string | undefined> => {
+      const phrase = await exportSeedPhrase()
+      applyExportedPhrase(phrase)
+      return phrase
+    },
+  )
+  const exportSeedPhraseAsyncRef = useRef(exportSeedPhraseAsync)
+  exportSeedPhraseAsyncRef.current = exportSeedPhraseAsync
+
+  const handleReveal = useEvent(() => {
     setIsRevealed(true)
-    setTimeout(() => {
+    clearHideRevealTimeout()
+    hideRevealTimeoutRef.current = setTimeout(() => {
       setIsRevealed(false)
+      hideRevealTimeoutRef.current = null
     }, ms('1m'))
-  }
+  })
 
   useEffect(() => {
-    if (isOpen) {
-      exportSeedPhraseWithHelpModal()
+    if (!isOpen) {
+      return
     }
-  }, [exportSeedPhraseWithHelpModal, isOpen])
+    void coalesceRecoveryPhraseExport(async () => {
+      // Only the first coalesced runner clears — StrictMode remount must not wipe words mid-export.
+      setSeedPhrase(undefined)
+      setIsRevealed(false)
+      return exportSeedPhraseAsyncRef.current()
+    })
+      .then((phrase) => {
+        applyExportedPhrase(phrase)
+      })
+      .catch(() => undefined)
+  }, [applyExportedPhrase, isOpen, setSeedPhrase])
+
+  useEffect(() => {
+    return () => {
+      clearHideRevealTimeout()
+    }
+  }, [clearHideRevealTimeout])
 
   return (
     <Modal
@@ -99,6 +154,7 @@ export function RecoveryPhraseModal() {
       isModalOpen={isOpen}
       onClose={handleClose}
       maxWidth={464}
+      zIndex={zIndexes.popover}
     >
       <Flex position="absolute" top="32px" right="32px">
         <StyledX onClick={handleClose} />
@@ -143,6 +199,8 @@ export function RecoveryPhraseModal() {
           ))}
           {!!seedPhrase && !isRevealed && (
             <Flex
+              role="button"
+              aria-label={t('common.button.reveal')}
               position="absolute"
               py="$padding8"
               px="10px"
@@ -188,12 +246,14 @@ export function RecoveryPhraseModal() {
               cursor="pointer"
               userSelect="none"
               onPress={() => {
-                setTimeout(() => {
+                clearHideRevealTimeout()
+                hideRevealTimeoutRef.current = setTimeout(() => {
                   setIsRevealed(false)
+                  hideRevealTimeoutRef.current = null
                 }, 500) // Allows Copy animation to finish before hiding
               }}
             >
-              <CopyHelper iconSize={20} iconPosition="left" toCopy={seedPhrase?.join(' ')}>
+              <CopyHelper iconSize={20} iconPosition="left" toCopy={seedPhrase.join(' ')}>
                 {t('common.button.copy')}
               </CopyHelper>
             </Flex>

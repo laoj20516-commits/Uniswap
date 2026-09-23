@@ -29,7 +29,10 @@ import { MINUTES_IN_HOUR, ONE_HOUR_MS, ONE_MINUTE_MS } from 'utilities/src/time/
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { BackupType } from 'wallet/src/features/wallet/accounts/types'
 
-type Props = NativeStackScreenProps<OnboardingStackParamList, OnboardingScreens.RestoreCloudBackupPassword>
+type Props = NativeStackScreenProps<
+  OnboardingStackParamList,
+  OnboardingScreens.RestoreCloudBackupPassword
+>
 
 /**
  * If the attempt count does not correspond to a lockout then returns undefined. Otherwise returns the lockout time based on attempts. The lockout time logic is as follows:
@@ -69,7 +72,10 @@ function useLockoutTimeMessage(remainingLockoutTime: number): string {
   return t('account.cloud.lockout.time.minutes', { count: Math.floor(minutes) })
 }
 
-export function RestoreCloudBackupPasswordScreen({ navigation, route: { params } }: Props): JSX.Element {
+export function RestoreCloudBackupPasswordScreen({
+  navigation,
+  route: { params },
+}: Props): JSX.Element {
   const { t } = useTranslation()
   const inputRef = useRef<TextInput>(null)
   const dispatch = useDispatch()
@@ -99,7 +105,7 @@ export function RestoreCloudBackupPasswordScreen({ navigation, route: { params }
           inputRef.current?.focus()
         }, remainingLockoutTime)
 
-        return () => clearTimeout(timer)
+        return (): void => clearTimeout(timer)
       }
       return undefined
     }, [isLockedOut, lockoutMessage, remainingLockoutTime, dispatch]),
@@ -117,12 +123,15 @@ export function RestoreCloudBackupPasswordScreen({ navigation, route: { params }
       try {
         setIsLoading(true)
         await restoreMnemonicFromCloudStorage(params.mnemonicId, enteredPassword)
-        await generateImportedAccounts({ mnemonicId: params.mnemonicId, backupType: BackupType.Cloud })
+        await generateImportedAccounts({
+          mnemonicId: params.mnemonicId,
+          backupType: BackupType.Cloud,
+        })
 
         dispatch(resetPasswordAttempts())
         setIsLoading(false)
         onRestoreComplete({ isRestoringMnemonic, dispatch, params, navigation })
-      } catch (error) {
+      } catch {
         setIsLoading(false)
         dispatch(incrementPasswordAttempts())
         const updatedLockoutEndTime = calculateLockoutEndTime(passwordAttemptCount + 1)

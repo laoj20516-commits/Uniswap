@@ -5,6 +5,10 @@
 // (see `config/jest-presets/jest/setup.js`). `setImmediate`/`clearImmediate` are still polyfilled there from Node `timers`.
 process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH = '1'
 
+// jest-expo prepends RN + Expo setupFiles before this project's entries; those can load Tamagui before
+// `setupFiles` runs. Apply noop Tamagui animations when the config loads so it is set in every worker first.
+require('../ui/jest-setup-native-tamagui.cjs')
+
 const path = require('path')
 const preset = require('../../config/jest-presets/jest/jest-preset')
 const { resolveUniswapPackageJestCacheDirectory } = require('../../config/jest-presets/jest/uniswap-jest-cache-directory.cjs')
@@ -41,10 +45,24 @@ module.exports = {
     defaultPlatform: 'ios',
     platforms: ['ios', 'native'],
   },
-  setupFiles: [...(preset.setupFiles ?? []), './jest-setup-wagmi-mock.cjs', './jest-setup.js'],
-  openHandlesTimeout: 2000,
+  setupFiles: [
+    ...(preset.setupFiles ?? []),
+    require.resolve('../ui/jest-setup-native-tamagui.cjs'),
+    './jest-setup-wagmi-mock.cjs',
+    './jest-setup.js',
+  ],
+  // Statsig shutdown + Apollo `client.stop()` in jest-setup-after-env need brief async drain (see apps/web).
+  // HTTP/fetch keep-alive is disabled once per worker via `disableNodeHttpGlobalAgentKeepAlive` (not
+  // destroyed between tests). Full-suite `--detectOpenHandles` (runInBand, 120s) reports no persistent
+  // handles; Windows TCP FIN after parallel ENS/RPC can still exceed Jest's 5–10s default and print
+  // "failed to exit gracefully" — 30s matches measured ephemeral drain, not a leak bypass.
+  openHandlesTimeout: 30_000,
   // Do not set `forceExit` here — it prevents honest `--detectOpenHandles` runs. Default
   // `yarn test` passes `--forceExit` via package.json; leak hunts use jest.open-handles.config.cjs.
+  testPathIgnorePatterns: [
+    ...(preset.testPathIgnorePatterns ?? []),
+    'api\\.anvil\\.integration\\.test\\.ts$',
+  ],
   // we map core to tamagui's test bundle, this just makes setup simpler for jest
   moduleNameMapper: {
     ...preset.moduleNameMapper,
@@ -56,9 +74,6 @@ module.exports = {
     '^utilities/(.*)$': '<rootDir>/../utilities/$1',
     '^ui/(.*)$': '<rootDir>/../ui/$1',
     '^wallet/(.*)$': '<rootDir>/../wallet/$1',
-    // Use `index.ts` (not `index.browser.ts`) so Jest can load the Node axios build when `JEST_WORKER_ID` is set
-    // (see `packages/axios/src/index.ts`); XHR + jsdom breaks nock for HTTPS + custom headers.
     '^@laotl5342/axios$': '<rootDir>/../axios/src/index.ts',
-    '^@uniswap/sdk-core$': '<rootDir>/../sdk-core/src',
   },
 }

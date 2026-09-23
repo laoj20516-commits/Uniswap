@@ -13,11 +13,12 @@ import { isAndroid } from 'utilities/src/platform'
 import { NftViewWithContextMenu } from 'wallet/src/components/nfts/NftViewWithContextMenu'
 import { NftsList } from 'wallet/src/components/nfts/NftsList'
 import { NFTItem } from 'wallet/src/features/nfts/types'
-import { Address } from 'viem'
 
 export const NFTS_TAB_DATA_DEPENDENCIES = [GQLQueries.NftsTab]
 
 export const NftsTab = memo(
+  // FlashList is duplicated across workspace roots; keep the public ref type loose and
+  // align it to NftsList's ref at the single package boundary below.
   forwardRef<FlashList<unknown>, TabProps>(function _NftsTab(
     {
       owner,
@@ -58,7 +59,12 @@ export const NftsTab = memo(
 
         return (
           <Flex m="$spacing4">
-            <NftViewWithContextMenu index={index} item={item} owner={ownerAddress} onPress={onPressNft} />
+            <NftViewWithContextMenu
+              index={index}
+              item={item}
+              owner={ownerAddress}
+              onPress={onPressNft}
+            />
           </Flex>
         )
       },
@@ -68,9 +74,11 @@ export const NftsTab = memo(
     const refreshControl = useMemo(() => {
       return (
         <RefreshControl
-          progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
+          progressViewOffset={
+            insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)
+          }
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3!.get()}
+          tintColor={colors.neutral3.get()}
           onRefresh={onRefresh}
         />
       )
@@ -79,7 +87,7 @@ export const NftsTab = memo(
     return (
       <Flex grow px="$spacing12" testID={TestID.NFTsTab}>
         <NftsList
-          ref={ref as any}
+          ref={ref as React.ComponentPropsWithRef<typeof NftsList>['ref']}
           ListFooterComponent={isExternalProfile ? null : adaptiveFooter}
           emptyStateStyle={containerProps?.emptyComponentStyle}
           errorStateStyle={containerProps?.emptyComponentStyle}
@@ -90,10 +98,13 @@ export const NftsTab = memo(
           refreshing={refreshing}
           renderNFTItem={renderNFTItem}
           renderedInModal={renderedInModal}
+          contentContainerStyle={containerProps?.contentContainerStyle}
+          scrollEventThrottle={containerProps?.scrollEventThrottle}
           onContentSizeChange={onContentSizeChange}
+          onMomentumScrollEnd={containerProps?.onMomentumScrollEnd}
           onRefresh={onRefresh}
           onScroll={scrollHandler}
-          {...containerProps}
+          onScrollEndDrag={containerProps?.onScrollEndDrag}
         />
       </Flex>
     )

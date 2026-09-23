@@ -25,6 +25,7 @@ import { VitalTxFields } from 'state/transactions/types'
 import invariant from 'tiny-invariant'
 import { all, call, cancel, fork, join } from 'typed-redux-saga'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
+import { refreshCheckApprovalAfterOnChainApproval } from 'uniswap/src/data/apiClients/tradingApi/invalidateCheckApprovalQueries'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { SignerMnemonicAccountMeta } from 'uniswap/src/features/accounts/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
@@ -38,17 +39,21 @@ import {
   TransactionStepFailedError,
   UnexpectedTransactionStateError,
 } from 'uniswap/src/features/transactions/errors'
+import { createPermit2SignatureStep } from 'uniswap/src/features/transactions/steps/permit2Signature'
+import type { Permit2SignatureStep } from 'uniswap/src/features/transactions/steps/permit2Signature'
+import { getBaseTradeAnalyticsProperties } from 'uniswap/src/features/transactions/swap/analytics'
+import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
 import {
   TransactionStep,
   TransactionStepType,
 } from 'uniswap/src/features/transactions/steps/types'
-import { getBaseTradeAnalyticsProperties } from 'uniswap/src/features/transactions/swap/analytics'
-import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
 import {
-  SwapTransactionStep,
-  SwapTransactionStepAsync,
-  SwapTransactionStepBatched,
+  createSwapTransactionAsyncStep,
+  type SwapTransactionStep,
+  type SwapTransactionStepAsync,
+  type SwapTransactionStepBatched,
 } from 'uniswap/src/features/transactions/swap/steps/swap'
+import type { ValidatedPermit } from 'uniswap/src/features/transactions/swap/utils/trade'
 import {
   SetCurrentStepFn,
   SwapCallback,
@@ -56,10 +61,12 @@ import {
 } from 'uniswap/src/features/transactions/swap/types/swapCallback'
 import {
   PermitMethod,
+  SwapTxAndGasInfo,
   ValidatedBridgeSwapTxAndGasInfo,
   ValidatedClassicSwapTxAndGasInfo,
   ValidatedSwapTxContext,
   ValidatedUniswapXSwapTxAndGasInfo,
+  isValidSwapTxContext,
 } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { BridgeTrade, ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { slippageToleranceToPercent } from 'uniswap/src/features/transactions/swap/utils/format'
@@ -106,7 +113,8 @@ function* handleSwapTransactionStep(params: HandleSwapStepParams) {
 
   handleSwapTransactionAnalytics({ ...params, hash })
 
-  popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
+  // Pending ActivityPopup is registered in handleOnChainStep before background finalize spawn.
+  // Do not addPopup here — a post-return add would replace the Confirmed/"Swapped" toast.
 
   return
 }
@@ -130,7 +138,16 @@ function* handleSwapTransactionBatchedStep(params: HandleSwapBatchedStepParams) 
   })
   handleSwapTransactionAnalytics({ ...params, batchId })
 
-  popupRegistry.addPopup({ type: PopupType.Transaction, hash: batchId }, batchId)
+  // Pending until activity finalize replaces (Infinity — same as handleOnChainStep skip-wait).
+  popupRegistry.addPopup(
+    {
+      type: PopupType.Transaction,
+      hash: batchId,
+      chainId: step.batchedTxRequests[0]?.chainId,
+    },
+    batchId,
+    Infinity,
+  )
 
   return
 }
@@ -189,12 +206,61 @@ type SwapParams = {
   account: SignerMnemonicAccountMeta
   analytics: SwapTradeBaseProperties
   swapTxContext: ValidatedSwapTxContext
+  getSwapTxContext?: () => SwapTxAndGasInfo | undefined
   setCurrentStep: SetCurrentStepFn
   setSteps: (steps: TransactionStep[]) => void
   getOnPressRetry: (error: Error | undefined) => (() => void) | undefined
   onSuccess: () => void
   onFailure: (error?: Error, onPressRetry?: () => void) => void
   v4Enabled: boolean
+}
+
+function resolveFreshClassicSwapContext(
+  getSwapTxContext?: () => SwapTxAndGasInfo | undefined,
+): ValidatedClassicSwapTxAndGasInfo | undefined {
+  const fresh = getSwapTxContext?.()
+  if (fresh && isClassic(fresh) && isValidSwapTxContext(fresh)) {
+    return fresh
+  }
+  return undefined
+}
+
+function refreshPermit2SignatureStep(
+  step: Permit2SignatureStep,
+  trade: ClassicTrade | BridgeTrade,
+  getSwapTxContext?: () => SwapTxAndGasInfo | undefined,
+): Permit2SignatureStep {
+  const fresh = resolveFreshClassicSwapContext(getSwapTxContext)
+  if (fresh?.unsigned && fresh.permit?.typedData) {
+    return createPermit2SignatureStep(fresh.permit.typedData, trade.inputAmount.currency)
+  }
+  return step
+}
+
+function signedPermitFromStep(step: Permit2SignatureStep): ValidatedPermit {
+  return { domain: step.domain, types: step.types, values: step.values }
+}
+
+/**
+ * Refresh `/v1/swap` args from the latest quote context, but always lock `permitData` to the
+ * Permit2 typed data the user already signed. A newer quote's permitData (nonce/deadline) would
+ * otherwise mismatch the signature → backend omits/fails PERMIT2_PERMIT → on-chain AllowanceExpired(0).
+ */
+function refreshSwapTransactionAsyncStep(
+  step: SwapTransactionStepAsync,
+  getSwapTxContext: (() => SwapTxAndGasInfo | undefined) | undefined,
+  v4Enabled: boolean,
+  signedPermit: ValidatedPermit | undefined,
+): SwapTransactionStepAsync {
+  const fresh = resolveFreshClassicSwapContext(getSwapTxContext)
+  const baseArgs = fresh?.swapRequestArgs ?? step.swapRequestArgs
+  if (!baseArgs) {
+    return step
+  }
+  if (signedPermit) {
+    return createSwapTransactionAsyncStep({ ...baseArgs, permitData: signedPermit }, v4Enabled)
+  }
+  return createSwapTransactionAsyncStep(baseArgs, v4Enabled)
 }
 
 // eslint-disable-next-line consistent-return
@@ -247,6 +313,7 @@ function* classicSwap(
   } = params
 
   let signature: string | undefined
+  let signedPermit: ValidatedPermit | undefined
 
   for (const step of steps) {
     try {
@@ -254,10 +321,13 @@ function* classicSwap(
         case TransactionStepType.TokenRevocationTransaction:
         case TransactionStepType.TokenApprovalTransaction: {
           yield* call(handleApprovalTransactionStep, { account, step, setCurrentStep })
+          refreshCheckApprovalAfterOnChainApproval()
           break
         }
         case TransactionStepType.Permit2Signature: {
-          signature = yield* call(handleSignatureStep, { account, step, setCurrentStep })
+          const permitStep = refreshPermit2SignatureStep(step, trade, params.getSwapTxContext)
+          signedPermit = signedPermitFromStep(permitStep)
+          signature = yield* call(handleSignatureStep, { account, step: permitStep, setCurrentStep })
           break
         }
         case TransactionStepType.Permit2Transaction: {
@@ -266,10 +336,19 @@ function* classicSwap(
         }
         case TransactionStepType.SwapTransaction:
         case TransactionStepType.SwapTransactionAsync: {
+          const swapStep =
+            step.type === TransactionStepType.SwapTransactionAsync ?
+              refreshSwapTransactionAsyncStep(
+                step,
+                params.getSwapTxContext,
+                params.v4Enabled,
+                signedPermit,
+              )
+            : step
           yield* call(handleSwapTransactionStep, {
             account,
             signature,
-            step,
+            step: swapStep,
             setCurrentStep,
             trade,
             analytics,
@@ -377,6 +456,7 @@ function* uniswapXSwap(
           case TransactionStepType.TokenRevocationTransaction:
           case TransactionStepType.TokenApprovalTransaction: {
             yield* call(handleApprovalTransactionStep, { account, step, setCurrentStep })
+            refreshCheckApprovalAfterOnChainApproval()
             break
           }
           default:
@@ -467,6 +547,7 @@ export function useSwapCallback(): SwapCallback {
         isFiatInputMode,
         setCurrentStep,
         setSteps,
+        getSwapTxContext,
       } = args
       const { trade, gasFee } = swapTxContext
 
@@ -491,6 +572,7 @@ export function useSwapCallback(): SwapCallback {
 
       const swapParams = {
         swapTxContext,
+        getSwapTxContext,
         account,
         analytics,
         getOnPressRetry,

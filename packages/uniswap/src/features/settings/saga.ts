@@ -1,4 +1,4 @@
-import { call, select } from 'typed-redux-saga'
+﻿import { call, select } from 'typed-redux-saga'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { filterChainIdsByFeatureFlag, getEnabledChains } from 'uniswap/src/features/chains/utils'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -9,11 +9,11 @@ import { selectIsTestnetModeEnabled } from 'uniswap/src/features/settings/select
 export function* getEnabledChainIdsSaga() {
   const isTestnetModeEnabled = yield* select(selectIsTestnetModeEnabled)
 
-  const monadTestnetEnabled = getFeatureFlag(FeatureFlags.MonadTestnet)
+  const monadEnabled = getFeatureFlag(FeatureFlags.Monad)
   const soneiumEnabled = getFeatureFlag(FeatureFlags.Soneium)
 
   const featureFlaggedChainIds = filterChainIdsByFeatureFlag({
-    [UniverseChainId.MonadTestnet]: monadTestnetEnabled,
+    [UniverseChainId.Monad]: monadEnabled,
     [UniverseChainId.Soneium]: soneiumEnabled,
   })
 

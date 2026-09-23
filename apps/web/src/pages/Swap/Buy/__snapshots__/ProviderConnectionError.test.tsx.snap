@@ -5,139 +5,146 @@ exports[`ProviderConnectionError should render the component and call callbacks 
   class=""
   style="display: contents;"
 >
-  <div
-    class="_pr-_sm_t-space-spa94665593 _pl-_sm_t-space-spa94665593 _pb-_sm_t-space-spa1360334076 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash] _position-relative"
+  <span
+    class="_dsp_contents"
   >
-    <svg
-      style="position: absolute; z-index: 0; width: 100%; height: 100%; color: rgba(19, 19, 19, 0.63);"
-    >
-      for-connecting-v2.svg
-    </svg>
-    <div
-      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-absolute _zIndex-1 _width-10037 _height-10037 _top-0px _left-0px _background-radial-grad1116705115"
-    />
-    <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _alignItems-center _justifyContent-space-betwe3241 _zIndex-2"
+    <span
+      class=" _dsp_contents is_Theme"
     >
       <div
-        class="is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _backgroundColor-transparent _cursor-pointer t_group_true"
-        data-testid="ConnectingViewWrapper-close"
-        role="button"
-        tabindex="0"
+        class="_pr-_sm_t-space-spa94665593 _pl-_sm_t-space-spa94665593 _pb-_sm_t-space-spa1360334076 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash] _position-relative"
       >
-        <div
-          class="_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0"
+        <svg
+          style="position: absolute; z-index: 0; width: 100%; height: 100%; color: rgba(19, 19, 19, 0.63);"
         >
-          <svg
-            fill="none"
-            stroke-width="8"
-            style="width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"
-            viewBox="0 0 16 16"
+          for-connecting-v2.svg
+        </svg>
+        <div
+          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-absolute _zIndex-1 _width-10037 _height-10037 _top-0px _left-0px _background-radial-grad1116705115"
+        />
+        <div
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _alignItems-center _justifyContent-space-betwe3241 _zIndex-2"
+        >
+          <div
+            class="is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _backgroundColor-transparent _cursor-pointer t_group_true"
+            data-testid="ConnectingViewWrapper-close"
+            role="button"
+            tabindex="0"
           >
-            <path
-              d="M12.5303 4.53033C12.8232 4.23744 12.8232 3.76256 12.5303 3.46967C12.2374 3.17678 11.7626 3.17678 11.4697 3.46967L12.5303 4.53033ZM3.46967 11.4697C3.17678 11.7626 3.17678 12.2374 3.46967 12.5303C3.76256 12.8232 4.23744 12.8232 4.53033 12.5303L3.46967 11.4697ZM4.53033 3.46967C4.23744 3.17678 3.76256 3.17678 3.46967 3.46967C3.17678 3.76256 3.17678 4.23744 3.46967 4.53033L4.53033 3.46967ZM11.4697 12.5303C11.7626 12.8232 12.2374 12.8232 12.5303 12.5303C12.8232 12.2374 12.8232 11.7626 12.5303 11.4697L11.4697 12.5303ZM11.4697 3.46967L3.46967 11.4697L4.53033 12.5303L12.5303 4.53033L11.4697 3.46967ZM3.46967 4.53033L11.4697 12.5303L12.5303 11.4697L4.53033 3.46967L3.46967 4.53033Z"
-              fill="currentColor"
+            <div
+              class="_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0"
+            >
+              <svg
+                fill="none"
+                stroke-width="8"
+                style="width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M12.5303 4.53033C12.8232 4.23744 12.8232 3.76256 12.5303 3.46967C12.2374 3.17678 11.7626 3.17678 11.4697 3.46967L12.5303 4.53033ZM3.46967 11.4697C3.17678 11.7626 3.17678 12.2374 3.46967 12.5303C3.76256 12.8232 4.23744 12.8232 4.53033 12.5303L3.46967 11.4697ZM4.53033 3.46967C4.23744 3.17678 3.76256 3.17678 3.46967 3.46967C3.17678 3.76256 3.17678 4.23744 3.46967 4.53033L4.53033 3.46967ZM11.4697 12.5303C11.7626 12.8232 12.2374 12.8232 12.5303 12.5303C12.8232 12.2374 12.8232 11.7626 12.5303 11.4697L11.4697 12.5303ZM11.4697 3.46967L3.46967 11.4697L4.53033 12.5303L12.5303 4.53033L11.4697 3.46967ZM3.46967 4.53033L11.4697 12.5303L12.5303 11.4697L4.53033 3.46967L3.46967 4.53033Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+          </div>
+          <svg
+            cursor="pointer"
+            data-testid="ConnectingViewWrapper-back"
+            fill="rgba(19, 19, 19, 0.63)"
+            height="24"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <line
+              x1="19"
+              x2="5"
+              y1="12"
+              y2="12"
+            />
+            <polyline
+              points="12 19 5 12 12 5"
             />
           </svg>
         </div>
-      </div>
-      <svg
-        cursor="pointer"
-        data-testid="ConnectingViewWrapper-back"
-        fill="rgba(19, 19, 19, 0.63)"
-        height="24"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="24"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <line
-          x1="19"
-          x2="5"
-          y1="12"
-          y2="12"
-        />
-        <polyline
-          points="12 19 5 12 12 5"
-        />
-      </svg>
-    </div>
-    <div
-      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _mt-t-space-spa[tamagui-token-hash] _zIndex-2 _width-10037 _height-10037"
-    >
-      <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
-      >
         <div
-          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash]"
+          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _mt-t-space-spa[tamagui-token-hash] _zIndex-2 _width-10037 _height-10037"
         >
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _justifyContent-center"
-            style="background-color: rgb(255, 239, 248); border-radius: 20px; height: 90px; width: 90px;"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
           >
             <div
-              class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-              style="height: 64px; width: 64px;"
+              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash]"
             >
               <div
-                class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-                style="background-image: url(uniswap-logo-large.png);"
-              />
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _justifyContent-center"
+                style="background-color: rgb(255, 239, 248); border-radius: 20px; height: 90px; width: 90px;"
+              >
+                <div
+                  class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                  style="height: 64px; width: 64px;"
+                >
+                  <div
+                    class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                    style="background-image: url(uniswap-logo-large.png);"
+                  />
+                  <img
+                    alt=""
+                    class="css-accessibilityImage-9pa8cd"
+                    draggable="false"
+                    src="uniswap-logo-large.png"
+                  />
+                </div>
+              </div>
               <img
-                alt=""
-                class="css-accessibilityImage-9pa8cd"
-                draggable="false"
-                src="uniswap-logo-large.png"
+                alt="Service provider logo"
+                height="120"
+                src="test-provider-logo-light"
+                style="background-color: rgb(255, 239, 248); border-radius: 20px; height: 90px; width: 90px;"
+                width="120"
               />
             </div>
-          </div>
-          <img
-            alt="Service provider logo"
-            height="120"
-            src="test-provider-logo-light"
-            style="background-color: rgb(255, 239, 248); border-radius: 20px; height: 90px; width: 90px;"
-            width="120"
-          />
-        </div>
-        <div
-          class="_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _justifyContent-center _gap-t-space-spa[tamagui-token-hash]"
-        >
-          <span
-            class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-[tamagui-token-hash] _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-            data-disable-theme="true"
-          >
-            Connection failed
-          </span>
-          <span
-            class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _textAlign-center"
-            data-disable-theme="true"
-          >
-            Something went wrong connecting with Test Provider.
-          </span>
-        </div>
-        <div
-          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037"
-        >
-          <button
-            class="[rnw-view]"
-            role="button"
-            style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 8px 12px 8px 12px; gap: 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgb(34, 34, 34); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; transform: scale(1);"
-            tabindex="0"
-            type="button"
-          >
-            <span
-              class="font_button _color-_groupitem-hover_surface1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-surface1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
+            <div
+              class="_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _justifyContent-center _gap-t-space-spa[tamagui-token-hash]"
             >
-              Try again
-            </span>
-          </button>
+              <span
+                class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-[tamagui-token-hash] _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+                data-disable-theme="true"
+              >
+                Connection failed
+              </span>
+              <span
+                class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _textAlign-center"
+                data-disable-theme="true"
+              >
+                Something went wrong connecting with Test Provider.
+              </span>
+            </div>
+            <div
+              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037"
+            >
+              <button
+                class="is_Button _containerType-_platformweb_normal _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-2px _outlineStyle-0focus-visible-solid _transform-0focus-visible-scaleX0--98sc575196563 _backgroundColor-0hover-accent3Hove[tamagui-token-hash] _backgroundColor-0focus-visible-accent3Hove[tamagui-token-hash] _outlineColor-0focus-visible-neutral3Hov[tamagui-token-hash] _transform-0active-scale0--981281 _backgroundColor-0active-accent3Hove[tamagui-token-hash] _display-flex _flexBasis-0px _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _alignItems-center _justifyContent-center _backgroundColor-accent3 _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _cursor-pointer _height-auto _alignSelf-stretch _flexGrow-1 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_item"
+                role="button"
+                style="transition: all 100ms cubic-bezier(0.17, 0.67, 0.45, 1);"
+                tabindex="0"
+              >
+                <span
+                  class="font_button _color-_groupitem-hover_surface1Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-surface1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"
+                >
+                  Try again
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />

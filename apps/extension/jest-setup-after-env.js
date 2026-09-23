@@ -15,6 +15,7 @@ import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient
  */
 async function teardownReactQueryAndUi() {
   cleanup()
+  SharedQueryClient.getMutationCache().clear()
   await SharedQueryClient.cancelQueries({ cancelRefetch: true })
   SharedQueryClient.clear()
 }

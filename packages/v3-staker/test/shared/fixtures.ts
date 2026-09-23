@@ -4,6 +4,7 @@ import type { Fixture } from './fixtureTypes'
 
 import UniswapV3Pool from '@uniswap/v3-core/artifacts/contracts/UniswapV3Pool.sol/UniswapV3Pool.json'
 import UniswapV3FactoryJson from '@uniswap/v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json'
+import NFTDescriptorPriceStringJson from '@uniswap/v3-periphery/artifacts/contracts/libraries/NFTDescriptorPriceString.sol/NFTDescriptorPriceString.json'
 import NFTDescriptorJson from '@uniswap/v3-periphery/artifacts/contracts/libraries/NFTDescriptor.sol/NFTDescriptor.json'
 import NonfungiblePositionManagerJson from '@uniswap/v3-periphery/artifacts/contracts/NonfungiblePositionManager.sol/NonfungiblePositionManager.json'
 import NonfungibleTokenPositionDescriptor from '@uniswap/v3-periphery/artifacts/contracts/NonfungibleTokenPositionDescriptor.sol/NonfungibleTokenPositionDescriptor.json'
@@ -52,9 +53,35 @@ export const v3RouterFixture: Fixture<{
   return { factory, weth9, router }
 }
 
+type ArtifactWithLinkReferences = {
+  bytecode: string
+  linkReferences: {
+    [fileName: string]: {
+      [contractName: string]: { length: number; start: number }[]
+    }
+  }
+}
+
 const nftDescriptorLibraryFixture: Fixture<NFTDescriptor> = async () => {
   const [wallet] = await ethers.getSigners()
-  const factory = new ContractFactory(NFTDescriptorJson.abi, NFTDescriptorJson.bytecode, wallet)
+  const priceStringFactory = new ContractFactory(
+    NFTDescriptorPriceStringJson.abi,
+    NFTDescriptorPriceStringJson.bytecode,
+    wallet
+  )
+  const priceString = await priceStringFactory.deploy()
+
+  const linkedNftDescriptorBytecode = linkLibraries(
+    {
+      bytecode: NFTDescriptorJson.bytecode,
+      linkReferences: (NFTDescriptorJson as typeof NFTDescriptorJson & ArtifactWithLinkReferences).linkReferences,
+    },
+    {
+      NFTDescriptorPriceString: priceString.address,
+    }
+  )
+
+  const factory = new ContractFactory(NFTDescriptorJson.abi, linkedNftDescriptorBytecode, wallet)
   return (await factory.deploy()) as NFTDescriptor
 }
 

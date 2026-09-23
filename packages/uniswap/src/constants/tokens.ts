@@ -4,12 +4,20 @@ import invariant from 'tiny-invariant'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 // Lazy-loaded to avoid circular dependency: tokens → NativeCurrency → chainInfo → tokens (USDC not yet initialized)
 
-export const USDT_MONAD_TESTNET = new Token(
-  UniverseChainId.MonadTestnet,
-  '0xfBC2D240A5eD44231AcA3A9e9066bc4b33f01149',
+export const USDC_MONAD = new Token(
+  UniverseChainId.Monad,
+  '0x754704Bc059F8C67012fEd69BC8A327a5aafb603',
   6,
-  'USDT',
-  'Tether USD',
+  'USDC',
+  'USD Coin',
+)
+
+export const AUSD_MONAD = new Token(
+  UniverseChainId.Monad,
+  '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a',
+  6,
+  'AUSD',
+  'Agora USD',
 )
 
 export const USDC_SEPOLIA = new Token(
@@ -26,6 +34,15 @@ export const USDC_UNICHAIN = new Token(
   6,
   'USDC',
   'USD//C',
+)
+
+/** WEB-6284: excluded from Token Selector quick-select at launch (insufficient liquidity). */
+export const USDT_UNICHAIN = new Token(
+  UniverseChainId.Unichain,
+  '0x588ce4f028d8e7b53b687865d6a67b3a54c75518',
+  6,
+  'USDT',
+  'Tether USD',
 )
 
 export const USDC_UNICHAIN_SEPOLIA = new Token(
@@ -86,7 +103,7 @@ export const USDC_OPTIMISM = new Token(
 
 /**
  * Legacy bridged USDC.e on Optimism. MUST stay aligned with
- * `backend/src/config/interfaceTokenExpectations.ts` (`usdcBridgedLegacy`) — routing may still end in this token
+ * `utilities/src/tradingApi/constants.ts` (`INTERFACE_CANONICAL_TOKENS.optimism.usdcBridgedLegacy`) — routing may still end in this token
  * while the app requests canonical {@link USDC_OPTIMISM}; `validateTrade` treats the pair as equivalent.
  */
 export const USDC_OPTIMISM_LEGACY = new Token(
@@ -129,9 +146,21 @@ export const USDC_BASE = new Token(
   'USD Coin',
 )
 
-export const BTC_BSC = new Token(UniverseChainId.Bnb, '0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c', 18, 'BTCB', 'BTCB')
+export const BTC_BSC = new Token(
+  UniverseChainId.Bnb,
+  '0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c',
+  18,
+  'BTCB',
+  'BTCB',
+)
 
-export const USDC_BNB = new Token(UniverseChainId.Bnb, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', 18, 'USDC', 'USDC')
+export const USDC_BNB = new Token(
+  UniverseChainId.Bnb,
+  '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+  18,
+  'USDC',
+  'USDC',
+)
 
 export const USDT_BNB = new Token(
   UniverseChainId.Bnb,
@@ -141,9 +170,21 @@ export const USDT_BNB = new Token(
   'TetherUSD',
 )
 
-export const USDC_BSC = new Token(UniverseChainId.Bnb, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', 18, 'USDC', 'USDC')
+export const USDC_BSC = new Token(
+  UniverseChainId.Bnb,
+  '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+  18,
+  'USDC',
+  'USDC',
+)
 
-export const USDT_BSC = new Token(UniverseChainId.Bnb, '0x55d398326f99059fF775485246999027B3197955', 18, 'USDT', 'USDT')
+export const USDT_BSC = new Token(
+  UniverseChainId.Bnb,
+  '0x55d398326f99059fF775485246999027B3197955',
+  18,
+  'USDT',
+  'USDT',
+)
 
 export const ETH_BSC = new Token(
   UniverseChainId.Bnb,
@@ -153,9 +194,21 @@ export const ETH_BSC = new Token(
   'Ethereum',
 )
 
-export const BUSD_BSC = new Token(UniverseChainId.Bnb, '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56', 18, 'BUSD', 'BUSD')
+export const BUSD_BSC = new Token(
+  UniverseChainId.Bnb,
+  '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56',
+  18,
+  'BUSD',
+  'BUSD',
+)
 
-export const DAI_BSC = new Token(UniverseChainId.Bnb, '0x1AF3F329e8BE154074D8769D1FFa4eE058B1DBc3', 18, 'DAI', 'DAI')
+export const DAI_BSC = new Token(
+  UniverseChainId.Bnb,
+  '0x1AF3F329e8BE154074D8769D1FFa4eE058B1DBc3',
+  18,
+  'DAI',
+  'DAI',
+)
 
 export const DAI_POLYGON = new Token(
   UniverseChainId.Polygon,
@@ -455,9 +508,9 @@ export const WRAPPED_NATIVE_CURRENCY: { [chainId: number]: Token } = {
     'CELO',
     'Celo native asset',
   ),
-  [UniverseChainId.MonadTestnet]: new Token(
-    UniverseChainId.MonadTestnet,
-    '0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701',
+  [UniverseChainId.Monad]: new Token(
+    UniverseChainId.Monad,
+    '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A',
     18,
     'WMON',
     'Wrapped Monad',
@@ -630,19 +683,18 @@ class AvaxNativeCurrency extends NativeCurrency {
   }
 }
 
-function isMonadTestnet(chainId: number): chainId is UniverseChainId.MonadTestnet {
-  return chainId === UniverseChainId.MonadTestnet
+function isMonad(chainId: number): chainId is UniverseChainId.Monad {
+  return chainId === UniverseChainId.Monad
 }
 
-// can reuse for monad mainnet when we add support
-class MonadTestnetNativeCurrency extends NativeCurrency {
+class MonadNativeCurrency extends NativeCurrency {
   equals(other: Currency): boolean {
     return other.isNative && other.chainId === this.chainId
   }
 
   get wrapped(): Token {
-    if (!isMonadTestnet(this.chainId)) {
-      throw new Error('Not monad testnet')
+    if (!isMonad(this.chainId)) {
+      throw new Error('Not monad')
     }
     const wrapped = WRAPPED_NATIVE_CURRENCY[this.chainId]
     invariant(wrapped instanceof Token)
@@ -650,8 +702,8 @@ class MonadTestnetNativeCurrency extends NativeCurrency {
   }
 
   public constructor(chainId: number) {
-    if (!isMonadTestnet(chainId)) {
-      throw new Error('Not monad testnet')
+    if (!isMonad(chainId)) {
+      throw new Error('Not monad')
     }
     super(chainId, 18, 'MON', 'MON')
   }
@@ -673,7 +725,10 @@ class ExtendedEther extends NativeCurrency {
   private static _cachedExtendedEther: { [chainId: number]: NativeCurrency } = {}
 
   public static onChain(chainId: number): ExtendedEther {
-    return this._cachedExtendedEther[chainId] ?? (this._cachedExtendedEther[chainId] = new ExtendedEther(chainId))
+    return (
+      this._cachedExtendedEther[chainId] ??
+      (this._cachedExtendedEther[chainId] = new ExtendedEther(chainId))
+    )
   }
 
   public equals(other: Currency): boolean {
@@ -695,11 +750,13 @@ export function nativeOnChain(chainId: number): NativeCurrency | Token {
     nativeCurrency = new BscNativeCurrency(chainId)
   } else if (isAvalanche(chainId)) {
     nativeCurrency = new AvaxNativeCurrency(chainId)
-  } else if (isMonadTestnet(chainId)) {
-    nativeCurrency = new MonadTestnetNativeCurrency(chainId)
+  } else if (isMonad(chainId)) {
+    nativeCurrency = new MonadNativeCurrency(chainId)
   } else if (chainId === UniverseChainId.Solana) {
     // Lazy-load to avoid circular dependency: tokens → NativeCurrency → chainInfo → tokens
-    const { NativeCurrency: UniverseNativeCurrency } = require('uniswap/src/features/tokens/NativeCurrency')
+    const {
+      NativeCurrency: UniverseNativeCurrency,
+    } = require('uniswap/src/features/tokens/NativeCurrency')
     nativeCurrency = UniverseNativeCurrency.onChain(chainId)
   } else {
     nativeCurrency = ExtendedEther.onChain(chainId)

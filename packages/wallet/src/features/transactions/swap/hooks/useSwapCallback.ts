@@ -1,15 +1,18 @@
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import { usePortfolioTotalValue } from 'uniswap/src/features/dataApi/balances'
+import { useTotalBalancesUsdForAnalytics } from 'uniswap/src/features/dataApi/balances'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { selectSwapStartTimestamp } from 'uniswap/src/features/timing/selectors'
 import { updateSwapStartTimestamp } from 'uniswap/src/features/timing/slice'
 import { getBaseTradeAnalyticsProperties } from 'uniswap/src/features/transactions/swap/analytics'
-import { SwapCallback, SwapCallbackParams } from 'uniswap/src/features/transactions/swap/types/swapCallback'
+import {
+  SwapCallback,
+  SwapCallbackParams,
+} from 'uniswap/src/features/transactions/swap/types/swapCallback'
 import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { getClassicQuoteFromResponse } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
@@ -25,10 +28,16 @@ export function useSwapCallback(): SwapCallback {
 
   const accountMeta = useAccountMeta()
 
-  const { data: portfolioData } = usePortfolioTotalValue({
-    address: accountMeta?.address,
-    fetchPolicy: 'cache-first',
-  })
+  const portfolioBalanceUsd = useTotalBalancesUsdForAnalytics(accountMeta?.address)
+
+  const portfolioBalanceUsdRef = useRef(portfolioBalanceUsd)
+  portfolioBalanceUsdRef.current = portfolioBalanceUsd
+  const formatterRef = useRef(formatter)
+  formatterRef.current = formatter
+  const traceRef = useRef(trace)
+  traceRef.current = trace
+  const swapStartTimestampRef = useRef(swapStartTimestamp)
+  swapStartTimestampRef.current = swapStartTimestamp
 
   return useCallback(
     (args: SwapCallbackParams) => {
@@ -54,33 +63,47 @@ export function useSwapCallback(): SwapCallback {
       }
 
       const analytics = getBaseTradeAnalyticsProperties({
-        formatter,
+        formatter: formatterRef.current,
         trade,
         currencyInAmountUSD,
         currencyOutAmountUSD,
         presetPercentage,
         preselectAsset,
-        portfolioBalanceUsd: portfolioData?.balanceUSD,
-        trace,
+        portfolioBalanceUsd: portfolioBalanceUsdRef.current,
+        trace: traceRef.current,
       })
-      appDispatch(swapActions.trigger({ swapTxContext, txId, account, analytics, onSuccess, onFailure, onPending }))
+      appDispatch(
+        swapActions.trigger({
+          swapTxContext,
+          txId,
+          account,
+          analytics,
+          onSuccess,
+          onFailure,
+          onPending,
+        }),
+      )
 
       const blockNumber = getClassicQuoteFromResponse(trade?.quote)?.blockNumber?.toString()
 
       sendAnalyticsEvent(SwapEventName.SWAP_SUBMITTED_BUTTON_CLICKED, {
         ...analytics,
         estimated_network_fee_wei: gasFee.value,
-        gas_limit: isClassic(swapTxContext) ? toStringish(swapTxContext.txRequests?.[0]?.gasLimit) : undefined,
+        gas_limit: isClassic(swapTxContext)
+          ? toStringish(swapTxContext.txRequests?.[0]?.gasLimit)
+          : undefined,
         transaction_deadline_seconds: trade.deadline,
         swap_quote_block_number: blockNumber,
         is_auto_slippage: isAutoSlippage,
-        swap_flow_duration_milliseconds: swapStartTimestamp ? Date.now() - swapStartTimestamp : undefined,
+        swap_flow_duration_milliseconds: swapStartTimestampRef.current
+          ? Date.now() - swapStartTimestampRef.current
+          : undefined,
         is_fiat_input_mode: isFiatInputMode,
       })
 
       // Reset swap start timestamp now that the swap has been submitted
       appDispatch(updateSwapStartTimestamp({ timestamp: undefined }))
     },
-    [appDispatch, formatter, portfolioData?.balanceUSD, swapStartTimestamp, trace],
+    [appDispatch],
   )
 }

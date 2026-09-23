@@ -1,4 +1,13 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
@@ -49,7 +58,7 @@ type DerivedSwapFormState = {
   derivedSwapInfo: ReturnType<typeof useDerivedSwapInfo>
 }
 
-type SwapFormContextState = {
+export type SwapFormContextState = {
   amountUpdatedTimeRef: React.MutableRefObject<number>
   exactAmountFiatRef: React.MutableRefObject<string>
   exactAmountTokenRef: React.MutableRefObject<string>
@@ -65,7 +74,9 @@ function getDefaultInputCurrency(chainId: UniverseChainId): TradeableAsset {
   }
 }
 
-export const getDefaultState = (defaultChainId: UniverseChainId): Readonly<Omit<SwapFormState, 'account'>> => ({
+export const getDefaultState = (
+  defaultChainId: UniverseChainId,
+): Readonly<Omit<SwapFormState, 'account'>> => ({
   exactAmountFiat: undefined,
   exactAmountToken: '',
   exactCurrencyField: CurrencyField.INPUT,
@@ -106,8 +117,10 @@ export function SwapFormContextProvider({
   const previousInitialInputCurrency = usePrevious(prefilledState?.input)
   const previousInitialOutputCurrency = usePrevious(prefilledState?.output)
   useEffect(() => {
-    const previousInputCurrencyId = previousInitialInputCurrency && currencyId(previousInitialInputCurrency)
-    const previousOutputCurrencyId = previousInitialOutputCurrency && currencyId(previousInitialOutputCurrency)
+    const previousInputCurrencyId =
+      previousInitialInputCurrency && currencyId(previousInitialInputCurrency)
+    const previousOutputCurrencyId =
+      previousInitialOutputCurrency && currencyId(previousInitialOutputCurrency)
 
     if (
       previousInputCurrencyId !== (prefilledState?.input && currencyId(prefilledState.input)) ||
@@ -187,7 +200,9 @@ export function SwapFormContextProvider({
       inputAmountString &&
       maxInputAmountThresholdString
     ) {
-      const isMaxThreshold = !!(parseFloat(inputAmountString) >= parseFloat(maxInputAmountThresholdString))
+      const isMaxThreshold = !!(
+        parseFloat(inputAmountString) >= parseFloat(maxInputAmountThresholdString)
+      )
 
       // do not rerender if isMax is unchanged
       setSwapForm((prevState) =>
@@ -222,7 +237,9 @@ export function SwapFormContextProvider({
       // Update chainFilter redux state if swap form update includes a change to filteredChainIds
       if ('filteredChainIds' in newState) {
         dispatch(
-          updateFilteredChainIds({ filteredChainIds: newState.filteredChainIds ?? persistedFilteredChainIds ?? {} }),
+          updateFilteredChainIds({
+            filteredChainIds: newState.filteredChainIds ?? persistedFilteredChainIds ?? {},
+          }),
         )
       }
 
@@ -274,8 +291,8 @@ export function SwapFormContextProvider({
       hideFooter,
       hideSettings,
       updateSwapForm,
-      prefilledCurrencies: [prefilledState?.input, prefilledState?.output].filter((asset): asset is TradeableAsset =>
-        Boolean(asset),
+      prefilledCurrencies: [prefilledState?.input, prefilledState?.output].filter(
+        (asset): asset is TradeableAsset => Boolean(asset),
       ),
       isSelectingCurrencyFieldPrefilled: swapForm.isSelectingCurrencyFieldPrefilled,
     }),

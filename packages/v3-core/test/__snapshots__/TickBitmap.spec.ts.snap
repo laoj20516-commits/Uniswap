@@ -1,10 +1,25 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`TickBitmap #flipTick gas cost of flipping a tick that results in deleting a word 1`] = `22053`;
+exports[`TickBitmap #flipTick gas cost of flipping a tick that results in deleting a word 1`] = `
+Object {
+  "calldataByteLength": 36,
+  "gasUsed": 22053,
+}
+`;
 
-exports[`TickBitmap #flipTick gas cost of flipping first tick in word to initialized 1`] = `43965`;
+exports[`TickBitmap #flipTick gas cost of flipping first tick in word to initialized 1`] = `
+Object {
+  "calldataByteLength": 36,
+  "gasUsed": 43965,
+}
+`;
 
-exports[`TickBitmap #flipTick gas cost of flipping second tick in word to initialized 1`] = `26865`;
+exports[`TickBitmap #flipTick gas cost of flipping second tick in word to initialized 1`] = `
+Object {
+  "calldataByteLength": 36,
+  "gasUsed": 26865,
+}
+`;
 
 exports[`TickBitmap #nextInitializedTickWithinOneWord lte = false gas cost for entire word 1`] = `2627`;
 

@@ -16,6 +16,7 @@ import { getLogger } from '../utils/logger.js'
 import { validateAndLogResponse } from '../utils/validateTradingApiResponse.js'
 import { screenAddress } from './tradingApi/services/trmService.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js'
+import { isE2eTrmHealthProbeAddress } from '../constants/e2eHealthProbes.js'
 
 const router = Router()
 
@@ -47,13 +48,19 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       { enableCache: true, strictValidation: false }
     )
 
-    getLogger().debug('TRM screen request', {
-      address: address.trim(),
-      chain: chain ?? undefined,
-      block: response.block,
-    })
+    const trimmedAddress = address.trim()
+    if (!isE2eTrmHealthProbeAddress(trimmedAddress)) {
+      getLogger().debug('TRM screen request', {
+        address: trimmedAddress,
+        chain: chain ?? undefined,
+        block: response.block,
+      })
+    }
 
-    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    if (
+      (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') &&
+      !isE2eTrmHealthProbeAddress(trimmedAddress)
+    ) {
       validateAndLogResponse(response, 'ScreenResponse', 'screen')
     }
 

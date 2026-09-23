@@ -1,4 +1,4 @@
-import Decimal from 'decimal.js'
+﻿import Decimal from 'decimal.js'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, BigNumberish } from 'ethers'
 import { ethers } from 'hardhat'
@@ -238,10 +238,14 @@ describe('UniswapV3Pool arbitrage tests', () => {
                 const mintReceipt = await (
                   await mint(wallet.address, tickLower, tickUpper, getMaxLiquidityPerTick(tickSpacing))
                 ).wait()
+                const mintLog = mintReceipt.events?.[2]
+                if (!mintLog) {
+                  throw new Error('missing mint event log')
+                }
                 // sub the mint costs
                 const { amount0: amount0Mint, amount1: amount1Mint } = pool.interface.decodeEventLog(
                   pool.interface.events['Mint(address,address,int24,int24,uint128,uint256,uint256)'],
-                  mintReceipt.events?.[2].data!
+                  mintLog.data
                 )
                 arbBalance0 = arbBalance0.sub(amount0Mint)
                 arbBalance1 = arbBalance1.sub(amount1Mint)

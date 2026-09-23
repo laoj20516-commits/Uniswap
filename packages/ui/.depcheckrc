@@ -8,10 +8,9 @@ ignores: [
     'ui',
     'utilities',
     'tsconfig',
-    'utilities',
-    # used in package.json
-    'esbuild-register',
+    # used in package.json / yarn scripts
     'prettier',
+    'tsx',
     # Dependencies that depcheck thinks are missing but are actually present or never used
     '@types/cypress',
   ]

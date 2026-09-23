@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
-import { TransactionDetails, WCConfirmInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  WCConfirmInfo,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { DappLogoWithWCBadge } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { TransactionSummaryLayout } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/TransactionSummaryLayout'
 import { SummaryItemProps } from 'wallet/src/features/transactions/SummaryCards/types'

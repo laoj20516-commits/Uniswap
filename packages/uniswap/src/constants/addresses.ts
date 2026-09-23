@@ -1,4 +1,3 @@
-import { Address } from 'viem'
 import { config } from 'uniswap/src/config'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -37,5 +36,12 @@ export function getWrappedNativeAddress(chainId: UniverseChainId): string {
   return getChainInfo(chainId).wrappedNativeCurrency.address
 }
 
-/** Delegation contract address; loaded from config (WALL-6592). Override via REACT_APP_UNISWAP_DELEGATION_ADDRESS or UNISWAP_DELEGATION_ADDRESS. */
-export const UNISWAP_DELEGATION_ADDRESS: Address = config.uniswapDelegationAddress as Address
+/**
+ * Uniswap EIP-7702 delegation implementation address (designator target).
+ *
+ * Official Calibur v1.0.0 — https://developers.uniswap.org/docs/protocols/smart-wallet/deployments
+ * Runtime value from env / `.env.defaults`; Trading API `check_delegation` returns this as
+ * `latestDelegationAddress`.
+ */
+export const UNISWAP_DELEGATION_ADDRESS: `0x${string}` =
+  config.uniswapDelegationAddress as `0x${string}`

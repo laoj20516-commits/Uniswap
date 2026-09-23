@@ -8,6 +8,7 @@ import { usePersistedApolloClient } from 'wallet/src/data/apollo/usePersistedApo
 // Extension local storage has 10 MB limit, so we want to be very careful to leave enough space for the redux store + any other data that we might want to store in local storage
 const MAX_CACHE_SIZE_IN_BYTES = 1024 * 1024 * 5 // 5 MB
 
+/** Official Uniswap/interface contract: gate on persisted Apollo only — no Suspense wrapper. */
 export function GraphqlProvider({ children }: PropsWithChildren<unknown>): JSX.Element {
   const apolloClient = usePersistedApolloClient({
     storageWrapper: localStorage,

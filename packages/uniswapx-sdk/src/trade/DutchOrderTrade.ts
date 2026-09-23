@@ -5,11 +5,7 @@ import type { DutchOutput } from "../order/types.js";
 
 import { areCurrenciesEqual } from "./utils.js";
 
-export class DutchOrderTrade<
-  TInput extends Currency,
-  TOutput extends Currency,
-  TTradeType extends TradeType
-> {
+export class DutchOrderTrade<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType> {
   public readonly tradeType: TTradeType;
   public readonly order: DutchOrder;
 
@@ -41,10 +37,7 @@ export class DutchOrderTrade<
   public get inputAmount(): CurrencyAmount<TInput> {
     if (this._inputAmount) return this._inputAmount;
 
-    const amount = CurrencyAmount.fromRawAmount(
-      this._currencyIn,
-      this.order.info.input.startAmount.toString()
-    );
+    const amount = CurrencyAmount.fromRawAmount(this._currencyIn, this.order.info.input.startAmount.toString());
     this._inputAmount = amount;
     return amount;
   }
@@ -55,17 +48,14 @@ export class DutchOrderTrade<
     const amounts = this.order.info.outputs.map((output: DutchOutput) => {
       // assume single chain ids across all outputs for now
       const currencyOut = this._currenciesOut.find((currency) =>
-        areCurrenciesEqual(currency, output.token, currency.chainId)
+        areCurrenciesEqual(currency, output.token, currency.chainId),
       );
 
       if (!currencyOut) {
         throw new Error("currency not found in output array");
       }
 
-      return CurrencyAmount.fromRawAmount(
-        currencyOut,
-        output.startAmount.toString()
-      );
+      return CurrencyAmount.fromRawAmount(currencyOut, output.startAmount.toString());
     });
 
     this._outputAmounts = amounts;
@@ -83,8 +73,7 @@ export class DutchOrderTrade<
     startAmount: CurrencyAmount<TOutput>;
     endAmount: CurrencyAmount<TOutput>;
   } {
-    if (this._firstNonFeeOutputStartEndAmounts)
-      return this._firstNonFeeOutputStartEndAmounts;
+    if (this._firstNonFeeOutputStartEndAmounts) return this._firstNonFeeOutputStartEndAmounts;
 
     if (this.order.info.outputs.length === 0) {
       throw new Error("there must be at least one output token");
@@ -93,24 +82,16 @@ export class DutchOrderTrade<
 
     // assume single chain ids across all outputs for now
     const currencyOut = this._currenciesOut.find((currency) =>
-      areCurrenciesEqual(currency, output.token, currency.chainId)
+      areCurrenciesEqual(currency, output.token, currency.chainId),
     );
 
     if (!currencyOut) {
-      throw new Error(
-        "currency output from order must exist in currenciesOut list"
-      );
+      throw new Error("currency output from order must exist in currenciesOut list");
     }
 
     const startEndAmounts = {
-      startAmount: CurrencyAmount.fromRawAmount(
-        currencyOut,
-        output.startAmount.toString()
-      ),
-      endAmount: CurrencyAmount.fromRawAmount(
-        currencyOut,
-        output.endAmount.toString()
-      ),
+      startAmount: CurrencyAmount.fromRawAmount(currencyOut, output.startAmount.toString()),
+      endAmount: CurrencyAmount.fromRawAmount(currencyOut, output.endAmount.toString()),
     };
 
     this._firstNonFeeOutputStartEndAmounts = startEndAmounts;
@@ -127,10 +108,7 @@ export class DutchOrderTrade<
   }
 
   public maximumAmountIn(): CurrencyAmount<TInput> {
-    return CurrencyAmount.fromRawAmount(
-      this._currencyIn,
-      this.order.info.input.endAmount.toString()
-    );
+    return CurrencyAmount.fromRawAmount(this._currencyIn, this.order.info.input.endAmount.toString());
   }
 
   private _executionPrice: Price<TInput, TOutput> | undefined;
@@ -145,7 +123,7 @@ export class DutchOrderTrade<
         this.inputAmount.currency,
         this.outputAmount.currency,
         this.inputAmount.quotient,
-        this.outputAmount.quotient
+        this.outputAmount.quotient,
       ))
     );
   }
@@ -159,7 +137,7 @@ export class DutchOrderTrade<
       this.inputAmount.currency,
       this.outputAmount.currency,
       this.maximumAmountIn().quotient,
-      this.minimumAmountOut().quotient
+      this.minimumAmountOut().quotient,
     );
   }
 }

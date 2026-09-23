@@ -9,6 +9,7 @@ export function PopupRenderer() {
   useEffect(() => {
     const unsubscribe = popupRegistry.addListener(
       (content: PopupContent, key: string, removeAfterMs?: number) => {
+        // Stable `id: key` so replace/dismiss maps to one Sonner toast (mismatch Infinity spam).
         const toastId = toast(
           <PopupItem
             key={key}
@@ -17,6 +18,7 @@ export function PopupRenderer() {
             popKey={key}
           />,
           {
+            id: key,
             duration: removeAfterMs ?? DEFAULT_TXN_DISMISS_MS,
             onDismiss: () => {
               popupRegistry.removePopup(key)

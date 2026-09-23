@@ -1,10 +1,14 @@
+import type { ComponentRef } from 'react'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { getNumberFormatSettings } from 'react-native-localize'
-import type { ComponentRef } from 'react'
 import { Input, Text } from 'ui/src'
 import { TextInput, TextInputProps } from 'uniswap/src/components/input/TextInput'
 import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
 import { FiatCurrencyInfo } from 'uniswap/src/features/fiatOnRamp/types'
+import {
+  DEFAULT_TOKEN_AMOUNT_FIELD_ID,
+  resolveFormFieldIdentity,
+} from 'uniswap/src/utils/formFieldIdentity'
 import { useOnMobileAppState } from 'utilities/src/device/appState'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 import { truncateToMaxDecimals } from 'utilities/src/format/truncateToMaxDecimals'
@@ -113,6 +117,8 @@ export const AmountInput = forwardRef<ComponentRef<typeof Input>, Props>(functio
     maxDecimals,
     fiatCurrencyInfo,
     inputEnforcer = numericInputEnforcer,
+    id: idFromRest,
+    testID,
     ...rest
   },
   ref,
@@ -160,6 +166,13 @@ export const AmountInput = forwardRef<ComponentRef<typeof Input>, Props>(functio
     decimalOverride: decimalSeparator,
   })
 
+  // Chrome Issues: Tamagui Input accepts `id` (HTML name is not in typings; id alone satisfies Chrome).
+  const { id: fieldId } = resolveFormFieldIdentity({
+    id: typeof idFromRest === 'string' ? idFromRest : undefined,
+    testId: typeof testID === 'string' ? testID : undefined,
+    fallbackId: DEFAULT_TOKEN_AMOUNT_FIELD_ID,
+  })
+
   const [width, setWidth] = useState(0)
   const textInputProps: TextInputProps = useMemo(
     () => ({
@@ -169,9 +182,22 @@ export const AmountInput = forwardRef<ComponentRef<typeof Input>, Props>(functio
       value: formattedValue,
       onChangeText: handleChange,
       ...rest,
+      id: fieldId,
+      testID,
       ...(adjustWidthToContent ? { width } : {}),
     }),
-    [ref, value, dimTextColor, formattedValue, handleChange, rest, width, adjustWidthToContent],
+    [
+      ref,
+      value,
+      dimTextColor,
+      formattedValue,
+      handleChange,
+      fieldId,
+      testID,
+      rest,
+      width,
+      adjustWidthToContent,
+    ],
   )
 
   // Dismiss keyboard when mobile app is foregrounded (showSoftInputOnFocus doesn't work when the app activates from the background)
@@ -219,9 +245,8 @@ export const AmountInput = forwardRef<ComponentRef<typeof Input>, Props>(functio
   return textInputElement
 })
 
-const TextInputWithNativeKeyboard = forwardRef<ComponentRef<typeof Input>, TextInputProps>(function _TextInputWithNativeKeyboard(
-  props: TextInputProps,
-  ref,
-) {
-  return <TextInput ref={ref} {...props} />
-})
+const TextInputWithNativeKeyboard = forwardRef<ComponentRef<typeof Input>, TextInputProps>(
+  function _TextInputWithNativeKeyboard(props: TextInputProps, ref) {
+    return <TextInput ref={ref} {...props} />
+  },
+)

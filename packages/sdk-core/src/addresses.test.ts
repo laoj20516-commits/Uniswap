@@ -1,4 +1,8 @@
-import { SWAP_ROUTER_02_ADDRESSES } from './addresses'
+import {
+  SWAP_ROUTER_02_ADDRESSES,
+  V4_PERMISSIONED_HOOKS_ADDRESSES,
+  V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES,
+} from './addresses'
 import { ChainId } from './chains'
 
 describe('addresses', () => {
@@ -41,6 +45,31 @@ describe('addresses', () => {
     it('should return the correct address for bast', () => {
       const address = SWAP_ROUTER_02_ADDRESSES(ChainId.BLAST)
       expect(address).toEqual('0x549FEB8c9bd4c12Ad2AB27022dA12492aC452B66')
+    })
+  })
+
+  describe('permissioned v4 addresses', () => {
+    it('should expose official PermissionedHooks and PermissionedPositionManager on mainnet', () => {
+      expect(V4_PERMISSIONED_HOOKS_ADDRESSES[ChainId.MAINNET]).toEqual(
+        '0x499a724Ab630549f14C995EC41a8E04fA3fd28c0',
+      )
+      expect(V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES[ChainId.MAINNET]).toEqual(
+        '0x63Bd7e5D4EcfAA74d82AE1dE98F476C935a81973',
+      )
+    })
+
+    it('should expose official PermissionedHooks and PermissionedPositionManager on sepolia', () => {
+      expect(V4_PERMISSIONED_HOOKS_ADDRESSES[ChainId.SEPOLIA]).toEqual(
+        '0x51247E2291d290d17C08813A175AC86465EdE8c0',
+      )
+      expect(V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES[ChainId.SEPOLIA]).toEqual(
+        '0xf99D553912084c99F6299291b75Fe9B7119Aa1A7',
+      )
+    })
+
+    it('should omit permissioned deployments on chains without them', () => {
+      expect(V4_PERMISSIONED_HOOKS_ADDRESSES[ChainId.BASE]).toBeUndefined()
+      expect(V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES[ChainId.BASE]).toBeUndefined()
     })
   })
 })

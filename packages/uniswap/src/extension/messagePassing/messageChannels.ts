@@ -19,7 +19,8 @@ export const extensionToInterfaceMessageParsers: MessageParsers<
   ExtensionToInterfaceRequestType,
   ExtensionToInterfaceMessageSchemas
 > = {
-  [ExtensionToInterfaceRequestType.PasskeyRequest]: (message): PasskeyRequest => PasskeyRequestSchema.parse(message),
+  [ExtensionToInterfaceRequestType.PasskeyRequest]: (message): PasskeyRequest =>
+    PasskeyRequestSchema.parse(message),
 }
 
 export type InterfaceToExtensionMessageSchemas = {
@@ -33,8 +34,9 @@ export const interfaceToExtensionMessageParsers: MessageParsers<
 > = {
   [InterfaceToExtensionRequestType.PasskeySignInFlowOpened]: (message): PasskeySignInFlowOpened =>
     PasskeySignInFlowOpenedSchema.parse(message),
-  [InterfaceToExtensionRequestType.PasskeyCredentialRetrieved]: (message): PasskeyCredentialRetrieved =>
-    PasskeyCredentialRetrievedSchema.parse(message),
+  [InterfaceToExtensionRequestType.PasskeyCredentialRetrieved]: (
+    message,
+  ): PasskeyCredentialRetrieved => PasskeyCredentialRetrievedSchema.parse(message),
   [InterfaceToExtensionRequestType.PasskeyCredentialError]: (message): PasskeyCredentialError =>
     PasskeyCredentialErrorSchema.parse(message),
 }

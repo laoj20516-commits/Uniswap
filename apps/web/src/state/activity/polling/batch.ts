@@ -11,6 +11,8 @@ import { useEvent } from 'utilities/src/react/hooks'
 
 type PendingBatchDetails = Required<Pick<PendingTransactionDetails, 'batchInfo'>> &
   PendingTransactionDetails
+
+export type { PendingBatchDetails }
 function usePendingBatches(): PendingBatchDetails[] {
   const transactions = usePendingTransactions()
   const account = useAccount()
@@ -22,9 +24,11 @@ function usePendingBatches(): PendingBatchDetails[] {
       const shouldAttemptCheck = (tx: PendingTransactionDetails): tx is PendingBatchDetails => {
         const isBatch = tx.batchInfo !== undefined
         const batchConnectorId = tx.batchInfo?.connectorId
-        // Don't attempt to check batches where the stored connector ID differs from the current connector.
-        // Only the wallet that processed the batch will be able to return a status for it.
-        return Boolean(isBatch && batchConnectorId === connectorId)
+        // Poll when connector matches. Also poll when connectorId was missing at submit time
+        // (wagmi mock / connect race) — only this wallet's provider can answer getCallsStatus.
+        return Boolean(
+          isBatch && (batchConnectorId === undefined || batchConnectorId === connectorId),
+        )
       }
 
       return transactions.filter(shouldAttemptCheck)
@@ -49,11 +53,14 @@ function finalizeBatch(params: {
   onActivityUpdate({
     type: 'transaction',
     chainId: transaction.batchInfo.chainId,
-    update: { ...transaction, status, hash },
+    update: { status, hash, info: transaction.info },
     original: transaction,
   })
   delete FAILURE_COUNT_MAP[transaction.batchInfo.batchId]
 }
+
+/** Test-only export for batch finalization contract. */
+export const finalizeBatchForTests = finalizeBatch
 
 export function usePollPendingBatchTransactions(onActivityUpdate: OnActivityUpdate) {
   const pendingBatchTransactions = usePendingBatches()

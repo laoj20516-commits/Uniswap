@@ -15,7 +15,13 @@ export function ChangeAssetVisibilityNotification({
     <NotificationToast
       smallToast
       hideDelay={hideDelay}
-      icon={visible ? <EyeOff color="$neutral1" size="$icon.24" /> : <Eye color="$neutral1" size="$icon.24" />}
+      icon={
+        visible ? (
+          <EyeOff color="$neutral1" size="$icon.24" />
+        ) : (
+          <Eye color="$neutral1" size="$icon.24" />
+        )
+      }
       title={
         visible
           ? t('notification.assetVisibility.hidden', { assetName })

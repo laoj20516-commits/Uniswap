@@ -1,9 +1,9 @@
 import { CurrencyAmount } from '@uniswap/sdk-core'
 import { URAQuoteResponse } from 'state/routing/types'
 import { DAI, USDT } from 'uniswap/src/constants/tokens'
-import { getBalance, getTestSelector } from '../../utils'
+import { getBalance, getTestSelector, getTokenOptionSelector, TestID } from '../../utils'
 
-describe('Swap with fees', () => {
+describe.skip('Swap with fees (migrated → Fees.noFee / Fees.uniswapx / Fees.onchain.e2e.test.ts)', () => {
   describe('Classic swaps', () => {
     beforeEach(() => {
       cy.visit('/swap')
@@ -21,14 +21,14 @@ describe('Swap with fees', () => {
       // Set up a stablecoin <> stablecoin swap (no fees)
       cy.interceptGraphqlOperation('SearchTokens', 'search_token_dai.json')
       cy.get('#swap-currency-input .open-currency-select-button').click()
-      cy.get(getTestSelector('explore-search-input')).type(DAI.address)
-      cy.get(getTestSelector('token-option-1-DAI')).click()
+      cy.get(getTestSelector(TestID.ExploreSearchInput)).type(DAI.address)
+      cy.get(getTokenOptionSelector(1, 'DAI')).click()
       cy.get('#swap-currency-output .open-currency-select-button').click()
-      cy.get(getTestSelector('token-option-1-USDT')).click()
+      cy.get(getTokenOptionSelector(1, 'USDT')).click()
       cy.get('#swap-currency-output .token-amount-input').type('1')
 
       // Verify 0 fee UI is displayed
-      cy.get(getTestSelector('swap-details-header-row')).click()
+      cy.get(getTestSelector(TestID.SwapDetailsHeaderRow)).click()
       cy.contains('Fee')
       cy.contains('$0')
     })
@@ -41,7 +41,7 @@ describe('Swap with fees', () => {
         getBalance(USDT).then((initialBalance) => {
           // Set up swap
           cy.get('#swap-currency-output .open-currency-select-button').click()
-          cy.get(getTestSelector('token-option-1-USDT')).click()
+          cy.get(getTokenOptionSelector(1, 'USDT')).click()
           cy.get('#swap-currency-output .token-amount-input').type('1')
 
           cy.wait('@quoteFetch')
@@ -68,8 +68,8 @@ describe('Swap with fees', () => {
                   cy.contains('Confirm swap').click()
 
                   // Verify transaction
-                  cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
-                  cy.get(getTestSelector('popups')).contains('Swapped')
+                  cy.get(getTestSelector(TestID.Web3StatusConnected)).should('not.contain', 'Pending')
+                  cy.get(getTestSelector(TestID.ActivityPopup)).contains('Swapped')
 
                   // Verify the post-fee output is the expected exact-out amount
                   const finalBalance = initialBalance + 1
@@ -97,7 +97,7 @@ describe('Swap with fees', () => {
       cy.hardhat().then((hardhat) => {
         // Set up swap
         cy.get('#swap-currency-output .open-currency-select-button').click()
-        cy.get(getTestSelector('token-option-1-USDT')).click()
+        cy.get(getTokenOptionSelector(1, 'USDT')).click()
         cy.get('#swap-currency-input .token-amount-input').type('.01')
 
         cy.wait('@quoteFetch')
@@ -122,8 +122,8 @@ describe('Swap with fees', () => {
                 cy.contains('Confirm swap').click()
 
                 // Verify transaction
-                cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
-                cy.get(getTestSelector('popups')).contains('Swapped')
+                cy.get(getTestSelector(TestID.Web3StatusConnected)).should('not.contain', 'Pending')
+                cy.get(getTestSelector(TestID.ActivityPopup)).contains('Swapped')
 
                 // Verify fee recipient received fee
                 cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then(
@@ -155,13 +155,13 @@ describe('Swap with fees', () => {
 
         // Setup swap
         cy.get('#swap-currency-input .open-currency-select-button').click()
-        cy.get(getTestSelector('token-option-1-USDT')).click()
+        cy.get(getTokenOptionSelector(1, 'USDT')).click()
         cy.get('#swap-currency-output .open-currency-select-button').click()
-        cy.get(getTestSelector('token-option-1-ETH')).first().click()
+        cy.get(getTokenOptionSelector(1, 'ETH')).first().click()
         cy.get('#swap-currency-input .token-amount-input').type('200')
 
         // Verify fee UI is displayed
-        cy.get(getTestSelector('swap-details-header-row')).click()
+        cy.get(getTestSelector(TestID.SwapDetailsHeaderRow)).click()
         cy.contains(`Fee (${Number(fixture.quote.portionBips ?? 0) / 100}%)`)
       })
     })

@@ -59,8 +59,8 @@ describe('resolveClassicQuoteChainId', () => {
       route: [
         [
           makeV3Hop(
-            { address: CLASSIC_FIXTURE_USDC_MAINNET, chainId: 42161, symbol: 'USDC', decimals: 6 },
-            { address: CLASSIC_FIXTURE_USDT_MAINNET, chainId: 42161, symbol: 'USDT', decimals: 6 },
+            { address: CLASSIC_FIXTURE_USDC_MAINNET, chainId: 42161, symbol: 'USDC', decimals: '6' },
+            { address: CLASSIC_FIXTURE_USDT_MAINNET, chainId: 42161, symbol: 'USDT', decimals: '6' },
           ),
         ],
       ],
@@ -143,9 +143,9 @@ describe('buildTradeFromClassicQuote', () => {
   })
 
   it('should return null for mixed v2/v3 path', async () => {
-    const tokenIn = { address: CLASSIC_FIXTURE_USDC_MAINNET, chainId: 1, symbol: 'USDC', decimals: 6 }
-    const tokenMid = { address: CLASSIC_FIXTURE_USDT_MAINNET, chainId: 1, symbol: 'USDT', decimals: 6 }
-    const tokenOut = { address: '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599', chainId: 1, symbol: 'WBTC', decimals: 8 }
+    const tokenIn = { address: CLASSIC_FIXTURE_USDC_MAINNET, chainId: 1, symbol: 'USDC', decimals: '6' }
+    const tokenMid = { address: CLASSIC_FIXTURE_USDT_MAINNET, chainId: 1, symbol: 'USDT', decimals: '6' }
+    const tokenOut = { address: '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599', chainId: 1, symbol: 'WBTC', decimals: '8' }
     const v2hop = {
       type: 'v2-pool' as const,
       tokenIn,
@@ -178,5 +178,10 @@ describe('encodeSwapRouter02FromClassicQuote', () => {
     expect(params?.calldata).toMatch(/^0x[0-9a-f]+$/i)
     expect(params?.value).toBeDefined()
     expect(params?.to).toMatch(/^0x[a-fA-F0-9]{40}$/)
+
+    const { parseSwapRouter02Calldata } = await import('../routes/tradingApi/contracts/swapContractEncoding.js')
+    const parsed = parseSwapRouter02Calldata(params!.calldata)
+    expect(parsed?.functionName.startsWith('multicall')).toBe(true)
+    expect(parsed?.innerCalls?.length).toBeGreaterThan(0)
   })
 })

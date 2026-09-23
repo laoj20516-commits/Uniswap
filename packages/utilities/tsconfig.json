@@ -3,7 +3,10 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
+    "src/**/*.d.ts",
     "src/**/*.json",
+    "src/**/*.cjs",
+    "src/**/*.cjs.d.ts",
     "../../index.d.ts"
   ],
   "compilerOptions": {

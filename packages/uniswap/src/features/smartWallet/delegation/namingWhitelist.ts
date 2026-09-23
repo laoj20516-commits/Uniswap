@@ -49,7 +49,8 @@ export const DELEGATION_DO_NOT_RENAME_FIELDS: readonly NamingFieldRule[] = [
     scope: 'external-contract',
     rule: 'do-not-rename',
     reason: 'Telemetry event payload field for DelegationDetected.',
-    sourceOfTruth: 'packages/uniswap/src/features/telemetry/types.ts :: UniswapEventName.DelegationDetected',
+    sourceOfTruth:
+      'packages/uniswap/src/features/telemetry/types.ts :: UniswapEventName.DelegationDetected',
   },
   {
     field: 'DelegationDetected',
@@ -59,4 +60,3 @@ export const DELEGATION_DO_NOT_RENAME_FIELDS: readonly NamingFieldRule[] = [
     sourceOfTruth: 'packages/uniswap/src/features/telemetry/constants/uniswap.ts',
   },
 ] as const
-

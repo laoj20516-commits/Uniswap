@@ -623,6 +623,8 @@ export interface LocalTokenData {
   pricePercentChange1Month?: AmountValue
   pricePercentChange1Year?: AmountValue
   logoUrl?: string | null
+  /** Token standard from local data (e.g. NATIVE, ERC20). */
+  standard?: string
   project?: ProjectData | null
   // Price history fields (frontend expects these for charts)
   priceHistoryHour?: PriceHistory | null

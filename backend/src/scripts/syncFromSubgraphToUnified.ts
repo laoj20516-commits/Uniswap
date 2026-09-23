@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 从子图同步数据到 unifiedDataSource.json（优化版）
  *
  * 功能：
@@ -224,7 +224,7 @@ function parseChain(chainString: string): Chain | null {
     ARBITRUM_SEPOLIA: Chain.ArbitrumSepolia,
     BASE_SEPOLIA: Chain.BaseSepolia,
     ASTROCHAIN_SEPOLIA: Chain.AstrochainSepolia,
-    MONAD_TESTNET: Chain.MonadTestnet,
+    MONAD: Chain.Monad,
     SOLANA: Chain.Solana,
     UNKNOWN_CHAIN: Chain.UnknownChain,
   }

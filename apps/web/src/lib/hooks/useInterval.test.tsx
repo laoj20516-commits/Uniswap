@@ -1,11 +1,11 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook } from 'test-utils/renderHookUnit'
 import useInterval from 'lib/hooks/useInterval'
 
 describe('useInterval', () => {
   const spy = jest.fn()
 
   it('with no interval it does not run', () => {
-    renderHook(() => useInterval(spy, null))
+    renderHook(() => useInterval(spy, null), { strictMode: false })
     expect(spy).toHaveBeenCalledTimes(0)
   })
 
@@ -13,7 +13,7 @@ describe('useInterval', () => {
     it('runs on an interval', () => {
       jest.useFakeTimers()
 
-      renderHook(() => useInterval(spy, 100))
+      renderHook(() => useInterval(spy, 100), { strictMode: false })
       expect(spy).toHaveBeenCalledTimes(1)
 
       jest.advanceTimersByTime(100)
@@ -26,7 +26,7 @@ describe('useInterval', () => {
       jest.useFakeTimers()
       spy.mockImplementation(() => Promise.resolve(undefined))
 
-      renderHook(() => useInterval(spy, 100))
+      renderHook(() => useInterval(spy, 100), { strictMode: false })
       expect(spy).toHaveBeenCalledTimes(1)
 
       jest.advanceTimersByTime(100)

@@ -1,0 +1,260 @@
+# Local production parity: backend integration smoke + HTTP route probes + Playwright smoke (same pipeline).
+name: Local production parity
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'apps/web/playwright/**'
+      - 'apps/web/playwright.config.ts'
+      - 'apps/web/src/playwright/**'
+      - 'apps/web/src/pages/App.smoketest.e2e.test.ts'
+      - 'apps/web/src/pages/App.productionBuild.smoketest.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/Swap.liveBackend.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/Permit2.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/permit2E2e.ts'
+      - 'apps/web/src/pages/Swap/swapExecutionE2e.ts'
+      - 'packages/uniswap/src/features/transactions/swap/**'
+      - 'backend/src/routes/tradingApi/services/classicPermitDataService.ts'
+      - 'backend/src/routes/tradingApi/services/classicSwapPermitEncoding.ts'
+      - 'backend/src/utils/permit2address.ts'
+      - 'apps/web/src/pages/UniversalSearch.e2e.test.ts'
+      - 'apps/web/src/pages/UniversalSearch.liveBackend.e2e.test.ts'
+      - 'apps/web/src/playwright/utils/universalSearchE2e.ts'
+      - 'backend/scripts/gate-universal-search-live.ts'
+      - 'backend/src/graphql/services/graphqlNativeTokenDisplay.ts'
+      - 'backend/src/services/searchTokensService.ts'
+      - 'backend/src/services/playwrightSearchWarmupOnStartup.ts'
+      - 'apps/web/package.json'
+      - 'apps/web/functions/**'
+      - 'apps/web/wrangler.toml'
+      - 'apps/web/src/shared-cloud/**'
+      - '.github/workflows/local-production-parity.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'apps/web/playwright/**'
+      - 'apps/web/playwright.config.ts'
+      - 'apps/web/src/playwright/**'
+      - 'apps/web/src/pages/App.smoketest.e2e.test.ts'
+      - 'apps/web/src/pages/App.productionBuild.smoketest.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/Swap.liveBackend.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/Permit2.e2e.test.ts'
+      - 'apps/web/src/pages/Swap/permit2E2e.ts'
+      - 'apps/web/src/pages/Swap/swapExecutionE2e.ts'
+      - 'packages/uniswap/src/features/transactions/swap/**'
+      - 'backend/src/routes/tradingApi/services/classicPermitDataService.ts'
+      - 'backend/src/routes/tradingApi/services/classicSwapPermitEncoding.ts'
+      - 'backend/src/utils/permit2address.ts'
+      - 'apps/web/src/pages/UniversalSearch.e2e.test.ts'
+      - 'apps/web/src/pages/UniversalSearch.liveBackend.e2e.test.ts'
+      - 'apps/web/src/playwright/utils/universalSearchE2e.ts'
+      - 'backend/scripts/gate-universal-search-live.ts'
+      - 'backend/src/graphql/services/graphqlNativeTokenDisplay.ts'
+      - 'backend/src/services/searchTokensService.ts'
+      - 'backend/src/services/playwrightSearchWarmupOnStartup.ts'
+      - 'apps/web/package.json'
+      - 'apps/web/functions/**'
+      - 'apps/web/wrangler.toml'
+      - 'apps/web/src/shared-cloud/**'
+      - '.github/workflows/local-production-parity.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: local-production-parity-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  closed-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_ENV: development
+      BACKEND_PORT: '4000'
+      SKIP_CACHE_WARMUP: 'true'
+      BACKEND_CLI_QUIET_STARTUP: '1'
+      USE_LOCAL_ONLY: 'true'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Backend — parity probe helpers
+        run: yarn workspace backend test --testPathPattern="localProductionParityHttpProbes"
+
+      - name: Backend — createBackendApplicationForTests (statsig + gas + trading + graphql)
+        run: yarn workspace backend test --runTestsByPath src/backendApplication.integration.test.ts
+
+      - name: Backend — smoke CI (trading + gas + connectrpc mock integration)
+        run: yarn workspace backend test:backend-smoke-ci
+
+      - name: Start full backend (background)
+        working-directory: backend
+        run: |
+          yarn exec tsx src/index.ts &
+          echo $! > /tmp/backend-local-parity.pid
+
+      - name: Wait for backend /health
+        run: yarn workspace @uniswap/interface exec wait-on -t 180000 http-get://127.0.0.1:4000/health
+
+      - name: Verify local production parity (HTTP route mounts)
+        run: yarn workspace backend verify:local-production-parity
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: yarn exec playwright install chromium --with-deps
+
+      - name: Playwright smoke (CRA dev + setupProxy route mounts)
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_SKIP_ANVIL: '1'
+          PLAYWRIGHT_SKIP_BACKEND: '1'
+          PLAYWRIGHT_PRODUCTION_BUILD: '0'
+        run: yarn playwright:smoke
+
+      - name: Stop backend
+        if: always()
+        run: |
+          if [ -f /tmp/backend-local-parity.pid ]; then
+            kill "$(cat /tmp/backend-local-parity.pid)" 2>/dev/null || true
+          fi
+
+  production-build-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    needs: closed-loop
+    env:
+      CI: 'true'
+      BACKEND_PORT: '4000'
+      SKIP_CACHE_WARMUP: 'true'
+      BACKEND_CLI_QUIET_STARTUP: '1'
+      PLAYWRIGHT_SKIP_ANVIL: '1'
+      PLAYWRIGHT_PRODUCTION_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: yarn exec playwright install chromium --with-deps
+
+      - name: Playwright production build smoke (static serve + backend :4000)
+        working-directory: apps/web
+        run: yarn playwright:smoke:production
+
+  universal-search-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    needs: closed-loop
+    env:
+      CI: 'true'
+      BACKEND_PORT: '4000'
+      PLAYWRIGHT_REUSE_SERVERS: '0'
+      PLAYWRIGHT_PRODUCTION_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: yarn exec playwright install chromium --with-deps
+
+      - name: Universal Search stub E2E (GraphQL isolated UI closed loop)
+        working-directory: apps/web
+        run: yarn playwright:test:universal-search
+
+      - name: Universal Search live backend E2E (SearchTokensWeb + recent searches)
+        working-directory: apps/web
+        run: yarn playwright:test:universal-search-live
+
+  permit2-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: closed-loop
+    env:
+      CI: 'true'
+      BACKEND_PORT: '4000'
+      PLAYWRIGHT_REUSE_SERVERS: '0'
+      PLAYWRIGHT_FORCE_E2E_STACK_CLEANUP: '1'
+      PLAYWRIGHT_PRODUCTION_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: yarn exec playwright install chromium --with-deps
+
+      - name: Permit2 E2E (fresh Anvil + backend + frontend stack)
+        working-directory: apps/web
+        run: yarn playwright:test:permit2
+
+  cloud-functions-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: closed-loop
+    env:
+      CI: 'true'
+      NODE_ENV: development
+      BACKEND_PORT: '4000'
+      SKIP_CACHE_WARMUP: 'true'
+      BACKEND_CLI_QUIET_STARTUP: '1'
+      AUTO_START_LOCAL_RPC_CHAIN: 'false'
+      CLOUD_TEST_WEB_ORIGIN: 'http://127.0.0.1:3000'
+      CLOUD_TEST_FORCE_MANAGED_STACK: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Production SPA build (Wrangler static root)
+        working-directory: apps/web
+        run: yarn build:production
+
+      - name: Cloud Functions parity smoke (meta / OG / middleware / diagnostics)
+        working-directory: apps/web
+        run: yarn verify:cloud-functions-parity

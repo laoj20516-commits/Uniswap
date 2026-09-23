@@ -1,0 +1,75 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+      "decimals": 18,
+      "name": "Uniswap",
+      "chain": "ETHEREUM",
+      "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+      "symbol": "UNI",
+      "standard": "ERC20",
+      "market": {
+        "id": "market-uni",
+        "totalValueLocked": {
+          "id": "tvl",
+          "value": 2500000000,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "price": {
+          "id": "spot",
+          "value": 10.0,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "volume24H": {
+          "id": "vol24h",
+          "value": 120000000,
+          "currency": "USD",
+          "__typename": "Amount"
+        },
+        "__typename": "TokenMarket"
+      },
+      "project": {
+        "id": "uni",
+        "name": "Uniswap",
+        "description": "UNI is the governance token for Uniswap.",
+        "homepageUrl": "https://uniswap.org",
+        "twitterName": "Uniswap",
+        "logo": {
+          "id": "uni-logo",
+          "url": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png",
+          "__typename": "Image"
+        },
+        "tokens": [
+          {
+            "id": "ETHEREUM_0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+            "chain": "ETHEREUM",
+            "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+            "__typename": "Token"
+          }
+        ],
+        "markets": [
+          {
+            "id": "uni-market-usd",
+            "fullyDilutedValuation": {
+              "id": "fdv",
+              "value": 6000000000,
+              "currency": "USD",
+              "__typename": "Amount"
+            },
+            "marketCap": {
+              "id": "mcap",
+              "value": 5000000000,
+              "currency": "USD",
+              "__typename": "Amount"
+            },
+            "__typename": "TokenProjectMarket"
+          }
+        ],
+        "__typename": "TokenProject"
+      },
+      "__typename": "Token"
+    }
+  }
+}

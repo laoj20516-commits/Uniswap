@@ -57,7 +57,13 @@ const Label = ({
   )
 }
 
-const ValueLabel = ({ value, color = '$neutral1' }: { value: string; color?: TextProps['color'] }): JSX.Element => {
+const ValueLabel = ({
+  value,
+  color = '$neutral1',
+}: {
+  value: string
+  color?: TextProps['color']
+}): JSX.Element => {
   return (
     <Text variant="body3" color={color}>
       {value}
@@ -122,13 +128,15 @@ const ReceivingAmount = ({
 }): JSX.Element => {
   const hasFeeOnTransfer =
     feeOnTransferProps &&
-    (feeOnTransferProps?.inputTokenInfo.fee.greaterThan(0) || feeOnTransferProps?.outputTokenInfo.fee.greaterThan(0))
-  const { value: userReceivesOutputAmount, color: userReceivesOutputAmountColor } = useIndicativeTextDisplay({
-    currencyAmount: amount,
-    isLoading,
-    value: formattedAmount,
-    valueIsIndicative: isIndicative,
-  })
+    (feeOnTransferProps?.inputTokenInfo.fee.greaterThan(0) ||
+      feeOnTransferProps?.outputTokenInfo.fee.greaterThan(0))
+  const { value: userReceivesOutputAmount, color: userReceivesOutputAmountColor } =
+    useIndicativeTextDisplay({
+      currencyAmount: amount,
+      isLoading,
+      value: formattedAmount,
+      valueIsIndicative: isIndicative,
+    })
 
   const priceDifferenceWarningColor = priceDifferenceWarning?.priceDifferenceColor
 
@@ -160,9 +168,15 @@ const ReceivingAmount = ({
       trigger={
         <FlexReanimated row gap="$spacing4" alignItems="center" style={refetchAnimationStyle}>
           {(hasFeeOnTransfer || priceDifferenceWarning?.showPriceDifferenceWarning) && (
-            <AlertTriangleFilled color={priceDifferenceWarningColor ?? 'neutral2'} size="$icon.16" />
+            <AlertTriangleFilled
+              color={priceDifferenceWarningColor ?? 'neutral2'}
+              size="$icon.16"
+            />
           )}
-          <Text variant="body3" color={priceDifferenceWarningColor ?? userReceivesOutputAmountColor}>
+          <Text
+            variant="body3"
+            color={priceDifferenceWarningColor ?? userReceivesOutputAmountColor}
+          >
             {userReceivesOutputAmount}
           </Text>
         </FlexReanimated>

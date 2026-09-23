@@ -1,21 +1,23 @@
 /**
- * 慢速集成：不 mock `localDataService`，走 **完整 getLocalTokens 合并**（unified / localTokens / stablecoins /
- * tokenlist / default-token-list）后再经真实 `getAllSupportedChainsInfo` 响应 GET /v1/chains。
+ * 慢速集成：不 mock `localDataService`，验证 **getLocalTokens 冷合并** 与 GET /v1/chains 契约。
  *
- * 与 `tradingApi.smoke.test.ts`（`getLocalTokens` → [] + 主网回退）拆开，避免 smoke 被大 JSON 拖慢。
- * 链顺序与条数对齐 `GQL_MAINNET_CHAIN_IDS`（与 packages/uniswap `SUPPORTED_CHAIN_IDS` / Playwright 所依赖的 interface 一致）。
+ * GET /v1/chains 生产路径按 `GQL_MAINNET_CHAINS` 固定顺序返回（不阻塞在 token 合并上）；
+ * 本文件仍单独测 `getLocalTokens()` 合并与 chains 数组形状/顺序与前端一致。
  *
  * 运行：`yarn workspace backend test:trading-chains-local-merge`
- * 跳过（如无本地数据/CI 精简）：`SKIP_TRADING_CHAINS_LOCAL_MERGE=1`
+ * 跳过：`SKIP_TRADING_CHAINS_LOCAL_MERGE=1`
  */
-import { afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterAll, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
 import { GQL_MAINNET_CHAIN_IDS } from '../../constants/universeChains.js'
-import { clearCaches, getLocalTokens } from '../../graphql/services/localDataService.js'
+import {
+  clearCaches,
+  getLocalTokens,
+} from '../../graphql/services/localDataService.js'
 
 import tradingApiRouter from './index.js'
 
@@ -25,9 +27,7 @@ const skip =
 
 const describeMerge = skip ? describe.skip : describe
 
-/** 冷合并 + supertest 在慢机/机械盘上可能较久 */
 const MERGE_TEST_TIMEOUT_MS = 180_000
-const HTTP_TIMEOUT_MS = 120_000
 
 jest.setTimeout(MERGE_TEST_TIMEOUT_MS)
 
@@ -39,11 +39,6 @@ function createTestApp(): Express {
 }
 
 describeMerge('Trading API GET /v1/chains (full local token merge, no localDataService mock)', () => {
-  beforeEach(() => {
-    clearCaches()
-  })
-
-  /** 与全量路由加载时模块内延迟清理定时器对齐，避免 Jest teardown 后仍触发 dynamic import */
   afterAll(async () => {
     await new Promise((r) => setTimeout(r, 2100))
   })
@@ -54,18 +49,18 @@ describeMerge('Trading API GET /v1/chains (full local token merge, no localDataS
       clearCaches()
       const merged = getLocalTokens()
       expect(Array.isArray(merged)).toBe(true)
-      // 常规 workspace 下至少 default-token-list 会补全；若全无请生成本地 JSON 或设 SKIP_TRADING_CHAINS_LOCAL_MERGE=1
       expect(merged.length).toBeGreaterThan(0)
     },
-    MERGE_TEST_TIMEOUT_MS
+    MERGE_TEST_TIMEOUT_MS,
   )
 
   it(
-    'GET /v1/chains returns 200 and non-empty chains after real chainInfoService path',
+    'GET /v1/chains returns 200 and GQL mainnet chain list within HTTP SLA',
     async () => {
-      clearCaches()
       const app = createTestApp()
-      const res = await request(app).get('/api/trading/v1/chains').timeout(HTTP_TIMEOUT_MS)
+      const res = await request(app)
+        .get('/api/trading/v1/chains')
+        .timeout(MERGE_TEST_TIMEOUT_MS)
 
       expect(res.status).toBe(200)
       expect(res.body).toHaveProperty('chains')
@@ -76,6 +71,6 @@ describeMerge('Trading API GET /v1/chains (full local token merge, no localDataS
       const first = res.body.chains[0] as Record<string, unknown>
       expect(first).toHaveProperty('id')
     },
-    MERGE_TEST_TIMEOUT_MS
+    MERGE_TEST_TIMEOUT_MS,
   )
 })

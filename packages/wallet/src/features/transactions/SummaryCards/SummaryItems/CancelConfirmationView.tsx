@@ -8,7 +8,10 @@ import { AuthTrigger } from 'uniswap/src/features/auth/types'
 import { useUSDValueOfGasFee } from 'uniswap/src/features/gas/hooks'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
-import { TransactionDetails, TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionStatus,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { useCancellationGasFeeInfo } from 'wallet/src/features/gas/hooks'
@@ -53,11 +56,16 @@ export function CancelConfirmationView({
 
   // We don't currently support cancelling orders made from another device.
   const isRemoteOrder =
-    useSelectTransaction(transactionDetails.from, transactionDetails.chainId, transactionDetails.id) === undefined &&
-    isUniswapX(transactionDetails)
+    useSelectTransaction(
+      transactionDetails.from,
+      transactionDetails.chainId,
+      transactionDetails.id,
+    ) === undefined && isUniswapX(transactionDetails)
 
   const disableConfirmationButton =
-    !cancellationGasFeeInfo?.cancelRequest || transactionDetails.status !== TransactionStatus.Pending || isRemoteOrder
+    !cancellationGasFeeInfo?.cancelRequest ||
+    transactionDetails.status !== TransactionStatus.Pending ||
+    isRemoteOrder
 
   return (
     <Flex
@@ -88,7 +96,12 @@ export function CancelConfirmationView({
         </Text>
         {!gasFeeUSD ? (
           <Skeleton>
-            <FlexLoader borderRadius="$rounded4" height={fonts.body3.lineHeight} opacity={0.4} width="$spacing48" />
+            <FlexLoader
+              borderRadius="$rounded4"
+              height={fonts.body3.lineHeight}
+              opacity={0.4}
+              width="$spacing48"
+            />
           </Skeleton>
         ) : (
           <Text variant="body3">{gasFee}</Text>

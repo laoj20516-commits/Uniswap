@@ -1,8 +1,10 @@
 import { Currency } from '@uniswap/sdk-core'
 import { HardhatProvider } from 'cypress-hardhat/lib/browser/provider'
 import { Utils } from 'cypress-hardhat/lib/browser/utils'
+import { tokenOptionTestId } from 'uniswap/src/test/fixtures/testIDs'
 
 import type { EthereumProviderRequestArgs } from './ethereumProviderStub'
+import { suiteHasActiveTests } from './suiteHasActiveTests'
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -22,6 +24,21 @@ export const getTestSelector = (selectorId: string) => `[data-testid=${selectorI
 
 export const getTestSelectorStartsWith = (selectorId: string) => `[data-testid^=${selectorId}]`
 
+export {
+  EXPLORE_TOKEN_TABLE_ROW_PREFIX,
+  TestID,
+  networkButtonTestId,
+  searchbarTokenRowTestId,
+  tokenExploreTableRowTestId,
+  tokenOptionTestId,
+  tokensNetworkFilterOptionTestId,
+} from 'uniswap/src/test/fixtures/testIDs'
+
+/** Token picker row in swap / LP flows (matches production `tokenOptionTestId`). */
+export function getTokenOptionSelector(chainId: number, symbol: string): string {
+  return getTestSelector(tokenOptionTestId(chainId, symbol))
+}
+
 /** Gets the balance of a token as a Chainable. */
 export function getBalance(token: Currency) {
   return cy
@@ -37,6 +54,9 @@ export function getBalance(token: Currency) {
 export function setupHardhat(fn?: (hardhat: Utils) => Promise<void>) {
   let snapshot: string
   before(function () {
+    if (!suiteHasActiveTests(this.test?.parent)) {
+      return undefined
+    }
     // This stack - on the Mocha Context - tracks all snapshots derived from setupHardhat.
     this.snapshots ||= []
 

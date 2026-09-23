@@ -39,7 +39,10 @@ export function getConnectRpcBaseUrl(): string {
   if (config.apiBaseUrlV2Override) {
     return config.apiBaseUrlV2Override.replace(/\/$/, '')
   }
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
     // 必须与当前页 host 一致：用 127.0.0.1 打开时若写死 localhost，浏览器会当成跨域（Origin 与请求 URL 不同）
     const { protocol, hostname, port } = window.location
     const portPart = port ? `:${port}` : ':3000'
@@ -60,30 +63,37 @@ export function createConnectTransportWithDefaults(
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ) {
-    getLogger().info('base', 'createConnectTransportWithDefaults', '[ConnectRPC] baseUrl configured', { baseUrl })
-    getLogger().info('base', 'createConnectTransportWithDefaults', '[ConnectRPC] createConnectTransport config', {
-      baseUrl,
-      useHttpGet: restOptions.useHttpGet,
-      fullConfig: { baseUrl, ...restOptions },
-    })
+    getLogger().info(
+      'base',
+      'createConnectTransportWithDefaults',
+      '[ConnectRPC] baseUrl configured',
+      { baseUrl },
+    )
+    getLogger().info(
+      'base',
+      'createConnectTransportWithDefaults',
+      '[ConnectRPC] createConnectTransport config',
+      {
+        baseUrl,
+        useHttpGet: restOptions.useHttpGet,
+        fullConfig: { baseUrl, ...restOptions },
+      },
+    )
   }
 
   const interceptors: Interceptor[] = [connectTimeoutMirrorInterceptor()]
 
   if (isMobileApp) {
-    interceptors.push(
-      (next) =>
-        (request): Promise<UnaryResponse | StreamResponse> => {
-          // Set all base headers from BASE_UNISWAP_HEADERS
-          // This ensures mobile apps include the same headers as web requests
-          Object.entries(BASE_UNISWAP_HEADERS).forEach(([key, value]) => {
-            if (value) {
-              request.header.set(key, value)
-            }
-          })
-          return next(request)
-        },
-    )
+    interceptors.push((next) => (request): Promise<UnaryResponse | StreamResponse> => {
+      // Set all base headers from BASE_UNISWAP_HEADERS
+      // This ensures mobile apps include the same headers as web requests
+      Object.entries(BASE_UNISWAP_HEADERS).forEach(([key, value]) => {
+        if (value) {
+          request.header.set(key, value)
+        }
+      })
+      return next(request)
+    })
   }
 
   return createConnectTransport({

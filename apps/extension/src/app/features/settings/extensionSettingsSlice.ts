@@ -11,6 +11,8 @@ export const INACTIVITY_TIMEOUT_PRESETS = [
 
 const DEFAULT_INACTIVITY_MINUTES = 60 * 24 // 1 day
 
+/** Exported for declaration emit of `extensionReducer` (combineReducers inference). */
+// eslint-disable-next-line import/no-unused-modules -- required for TS4023 when emitting extensionReducer types
 export interface ExtensionSettingsState {
   autoLockEnabled: boolean
   inactivityTimeoutMinutes: number

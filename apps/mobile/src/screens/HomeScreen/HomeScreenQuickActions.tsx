@@ -21,7 +21,7 @@ import { ElementName, MobileEventName, ModalName } from 'uniswap/src/features/te
 export function HomeScreenQuickActions(): JSX.Element {
   const colors = useSporeColors()
   const iconSize = iconSizes.icon24
-  const contentColor = colors.accent1!.val
+  const contentColor = colors.accent1.val
   const activeScale = 0.96
   const { t } = useTranslation()
   const dispatch = useDispatch()

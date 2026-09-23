@@ -1,5 +1,5 @@
-// Extends tsconfig.json without project references (typescript-eslint perf). Adds **/*.cjs so Jest / ESLint
-// config files participate in parserOptions.project (see .eslintrc.cjs).
+// Extends tsconfig.json without project references (typescript-eslint perf). Includes JS/CJS setup files
+// so every file targeted by the mobile lint command participates in parserOptions.project.
 {
   "extends": "./tsconfig.json",
   "references": [],
@@ -9,6 +9,7 @@
     "**/*.json",
     "../../index.d.ts",
     "**/*.cjs",
+    "**/*.js",
     ".eslintrc.cjs"
   ],
   "exclude": [

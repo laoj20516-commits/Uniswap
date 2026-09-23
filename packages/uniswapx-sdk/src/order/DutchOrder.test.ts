@@ -30,7 +30,7 @@ describe("DutchOrder", () => {
           },
         ],
       },
-      data
+      data,
     );
   };
 
@@ -62,9 +62,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].startAmount);
     });
 
     it("resolves at decayStartTime", () => {
@@ -75,9 +73,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].startAmount);
     });
 
     it("resolves at decayEndTime", () => {
@@ -90,9 +86,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     it("resolves after decayEndTime", () => {
@@ -105,9 +99,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     it("resolves when filler has exclusivity", () => {
@@ -117,7 +109,7 @@ describe("DutchOrder", () => {
           exclusiveFiller: exclusiveFiller,
           exclusivityOverrideBps: BigNumber.from(100),
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.decayStartTime - 1,
@@ -128,9 +120,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].startAmount);
     });
 
     it("resolves when filler doesnt have exclusivity", () => {
@@ -142,7 +132,7 @@ describe("DutchOrder", () => {
           exclusiveFiller,
           exclusivityOverrideBps,
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.decayStartTime - 1,
@@ -154,9 +144,7 @@ describe("DutchOrder", () => {
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
       expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-          .mul(exclusivityOverrideBps.add(10000))
-          .div(10000)
+        order.info.outputs[0].startAmount.mul(exclusivityOverrideBps.add(10000)).div(10000),
       );
     });
 
@@ -169,7 +157,7 @@ describe("DutchOrder", () => {
           exclusiveFiller,
           exclusivityOverrideBps,
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.decayEndTime,
@@ -180,9 +168,7 @@ describe("DutchOrder", () => {
 
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
-      expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].endAmount
-      );
+      expect(resolved.outputs[0].amount).toEqual(order.info.outputs[0].endAmount);
     });
 
     it("resolves when filler is not set but there is exclusivity", () => {
@@ -193,7 +179,7 @@ describe("DutchOrder", () => {
           exclusiveFiller,
           exclusivityOverrideBps,
         }),
-        1
+        1,
       );
       const resolved = order.resolve({
         timestamp: order.info.decayStartTime - 1,
@@ -204,9 +190,7 @@ describe("DutchOrder", () => {
       expect(resolved.outputs.length).toEqual(1);
       expect(resolved.outputs[0].token).toEqual(order.info.outputs[0].token);
       expect(resolved.outputs[0].amount).toEqual(
-        order.info.outputs[0].startAmount
-          .mul(exclusivityOverrideBps.add(10000))
-          .div(10000)
+        order.info.outputs[0].startAmount.mul(exclusivityOverrideBps.add(10000)).div(10000),
       );
     });
   });

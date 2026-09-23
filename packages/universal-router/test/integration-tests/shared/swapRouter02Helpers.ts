@@ -1,27 +1,29 @@
-import JSBI from 'jsbi'
+import { Pair } from '@laotl5342/v2-sdk'
+import { encodeSqrtRatioX96, FeeAmount, nearestUsableTick, Pool, TICK_SPACINGS, TickMath } from '@laotl5342/v3-sdk'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigintIsh, CurrencyAmount, Token } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
-import { encodeSqrtRatioX96, FeeAmount, nearestUsableTick, Pool, TickMath, TICK_SPACINGS } from '@uniswap/v3-sdk'
-import { getV2PoolReserves, WETH, DAI, USDC, USDT } from './mainnetForkHelpers'
 import { BigNumber } from 'ethers'
+import JSBI from 'jsbi'
+import { DAI, getV2PoolReserves, USDC, USDT, WETH } from './mainnetForkHelpers'
 
-const sqrtRatioX96 = encodeSqrtRatioX96(1, 1)
-const liquidity = 1_000_000
+const sqrtRatioX96 = encodeSqrtRatioX96(1, 3800) // ~\$3800 DAI per WETH (token1/token0)
+/** Full-range mock liquidity large enough for gas-test exactOut of 1 WETH. */
+const liquidity = JSBI.BigInt('1000000000000000000000000') // 1e24
 
 // v3
-export const makePool = (token0: Token, token1: Token, liquidity: number) => {
+export const makePool = (token0: Token, token1: Token, liquidity: BigintIsh) => {
   const feeTier = getFeeTier(token0.address, token1.address)
-  return new Pool(token0, token1, feeTier, sqrtRatioX96, liquidity, TickMath.getTickAtSqrtRatio(sqrtRatioX96), [
+  const liquidityJSBI = JSBI.BigInt(liquidity.toString())
+  return new Pool(token0, token1, feeTier, sqrtRatioX96, liquidityJSBI, TickMath.getTickAtSqrtRatio(sqrtRatioX96), [
     {
       index: nearestUsableTick(TickMath.MIN_TICK, TICK_SPACINGS[feeTier]),
-      liquidityNet: liquidity,
-      liquidityGross: liquidity,
+      liquidityNet: liquidityJSBI,
+      liquidityGross: liquidityJSBI,
     },
     {
       index: nearestUsableTick(TickMath.MAX_TICK, TICK_SPACINGS[feeTier]),
-      liquidityNet: -liquidity,
-      liquidityGross: liquidity,
+      liquidityNet: JSBI.unaryMinus(liquidityJSBI),
+      liquidityGross: liquidityJSBI,
     },
   ])
 }

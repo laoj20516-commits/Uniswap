@@ -11,29 +11,19 @@ jest.mock('ui/src/components/icons/CloseIconWithHover', () => ({
   CloseIconWithHover: (): null => null,
 }))
 
-import { act, render } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import { AdaptiveWebModal } from 'ui/src/components/modal/AdaptiveWebModal'
 import { WEB_MODAL_EXIT_FALLBACK_MS } from 'ui/src/components/modal/adaptiveWebModalConstants'
 import { SharedUIUniswapProvider } from 'ui/src/test/render'
-import { zIndexes } from 'ui/src/theme'
 
 describe('AdaptiveWebModal integration (web)', () => {
-  /** Scrim host is animated; `testID` may not reach DOM (see coalesceTestIdProps). */
+  /** Animated Overlay drops Tamagui `testID`; host `data-testid` is applied via ref (see useMergeRefWithDomDataTestId). */
   function queryModalScrim(): HTMLElement {
-    const z = zIndexes.modalBackdrop
-    const nodes = Array.from(document.querySelectorAll('div'))
-    const el = nodes.find((n) => {
-      const s = n.getAttribute('style') ?? ''
-      return (
-        s.includes(`z-index: ${z}`) &&
-        s.includes('position: absolute') &&
-        /background-color:\s*rgba\(0,\s*0,\s*0,\s*0\.6\)/.test(s)
-      )
-    })
+    const el = document.querySelector('[data-testid="adaptive-web-modal-overlay"]')
     if (!el) {
       throw new Error('Modal scrim (backdrop) not found')
     }
-    return el
+    return el as HTMLElement
   }
 
   it('should mount dialog scrim in the portal while open', async () => {
@@ -45,11 +35,9 @@ describe('AdaptiveWebModal integration (web)', () => {
       </SharedUIUniswapProvider>,
     )
 
-    await act(async () => {
-      await Promise.resolve()
+    await waitFor(() => {
+      expect(queryModalScrim()).toBeTruthy()
     })
-
-    expect(queryModalScrim()).toBeTruthy()
   })
 
   it('should call onExitAnimationComplete via fallback timer after close when transition may not fire', async () => {
@@ -58,7 +46,11 @@ describe('AdaptiveWebModal integration (web)', () => {
 
     const { rerender } = render(
       <SharedUIUniswapProvider>
-        <AdaptiveWebModal adaptToSheet={false} isOpen onExitAnimationComplete={onExitAnimationComplete}>
+        <AdaptiveWebModal
+          adaptToSheet={false}
+          isOpen
+          onExitAnimationComplete={onExitAnimationComplete}
+        >
           <div>modal-content</div>
         </AdaptiveWebModal>
       </SharedUIUniswapProvider>,

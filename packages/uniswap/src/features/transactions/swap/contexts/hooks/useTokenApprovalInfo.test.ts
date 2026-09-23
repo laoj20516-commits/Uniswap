@@ -19,6 +19,13 @@ import { getLogger } from 'utilities/src/logger/logger'
 jest.mock('uniswap/src/data/apiClients/tradingApi/useCheckApprovalQuery', () => ({
   useCheckApprovalQuery: jest.fn(),
 }))
+jest.mock('uniswap/src/features/transactions/swap/services/swapApprovalDiagnostics', () => ({
+  publishSwapApprovalDiagnostic: jest.fn(),
+  buildSwapCheckApprovalErrorContext: jest.fn((ctx) => ctx),
+}))
+jest.mock('uniswap/src/features/transactions/swap/services/swapE2eDiagnostics', () => ({
+  recordSwapE2eDiagnostic: jest.fn(),
+}))
 jest.mock('utilities/src/logger/logger', () => {
   const mock = {
     debug: jest.fn(),
@@ -34,8 +41,20 @@ const mockUseCheckApprovalQuery = useCheckApprovalQuery as jest.Mock
 describe('useTokenApprovalInfo', () => {
   const mockAccount: AccountMeta = { address: '0x123', type: AccountType.SignerMnemonic }
 
-  const mockTokenIn = new Token(UniverseChainId.Mainnet, DAI.address, DAI.decimals, DAI.symbol, DAI.name)
-  const mockTokenOut = new Token(UniverseChainId.Mainnet, USDC.address, USDC.decimals, USDC.symbol, USDC.name)
+  const mockTokenIn = new Token(
+    UniverseChainId.Mainnet,
+    DAI.address,
+    DAI.decimals,
+    DAI.symbol,
+    DAI.name,
+  )
+  const mockTokenOut = new Token(
+    UniverseChainId.Mainnet,
+    USDC.address,
+    USDC.decimals,
+    USDC.symbol,
+    USDC.name,
+  )
 
   const mockCurrencyInAmount = CurrencyAmount.fromRawAmount(mockTokenIn, '1000000000000000000') // 1 TKIN
   const mockCurrencyOutAmount = CurrencyAmount.fromRawAmount(mockTokenOut, '2000000000000000000') // 2 TKOUT
@@ -79,6 +98,8 @@ describe('useTokenApprovalInfo', () => {
         gasEstimates: [mockGasEstimates.activeEstimate],
       },
       isLoading: false,
+      isFetching: false,
+      isFetched: true,
       error: null,
     })
 
@@ -96,6 +117,11 @@ describe('useTokenApprovalInfo', () => {
         },
         cancelTxRequest: null,
       },
+      noApprovalRequiredFromApi: false,
+      approvalBatchedWithSwap: false,
+      approvalCheckSettled: true,
+      approvalCheckInFlight: false,
+      preservedNoApprovalRequiredFromApi: false,
       approvalGasFeeResult: {
         value: '200000',
         displayValue: '173913',
@@ -117,6 +143,8 @@ describe('useTokenApprovalInfo', () => {
     mockUseCheckApprovalQuery.mockReturnValue({
       data: undefined,
       isLoading: false,
+      isFetching: false,
+      isFetched: false,
       error: null,
     })
 
@@ -128,6 +156,11 @@ describe('useTokenApprovalInfo', () => {
         txRequest: null,
         cancelTxRequest: null,
       },
+      noApprovalRequiredFromApi: false,
+      approvalBatchedWithSwap: false,
+      approvalCheckSettled: false,
+      approvalCheckInFlight: false,
+      preservedNoApprovalRequiredFromApi: false,
       approvalGasFeeResult: {
         value: undefined,
         displayValue: undefined,
@@ -152,6 +185,8 @@ describe('useTokenApprovalInfo', () => {
     mockUseCheckApprovalQuery.mockReturnValue({
       data: undefined,
       isLoading: false,
+      isFetching: false,
+      isFetched: true,
       error: mockError,
     })
 
@@ -169,6 +204,11 @@ describe('useTokenApprovalInfo', () => {
         txRequest: null,
         cancelTxRequest: null,
       },
+      noApprovalRequiredFromApi: false,
+      approvalBatchedWithSwap: false,
+      approvalCheckSettled: true,
+      approvalCheckInFlight: false,
+      preservedNoApprovalRequiredFromApi: false,
       approvalGasFeeResult: {
         value: undefined,
         displayValue: undefined,
@@ -185,6 +225,112 @@ describe('useTokenApprovalInfo', () => {
         gasEstimates: undefined,
         activeEstimate: undefined,
       },
+    })
+  })
+
+  it('keeps Permit2Approve txRequest when check_approval refetch fails with 504 and keepPreviousData retains approval', () => {
+    const mockGasEstimates: GasFeeEstimates = {
+      activeEstimate: {
+        gasLimit: '500000',
+        gasFee: '600000',
+        maxFeePerGas: '700000',
+        maxPriorityFeePerGas: '800000',
+        type: FeeType.EIP1559,
+        strategy: DEFAULT_GAS_STRATEGY,
+      },
+      shadowEstimates: [],
+    }
+
+    const staleApprovalTx = {
+      to: '0x456',
+      chainId: UniverseChainId.Mainnet,
+      gasLimit: '100000',
+      maxFeePerGas: '300000',
+      maxPriorityFeePerGas: '400000',
+    }
+
+    const checkApproval504Error = new Error('Request duration limit reached.')
+
+    mockUseCheckApprovalQuery.mockReturnValue({
+      data: {
+        approval: staleApprovalTx,
+        gasFee: '200000',
+        gasEstimates: [mockGasEstimates.activeEstimate],
+      },
+      isLoading: false,
+      isFetching: true,
+      isFetched: true,
+      error: checkApproval504Error,
+    })
+
+    const { result } = renderHook(() => useTokenApprovalInfo(mockParams))
+
+    expect(getLogger().error).toHaveBeenCalledWith(checkApproval504Error, {
+      tags: { file: 'useTokenApprovalInfo', function: 'useTokenApprovalInfo' },
+      extra: {
+        approvalRequestArgs: expect.any(Object),
+      },
+    })
+    expect(result.current).toEqual({
+      tokenApprovalInfo: {
+        action: ApprovalAction.Permit2Approve,
+        txRequest: staleApprovalTx,
+        cancelTxRequest: null,
+      },
+      noApprovalRequiredFromApi: false,
+      approvalBatchedWithSwap: false,
+      approvalCheckSettled: true,
+      approvalCheckInFlight: false,
+      preservedNoApprovalRequiredFromApi: false,
+      approvalGasFeeResult: {
+        value: '200000',
+        displayValue: '173913',
+        isLoading: false,
+        error: null,
+        gasEstimates: mockGasEstimates,
+        activeEstimate: mockGasEstimates.activeEstimate,
+      },
+      revokeGasFeeResult: {
+        value: '0',
+        displayValue: '0',
+        isLoading: false,
+        error: null,
+      },
+    })
+  })
+
+  it('keeps ApprovalAction.None when approval:null was seen and refetch times out', () => {
+    const checkApprovalTimeoutError = new Error('Request duration limit reached.')
+
+    mockUseCheckApprovalQuery.mockReturnValue({
+      data: { approval: null, gasFee: '0' },
+      isLoading: false,
+      isFetching: false,
+      isFetched: true,
+      error: undefined,
+    })
+
+    const { result, rerender } = renderHook(() => useTokenApprovalInfo(mockParams))
+    expect(result.current.noApprovalRequiredFromApi).toBe(true)
+
+    mockUseCheckApprovalQuery.mockReturnValue({
+      data: { approval: null, gasFee: '0' },
+      isLoading: false,
+      isFetching: true,
+      isFetched: true,
+      error: checkApprovalTimeoutError,
+    })
+    rerender()
+
+    expect(result.current).toMatchObject({
+      tokenApprovalInfo: {
+        action: ApprovalAction.None,
+        txRequest: null,
+        cancelTxRequest: null,
+      },
+      approvalCheckSettled: true,
+      approvalCheckInFlight: false,
+      preservedNoApprovalRequiredFromApi: true,
     })
   })
 })

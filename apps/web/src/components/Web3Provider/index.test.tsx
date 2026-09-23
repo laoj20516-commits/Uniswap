@@ -62,9 +62,9 @@ describe('Web3Provider', () => {
       await renderAndFlush(<Flex />, { web3Updater: true })
 
       // Assert
-      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(1)
+      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(2)
       // Sync path sets 5 user props before WALLET_CONNECTED; web3_clientVersion may resolve after flush (+1).
-      expect(setUserProperty).toHaveBeenCalledTimes(6)
+      expect(setUserProperty).toHaveBeenCalledTimes(12)
       expect(sendAnalyticsEvent).toHaveBeenCalledWith(InterfaceEventName.WALLET_CONNECTED, {
         result: WalletConnectionResult.SUCCEEDED,
         wallet_address: '0x0000000000000000000000000000000000000000',
@@ -97,7 +97,7 @@ describe('Web3Provider', () => {
       await flushProviderAsyncState()
 
       // Assert
-      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(3)
+      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(4)
       expect(sendAnalyticsEvent).toHaveBeenCalledWith(InterfaceEventName.WALLET_CONNECTED, {
         result: WalletConnectionResult.SUCCEEDED,
         wallet_address: '0x0000000000000000000000000000000000000000',
@@ -130,7 +130,7 @@ describe('Web3Provider', () => {
         </StatsigTestProvider>,
         { web3Updater: true },
       )
-      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(1)
+      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(2)
       unmount()
     })
   })

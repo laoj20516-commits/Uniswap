@@ -10,13 +10,13 @@ import { getTokenDetailsURL } from 'graphql/data/util'
 import styled, { css } from 'lib/styled-components'
 import { searchTokenToTokenSearchResult } from 'lib/utils/searchBar'
 import { GenieCollection } from 'nft/types'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { EllipsisStyle } from 'theme/components/styles'
-import { Flex } from 'ui/src'
+import { Flex, XStack } from 'ui/src'
 import { Verified } from 'ui/src/components/icons/Verified'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import { getWarningIconColors } from 'uniswap/src/components/warnings/utils'
@@ -31,6 +31,7 @@ import { InterfaceSearchResultSelectionProperties } from 'uniswap/src/features/t
 import { getTokenWarningSeverity } from 'uniswap/src/features/tokens/safetyUtils'
 import { shortenAddress } from 'utilities/src/addresses'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { searchbarTokenRowTestId } from 'uniswap/src/test/fixtures/testIDs'
 
 const PriceChangeContainer = styled.div`
   display: flex;
@@ -120,7 +121,13 @@ export function SuggestionRow({
   // in search, we only show the warning icon if token is >=Medium severity
   const { colorSecondary: warningIconColor } = getWarningIconColors(tokenWarningSeverity)
 
-  const handleClick = useCallback(() => {
+  const path = useMemo(
+    () =>
+      isToken ? getTokenDetailsURL({ ...suggestion }) : `/nfts/collection/${suggestion.address}`,
+    [isToken, suggestion],
+  )
+
+  const applySelection = useCallback(() => {
     const address =
       !suggestion.address && suggestion.standard === TokenStandard.Native
         ? NATIVE_CHAIN_ID
@@ -136,25 +143,30 @@ export function SuggestionRow({
 
     toggleOpen()
     sendAnalyticsEvent(InterfaceEventName.NAVBAR_RESULT_SELECTED, { ...eventProperties })
-  }, [suggestion, isToken, toggleOpen, eventProperties, dispatch])
+    navigate(path)
+  }, [suggestion, isToken, toggleOpen, eventProperties, dispatch, navigate, path])
 
-  const path = isToken
-    ? getTokenDetailsURL({ ...suggestion })
-    : `/nfts/collection/${suggestion.address}`
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault()
+      applySelection()
+    },
+    [applySelection],
+  )
+
   // Close the modal on escape
   useEffect(() => {
     const keyDownHandler = (event: KeyboardEvent) => {
       if (event.key === 'Enter' && isHovered) {
         event.preventDefault()
-        navigate(path)
-        handleClick()
+        applySelection()
       }
     }
     document.addEventListener('keydown', keyDownHandler)
     return () => {
       document.removeEventListener('keydown', keyDownHandler)
     }
-  }, [toggleOpen, isHovered, suggestion, navigate, handleClick, path])
+  }, [isHovered, applySelection])
 
   const shortenedAddress = useMemo<string | null>(() => {
     if (isToken && suggestion.address && suggestion.address !== NATIVE_CHAIN_ID) {
@@ -173,11 +185,16 @@ export function SuggestionRow({
       onMouseLeave={() => isHovered && setHoveredIndex(undefined)}
       data-testid={
         isToken
-          ? `searchbar-token-row-${suggestion.chain}-${suggestion.address ?? NATIVE_CHAIN_ID}`
+          ? searchbarTokenRowTestId(
+              suggestion.chain,
+              suggestion.address && suggestion.address.startsWith('0x')
+                ? suggestion.address.toLowerCase()
+                : (suggestion.address ?? NATIVE_CHAIN_ID),
+            )
           : ''
       }
     >
-      <Flex row gap="$spacing8" shrink grow overflow="hidden">
+      <XStack gap="$spacing8" flexShrink={1} flexGrow={1} overflow="hidden">
         {isToken ? (
           <QueryTokenLogo
             token={suggestion}
@@ -194,8 +211,8 @@ export function SuggestionRow({
             onError={() => setBrokenCollectionImage(true)}
           />
         )}
-        <Flex alignItems="flex-start" justifyContent="flex-start" shrink grow>
-          <Flex row gap="$spacing4" shrink width="95%" {...(isToken && { alignItems: 'center' })}>
+        <Flex alignItems="flex-start" justifyContent="flex-start" flexShrink={1} flexGrow={1}>
+          <XStack gap="$spacing4" flexShrink={1} width="95%" {...(isToken && { alignItems: 'center' })}>
             <PrimaryText lineHeight="24px">{suggestion.name}</PrimaryText>
             {isToken
               ? warningIconColor && (
@@ -208,8 +225,8 @@ export function SuggestionRow({
                   />
                 )
               : suggestion.isVerified && <Verified size={14} />}
-          </Flex>
-          <Flex row gap="$spacing4">
+          </XStack>
+          <XStack gap="$spacing4">
             <ThemedText.SubHeaderSmall lineHeight="20px">
               {isToken
                 ? suggestion.symbol
@@ -222,12 +239,12 @@ export function SuggestionRow({
                 {shortenedAddress}
               </ThemedText.SubHeaderSmall>
             )}
-          </Flex>
+          </XStack>
         </Flex>
-      </Flex>
+      </XStack>
 
       <SecondaryContainer>
-        <Flex row gap="$spacing4">
+        <XStack gap="$spacing4">
           <PrimaryText width="100%">
             {isToken
               ? formatFiatPrice({ price: suggestion.market?.price?.value })
@@ -236,7 +253,7 @@ export function SuggestionRow({
                   type: NumberType.NFTToken,
                 })} ETH`}
           </PrimaryText>
-        </Flex>
+        </XStack>
 
         <PriceChangeContainer>
           {isToken ? (
@@ -269,20 +286,20 @@ const SkeletonContent = styled(Column)`
 export function SkeletonRow() {
   return (
     <SkeletonSuggestionRow $isFocused={false}>
-      <Flex row width="100%" gap="$gap4" alignItems="center">
+      <XStack width="100%" gap="$gap4" alignItems="center">
         <BrokenCollectionImage />
         <SkeletonContent gap="sm">
-          <Flex row justifyContent="space-between">
+          <XStack justifyContent="space-between">
             <LoadingBubble height="20px" width="180px" containerWidth="180px" />
             <LoadingBubble height="20px" width="48px" containerWidth="48px" />
-          </Flex>
+          </XStack>
 
-          <Flex row justifyContent="space-between">
+          <XStack justifyContent="space-between">
             <LoadingBubble height="16px" width="120px" containerWidth="120px" />
             <LoadingBubble height="16px" width="48px" containerWidth="48px" />
-          </Flex>
+          </XStack>
         </SkeletonContent>
-      </Flex>
+      </XStack>
     </SkeletonSuggestionRow>
   )
 }

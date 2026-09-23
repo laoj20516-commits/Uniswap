@@ -27,7 +27,9 @@ describe('MaxSlippageSettings', () => {
     })
     it('is not expanded by default', async () => {
       await renderSlippageSettings()
-      expect(getSlippageInput()).not.toBeVisible()
+      const input = getSlippageInput()
+      expect(input).toBeInTheDocument()
+      expect(input.parentElement?.offsetHeight).toBe(0)
     })
     it('is expanded by default when custom slippage is set', async () => {
       store.dispatch(updateUserSlippageTolerance({ userSlippageTolerance: 10 }))

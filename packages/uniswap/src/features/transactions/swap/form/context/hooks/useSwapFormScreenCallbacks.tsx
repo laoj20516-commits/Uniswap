@@ -2,7 +2,10 @@ import { RefObject, type MutableRefObject } from 'react'
 import type { TextInputProps } from 'react-native'
 import { isWeb } from 'ui/src'
 import { CurrencyInputPanelRef } from 'uniswap/src/components/CurrencyInputPanel/CurrencyInputPanel'
-import { PRESET_MAX, PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
+import {
+  PRESET_MAX,
+  PresetPercentage,
+} from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
 import { DecimalPadInputRef } from 'uniswap/src/features/transactions/components/DecimalPadInput/DecimalPadInput'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { useDecimalPadControlledField } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/hooks/useDecimalPadControlledField'
@@ -67,15 +70,26 @@ export function useSwapFormScreenCallbacks({
   const decimalPadControlledField = useDecimalPadControlledField()
 
   const resetSelection = useEvent(
-    ({ start, end, currencyField }: { start: number; end?: number; currencyField?: CurrencyField }) => {
+    ({
+      start,
+      end,
+      currencyField,
+    }: {
+      start: number
+      end?: number
+      currencyField?: CurrencyField
+    }) => {
       // Update refs first to have the latest selection state available in the DecimalPadInput
       // component and properly update disabled keys of the decimal pad.
       // We reset the native selection on the next tick because we need to wait for the native input to be updated.
       // This is needed because of the combination of state (delayed update) + ref (instant update) to improve performance.
       const _currencyField = currencyField ?? decimalPadControlledField
-      const selectionRef = _currencyField === CurrencyField.INPUT ? inputSelectionRef : outputSelectionRef
+      const selectionRef =
+        _currencyField === CurrencyField.INPUT ? inputSelectionRef : outputSelectionRef
       const inputFieldRef =
-        _currencyField === CurrencyField.INPUT ? inputRef.current?.textInputRef : outputRef.current?.textInputRef
+        _currencyField === CurrencyField.INPUT
+          ? inputRef.current?.textInputRef
+          : outputRef.current?.textInputRef
 
       selectionRef.current = { start, end }
 
@@ -87,12 +101,14 @@ export function useSwapFormScreenCallbacks({
     },
   )
 
-  const moveCursorToEnd = useEvent(({ targetInputRef }: { targetInputRef: MutableRefObject<string> }) => {
-    resetSelection({
-      start: targetInputRef.current.length,
-      end: targetInputRef.current.length,
-    })
-  })
+  const moveCursorToEnd = useEvent(
+    ({ targetInputRef }: { targetInputRef: MutableRefObject<string> }) => {
+      resetSelection({
+        start: targetInputRef.current.length,
+        end: targetInputRef.current.length,
+      })
+    },
+  )
 
   const onDecimalPadTriggerInputShake = useEvent(() => {
     switch (decimalPadControlledField) {
@@ -200,10 +216,10 @@ export function useSwapFormScreenCallbacks({
     const newExactCurrencyField = isBridge
       ? CurrencyField.INPUT
       : exactOutputWouldFailIfCurrenciesSwitched
-        ? CurrencyField.INPUT
-        : exactFieldIsInput
-          ? CurrencyField.OUTPUT
-          : CurrencyField.INPUT
+      ? CurrencyField.INPUT
+      : exactFieldIsInput
+      ? CurrencyField.OUTPUT
+      : CurrencyField.INPUT
 
     // If for a bridge, when currencies are switched, update the new output to the old output chainId and change input to all networks
     const newFilteredChainIds = isBridge

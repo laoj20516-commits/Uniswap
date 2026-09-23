@@ -1,39 +1,38 @@
 /**
- * Playwright globalTeardown：结束由 globalSetup 拉起的 Anvil（后端由 webServer 自动关停）。
+ * Playwright globalTeardown.
+ * Anvil lifecycle is owned by the Anvil webServer entry (playwright/start-anvil-e2e.mjs).
+ * When not reusing servers, free stack ports so the next run does not inherit orphan node/tsx trees.
  */
 import { spawnSync } from 'node:child_process'
-import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const pidPath = path.join(__dirname, 'test-results', '.playwright-anvil-pid')
+
+function shouldCleanupStack() {
+  if (process.env.PLAYWRIGHT_E2E_CLEANUP_ON_TEARDOWN === '0') {
+    return false
+  }
+  if (process.env.PLAYWRIGHT_E2E_CLEANUP_ON_TEARDOWN === '1') {
+    return true
+  }
+  const reuse =
+    process.env.PLAYWRIGHT_REUSE_SERVERS === '1' ||
+    process.env.PLAYWRIGHT_REUSE_SERVERS === 'true' ||
+    (process.env.PLAYWRIGHT_REUSE_SERVERS !== '0' &&
+      process.env.PLAYWRIGHT_REUSE_SERVERS !== 'false' &&
+      process.env.CI !== 'true')
+  return !reuse
+}
 
 export default async function globalTeardown() {
-  let pidStr
-  try {
-    pidStr = await fs.readFile(pidPath, 'utf8')
-  } catch {
+  if (!shouldCleanupStack()) {
     return
   }
-
-  const pid = Number.parseInt(pidStr.trim(), 10)
-  if (!Number.isFinite(pid) || pid <= 0) {
-    await fs.unlink(pidPath).catch(() => {})
-    return
-  }
-
-  try {
-    if (process.platform === 'win32') {
-      spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { shell: true, stdio: 'ignore' })
-    } else {
-      try {
-        process.kill(pid, 'SIGTERM')
-      } catch {
-        /* ignore ESRCH */
-      }
-    }
-  } finally {
-    await fs.unlink(pidPath).catch(() => {})
-  }
+  const scriptPath = path.resolve(__dirname, 'playwright/cleanup-e2e-stack.mjs')
+  spawnSync(process.execPath, [scriptPath], {
+    stdio: 'inherit',
+    env: process.env,
+    windowsHide: true,
+  })
 }

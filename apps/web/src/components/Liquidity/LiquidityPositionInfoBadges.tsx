@@ -1,32 +1,21 @@
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { isDynamicFeeTierAmount } from 'components/Liquidity/utils'
 import { ZERO_ADDRESS } from 'constants/misc'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyHelper } from 'theme/components/CopyHelper'
-import { styled, Text } from 'ui/src'
+import { Flex, styled, Text } from 'ui/src'
 import { DocumentList } from 'ui/src/components/icons/DocumentList'
 import { isAddress, shortenAddress } from 'utilities/src/addresses'
 
-const PositionInfoBadge = styled(Text, {
-  display: 'flex',
-  flexDirection: 'row',
+const PositionInfoBadge = styled(Flex, {
+  row: true,
   alignItems: 'center',
   gap: '$spacing2',
-  variant: 'body3',
-  color: '$neutral2',
   backgroundColor: '$surface3',
   py: '$spacing2',
   px: '$padding6',
   variants: {
-    size: {
-      default: {
-        variant: 'body3',
-      },
-      small: {
-        variant: 'body4',
-      },
-    },
     placement: {
       start: {
         borderTopLeftRadius: '$rounded4',
@@ -39,6 +28,20 @@ const PositionInfoBadge = styled(Text, {
       },
       only: {
         borderRadius: '$rounded4',
+      },
+    },
+  } as const,
+})
+
+const PositionInfoBadgeText = styled(Text, {
+  color: '$neutral2',
+  variants: {
+    size: {
+      default: {
+        variant: 'body3',
+      },
+      small: {
+        variant: 'body4',
       },
     },
   } as const,
@@ -92,15 +95,14 @@ export function LiquidityPositionInfoBadges({
             cursor={copyable ? 'pointer' : 'unset'}
             key={label + index}
             placement={getPlacement(index, badges.length)}
-            size={size}
           >
             {icon}
             {copyable ? (
               <CopyHelper toCopy={label} iconSize={12} iconPosition="right">
-                {displayLabel}
+                <PositionInfoBadgeText size={size}>{displayLabel}</PositionInfoBadgeText>
               </CopyHelper>
             ) : (
-              displayLabel
+              <PositionInfoBadgeText size={size}>{displayLabel}</PositionInfoBadgeText>
             )}
           </PositionInfoBadge>
         )

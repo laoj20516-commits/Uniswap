@@ -103,8 +103,8 @@ export function asAddress(s) {
     return a;
 }
 export function areAddressesEqual(a1, a2) {
-    const v1 = getValidAddress(a1);
-    const v2 = getValidAddress(a2);
+    const v1 = getValidAddress(a1, false, false);
+    const v2 = getValidAddress(a2, false, false);
     return v1 !== null && v2 !== null && v1 === v2;
 }
 export function isSameAddress(a, b) {

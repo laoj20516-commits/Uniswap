@@ -4,6 +4,7 @@ import {
   useGasFeeFormattedDisplayAmounts,
   useGasFeeHighRelativeToValue,
 } from 'uniswap/src/features/gas/hooks'
+import { SWAP_FORM_DEBOUNCE_TIME_MS } from 'uniswap/src/features/transactions/swap/constants'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { useSwapTxContext } from 'uniswap/src/features/transactions/swap/contexts/SwapTxContext'
 import { GasInfo } from 'uniswap/src/features/transactions/swap/form/footer/types'
@@ -11,11 +12,17 @@ import { useSwapTxGasQueryMeta } from 'uniswap/src/features/transactions/swap/re
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { usePrevious } from 'utilities/src/react/hooks'
+import { useDebounceWithStatus } from 'utilities/src/time/timing'
 
-// TODO: WALL-6293
 export function useDebouncedGasInfo(): GasInfo {
   const {
-    derivedSwapInfo: { chainId, currencyAmountsUSDValue, trade, currencyAmounts, exactCurrencyField },
+    derivedSwapInfo: {
+      chainId,
+      currencyAmountsUSDValue,
+      trade,
+      currencyAmounts,
+      exactCurrencyField,
+    },
   } = useSwapFormContext()
   const inputUSDValue = currencyAmountsUSDValue[CurrencyField.INPUT]
   const outputUSDValue = currencyAmountsUSDValue[CurrencyField.OUTPUT]
@@ -34,26 +41,44 @@ export function useDebouncedGasInfo(): GasInfo {
     placeholder: undefined,
   })
 
-  const isHighRelativeToValue = useGasFeeHighRelativeToValue(gasFeeUSD, outputUSDValue ?? inputUSDValue)
+  const isHighRelativeToValue = useGasFeeHighRelativeToValue(
+    gasFeeUSD,
+    outputUSDValue ?? inputUSDValue,
+  )
 
-  const amountChanged = usePrevious(currencyAmounts[exactCurrencyField]) !== currencyAmounts[exactCurrencyField]
+  const amountChanged =
+    usePrevious(currencyAmounts[exactCurrencyField]) !== currencyAmounts[exactCurrencyField]
   const tradeChanged = usePrevious(trade.trade) !== trade.trade && Boolean(trade.trade)
+
+  const [debouncedGasFeeFormatted, isDebouncingGasFee] = useDebounceWithStatus({
+    value: gasFeeFormatted ?? undefined,
+    delay: SWAP_FORM_DEBOUNCE_TIME_MS,
+  })
 
   const tradeLoadingOrRefetching = Boolean(trade.isLoading || trade.isFetching)
   const gasLoading = Boolean(gasFee.isLoading || (gasFee.value && !gasFeeUSD))
 
-  const isLoading = tradeLoadingOrRefetching || gasLoading || amountChanged || tradeChanged
+  const isLoading =
+    tradeLoadingOrRefetching || gasLoading || amountChanged || tradeChanged || isDebouncingGasFee
 
   return useMemo(
     () => ({
       gasFee,
-      fiatPriceFormatted: gasFeeFormatted ?? undefined,
+      fiatPriceFormatted: debouncedGasFeeFormatted,
       isHighRelativeToValue,
       uniswapXGasFeeInfo,
       isLoading,
       chainId,
       swapTxGasQueryMeta,
     }),
-    [gasFee, gasFeeFormatted, isHighRelativeToValue, isLoading, uniswapXGasFeeInfo, chainId, swapTxGasQueryMeta],
+    [
+      gasFee,
+      debouncedGasFeeFormatted,
+      isHighRelativeToValue,
+      isLoading,
+      uniswapXGasFeeInfo,
+      chainId,
+      swapTxGasQueryMeta,
+    ],
   )
 }

@@ -17,12 +17,12 @@ export function useTokenDetailsColors({ currencyId }: { currencyId: string }): {
   const { tokenColor, tokenColorLoading } = useExtractedTokenColor(
     project?.logo?.url,
     token?.symbol,
-    /*background=*/ colors.surface1!.val,
-    /*default=*/ colors.neutral3!.val,
+    /*background=*/ colors.surface1.val,
+    /*default=*/ colors.neutral3.val,
   )
 
   return {
-    tokenColor: tokenColor ? tokenColor : isDarkMode ? colors.neutral3!.val : colors.surface3!.val,
+    tokenColor: tokenColor ? tokenColor : isDarkMode ? colors.neutral3.val : colors.surface3.val,
     tokenColorLoading,
   }
 }

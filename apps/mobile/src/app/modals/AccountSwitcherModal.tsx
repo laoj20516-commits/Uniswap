@@ -27,7 +27,10 @@ import { BackupType } from 'wallet/src/features/wallet/accounts/types'
 import { hasBackup } from 'wallet/src/features/wallet/accounts/utils'
 import { createAccountsActions } from 'wallet/src/features/wallet/create/createAccountsSaga'
 import { useActiveAccountAddress, useNativeAccountExists } from 'wallet/src/features/wallet/hooks'
-import { selectAllAccountsSorted, selectSortedSignerMnemonicAccounts } from 'wallet/src/features/wallet/selectors'
+import {
+  selectAllAccountsSorted,
+  selectSortedSignerMnemonicAccounts,
+} from 'wallet/src/features/wallet/selectors'
 import { setAccountAsActive } from 'wallet/src/features/wallet/slice'
 
 export function AccountSwitcherModal(): JSX.Element {
@@ -35,7 +38,7 @@ export function AccountSwitcherModal(): JSX.Element {
   const { onClose } = useReactNavigationModal()
 
   return (
-    <Modal backgroundColor={colors.surface1!.val} name={ModalName.AccountSwitcher} onClose={onClose}>
+    <Modal backgroundColor={colors.surface1.val} name={ModalName.AccountSwitcher} onClose={onClose}>
       <Flex backgroundColor="$surface1">
         <AccountSwitcher onClose={onClose} />
       </Flex>
@@ -176,7 +179,12 @@ export function AccountSwitcher({ onClose }: { onClose: () => void }): JSX.Eleme
         key: ElementName.CreateAccount,
         onPress: onPressCreateNewWallet,
         render: () => (
-          <Flex alignItems="center" borderBottomColor="$surface3" borderBottomWidth={1} p="$spacing16">
+          <Flex
+            alignItems="center"
+            borderBottomColor="$surface3"
+            borderBottomWidth={1}
+            p="$spacing16"
+          >
             <Text variant="body1">{t('account.wallet.button.create')}</Text>
           </Flex>
         ),
@@ -208,7 +216,9 @@ export function AccountSwitcher({ onClose }: { onClose: () => void }): JSX.Eleme
         render: () => (
           <Flex alignItems="center" borderTopColor="$surface3" borderTopWidth={1} p="$spacing16">
             <Text variant="body1">
-              {isAndroid ? t('account.cloud.button.restore.android') : t('account.cloud.button.restore.ios')}
+              {isAndroid
+                ? t('account.cloud.button.restore.android')
+                : t('account.cloud.button.restore.ios')}
             </Text>
           </Flex>
         ),
@@ -221,13 +231,15 @@ export function AccountSwitcher({ onClose }: { onClose: () => void }): JSX.Eleme
   const accountsWithoutActive = accounts.filter((a) => a.address !== activeAccountAddress)
 
   const isViewOnly =
-    accounts.find((a) => areAddressesEqual(a.address, activeAccountAddress))?.type === AccountType.Readonly
+    accounts.find((a) => areAddressesEqual(a.address, activeAccountAddress))?.type ===
+    AccountType.Readonly
 
   if (!activeAccountAddress) {
     return null
   }
 
-  const fullScreenContentHeight = dimensions.fullHeight - insets.top - insets.bottom - spacing.spacing36 // approximate bottom sheet handle height + padding bottom
+  const fullScreenContentHeight =
+    dimensions.fullHeight - insets.top - insets.bottom - spacing.spacing36 // approximate bottom sheet handle height + padding bottom
 
   return (
     <Flex $short={{ pb: '$none' }} maxHeight={fullScreenContentHeight} pb="$spacing12">
@@ -243,7 +255,12 @@ export function AccountSwitcher({ onClose }: { onClose: () => void }): JSX.Eleme
           variant="subheading1"
         />
         <Flex row px="$spacing12">
-          <Button size="medium" testID={TestID.WalletSettings} emphasis="secondary" onPress={onManageWallet}>
+          <Button
+            size="medium"
+            testID={TestID.WalletSettings}
+            emphasis="secondary"
+            onPress={onManageWallet}
+          >
             {t('account.wallet.button.manage')}
           </Button>
         </Flex>

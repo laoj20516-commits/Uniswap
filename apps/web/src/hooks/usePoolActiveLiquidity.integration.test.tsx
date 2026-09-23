@@ -3,12 +3,22 @@
  * `packages/uniswap/src/test/mocks/` (no requireActual on full types-and-hooks bundle).
  */
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { waitFor } from '@testing-library/react'
 import { usePoolActiveLiquidity } from 'hooks/usePoolTickData'
+import {
+  createMockApolloQuerySuccess,
+  createMockApolloQueryWithoutData,
+} from 'test-utils/apolloQueryTestDoubles'
 import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET, USDT } from 'uniswap/src/constants/tokens'
 import * as ApiHooks from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import type {
+  AllV3TicksQuery,
+  AllV3TicksQueryVariables,
+  AllV4TicksQuery,
+  AllV4TicksQueryVariables,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { wireDefaultAppTestProviderGqlHooks } from 'uniswap/src/test/mocks/uniswapDataApiTypesAndHooks.minimal'
 
@@ -35,12 +45,18 @@ jest.mock('uniswap/src/features/chains/hooks/useSupportedChainId', () => ({
   useSupportedChainIdWithConnector: (id: UniverseChainId | undefined) => id,
 }))
 
-const stableV3Ticks = [
-  { tick: -10, liquidityNet: '0' },
-  { tick: 0, liquidityNet: '1000000000000' },
-  { tick: 10, liquidityNet: '0' },
-]
-const stableV3PoolData = { v3Pool: { ticks: stableV3Ticks } }
+const stableV3TicksData: AllV3TicksQuery = {
+  __typename: 'Query',
+  v3Pool: {
+    __typename: 'V3Pool',
+    id: 'v3-pool-active-liquidity',
+    ticks: [
+      { __typename: 'V3PoolTick', tick: -10, liquidityNet: '0' },
+      { __typename: 'V3PoolTick', tick: 0, liquidityNet: '1000000000000' },
+      { __typename: 'V3PoolTick', tick: 10, liquidityNet: '0' },
+    ],
+  },
+}
 
 describe('usePoolActiveLiquidity (integration, mocked IO)', () => {
   beforeEach(() => {
@@ -58,17 +74,15 @@ describe('usePoolActiveLiquidity (integration, mocked IO)', () => {
       isLoading: false,
     })
 
-    jest.mocked(ApiHooks.useAllV3TicksQuery).mockReturnValue({
-      data: stableV3PoolData,
-      loading: false,
-      error: undefined,
-    } as ReturnType<typeof ApiHooks.useAllV3TicksQuery>)
+    jest
+      .mocked(ApiHooks.useAllV3TicksQuery)
+      .mockReturnValue(
+        createMockApolloQuerySuccess<AllV3TicksQuery, AllV3TicksQueryVariables>(stableV3TicksData),
+      )
 
-    jest.mocked(ApiHooks.useAllV4TicksQuery).mockReturnValue({
-      data: undefined,
-      loading: false,
-      error: undefined,
-    } as ReturnType<typeof ApiHooks.useAllV4TicksQuery>)
+    jest
+      .mocked(ApiHooks.useAllV4TicksQuery)
+      .mockReturnValue(createMockApolloQueryWithoutData<AllV4TicksQuery, AllV4TicksQueryVariables>())
   })
 
   afterEach(() => {

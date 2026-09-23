@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dynamic Configs Configuration
  *
  * This file mirrors the frontend configs.ts to ensure consistency
@@ -7,6 +7,7 @@
  * Source: packages/uniswap/src/features/gating/configs.ts
  */
 
+import { TRUSTED_CHROME_EXTENSION_CORS_IDS } from '../utils/devNetworkAccess.js'
 import { parseSafe } from '../types/scalars.js'
 
 /**
@@ -35,6 +36,8 @@ export enum DynamicConfigs {
   BlockedNftCollections = 'blocked_nft_collections',
   ExternallyConnectableExtension = 'externally_connectable_extension',
   LPConfig = 'lp_config',
+  /** EIP-7702 delegates that reject raw Permit2 ECDSA. Default empty; override via env. */
+  Permit2MismatchDelegates = 'permit2_mismatch_delegates',
 }
 
 /**
@@ -49,7 +52,7 @@ const DEFAULT_DYNAMIC_CONFIGS: Record<string, Record<string, unknown>> = {
     averageL1BlockTimeMs: 12000,
     averageL2BlockTimeMs: 2000,
     tradingApiSwapRequestMs: 30000,
-    monadTestnetPollingIntervalMs: 5000,
+    monadPollingIntervalMs: 5000,
     minAutoSlippageToleranceL2: 0.5,
     // MinGasAmount: 前端用作 multiplier（10^14 * multiplier），须为 number
     ethSwapMinGasAmount: 20, // .002 ETH
@@ -106,7 +109,8 @@ const DEFAULT_DYNAMIC_CONFIGS: Record<string, Record<string, unknown>> = {
     errors: [],
   },
   [DynamicConfigs.EmbeddedWalletConfig]: {
-    baseUrl: '',
+    // Local Statsig / UNITAGS path: Extension popup opens this origin for passkey import
+    baseUrl: 'http://localhost:3000',
   },
   [DynamicConfigs.AstroChain]: {
     url: '',
@@ -115,11 +119,16 @@ const DEFAULT_DYNAMIC_CONFIGS: Record<string, Record<string, unknown>> = {
     blocklistedCollections: [],
   },
   [DynamicConfigs.ExternallyConnectableExtension]: {
-    extensionId: '',
+    extensionId: TRUSTED_CHROME_EXTENSION_CORS_IDS.local,
   },
   [DynamicConfigs.LPConfig]: {
     defaultSlippage: 0.5,
     v4SlippageOverride: 0.5,
+  },
+  // Default [] matches frontend fail-closed. Override (JSON array):
+  // DYNAMIC_CONFIG_PERMIT2_MISMATCH_DELEGATES_DELEGATEADDRESSES=["0x69007702764179f14f51cdce752f4f775d74e139"]
+  [DynamicConfigs.Permit2MismatchDelegates]: {
+    delegateAddresses: [],
   },
 }
 
@@ -167,7 +176,44 @@ function loadDynamicConfigOverrides(): Record<string, Record<string, unknown>> {
     }
   }
 
-  return overrides
+  return canonicalizeOverrideKeys(overrides)
+}
+
+/**
+ * Env keys are parsed as lowercase (`DELEGATEADDRESSES` → `delegateaddresses`).
+ * Map them onto the camelCase keys used by DEFAULT_DYNAMIC_CONFIGS / the web client.
+ */
+function canonicalizeOverrideKeys(
+  overrides: Record<string, Record<string, unknown>>,
+): Record<string, Record<string, unknown>> {
+  const result: Record<string, Record<string, unknown>> = {}
+  for (const [configName, override] of Object.entries(overrides)) {
+    const defaults = DEFAULT_DYNAMIC_CONFIGS[configName]
+    if (!defaults) {
+      result[configName] = override
+      continue
+    }
+    const lowerToCanonical = Object.fromEntries(
+      Object.keys(defaults).map((k) => [k.toLowerCase(), k]),
+    )
+    const mapped: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(override)) {
+      mapped[lowerToCanonical[key.toLowerCase()] ?? key] = value
+    }
+    result[configName] = mapped
+  }
+  return result
+}
+
+function normalizePermit2MismatchDelegates(config: Record<string, unknown>): Record<string, unknown> {
+  const raw = config.delegateAddresses
+  if (!Array.isArray(raw)) {
+    return { ...config, delegateAddresses: [] }
+  }
+  return {
+    ...config,
+    delegateAddresses: raw.filter((item): item is string => typeof item === 'string' && item.trim() !== ''),
+  }
 }
 
 let dynamicConfigOverrides = loadDynamicConfigOverrides()
@@ -203,10 +249,14 @@ export function getDynamicConfigValue(configName: string): Record<string, unknow
 
   // Ensure numeric fields stay as number (Statsig SDK typed getters)
   const normalized = ensureNumericConfigValues(configName, value)
+  const result =
+    configName === DynamicConfigs.Permit2MismatchDelegates
+      ? normalizePermit2MismatchDelegates(normalized)
+      : normalized
 
   // Cache the result
-  dynamicConfigCache.set(configName, normalized)
-  return normalized
+  dynamicConfigCache.set(configName, result)
+  return result
 }
 
 /**
@@ -217,7 +267,7 @@ const NUMERIC_KEYS: Record<string, string[]> = {
     'averageL1BlockTimeMs',
     'averageL2BlockTimeMs',
     'tradingApiSwapRequestMs',
-    'monadTestnetPollingIntervalMs',
+    'monadPollingIntervalMs',
     'minAutoSlippageToleranceL2',
     'ethSwapMinGasAmount',
     'ethSendMinGasAmount',

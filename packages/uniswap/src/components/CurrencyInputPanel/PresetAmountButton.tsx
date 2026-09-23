@@ -35,7 +35,10 @@ function getPercentageOfCurrencyAmount({
     return undefined
   }
 
-  const rawPercentageValue = JSBI.divide(JSBI.multiply(rawBalanceAmount, JSBI.BigInt(percent)), JSBI.BigInt(100))
+  const rawPercentageValue = JSBI.divide(
+    JSBI.multiply(rawBalanceAmount, JSBI.BigInt(percent)),
+    JSBI.BigInt(100),
+  )
 
   const amount = JSBI.GT(rawPercentageValue, rawMaxAmount) ? '0' : rawPercentageValue.toString()
 
@@ -182,7 +185,9 @@ const PresetButtonContent = memo(function _PresetButtonContent({
         logPress
         element={
           elementName ??
-          (currencyField === CurrencyField.INPUT ? ElementName.SetPercentageInput : ElementName.SetPercentageOutput)
+          (currencyField === CurrencyField.INPUT
+            ? ElementName.SetPercentageInput
+            : ElementName.SetPercentageOutput)
         }
         properties={{ percentage }}
       >

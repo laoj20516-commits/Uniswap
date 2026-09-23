@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Flex, SpaceTokens, Text, Tooltip } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import type { Address } from 'viem'
 import { isMobileApp } from 'utilities/src/platform'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { ContentRow } from 'wallet/src/features/transactions/TransactionRequest/ContentRow'
@@ -22,7 +21,9 @@ export function AddressFooter({
 
   const currentAccountAddress = connectedAccountAddress || activeAccountAddress
 
-  const showWarning = connectedAccountAddress && !areAddressesEqual(connectedAccountAddress as Address, activeAccountAddress as Address)
+  const showWarning =
+    connectedAccountAddress &&
+    !areAddressesEqual(connectedAccountAddress as Address, activeAccountAddress as Address)
 
   return (
     <Flex grow px={px}>

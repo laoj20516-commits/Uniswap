@@ -3,10 +3,15 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { MismatchAccountEffects } from 'uniswap/src/features/smartWallet/mismatch/MismatchAccountEffects'
+import type {
+  HasMismatchInput,
+  HasMismatchResult,
+  HasMismatchUtil,
+} from 'uniswap/src/features/smartWallet/mismatch/mismatch'
 import { useEvent } from 'utilities/src/react/hooks'
 
 interface MismatchContextValue {
-  mismatchCallback: (input: { address: string; chainId: number }) => Promise<boolean>
+  mismatchCallback: HasMismatchUtil
   account: { address?: string; chainId?: number }
   onHasAnyMismatch: () => void
   chains: UniverseChainId[]
@@ -14,7 +19,8 @@ interface MismatchContextValue {
   isTestnetModeEnabled: boolean
 }
 
-type MismatchContextProviderProps = Omit<MismatchContextValue, 'account'> & MismatchContextValue['account']
+type MismatchContextProviderProps = Omit<MismatchContextValue, 'account'> &
+  MismatchContextValue['account']
 
 const MismatchContext = createContext<MismatchContextValue | undefined>(undefined)
 
@@ -29,9 +35,9 @@ export const MismatchContextProvider = React.memo(function MismatchContextProvid
   isTestnetModeEnabled,
 }: PropsWithChildren<MismatchContextProviderProps>): JSX.Element {
   const isMismatchForced = useIsMismatchForced()
-  const mismatchCallback = useEvent(async (input: { address: string; chainId: number }) => {
+  const mismatchCallback = useEvent(async (input: HasMismatchInput): Promise<HasMismatchResult> => {
     if (isMismatchForced) {
-      return true
+      return Object.fromEntries(input.chainIds.map((targetChainId) => [String(targetChainId), true]))
     }
     return mismatchCallbackProp(input)
   })
@@ -44,7 +50,15 @@ export const MismatchContextProvider = React.memo(function MismatchContextProvid
       defaultChainId,
       isTestnetModeEnabled,
     }),
-    [mismatchCallback, address, chainId, onHasAnyMismatch, chains, defaultChainId, isTestnetModeEnabled],
+    [
+      mismatchCallback,
+      address,
+      chainId,
+      onHasAnyMismatch,
+      chains,
+      defaultChainId,
+      isTestnetModeEnabled,
+    ],
   )
   return (
     <MismatchContext.Provider value={value}>

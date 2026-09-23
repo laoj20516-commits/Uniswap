@@ -4,10 +4,12 @@ import {
 } from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
 import { useAccount } from 'hooks/useAccount'
 import { usePasskeyAuthWithHelpModal } from 'hooks/usePasskeyAuthWithHelpModal'
+import { getDefaultStore } from 'jotai'
 import { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
+import { passkeyMenuVerifyCredentialAtom } from 'state/passkeyMenuVerifyCredential'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
-import { Flex, Loader, Text, TouchableArea } from 'ui/src'
+import { Flex, Text, TouchableArea } from 'ui/src'
 import { ChevronLeft } from 'ui/src/components/icons/ChevronLeft'
 import { Cloud } from 'ui/src/components/icons/Cloud'
 import { Mobile } from 'ui/src/components/icons/Mobile'
@@ -30,28 +32,37 @@ export function AddPasskeyMenu({
 }: {
   show: boolean
   setPasskeyMenuModalState: Dispatch<SetStateAction<PasskeyMenuModalState | undefined>>
-  refreshAuthenticators: () => void
+  refreshAuthenticators: () => void | Promise<void>
   credential?: string
   numAuthenticators: number
 }) {
   const { t } = useTranslation()
   const account = useAccount()
-  const { unitag, loading: unitagLoading } = useUnitagByAddress(account.address)
+  // Username is optional for RegisterNewAuthenticator — do not block CTA on unitag fetch.
+  const { unitag } = useUnitagByAddress(account.address)
   const newPasskeyUsername = unitag?.username
     ? `${unitag.username} (${numAuthenticators + 1})`
     : undefined
 
   const { mutate: registerAuthenticator } = usePasskeyAuthWithHelpModal(
     async (authenticatorAttachment: AuthenticatorAttachment) => {
-      await registerNewAuthenticator({
+      const existingCredential =
+        getDefaultStore().get(passkeyMenuVerifyCredentialAtom) ?? credential
+      if (!existingCredential) {
+        throw new Error('Missing verify credential before registering a new passkey')
+      }
+      const registered = await registerNewAuthenticator({
         authenticatorAttachment,
-        existingCredential: credential,
+        existingCredential,
         username: newPasskeyUsername,
       })
+      if (!registered) {
+        throw new Error('RegisterNewAuthenticator did not complete')
+      }
+      await refreshAuthenticators()
     },
     {
-      onSettled: async () => {
-        await refreshAuthenticators()
+      onSettled: () => {
         setPasskeyMenuModalState(undefined)
       },
     },
@@ -80,74 +91,66 @@ export function AddPasskeyMenu({
         </Flex>
         <Trace logPress element={ElementName.AddPasskeyPlatform}>
           <TouchableArea
+            role="button"
+            aria-label={t('common.device')}
             onPress={() => registerAuthenticator(AuthenticatorAttachment.PLATFORM)}
             width="100%"
-            disabled={unitagLoading}
           >
-            {unitagLoading ? (
-              <Loader.Box height={40} width={250} />
-            ) : (
+            <Flex
+              row
+              gap="$gap12"
+              justifyContent="center"
+              alignItems="center"
+              width="100%"
+              {...ClickableTamaguiStyle}
+            >
               <Flex
-                row
-                gap="$gap12"
-                justifyContent="center"
-                alignItems="center"
-                width="100%"
-                {...ClickableTamaguiStyle}
+                p="$padding6"
+                background={colors.pinkLight}
+                borderRadius="$rounded6"
+                height="min-content"
               >
-                <Flex
-                  p="$padding6"
-                  background={colors.pinkLight}
-                  borderRadius="$rounded6"
-                  height="min-content"
-                >
-                  <Cloud size="$icon.20" color="$accent1" />
-                </Flex>
-                <Flex>
-                  <Text variant="body2">{t('common.device')}</Text>
-                  <Text variant="body3" color="$neutral2">
-                    {t('account.passkey.type.platform')}
-                  </Text>
-                </Flex>
-                <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
+                <Cloud size="$icon.20" color="$accent1" />
               </Flex>
-            )}
+              <Flex>
+                <Text variant="body2">{t('common.device')}</Text>
+                <Text variant="body3" color="$neutral2">
+                  {t('account.passkey.type.platform')}
+                </Text>
+              </Flex>
+              <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
+            </Flex>
           </TouchableArea>
         </Trace>
         <Trace logPress element={ElementName.AddPasskeyCrossPlatform}>
           <TouchableArea
             onPress={() => registerAuthenticator(AuthenticatorAttachment.CROSS_PLATFORM)}
             width="100%"
-            disabled={unitagLoading}
           >
-            {unitagLoading ? (
-              <Loader.Box height={40} width={250} />
-            ) : (
+            <Flex
+              row
+              gap="$gap12"
+              justifyContent="center"
+              alignItems="center"
+              width="100%"
+              {...ClickableTamaguiStyle}
+            >
               <Flex
-                row
-                gap="$gap12"
-                justifyContent="center"
-                alignItems="center"
-                width="100%"
-                {...ClickableTamaguiStyle}
+                p="$padding6"
+                background={colors.pinkLight}
+                borderRadius="$rounded6"
+                height="min-content"
               >
-                <Flex
-                  p="$padding6"
-                  background={colors.pinkLight}
-                  borderRadius="$rounded6"
-                  height="min-content"
-                >
-                  <Mobile size="$icon.20" color="$accent1" />
-                </Flex>
-                <Flex>
-                  <Text variant="body2">{t('common.device.other')}</Text>
-                  <Text variant="body3" color="$neutral2">
-                    {t('account.passkey.type.crossplatform')}
-                  </Text>
-                </Flex>
-                <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
+                <Mobile size="$icon.20" color="$accent1" />
               </Flex>
-            )}
+              <Flex>
+                <Text variant="body2">{t('common.device.other')}</Text>
+                <Text variant="body3" color="$neutral2">
+                  {t('account.passkey.type.crossplatform')}
+                </Text>
+              </Flex>
+              <ChevronLeft size="$icon.16" color="$neutral2" ml="auto" />
+            </Flex>
           </TouchableArea>
         </Trace>
       </GenericPasskeyMenuModal>

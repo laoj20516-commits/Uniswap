@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 import { useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
-import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { Address } from 'viem'
+import {
+  TransactionDetails,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 
 type Maybe<T> = T | null | undefined
 
@@ -20,7 +22,8 @@ export function useAllTransactionsBetweenAddresses(
       return undefined
     }
     return txnsToSearch.filter(
-      (tx: TransactionDetails) => tx.typeInfo.type === TransactionType.Send && tx.typeInfo.recipient === recipient,
+      (tx: TransactionDetails) =>
+        tx.typeInfo.type === TransactionType.Send && tx.typeInfo.recipient === recipient,
     )
   }, [recipient, sender, txnsToSearch])
 }

@@ -15,7 +15,7 @@ import {
   encodeSqrtRatioX96,
   nearestUsableTick,
   priceToClosestTick as priceToClosestV3Tick,
-} from '@uniswap/v3-sdk'
+} from '@laotl5342/v3-sdk'
 import {
   Pool as V4Pool,
   Position as V4Position,
@@ -721,22 +721,48 @@ export function getV3PriceRangeInfo({
   ]
 
   const invertPrice = Boolean(baseToken && sortedToken0 && !baseToken.equals(sortedToken0))
-  const [baseRangeInput, quoteRangeInput] = invertPrice
-    ? [state.maxPrice, state.minPrice]
-    : [state.minPrice, state.maxPrice]
 
-  const lowerTick =
-    baseRangeInput === ''
-      ? tickSpaceLimits[0]
-      : invertPrice
-      ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.maxPrice)
-      : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.minPrice)
-  const upperTick =
-    quoteRangeInput === ''
-      ? tickSpaceLimits[1]
-      : invertPrice
-      ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.minPrice)
-      : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.maxPrice)
+  // Prefer visual ticks from D3/create state (upstream closed loop); fall back to price strings.
+  const hasTickRange = state.minTick !== undefined || state.maxTick !== undefined
+  let lowerTick: OptionalNumber
+  let upperTick: OptionalNumber
+
+  if (state.fullRange) {
+    lowerTick = tickSpaceLimits[0]
+    upperTick = tickSpaceLimits[1]
+  } else if (hasTickRange) {
+    const [baseRangeTick, quoteRangeTick] = invertPrice
+      ? [state.maxTick, state.minTick]
+      : [state.minTick, state.maxTick]
+    lowerTick =
+      baseRangeTick === undefined
+        ? tickSpaceLimits[0]
+        : invertPrice
+          ? -baseRangeTick
+          : baseRangeTick
+    upperTick =
+      quoteRangeTick === undefined
+        ? tickSpaceLimits[1]
+        : invertPrice
+          ? -quoteRangeTick
+          : quoteRangeTick
+  } else {
+    const [baseRangeInput, quoteRangeInput] = invertPrice
+      ? [state.maxPrice, state.minPrice]
+      : [state.minPrice, state.maxPrice]
+    lowerTick =
+      baseRangeInput === ''
+        ? tickSpaceLimits[0]
+        : invertPrice
+          ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.maxPrice)
+          : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.minPrice)
+    upperTick =
+      quoteRangeInput === ''
+        ? tickSpaceLimits[1]
+        : invertPrice
+          ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.minPrice)
+          : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.maxPrice)
+  }
 
   const ticks: [OptionalNumber, OptionalNumber] = [lowerTick, upperTick]
   const invalidRange = Boolean(
@@ -910,41 +936,67 @@ export function getV4PriceRangeInfo({
   const invertPrice = Boolean(
     baseCurrency && sortedCurrency0 && !baseCurrency.equals(sortedCurrency0),
   )
-  const [baseRangeInput, quoteRangeInput] = invertPrice
-    ? [state.maxPrice, state.minPrice]
-    : [state.minPrice, state.maxPrice]
-  const lowerTick =
-    baseRangeInput === '' || initialPosition?.isOutOfRange
-      ? tickSpaceLimits[0]
-      : invertPrice
-      ? tryParseV4Tick(
-          sortedCurrency1,
-          sortedCurrency0,
-          state.maxPrice,
-          poolForPosition?.tickSpacing,
-        )
-      : tryParseV4Tick(
-          sortedCurrency0,
-          sortedCurrency1,
-          state.minPrice,
-          poolForPosition?.tickSpacing,
-        )
-  const upperTick =
-    quoteRangeInput === '' || initialPosition?.isOutOfRange
-      ? tickSpaceLimits[1]
-      : invertPrice
-      ? tryParseV4Tick(
-          sortedCurrency1,
-          sortedCurrency0,
-          state.minPrice,
-          poolForPosition?.tickSpacing,
-        )
-      : tryParseV4Tick(
-          sortedCurrency0,
-          sortedCurrency1,
-          state.maxPrice,
-          poolForPosition?.tickSpacing,
-        )
+
+  const hasTickRange = state.minTick !== undefined || state.maxTick !== undefined
+  let lowerTick: OptionalNumber
+  let upperTick: OptionalNumber
+
+  if (initialPosition?.isOutOfRange || state.fullRange) {
+    lowerTick = tickSpaceLimits[0]
+    upperTick = tickSpaceLimits[1]
+  } else if (hasTickRange) {
+    const [baseRangeTick, quoteRangeTick] = invertPrice
+      ? [state.maxTick, state.minTick]
+      : [state.minTick, state.maxTick]
+    lowerTick =
+      baseRangeTick === undefined
+        ? tickSpaceLimits[0]
+        : invertPrice
+          ? -baseRangeTick
+          : baseRangeTick
+    upperTick =
+      quoteRangeTick === undefined
+        ? tickSpaceLimits[1]
+        : invertPrice
+          ? -quoteRangeTick
+          : quoteRangeTick
+  } else {
+    const [baseRangeInput, quoteRangeInput] = invertPrice
+      ? [state.maxPrice, state.minPrice]
+      : [state.minPrice, state.maxPrice]
+    lowerTick =
+      baseRangeInput === ''
+        ? tickSpaceLimits[0]
+        : invertPrice
+          ? tryParseV4Tick(
+              sortedCurrency1,
+              sortedCurrency0,
+              state.maxPrice,
+              poolForPosition?.tickSpacing,
+            )
+          : tryParseV4Tick(
+              sortedCurrency0,
+              sortedCurrency1,
+              state.minPrice,
+              poolForPosition?.tickSpacing,
+            )
+    upperTick =
+      quoteRangeInput === ''
+        ? tickSpaceLimits[1]
+        : invertPrice
+          ? tryParseV4Tick(
+              sortedCurrency1,
+              sortedCurrency0,
+              state.minPrice,
+              poolForPosition?.tickSpacing,
+            )
+          : tryParseV4Tick(
+              sortedCurrency0,
+              sortedCurrency1,
+              state.maxPrice,
+              poolForPosition?.tickSpacing,
+            )
+  }
   const ticks: [OptionalNumber, OptionalNumber] = [lowerTick, upperTick]
   const invalidRange = Boolean(
     lowerTick !== undefined && upperTick !== undefined && lowerTick >= upperTick,
@@ -1274,6 +1326,8 @@ export function generateCreateCalldataQueryParams({
     protocol: apiProtocolItems,
     walletAddress: account.address,
     chainId: currencyAmounts.TOKEN0.currency.chainId,
+    amount0: currencyAmounts.TOKEN0.quotient.toString(),
+    amount1: currencyAmounts.TOKEN1.quotient.toString(),
     independentAmount: independentAmount?.quotient.toString(),
     independentToken,
     initialDependentAmount: initialPrice && dependentAmount?.quotient?.toString(), // only set this if there is an initialPrice

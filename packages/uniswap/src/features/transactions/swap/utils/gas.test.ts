@@ -76,7 +76,10 @@ describe('mergeGasFeeResults', () => {
   })
 
   it('sets isLoading true if any result is loading', () => {
-    const gasFeeResults: GasFeeResult[] = [{ ...baseGasFeeResult }, { ...baseGasFeeResult, isLoading: true }]
+    const gasFeeResults: GasFeeResult[] = [
+      { ...baseGasFeeResult },
+      { ...baseGasFeeResult, isLoading: true },
+    ]
 
     const result = mergeGasFeeResults(...gasFeeResults)
 

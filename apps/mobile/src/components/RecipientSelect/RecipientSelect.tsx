@@ -81,7 +81,7 @@ function _RecipientSelect({
 
   return (
     <>
-      <Flex animation="fast" animateEnterExit="fadeInOut" fill gap="$spacing16" mt="$spacing12">
+      <Flex fill animation="fast" animateEnterExit="fadeInOut" gap="$spacing16" mt="$spacing12">
         {!renderedInModal && (
           <Flex row>
             <Text testID={TestID.SendModalHeaderLabel} variant="subheading1">
@@ -112,7 +112,9 @@ function _RecipientSelect({
           <RecipientList renderedInModal={renderedInModal} sections={sections} onPress={onSelect} />
         )}
       </Flex>
-      {showQRScanner && <RecipientScanModal onClose={onCloseQRScanner} onSelectRecipient={onSelect} />}
+      {showQRScanner && (
+        <RecipientScanModal onClose={onCloseQRScanner} onSelectRecipient={onSelect} />
+      )}
       <RecipientSelectSpeedBumps
         chainId={chainId}
         checkSpeedBumps={checkSpeedBumps}

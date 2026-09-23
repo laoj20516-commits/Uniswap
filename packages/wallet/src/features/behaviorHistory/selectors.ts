@@ -9,7 +9,8 @@ export const selectHasCompletedUnitagsIntroModal = (state: WalletState): boolean
 export const selectBackupReminderLastSeenTs = (state: WalletState): number | undefined =>
   state.behaviorHistory.backupReminderLastSeenTs
 
-export const selectHasUsedExplore = (state: WalletState): boolean => state.behaviorHistory.hasUsedExplore
+export const selectHasUsedExplore = (state: WalletState): boolean =>
+  state.behaviorHistory.hasUsedExplore
 
 export const selectHasViewedOffRampTooltip = (state: WalletState): boolean =>
   state.behaviorHistory.hasViewedOffRampTooltip
@@ -17,8 +18,10 @@ export const selectHasViewedOffRampTooltip = (state: WalletState): boolean =>
 export const selectHasViewedNotificationsCard = (state: WalletState): boolean =>
   state.behaviorHistory.hasViewedNotificationsCard ?? false
 
-export const selectHasViewedDappRequestBridgingBanner = (state: WalletState, dappUrl: string): boolean =>
-  state.behaviorHistory.hasViewedDappRequestBridgingBanner?.[dappUrl] ?? false
+export const selectHasViewedDappRequestBridgingBanner = (
+  state: WalletState,
+  dappUrl: string,
+): boolean => state.behaviorHistory.hasViewedDappRequestBridgingBanner?.[dappUrl] ?? false
 
 export const selectHasViewedConnectionMigration = (state: WalletState): boolean =>
   state.behaviorHistory.hasViewedConnectionMigration ?? false

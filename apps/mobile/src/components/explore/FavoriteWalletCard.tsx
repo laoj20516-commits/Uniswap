@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { ViewProps } from 'react-native'
 import ContextMenu from 'react-native-context-menu-view'
 import { useDispatch } from 'react-redux'
-import { Address } from 'viem'
 import { useEagerExternalProfileNavigation } from 'src/app/navigation/hooks'
 import RemoveButton from 'src/components/explore/RemoveButton'
 import { disableOnPress } from 'src/utils/disableOnPress'
@@ -23,7 +22,12 @@ export type FavoriteWalletCardProps = {
   setIsEditing: (update: boolean) => void
 } & ViewProps
 
-function FavoriteWalletCard({ address, isEditing, setIsEditing, ...rest }: FavoriteWalletCardProps): JSX.Element {
+function FavoriteWalletCard({
+  address,
+  isEditing,
+  setIsEditing,
+  ...rest
+}: FavoriteWalletCardProps): JSX.Element {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const colors = useSporeColors()
@@ -74,7 +78,7 @@ function FavoriteWalletCard({ address, isEditing, setIsEditing, ...rest }: Favor
         overflow={isIOS ? 'hidden' : 'visible'}
         activeOpacity={isEditing ? 1 : undefined}
         backgroundColor={isDarkMode ? '$surface2' : '$surface1'}
-        borderColor={colors.surface3!.val}
+        borderColor={colors.surface3.val}
         borderRadius="$rounded16"
         borderWidth={isDarkMode ? '$none' : '$spacing1'}
         disabled={isEditing}

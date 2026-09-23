@@ -1,6 +1,7 @@
 import { EnvelopeHeartIcon } from 'components/Icons/EnvelopeHeart'
+import { getReferrerDenialMessageKey } from 'pages/ExtensionPasskeyAuthPopUp/referrerDenial'
 import { useExternallyConnectableExtensionId } from 'pages/ExtensionPasskeyAuthPopUp/useExternallyConnectableExtensionId'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Anchor, Button, Flex, SpinningLoader, Text } from 'ui/src'
@@ -16,8 +17,13 @@ import {
   PasskeyRequestSchema,
   PasskeySignInFlowOpened,
 } from 'uniswap/src/extension/messagePassing/types/requests'
+import { ExtensionPasskeySignInDenialReason } from 'uniswap/src/features/passkey/extensionPasskeySignInDenialReason'
 import { authenticatePasskey } from 'uniswap/src/features/passkey/passkey'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
+import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants/trace'
+import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
@@ -42,16 +48,22 @@ export default function ExtensionPasskeyAuthPopUp() {
   const [signInAttemptStatus, setSignInAttemptStatus] = useState<ReferrerVerification>(
     ReferrerVerification.Verifying,
   )
+  const [denialReason, setDenialReason] = useState<ExtensionPasskeySignInDenialReason | null>(null)
   const [passkeyRequestData, setPasskeyRequestData] = useState<PasskeyRequest | null>(null)
 
   const [searchParams] = useSearchParams()
+
+  const denyReferrer = (reason: ExtensionPasskeySignInDenialReason): void => {
+    setDenialReason(reason)
+    setSignInAttemptStatus(ReferrerVerification.Denied)
+  }
 
   useEffect(() => {
     if (!chrome?.runtime) {
       // `chrome.runtime` should exist when the Extension is installed
       // and the URL matches the Extension's `externally_connectable` manifest field.
       getLogger().debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `chrome.runtime` found')
-      setSignInAttemptStatus(ReferrerVerification.Denied)
+      denyReferrer(ExtensionPasskeySignInDenialReason.ExtensionUnavailable)
       return
     }
 
@@ -59,7 +71,7 @@ export default function ExtensionPasskeyAuthPopUp() {
 
     if (!requestId) {
       getLogger().debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `request_id` found')
-      setSignInAttemptStatus(ReferrerVerification.Denied)
+      denyReferrer(ExtensionPasskeySignInDenialReason.MissingRequestId)
       return
     }
 
@@ -67,7 +79,7 @@ export default function ExtensionPasskeyAuthPopUp() {
       const parsedMessage = parseMessage(message, PasskeyRequestSchema)
 
       if (!parsedMessage) {
-        setSignInAttemptStatus(ReferrerVerification.Denied)
+        denyReferrer(ExtensionPasskeySignInDenialReason.InvalidExtensionResponse)
         return
       }
 
@@ -97,6 +109,16 @@ export default function ExtensionPasskeyAuthPopUp() {
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (signInAttemptStatus !== ReferrerVerification.Denied || !denialReason) {
+      return
+    }
+    sendAnalyticsEvent(InterfaceEventNameLocal.ExtensionPasskeySignInReferrerDenied, {
+      denialReason,
+      page: InterfacePageNameLocal.ExtensionPasskeySignInPage,
+    })
+  }, [signInAttemptStatus, denialReason])
 
   const onPressSignIn = async () => {
     if (signInAttemptStatus !== ReferrerVerification.Allowed || !passkeyRequestData) {
@@ -147,18 +169,25 @@ export default function ExtensionPasskeyAuthPopUp() {
     }
   }
 
+  const signInAttemptStatusRef = useRef(signInAttemptStatus)
+  signInAttemptStatusRef.current = signInAttemptStatus
+
   useTimeout(() => {
-    setSignInAttemptStatus((currentStatus) => {
-      return currentStatus === ReferrerVerification.Verifying
-        ? ReferrerVerification.Denied
-        : currentStatus
-    })
+    if (signInAttemptStatusRef.current === ReferrerVerification.Verifying) {
+      denyReferrer(ExtensionPasskeySignInDenialReason.VerificationTimedOut)
+    }
   }, EXTENSION_REFERRER_VERIFICATION_TIMEOUT)
 
   return (
     // TODO(WALL-6386): add InterfacePageName.EXTENSION_PASSKEY_SIGN_IN_PAGE to @uniswap/analytics-events
     <Trace logImpression page="extension-passkey-sign-in-page">
-      <Flex flexDirection="column" alignItems="center" justifyContent="center" minHeight="100vh">
+      <Flex
+        testID={TestID.ExtensionPasskeyAuthPopUp}
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        minHeight="100vh"
+      >
         <Flex width="400px" p="$spacing16" flexDirection="column" gap="$spacing16">
           <Flex row justifyContent="flex-end">
             <Flex row width="fit-content">
@@ -180,10 +209,13 @@ export default function ExtensionPasskeyAuthPopUp() {
           </Flex>
 
           {signInAttemptStatus === ReferrerVerification.Denied ? (
-            <Flex alignItems="center" px="$spacing60">
+            <Flex alignItems="center" px="$spacing60" testID={TestID.ExtensionPasskeyAuthPopUpDenial}>
               <Text variant="body3" textAlign="center">
-                {/* TODO(6376): confirm what we want this to say */}
-                {t('extensionPasskeyLogInPopUp.invalidReferrer')}
+                {t(
+                  getReferrerDenialMessageKey(
+                    denialReason ?? ExtensionPasskeySignInDenialReason.ExtensionUnavailable,
+                  ),
+                )}
               </Text>
             </Flex>
           ) : (
@@ -200,6 +232,7 @@ export default function ExtensionPasskeyAuthPopUp() {
 
               <Flex row py="$spacing16">
                 <Button
+                  testID={TestID.ExtensionPasskeyAuthPopUpSignIn}
                   icon={
                     signInAttemptStatus === ReferrerVerification.Verifying ? (
                       <SpinningLoader />

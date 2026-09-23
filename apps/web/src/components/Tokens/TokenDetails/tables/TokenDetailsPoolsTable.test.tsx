@@ -10,6 +10,7 @@ import { validBEPoolToken0, validBEPoolToken1, validParams } from 'test-utils/po
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 jest.mock('graphql/data/pools/usePoolsFromTokenAddress', () => ({
@@ -60,7 +61,7 @@ describe('TDPPoolTable', () => {
     const { asFragment } = await renderAndFlush(
       <TokenDetailsPoolsTable chainId={UniverseChainId.Mainnet} referenceToken={mockToken} />,
     )
-    expect(screen.getByTestId('table-error-modal')).not.toBeNull()
+    expect(screen.getByTestId(TestID.TableErrorModal)).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 

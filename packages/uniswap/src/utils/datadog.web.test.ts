@@ -9,8 +9,16 @@
 jest.unmock('@datadog/browser-logs')
 jest.unmock('@datadog/browser-rum')
 
-import type { RumEvent, RumEventDomainContext, RumFetchResourceEventDomainContext } from '@datadog/browser-rum'
-import { initializeDatadog, datadogWebRumBeforeSend, resetDatadogWebInitForTests } from 'uniswap/src/utils/datadog.web'
+import type {
+  RumEvent,
+  RumEventDomainContext,
+  RumFetchResourceEventDomainContext,
+} from '@datadog/browser-rum'
+import {
+  datadogWebRumBeforeSend,
+  initializeDatadog,
+  resetDatadogWebInitForTests,
+} from 'uniswap/src/utils/datadog.web'
 import {
   isLocalDatadogObservabilityMode,
   markLocalDatadogObservabilityFromApp,
@@ -129,9 +137,9 @@ describe('datadogWebRumBeforeSend', () => {
       requestInit: { body: JSON.stringify({ operationName: 'TokenBalances' }) },
     } as RumFetchResourceEventDomainContext
     expect(datadogWebRumBeforeSend(event, ctx)).toBe(true)
-    expect((event as RumEvent & { context?: { operationName?: string } }).context?.operationName).toBe(
-      'TokenBalances',
-    )
+    expect(
+      (event as RumEvent & { context?: { operationName?: string } }).context?.operationName,
+    ).toBe('TokenBalances')
   })
 
   it('should return true for a generic view event', () => {

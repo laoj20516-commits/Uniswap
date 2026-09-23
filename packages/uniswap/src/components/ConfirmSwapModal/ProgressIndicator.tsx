@@ -19,7 +19,9 @@ interface ProgressIndicatorProps {
   currentStep?: { step: TransactionStep; accepted: boolean }
 }
 
-function areStepsEqual(currentStep: TransactionStep | undefined): (step: TransactionStep) => boolean {
+function areStepsEqual(
+  currentStep: TransactionStep | undefined,
+): (step: TransactionStep) => boolean {
   return (step: TransactionStep) => {
     if (step.type !== currentStep?.type) {
       return false
@@ -27,14 +29,20 @@ function areStepsEqual(currentStep: TransactionStep | undefined): (step: Transac
 
     // There can be multiple approval steps with different tokens so both the type and the approval has to match
     if (currentStep.type === TransactionStepType.TokenApprovalTransaction) {
-      return step.type === TransactionStepType.TokenApprovalTransaction && step.token === currentStep.token
+      return (
+        step.type === TransactionStepType.TokenApprovalTransaction &&
+        step.token === currentStep.token
+      )
     }
 
     return true
   }
 }
 
-export function ProgressIndicator({ currentStep, steps }: ProgressIndicatorProps): JSX.Element | null {
+export function ProgressIndicator({
+  currentStep,
+  steps,
+}: ProgressIndicatorProps): JSX.Element | null {
   function getStatus(targetStep: TransactionStep): StepStatus {
     const currentIndex = steps.findIndex(areStepsEqual(currentStep?.step))
     const targetIndex = steps.indexOf(targetStep)
@@ -48,13 +56,10 @@ export function ProgressIndicator({ currentStep, steps }: ProgressIndicatorProps
   }
 
   const counts = useMemo(() => {
-    return steps.reduce(
-      (acc, step) => {
-        acc[step.type] = (acc[step.type] || 0) + 1
-        return acc
-      },
-      {} as Record<string, number>,
-    )
+    return steps.reduce((acc, step) => {
+      acc[step.type] = (acc[step.type] || 0) + 1
+      return acc
+    }, {} as Record<string, number>)
   }, [steps])
 
   const typeIndices = useMemo(() => {
@@ -75,8 +80,15 @@ export function ProgressIndicator({ currentStep, steps }: ProgressIndicatorProps
       <Separator my="$spacing12" />
       {steps.map((step, i) => (
         <Flex key={`progress-indicator-step-${i}`}>
-          <Step step={step} status={getStatus(step)} index={typeIndices[i] as number} count={counts[step.type]} />
-          {i !== steps.length - 1 && <Flex backgroundColor="$neutral3" height={10} mt={1} mx={11} width={2} />}
+          <Step
+            step={step}
+            status={getStatus(step)}
+            index={typeIndices[i] as number}
+            count={counts[step.type]}
+          />
+          {i !== steps.length - 1 && (
+            <Flex backgroundColor="$neutral3" height={10} mt={1} mx={11} width={2} />
+          )}
         </Flex>
       ))}
     </Flex>

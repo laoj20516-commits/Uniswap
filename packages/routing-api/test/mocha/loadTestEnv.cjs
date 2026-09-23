@@ -80,6 +80,9 @@ if (!nonempty(process.env.ARCHIVE_NODE_RPC)) {
   }
 }
 
+// Playwright-aligned local Anvil closed loop (apps/web anvil-e2e-ready + pinned-blocks).
+require('./localAnvilE2e.cjs').preferLocalAnvilForE2eHardhatSync()
+
 // smart-order-router 的 ID_TO_PROVIDER(MAINNET) 读 JSON_RPC_PROVIDER；integ 里此前只派生 ARCHIVE_NODE_RPC，链上 TokenFeeFetcher 会拿到 undefined URL。
 if (!nonempty(process.env.JSON_RPC_PROVIDER) && nonempty(process.env.ARCHIVE_NODE_RPC)) {
   process.env.JSON_RPC_PROVIDER = String(process.env.ARCHIVE_NODE_RPC).trim()

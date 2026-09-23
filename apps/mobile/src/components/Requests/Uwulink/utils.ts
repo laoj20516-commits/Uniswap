@@ -10,14 +10,18 @@ import {
 } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { isUwULinkAllowlistType } from 'uniswap/src/features/gating/typeGuards'
-import { EthTransaction, UwULinkErc20SendRequest, UwULinkMethod, UwULinkRequest } from 'uniswap/src/types/walletConnect'
+import {
+  EthTransaction,
+  UwULinkErc20SendRequest,
+  UwULinkMethod,
+  UwULinkRequest,
+} from 'uniswap/src/types/walletConnect'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { ContractManager } from 'wallet/src/features/contracts/ContractManager'
 import { ProviderManager } from 'wallet/src/features/providers/ProviderManager'
 import { getTokenSendRequest } from 'wallet/src/features/transactions/send/hooks/useSendTransactionRequest'
 import { SendCurrencyParams } from 'wallet/src/features/transactions/send/types'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
-import { Address } from 'viem'
 
 const UWULINK_MAX_TXN_VALUE = '0.001'
 
@@ -64,7 +68,8 @@ function findAllowedTokenRecipientForUwuLink(
 
   const { chainId, recipient } = request
   return allowlist.tokenRecipients.find(
-    (item) => item.chainId === chainId && areAddressesEqual(item.address as Address, recipient as Address),
+    (item) =>
+      item.chainId === chainId && areAddressesEqual(item.address as Address, recipient as Address),
   )
 }
 /**
@@ -79,7 +84,10 @@ function findAllowedTokenRecipientForUwuLink(
  * @param request parsed UwULinkRequest
  * @returns boolean for whether the UwULinkRequest is allowed
  */
-export function isAllowedUwuLinkRequest(request: UwULinkRequest, allowlist: UwULinkAllowlist): boolean {
+export function isAllowedUwuLinkRequest(
+  request: UwULinkRequest,
+  allowlist: UwULinkAllowlist,
+): boolean {
   // token sends
   if (request.method === UwULinkMethod.Erc20Send) {
     return Boolean(findAllowedTokenRecipientForUwuLink(request, allowlist))
@@ -91,9 +99,11 @@ export function isAllowedUwuLinkRequest(request: UwULinkRequest, allowlist: UwUL
 
   // generic transactions
   const { to, value } = request.value
-  const belowMaximumValue = !value || parseFloat(value) <= parseEther(UWULINK_MAX_TXN_VALUE).toNumber()
+  const belowMaximumValue =
+    !value || parseFloat(value) <= parseEther(UWULINK_MAX_TXN_VALUE).toNumber()
   const isAllowedContractAddress =
-    to && allowlist.contracts.some((item) => areAddressesEqual(item.address as Address, to as Address))
+    to &&
+    allowlist.contracts.some((item) => areAddressesEqual(item.address as Address, to as Address))
 
   if (!belowMaximumValue || !isAllowedContractAddress) {
     return false
@@ -116,7 +126,10 @@ export async function getFormattedUwuLinkTxnRequest({
   allowList,
   providerManager,
   contractManager,
-}: HandleUwuLinkRequestParams): Promise<{ request: WalletConnectSigningRequest; account: Address }> {
+}: HandleUwuLinkRequestParams): Promise<{
+  request: WalletConnectSigningRequest
+  account: Address
+}> {
   const newRequest = {
     sessionId: UWULINK_PREFIX, // session/internalId is WalletConnect specific, but not needed here
     internalId: UWULINK_PREFIX,
@@ -145,7 +158,12 @@ export async function getFormattedUwuLinkTxnRequest({
       },
     }
   } else if (request.method === UwULinkMethod.Erc20Send) {
-    const preparedTransaction = await toTokenTransferRequest(request, activeAccount, providerManager, contractManager)
+    const preparedTransaction = await toTokenTransferRequest(
+      request,
+      activeAccount,
+      providerManager,
+      contractManager,
+    )
     const tokenRecipient = findAllowedTokenRecipientForUwuLink(request, allowList)
     return {
       account: activeAccount.address,
@@ -196,6 +214,6 @@ async function toTokenTransferRequest(
     tokenAddress: request.tokenAddress as Address,
     amountInWei: request.amount.toString(),
   }
-  const transaction = await getTokenSendRequest(params, provider, contractManager as any)
+  const transaction = await getTokenSendRequest(params, provider, contractManager)
   return transaction as EthTransaction
 }

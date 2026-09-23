@@ -1,0 +1,23 @@
+{
+  "data": {
+    "tokenProjects": [
+      {
+        "id": "eth",
+        "logoUrl": "https://token-icons.s3.amazonaws.com/eth.png",
+        "safetyLevel": "VERIFIED",
+        "tokens": [
+          {
+            "id": "ETHEREUM_0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "chain": "ETHEREUM",
+            "symbol": "ETH",
+            "name": "Ethereum",
+            "decimals": 18,
+            "__typename": "Token"
+          }
+        ],
+        "__typename": "TokenProject"
+      }
+    ]
+  }
+}

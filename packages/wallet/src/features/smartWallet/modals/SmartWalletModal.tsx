@@ -58,7 +58,9 @@ export function SmartWalletModal({
         ) : (
           subtext
         )}
-        {learnMoreUrl && <LearnMoreLink url={learnMoreUrl} textColor="$neutral1" textVariant="body3" />}
+        {learnMoreUrl && (
+          <LearnMoreLink url={learnMoreUrl} textColor="$neutral1" textVariant="body3" />
+        )}
         {children && <Flex>{children}</Flex>}
         <Flex gap="$spacing8" width="100%" mt="$spacing12">
           <Button

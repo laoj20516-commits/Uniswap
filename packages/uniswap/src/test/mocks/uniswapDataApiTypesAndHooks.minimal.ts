@@ -94,7 +94,7 @@ export enum Chain {
   Ethereum = 'ETHEREUM',
   EthereumGoerli = 'ETHEREUM_GOERLI',
   EthereumSepolia = 'ETHEREUM_SEPOLIA',
-  MonadTestnet = 'MONAD_TESTNET',
+  Monad = 'MONAD',
   Optimism = 'OPTIMISM',
   Polygon = 'POLYGON',
   Solana = 'SOLANA',
@@ -152,7 +152,11 @@ export const TokenDocument = gql`
 `
 
 export const PortfolioBalancesDocument = gql`
-  query PortfolioBalances($ownerAddress: String!, $valueModifiers: [PortfolioValueModifier!], $chains: [Chain!]!) {
+  query PortfolioBalances(
+    $ownerAddress: String!
+    $valueModifiers: [PortfolioValueModifier!]
+    $chains: [Chain!]!
+  ) {
     portfolios(ownerAddresses: [$ownerAddress], chains: $chains, valueModifiers: $valueModifiers) {
       id
     }
@@ -233,7 +237,10 @@ export function wireDefaultAppTestProviderGqlHooks(): void {
     called: true,
   }
   useActivityWebLazyQuery.mockImplementation(() => [emptyLazyExecute, emptyActivityQuery])
-  usePortfolioBalancesLazyQuery.mockImplementation(() => [emptyLazyExecute, emptyPortfolioBalancesQuery])
+  usePortfolioBalancesLazyQuery.mockImplementation(() => [
+    emptyLazyExecute,
+    emptyPortfolioBalancesQuery,
+  ])
   useOnAssetActivitySubscription.mockImplementation(() => ({
     data: undefined,
     loading: false,

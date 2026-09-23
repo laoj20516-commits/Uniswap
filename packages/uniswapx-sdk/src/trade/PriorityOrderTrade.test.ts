@@ -7,18 +7,8 @@ import { NativeAssets } from "./utils.js";
 
 import { PriorityOrderTrade } from "./PriorityOrderTrade.js";
 
-const USDC = new Token(
-  1,
-  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-  6,
-  "USDC"
-);
-const DAI = new Token(
-  1,
-  "0x6B175474E89094C44Da98b954EedeAC495271d0F",
-  18,
-  "DAI"
-);
+const USDC = new Token(1, "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", 6, "USDC");
+const DAI = new Token(1, "0x6B175474E89094C44Da98b954EedeAC495271d0F", 18, "DAI");
 
 describe("PriorityOrderTrade", () => {
   const NON_FEE_OUTPUT_AMOUNT = BigNumber.from("1000000000000000000");
@@ -62,21 +52,15 @@ describe("PriorityOrderTrade", () => {
   });
 
   it("returns the right input amount for an exact-in trade", () => {
-    expect(trade.inputAmount.quotient.toString()).toEqual(
-      orderInfo.input.amount.toString()
-    );
+    expect(trade.inputAmount.quotient.toString()).toEqual(orderInfo.input.amount.toString());
   });
 
   it("returns the correct non-fee output amount", () => {
-    expect(trade.outputAmount.quotient.toString()).toEqual(
-      NON_FEE_OUTPUT_AMOUNT.toString()
-    );
+    expect(trade.outputAmount.quotient.toString()).toEqual(NON_FEE_OUTPUT_AMOUNT.toString());
   });
 
   it("returns the correct minimum amount out", () => {
-    expect(trade.minimumAmountOut().quotient.toString()).toEqual(
-      NON_FEE_OUTPUT_AMOUNT.toString()
-    );
+    expect(trade.minimumAmountOut().quotient.toString()).toEqual(NON_FEE_OUTPUT_AMOUNT.toString());
   });
 
   it("works for native output trades", () => {
@@ -91,14 +75,12 @@ describe("PriorityOrderTrade", () => {
         },
       ],
     };
-    const ethOutputTrade = new PriorityOrderTrade<Currency, Currency, TradeType>(
-      {
-        currencyIn: USDC,
-        currenciesOut: [Ether.onChain(1)],
-        orderInfo: ethOutputOrderInfo,
-        tradeType: TradeType.EXACT_INPUT,
-      }
-    );
+    const ethOutputTrade = new PriorityOrderTrade<Currency, Currency, TradeType>({
+      currencyIn: USDC,
+      currenciesOut: [Ether.onChain(1)],
+      orderInfo: ethOutputOrderInfo,
+      tradeType: TradeType.EXACT_INPUT,
+    });
     expect(ethOutputTrade.outputAmount.currency).toEqual(Ether.onChain(1));
   });
 
@@ -114,14 +96,12 @@ describe("PriorityOrderTrade", () => {
         },
       ],
     };
-    const ethOutputTrade = new PriorityOrderTrade<Currency, Currency, TradeType>(
-      {
-        currencyIn: USDC,
-        currenciesOut: [Ether.onChain(1)],
-        orderInfo: ethOutputOrderInfo,
-        tradeType: TradeType.EXACT_INPUT,
-      }
-    );
+    const ethOutputTrade = new PriorityOrderTrade<Currency, Currency, TradeType>({
+      currencyIn: USDC,
+      currenciesOut: [Ether.onChain(1)],
+      orderInfo: ethOutputOrderInfo,
+      tradeType: TradeType.EXACT_INPUT,
+    });
     expect(ethOutputTrade.outputAmount.currency).toEqual(Ether.onChain(1));
   });
 
@@ -130,22 +110,14 @@ describe("PriorityOrderTrade", () => {
       expectedAmountIn: "1",
       expectedAmountOut: "1",
     };
-    const expectedAmountTrade = new PriorityOrderTrade<
-      Currency,
-      Currency,
-      TradeType
-    >({
+    const expectedAmountTrade = new PriorityOrderTrade<Currency, Currency, TradeType>({
       currencyIn: USDC,
       currenciesOut: [DAI],
       orderInfo,
       tradeType: TradeType.EXACT_INPUT,
       expectedAmounts,
     });
-    expect(expectedAmountTrade.inputAmount.quotient.toString()).toEqual(
-      expectedAmounts.expectedAmountIn
-    );
-    expect(expectedAmountTrade.outputAmount.quotient.toString()).toEqual(
-      expectedAmounts.expectedAmountOut
-    );
+    expect(expectedAmountTrade.inputAmount.quotient.toString()).toEqual(expectedAmounts.expectedAmountIn);
+    expect(expectedAmountTrade.outputAmount.quotient.toString()).toEqual(expectedAmounts.expectedAmountOut);
   });
 });

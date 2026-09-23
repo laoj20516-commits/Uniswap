@@ -9,13 +9,19 @@ const { getAddress } = require('@ethersproject/address');
 const Ajv = require('ajv');
 
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8'));
+const { loadEnvForChainify } = require('../scripts/load-env-for-chainify.cjs');
+
+loadEnvForChainify();
 
 const ajv = new Ajv({ allErrors: true, format: 'full' });
 const validator = ajv.compile(schema);
 let defaultTokenList;
 
 before(async function () {
-  this.timeout(120000);
+  const skipChainify =
+    process.env.SKIP_CHAINIFY === '1' || process.env.SKIP_CHAINIFY === 'true';
+  // chainify hits many L2 RPCs; offline build stays at 2 min.
+  this.timeout(skipChainify ? 120_000 : 600_000);
   const { default: buildList } = await import('../src/buildList.mjs');
   defaultTokenList = await buildList();
 });
@@ -84,5 +90,20 @@ describe('buildList', () => {
       expect(token.decimals).to.be.gte(0);
       expect(token.decimals).to.be.lte(18);
     }
+  });
+
+  it('adds bridgeInfo to mainnet tokens when chainify runs', () => {
+    const skipChainify =
+      process.env.SKIP_CHAINIFY === '1' || process.env.SKIP_CHAINIFY === 'true';
+    if (skipChainify) {
+      return;
+    }
+    const mainnetWithBridge = defaultTokenList.tokens.filter(
+      (t) => t.chainId === 1 && t.extensions?.bridgeInfo,
+    );
+    expect(
+      mainnetWithBridge.length,
+      'chainify should populate extensions.bridgeInfo (check MAINNET_RPC_URL / RPC)',
+    ).to.be.greaterThan(0);
   });
 });

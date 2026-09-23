@@ -1,47 +1,52 @@
 import { queryOptions, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
+import type {
+  HasMismatchInput,
+  HasMismatchUtil,
+} from 'uniswap/src/features/smartWallet/mismatch/mismatch'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
+
+type WithOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
+
 /**
  * [public] getIsMismatchAccountQueryOptions -- gets the query options for the mismatch account status for the current account
  * @param ctx - the context object: hasMismatch (callback)
  * @returns a function that returns the query options for the mismatch account status for the passed in address
  */
 export const getIsMismatchAccountQueryOptions =
-  (ctx: { hasMismatch: (input: { address: string; chainId: number }) => Promise<boolean>; isMainnet: boolean }) =>
-  (input: { address?: string; chainId?: number }): MisMatchQueryOptions => {
+  (ctx: {
+    hasMismatch: HasMismatchUtil
+    isMainnet: boolean
+  }) =>
+  (input: WithOptional<HasMismatchInput, 'address'>): MisMatchQueryOptions => {
     return queryOptions({
-      queryKey: [ReactQueryCacheKey.MismatchAccount, input.address, input.chainId, ctx.isMainnet],
+      queryKey: [ReactQueryCacheKey.MismatchAccount, input.address, input.chainIds, ctx.isMainnet],
       queryFn: async (): Promise<MismatchResult> => {
-        if (!input.address || !input.chainId) {
-          return {
-            chainId: input.chainId,
-            hasMismatch: false,
-          }
+        if (!input.address || input.chainIds.length === 0) {
+          return Object.fromEntries(input.chainIds.map((chainId) => [String(chainId), false]))
         }
-        const hasMismatch = await ctx.hasMismatch({ address: input.address, chainId: input.chainId })
-
-        const result: MismatchResult = {
-          chainId: input.chainId,
-          hasMismatch,
-        }
-        return result
+        const result = await ctx.hasMismatch({
+          address: input.address,
+          chainIds: input.chainIds,
+        })
+        return Object.fromEntries(
+          input.chainIds.map((chainId) => [String(chainId), result[String(chainId)] ?? false]),
+        )
       },
-      enabled: !!input.address,
+      enabled: Boolean(input.address) && input.chainIds.length > 0,
+      // Bulk check_delegation is the SoT; avoid focus/mount storms that re-hit Trading API / RPC.
+      staleTime: 60_000,
       refetchInterval: false,
-      refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
       refetchOnReconnect: false,
       retry: false,
     })
   }
 
-export interface MismatchResult {
-  chainId?: number
-  hasMismatch: boolean
-}
+export type MismatchResult = Record<string, boolean>
 
 type OptionalString = string | undefined
-type OptionalNumber = number | undefined
-type QueryKey = [ReactQueryCacheKey.MismatchAccount, OptionalString, OptionalNumber, boolean]
+type QueryKey = [ReactQueryCacheKey.MismatchAccount, OptionalString, number[], boolean]
 
 export type MisMatchQueryOptions = UseQueryOptions<MismatchResult, Error, MismatchResult, QueryKey>
-export type MisMatchQueryResult = UseQueryResult<MismatchResult, Error>
+export type MisMatchQueryResult = UseQueryResult<boolean, Error>

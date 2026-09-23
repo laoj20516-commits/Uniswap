@@ -1,38 +1,21 @@
-import { Web3Provider } from '@ethersproject/providers'
+import type { Web3Provider } from '@ethersproject/providers'
 import { useAccount } from 'hooks/useAccount'
 import { useMemo } from 'react'
-import type { Chain, Client, Transport } from 'viem'
+import {
+  viemClientToWeb3Provider,
+  type ViemClientWithTransport,
+} from 'uniswap/src/features/providers/viemClientToEthersProject'
+import type { Client } from 'viem'
 import { useClient, useConnectorClient } from 'wagmi'
 
-const providers = new WeakMap<Client, Web3Provider>()
+const providerCache = new WeakMap<Client, Web3Provider>()
 
-export function clientToProvider(client?: Client<Transport, Chain>, chainId?: number) {
-  if (!client) {
-    return undefined
-  }
-  const { chain, transport } = client
-
-  const ensAddress = chain?.contracts?.ensRegistry?.address
-  const network = chain
-    ? {
-        chainId: chain.id,
-        name: chain.name,
-        ensAddress,
-      }
-    : chainId
-    ? { chainId, name: 'Unsupported' }
-    : undefined
-  if (!network) {
-    return undefined
-  }
-
-  if (providers?.has(client)) {
-    return providers.get(client)
-  } else {
-    const provider = new Web3Provider(transport, network)
-    providers.set(client, provider)
-    return provider
-  }
+/** @see viemClientToWeb3Provider */
+export function clientToProvider(
+  client?: ViemClientWithTransport,
+  chainId?: number,
+): Web3Provider | undefined {
+  return viemClientToWeb3Provider(client, { chainIdFallback: chainId, cache: providerCache })
 }
 
 /** Hook to convert a viem Client to an ethers.js Provider with a default disconnected Network fallback. */

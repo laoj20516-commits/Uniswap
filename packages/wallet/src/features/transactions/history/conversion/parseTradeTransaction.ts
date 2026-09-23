@@ -19,7 +19,11 @@ import {
   TransactionType,
   WrapTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { buildCurrencyId, buildNativeCurrencyId, buildWrappedNativeCurrencyId } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  buildWrappedNativeCurrencyId,
+} from 'uniswap/src/utils/currencyId'
 import {
   deriveCurrencyAmountFromAssetResponse,
   parseUSDValueFromAssetChange,
@@ -103,17 +107,18 @@ function tryParseWrap(
     sent.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(chainId)
       : sent.asset.address
-        ? buildCurrencyId(chainId, sent.asset.address)
-        : null
+      ? buildCurrencyId(chainId, sent.asset.address)
+      : null
   const outputCurrencyId =
     received.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(chainId)
       : received.asset.address
-        ? buildCurrencyId(chainId, received.asset.address)
-        : null
+      ? buildCurrencyId(chainId, received.asset.address)
+      : null
 
   if (
-    (inputCurrencyId?.toLowerCase() === nativeId && outputCurrencyId?.toLowerCase() === wrappedId) ||
+    (inputCurrencyId?.toLowerCase() === nativeId &&
+      outputCurrencyId?.toLowerCase() === wrappedId) ||
     (inputCurrencyId?.toLowerCase() === wrappedId && outputCurrencyId?.toLowerCase() === nativeId)
   ) {
     let inputCurrencyAmountRaw = deriveCurrencyAmountFromAssetResponse(
@@ -155,14 +160,14 @@ function tryParseTokenSwap(
     sent.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(chainId)
       : sent.asset.address
-        ? buildCurrencyId(chainId, sent.asset.address)
-        : null
+      ? buildCurrencyId(chainId, sent.asset.address)
+      : null
   const outputCurrencyId =
     received.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(chainId)
       : received.asset.address
-        ? buildCurrencyId(chainId, received.asset.address)
-        : null
+      ? buildCurrencyId(chainId, received.asset.address)
+      : null
 
   let inputCurrencyAmountRaw = deriveCurrencyAmountFromAssetResponse(
     sent.tokenStandard,
@@ -231,8 +236,8 @@ function tryParseNftTokenTrade(
     tokenChange.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(chainId)
       : tokenChange.asset?.address
-        ? buildCurrencyId(chainId, tokenChange.asset.address)
-        : undefined
+      ? buildCurrencyId(chainId, tokenChange.asset.address)
+      : undefined
   const purchaseCurrencyAmountRaw = deriveCurrencyAmountFromAssetResponse(
     tokenChange.tokenStandard,
     tokenChange.asset.chain,
@@ -300,8 +305,7 @@ export default function parseTradeTransaction(
     return undefined
   }
 
-  const onlyERC20 =
-    sent.__typename === 'TokenTransfer' && received.__typename === 'TokenTransfer'
+  const onlyERC20 = sent.__typename === 'TokenTransfer' && received.__typename === 'TokenTransfer'
   const containsNft = sent.__typename === 'NftTransfer' || received.__typename === 'NftTransfer'
   if (!onlyERC20 && !containsNft) {
     return undefined

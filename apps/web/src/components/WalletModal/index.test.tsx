@@ -1,6 +1,7 @@
 import WalletModal from 'components/WalletModal/index'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 /**
  * 默认 Jest（`setupTests.wagmiConnectorsStub`）下的轻量冒烟：不依赖真实 WalletConnect / Coinbase SDK 包体。
@@ -13,7 +14,7 @@ describe('WalletModal (smoke, stub connectors)', () => {
 
   it('renders the modal shell', async () => {
     await renderAndFlush(<WalletModal />)
-    expect(screen.getByTestId('wallet-modal')).toBeInTheDocument()
-    expect(screen.getByTestId('option-grid')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.WalletModal)).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.OptionGrid)).toBeInTheDocument()
   })
 })

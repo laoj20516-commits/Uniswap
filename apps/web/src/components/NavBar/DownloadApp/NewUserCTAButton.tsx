@@ -1,6 +1,6 @@
 import { useModalState } from 'hooks/useModalState'
 import { useTranslation } from 'react-i18next'
-import { Button } from 'ui/src'
+import { Button, Flex } from 'ui/src'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { Trace } from 'uniswap/src/features/telemetry/Trace'
@@ -15,16 +15,18 @@ export function NewUserCTAButton() {
 
   return (
     <Trace logPress element={isEmbeddedWalletEnabled ? ElementName.SignIn : ElementName.GetTheApp}>
-      <Button
-        testID={TestID.NewUserCTAButton}
-        fill={false}
-        size="small"
-        emphasis={isEmbeddedWalletEnabled ? 'secondary' : 'tertiary'}
-        variant={isEmbeddedWalletEnabled ? 'branded' : 'default'}
-        onPress={openModal}
-      >
-        {isEmbeddedWalletEnabled ? t('nav.signUp.button') : t('common.getTheApp')}
-      </Button>
+      {/* Host Flex only — dual Flex+Button testIDs break Playwright strict mode. */}
+      <Flex testID={TestID.NewUserCTAButton} width="fit-content">
+        <Button
+          fill={false}
+          size="small"
+          emphasis={isEmbeddedWalletEnabled ? 'secondary' : 'tertiary'}
+          variant={isEmbeddedWalletEnabled ? 'branded' : 'default'}
+          onPress={openModal}
+        >
+          {isEmbeddedWalletEnabled ? t('nav.signUp.button') : t('common.getTheApp')}
+        </Button>
+      </Flex>
     </Trace>
   )
 }

@@ -242,6 +242,10 @@ export interface TokenMarket {
 /**
  * 费用数据 - 对应 GraphQL FeeData 类型
  * 用于 Token.feeData 字段
+ *
+ * Ingress only: JSON / localFeeData 可能含字段级 `null`。
+ * 官方 codegen Maybe<T> = T | undefined（见 packages/uniswap … types-and-hooks.ts）。
+ * 进入 GraphQL resolver / 缓存前须经 normalizeFeeDataForGraphQL（graphql/utils/feeDataGraphQL.ts）。
  */
 export interface FeeData {
   /** 卖出费用（基点） */
@@ -329,11 +333,14 @@ export interface LocalTokenDataSource {
   /** 链 ID（数字）；与 `chain` 并存时，合并阶段以 `chainId` 为准对齐 `chain`（与前端 UniverseChainId / GraphQL Chain 一致，见 localDataService.normalizeTokenForMerge）。 */
   chainId?: number
 
-  /** 链名称（GraphQL Chain 枚举） */
-  chain?: Chain
+  /**
+   * 链名称（GraphQL Chain 枚举）。
+   * Local JSON may still store numeric/string chainId before merge normalize — accept wire variants.
+   */
+  chain?: Chain | number | string
 
-  /** Token 合约地址（原生 Token 可以为 null） */
-  address?: string
+  /** Token 合约地址（本地 JSON 边界：原生可为 null；emit GraphQL parent 时用 toGraphQLTokenParentAddress） */
+  address?: string | null
 
   /** Token 符号 */
   symbol?: string | null
@@ -662,9 +669,9 @@ export interface LocalPoolDataSource {
   token1Price?: number
   /** 交易数量 */
   txCount?: number
-  /** 24小时交易量（USD） */
+  /** 子图 lifetime cumulative volume（USD）；不是 24h volume，勿用于 APR / cumulativeVolume(DAY) */
   volumeUSD?: Amount
-  /** 24小时交易量（通过 cumulativeVolume） */
+  /** 24h 交易量 USD — 对齐官方 cumulativeVolume(duration: DAY) / 最新 poolDayData 桶 */
   volume24h?: Amount
   /** 30天交易量（USD）- 从 volumeUSD 计算（volumeUSD * 30）或从历史数据获取 */
   volume30d?: Amount
@@ -892,6 +899,18 @@ export interface LocalPortfolioDataSource {
   totalValueUSD?: Amount
   /** Token 余额列表（可选） */
   tokenBalances?: PortfolioTokenBalance[]
+  /**
+   * When true, empty `tokenBalances` may be filled via eth_getBalance, curated ERC-20
+   * Multicall3 balanceOf, and/or Solana RPC. Set only on Query.portfolios synthesized shells
+   * (no local row). Local JSON with an empty array is authoritative (Data API parity) —
+   * do not fan out multi-chain RPC.
+   */
+  allowOnChainNativeBalanceFallback?: boolean
+  /**
+   * When set with {@link allowOnChainNativeBalanceFallback}, probe these chain IDs
+   * (aggregated one-portfolio-per-owner shells). Falls back to {@link chainId} alone.
+   */
+  fallbackChainIds?: number[]
   /** GraphQL 类型名称 */
   __typename?: 'Portfolio'
 }
@@ -914,7 +933,8 @@ export interface LocalPortfolioDataSource {
  * 注意：
  * - localFeeData.json 中的每个条目包含 FeeData 的所有字段
  * - 额外包含 chain, chainId, address, id 字段用于快速查找
- * - sellFeeBps 和 buyFeeBps 在 JSON 中可能是数字，但应转换为 string | null 以匹配 FeeData 接口
+ * - sellFeeBps / buyFeeBps 在 JSON 中可能是数字，ingress 层转为 string | null
+ * - 官方 codegen Maybe<T> = T | undefined；GraphQL 边界用 normalizeFeeDataForGraphQL 将 null → undefined
  * - __typename 字段与 FeeData 接口保持一致（使用 GraphQLTypename.FeeData）
  */
 export interface LocalFeeDataSource {
@@ -939,6 +959,13 @@ export interface LocalFeeDataSource {
   sellReverted?: boolean | null
   /** GraphQL 类型名称 - 对应 GraphQL FeeData.__typename */
   __typename?: typeof GraphQLTypename.FeeData
+  /** Blockaid / 本地扫描得到的 ProtectionInfo（与 token.protectionInfo 同步） */
+  protectionInfo?: ProtectionInfo
+  /** ISO 时间戳：最近一次 Blockaid token scan 写入时间 */
+  /** Blockaid scan timestamp (enrich:local-fee-data-blockaid) */
+  blockaidScannedAt?: string
+  /** Local synthesis timestamp (seed:local-protection-info) */
+  protectionInfoSynthesizedAt?: string
 }
 
 /**
@@ -1195,6 +1222,13 @@ export interface HistoricalVolumeDataPointStructure {
    * 如果 currency 不是有效的 Currency 枚举值，会使用默认值（USD）
    */
   currency?: Currency | string
+}
+
+/** Per-pool price series for historicalPoolPrice.json (PDP price chart local-first). */
+export interface HistoricalPoolPriceDataPointStructure {
+  timestamp: number
+  token0Price: number
+  token1Price: number
 }
 
 /**
@@ -1566,11 +1600,30 @@ export class DataSourceValidator {
 /**
  * Wrapper type for a single pool/pair data structure returned by resolvers
  * Used for caching and returning pool data from GraphQL queries
+ *
+ * Includes cleaned/local/GraphQL pool shapes. CleanedPoolData lacks LocalPoolDataSource.context —
+ * keep both assignable so QueryResolver cache slots type-check without as-unknown.
  */
 export type PoolDataWrapper = {
-  pool?: V3Pool | V4Pool | LocalPoolDataSource
-  pair?: V2Pair | LocalPoolDataSource
+  pool?: V3Pool | V4Pool | LocalPoolDataSource | CleanedPoolDataSource
+  pair?: V2Pair | LocalPoolDataSource | CleanedPoolDataSource
   chain: Chain
+}
+
+/**
+ * Minimal cleaned-pool shape (matches graphql/utils/cleanup CleanedPoolData) for cache wrappers.
+ * Defined here to avoid a type-only import cycle with cleanup.ts.
+ * Do not add a string index signature — it breaks CleanedPoolData assignability.
+ */
+export type CleanedPoolDataSource = {
+  id: string
+  address: string
+  chain: Chain
+  chainId: number
+  protocolVersion: 'V2' | 'V3' | 'V4'
+  poolId?: string
+  token0?: { id?: string } | null
+  token1?: { id?: string } | null
 }
 
 /**

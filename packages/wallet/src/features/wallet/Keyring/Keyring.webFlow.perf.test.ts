@@ -18,8 +18,8 @@ import {
   SAMPLE_SEED_ADDRESS_8,
   SAMPLE_SEED_ADDRESS_9,
 } from 'uniswap/src/test/fixtures'
-import { ENCRYPTION_KEY_STORAGE_KEY } from 'wallet/src/utils/persistedStorage'
 import { WebKeyring } from 'wallet/src/features/wallet/Keyring/Keyring.web'
+import { ENCRYPTION_KEY_STORAGE_KEY } from 'wallet/src/utils/persistedStorage'
 
 require('./keyringWebTestChromeSession.cjs').installChromeSessionStorageMock()
 

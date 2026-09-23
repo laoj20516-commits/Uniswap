@@ -1,6 +1,14 @@
-import { cloneElement, useState } from 'react'
 import type { ReactNode } from 'react'
-import { AnimatePresence, ColorTokens, SpaceTokens, TabLayout, Tabs, TabsTabProps, styled } from 'tamagui'
+import { cloneElement, useState } from 'react'
+import {
+  AnimatePresence,
+  ColorTokens,
+  SpaceTokens,
+  TabLayout,
+  Tabs,
+  TabsTabProps,
+  styled,
+} from 'tamagui'
 import { Flex } from 'ui/src/components/layout/Flex'
 import { Text } from 'ui/src/components/text/Text'
 import { Tooltip } from 'ui/src/components/tooltip/Tooltip'
@@ -70,6 +78,8 @@ const TabsRovingIndicator = styled(Flex, {
   borderRadius: '$roundedFull',
   position: 'absolute',
   cursor: 'pointer',
+  // Decorative slide — must not intercept clicks on the selected segment (Playwright / a11y).
+  pointerEvents: 'none',
   zIndex: '$mask',
   enterStyle: {
     opacity: 0,
@@ -213,7 +223,10 @@ export function SegmentedControl<T extends string = string>({
   outlined = true,
   gap,
 }: SegmentedControlProps<T>): JSX.Element {
-  assert(options.length >= 2 && options.length <= 6, 'Segmented control must have between 2 and 6 options, inclusive.')
+  assert(
+    options.length >= 2 && options.length <= 6,
+    'Segmented control must have between 2 and 6 options, inclusive.',
+  )
 
   const [tabState, setTabState] = useState<{
     /**
@@ -226,7 +239,8 @@ export function SegmentedControl<T extends string = string>({
 
   const [hoveredIndex, setHoveredIndex] = useState<number>()
 
-  const setActiveIndicator = (activeAt: TabLayout | null): void => setTabState({ ...tabState, activeAt })
+  const setActiveIndicator = (activeAt: TabLayout | null): void =>
+    setTabState({ ...tabState, activeAt })
 
   const { activeAt } = tabState
 
@@ -379,7 +393,12 @@ export function SegmentedControl<T extends string = string>({
               height={activeAt.height}
               width={activeAt.width}
               x={activeAt.x - TOGGLE_PADDING + activeIndicatorXAdjustment}
-              y={activeAt.y - TOGGLE_PADDING + activeIndicatorYAdjustment - (isWeb && !outlined ? 1 : 0)}
+              y={
+                activeAt.y -
+                TOGGLE_PADDING +
+                activeIndicatorYAdjustment -
+                (isWeb && !outlined ? 1 : 0)
+              }
             />
           )}
         </AnimatePresence>

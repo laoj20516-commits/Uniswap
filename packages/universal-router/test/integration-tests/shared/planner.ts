@@ -4,6 +4,7 @@ import { defaultAbiCoder } from 'ethers/lib/utils'
  * CommandTypes
  * @description Flags that modify a command's execution
  * @enum {number}
+ * @see Uniswap/universal-router test/integration-tests/shared/planner.ts (+ ACROSS from SDK)
  */
 export enum CommandType {
   V3_SWAP_EXACT_IN = 0x00,
@@ -13,6 +14,7 @@ export enum CommandType {
   SWEEP = 0x04,
   TRANSFER = 0x05,
   PAY_PORTION = 0x06,
+  PAY_PORTION_FULL_PRECISION = 0x07,
 
   V2_SWAP_EXACT_IN = 0x08,
   V2_SWAP_EXACT_OUT = 0x09,
@@ -21,6 +23,7 @@ export enum CommandType {
   UNWRAP_WETH = 0x0c,
   PERMIT2_TRANSFER_FROM_BATCH = 0x0d,
   BALANCE_CHECK_ERC20 = 0x0e,
+  UNWRAP_WETH_EXACT = 0x0f,
 
   V4_SWAP = 0x10,
   V3_POSITION_MANAGER_PERMIT = 0x11,
@@ -29,6 +32,8 @@ export enum CommandType {
   V4_POSITION_MANAGER_CALL = 0x14,
 
   EXECUTE_SUB_PLAN = 0x21,
+
+  ACROSS_V4_DEPOSIT_V3 = 0x40,
 }
 
 const ALLOW_REVERT_FLAG = 0x80
@@ -50,6 +55,10 @@ const PERMIT_BATCH_STRUCT =
 const PERMIT2_TRANSFER_FROM_STRUCT = '(address from,address to,uint160 amount,address token)'
 const PERMIT2_TRANSFER_FROM_BATCH_STRUCT = PERMIT2_TRANSFER_FROM_STRUCT + '[]'
 
+// Single tuple — matches ChainedActions `abi.decode(input, (AcrossV4DepositV3Params))`
+const ACROSS_V4_DEPOSIT_V3_STRUCT =
+  '(address depositor,address recipient,address inputToken,address outputToken,uint256 inputAmount,uint256 outputAmount,uint256 destinationChainId,address exclusiveRelayer,uint32 quoteTimestamp,uint32 fillDeadline,uint32 exclusivityDeadline,bytes message,bool useNative)'
+
 const ABI_DEFINITION: { [key in CommandType]: string[] } = {
   // Batch Reverts
   [CommandType.EXECUTE_SUB_PLAN]: ['bytes', 'bytes[]'],
@@ -60,18 +69,20 @@ const ABI_DEFINITION: { [key in CommandType]: string[] } = {
   [CommandType.PERMIT2_TRANSFER_FROM]: ['address', 'address', 'uint160'],
   [CommandType.PERMIT2_TRANSFER_FROM_BATCH]: [PERMIT2_TRANSFER_FROM_BATCH_STRUCT],
 
-  // Uniswap Actions
-  [CommandType.V3_SWAP_EXACT_IN]: ['address', 'uint256', 'uint256', 'bytes', 'bool'],
-  [CommandType.V3_SWAP_EXACT_OUT]: ['address', 'uint256', 'uint256', 'bytes', 'bool'],
-  [CommandType.V2_SWAP_EXACT_IN]: ['address', 'uint256', 'uint256', 'address[]', 'bool'],
-  [CommandType.V2_SWAP_EXACT_OUT]: ['address', 'uint256', 'uint256', 'address[]', 'bool'],
+  // Uniswap Actions (upstream 6-field; createCommand pads [] when callers omit minHopPriceX36)
+  [CommandType.V3_SWAP_EXACT_IN]: ['address', 'uint256', 'uint256', 'bytes', 'bool', 'uint256[]'],
+  [CommandType.V3_SWAP_EXACT_OUT]: ['address', 'uint256', 'uint256', 'bytes', 'bool', 'uint256[]'],
+  [CommandType.V2_SWAP_EXACT_IN]: ['address', 'uint256', 'uint256', 'address[]', 'bool', 'uint256[]'],
+  [CommandType.V2_SWAP_EXACT_OUT]: ['address', 'uint256', 'uint256', 'address[]', 'bool', 'uint256[]'],
 
   // Token Actions and Checks
   [CommandType.WRAP_ETH]: ['address', 'uint256'],
   [CommandType.UNWRAP_WETH]: ['address', 'uint256'],
+  [CommandType.UNWRAP_WETH_EXACT]: ['address', 'uint256'],
   [CommandType.SWEEP]: ['address', 'address', 'uint256'],
   [CommandType.TRANSFER]: ['address', 'address', 'uint256'],
   [CommandType.PAY_PORTION]: ['address', 'address', 'uint256'],
+  [CommandType.PAY_PORTION_FULL_PRECISION]: ['address', 'address', 'uint256'],
   [CommandType.BALANCE_CHECK_ERC20]: ['address', 'address', 'uint256'],
 
   [CommandType.V4_SWAP]: ['bytes', 'bytes[]'],
@@ -79,6 +90,8 @@ const ABI_DEFINITION: { [key in CommandType]: string[] } = {
   [CommandType.V3_POSITION_MANAGER_CALL]: ['bytes'],
   [CommandType.V4_INITIALIZE_POOL]: [POOL_KEY_STRUCT, 'uint160'],
   [CommandType.V4_POSITION_MANAGER_CALL]: ['bytes'],
+
+  [CommandType.ACROSS_V4_DEPOSIT_V3]: [ACROSS_V4_DEPOSIT_V3_STRUCT],
 }
 
 export class RoutePlanner {
@@ -113,6 +126,13 @@ export type RouterCommand = {
   encodedInput: string
 }
 
+const SWAP_COMMANDS = new Set<CommandType>([
+  CommandType.V3_SWAP_EXACT_IN,
+  CommandType.V3_SWAP_EXACT_OUT,
+  CommandType.V2_SWAP_EXACT_IN,
+  CommandType.V2_SWAP_EXACT_OUT,
+])
+
 export function createCommand(type: CommandType, parameters: any[]): RouterCommand {
   if (
     type === CommandType.V3_POSITION_MANAGER_CALL ||
@@ -120,8 +140,13 @@ export function createCommand(type: CommandType, parameters: any[]): RouterComma
     type === CommandType.V4_POSITION_MANAGER_CALL
   ) {
     return { type, encodedInput: parameters[0] }
-  } else {
-    const encodedInput = defaultAbiCoder.encode(ABI_DEFINITION[type], parameters)
-    return { type, encodedInput }
   }
+  const types = ABI_DEFINITION[type]
+  const params = [...parameters]
+  // Upstream contracts decode 6-field swaps; pad empty minHopPriceX36 when tests omit it.
+  if (SWAP_COMMANDS.has(type) && params.length === types.length - 1) {
+    params.push([])
+  }
+  const encodedInput = defaultAbiCoder.encode(types, params)
+  return { type, encodedInput }
 }

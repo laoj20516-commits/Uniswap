@@ -12,6 +12,7 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { GetPoolConfig, loadGetPoolConfig } from './config/getPoolConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, clearExpiredEntries } from '../graphql/utils/graphQLcache.js'
@@ -28,6 +29,9 @@ import {
 } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import { fetchSinglePoolFromSubgraph } from '../graphql/services/getPoolService.subgraph.js'
+import { normalizePoolsProtocolVersion } from './poolsProtocolVersion.js'
+import { resolveV3TickSpacingFromFee } from './v3TickSpacing.js'
+import { resolveV4TickSpacingFromPoolId } from './v4PoolKeyUtils.js'
 
 function extractNumericValue(value: unknown): string {
   if (value === null || value === undefined || value === '') {
@@ -92,7 +96,8 @@ function validateRequest(
 ): { chainId: number; poolId: string; protocolVersion: PoolsProtocolVersion } {
   const chainId = request.chainId
   const poolId = request.poolId?.trim() ?? ''
-  const protocolVersion = request.protocolVersion ?? PoolsProtocolVersion.UNSPECIFIED
+  const protocolVersion =
+    normalizePoolsProtocolVersion(request.protocolVersion) ?? PoolsProtocolVersion.UNSPECIFIED
 
   if (chainId === undefined || chainId === null) {
     throw new Error('GetPool: chainId is required')
@@ -162,7 +167,6 @@ function convertLocalPoolToPool(
   anyPool.liquidity = extractNumericValue(local.liquidity)
   anyPool.sqrtPriceX96 = extractNumericValue(local.sqrtPrice)
   anyPool.fee = convertFeeTierToFeeBips(local.feeTier)
-  anyPool.tickSpacing = 0
   anyPool.protocolVersion = protoPv
   anyPool.chainId = chainId
   anyPool.isDynamicFee = false
@@ -181,8 +185,19 @@ function convertLocalPoolToPool(
   anyPool.boostedApr = boostedApr
   anyPool.totalApr = boostedApr > 0 ? apr + boostedApr : apr
 
-  if (isV4 && local.hook?.address) {
-    anyPool.hooks = new Hook({ address: String(local.hook.address).toLowerCase() })
+  if (isV4) {
+    const hooksAddr =
+      local.hook?.address?.trim().toLowerCase() || '0x0000000000000000000000000000000000000000'
+    anyPool.hooks = new Hook({ address: hooksAddr })
+    anyPool.tickSpacing = resolveV4TickSpacingFromPoolId({
+      currency0: String(anyPool.token0),
+      currency1: String(anyPool.token1),
+      fee: Number(anyPool.fee) || 0,
+      hooks: hooksAddr,
+      poolId: canonicalPoolId,
+    })
+  } else {
+    anyPool.tickSpacing = resolveV3TickSpacingFromFee(Number(anyPool.fee) || 0)
   }
 
   return pool
@@ -337,13 +352,8 @@ export async function initializeGetPoolCleanup(): Promise<void> {
   }
 }
 
-// Jest 下勿注册延迟清理：避免 open handle、且 dynamic import 在非 vm-modules 模式下会抛错
-const scheduleGetPoolCleanup =
-  typeof setInterval !== 'undefined' &&
-  process.env.JEST_WORKER_ID === undefined &&
-  process.env.NODE_ENV !== 'test'
-
-if (scheduleGetPoolCleanup) {
+// Jest/Vitest 下勿注册延迟清理：避免 open handle、且 dynamic import 在非 vm-modules 模式下会抛错
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeGetPoolCleanup()
   }, 2000)

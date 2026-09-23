@@ -4,8 +4,9 @@
  * Implements multi-hop routing for token swaps
  * Finds optimal paths through intermediate tokens (WETH, USDC, USDT, etc.)
  *
- * ✅ 仅使用本地数据源，不使用 Subgraph
- * Uses only local data source, no Subgraph queries
+ * ✅ 子图优先：QUOTE_USE_SUBGRAPH_FIRST=true 且非 USE_LOCAL_ONLY 时 findDirectPools 先打子图（与 quoteService.getPoolsForQuote 一致）。
+ * 缺 token 时先 hub-edge 子图富集进 graphPoolCache（ensureTokensCoveredInLocalGraph），再决定 fast-fail；
+ * 避免 RLUSD 等仅有 hub 池的长尾 token 在直连池为空时被误杀。SOR 成功路由也会 seed 回本地图。
  *
  * ✅ 原生/0x0000 实现：findMultiHopRoute 内用 AddressValidator.parseCurrency(chain, tokenIn/Out) 规范化
  *    （0x0000...→该链 getNativeAddress）；poolTokenAddressMatches 使 native 与 wrapped 等价，池子匹配生效。
@@ -13,12 +14,51 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
-import { CurrencyAmount, Token, TradeType, type Currency } from '@laotl5342/sdk-core'
+import { CurrencyAmount, Token, TradeType, sqrt, type Currency } from '@laotl5342/sdk-core'
 import { LocalGraphRouteProvider, type LocalGraphPool, type MixedRouteTrade } from '@laotl5342/router-sdk'
 import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool, TICK_SPACINGS, TickMath, nearestUsableTick } from '@laotl5342/v3-sdk'
-import { Pool as V4Pool } from '@uniswap/v4-sdk'
+import { DYNAMIC_FEE_FLAG, Pool as V4Pool } from '@uniswap/v4-sdk'
+import { formatTokenInRouteDecimals } from '@uniswap/trading-api-route-types'
+import JSBI from 'jsbi'
 import { getLogger, logDebugWithDevWarnAndStderr } from '../utils/logger.js'
+import { isV3PoolLike, isV4PoolLike } from './quoteAlphaRouter/sorSwapRouteToUraRoute.js'
+import { resolveV4TickSpacingFromPoolId } from './v4PoolKeyUtils.js'
+import { tokenInRouteFotFieldsFromLocal } from './quoteService.fotFees.js'
+
+const ZERO_V4_HOOKS = '0x0000000000000000000000000000000000000000'
+
+/** PoolKey.hooks must be a 20-byte address (same rules as v4PoolService.normalizeV4HooksForPoolKey). */
+function normalizeV4HooksForGraph(raw?: string | null): string {
+  if (!raw || typeof raw !== 'string') {
+    return ZERO_V4_HOOKS
+  }
+  const t = raw.trim().toLowerCase()
+  if (!t.startsWith('0x')) {
+    return ZERO_V4_HOOKS
+  }
+  const hex = t.slice(2)
+  if (hex.length === 40) {
+    return `0x${hex}`
+  }
+  if (hex.length >= 40) {
+    return `0x${hex.slice(-40)}`
+  }
+  return ZERO_V4_HOOKS
+}
+
+/**
+ * v4-sdk: fee with DYNAMIC_FEE_FLAG (0x800000) requires a non-zero hooks address.
+ * Local JSON often has feeTier=8388608 and hook=null — skip before constructing Pool
+ * (same invariant as `@uniswap/v4-sdk` Pool constructor).
+ */
+export function isV4DynamicFeeMissingHook(fee: number, hooks: string): boolean {
+  const dynamic = (fee & DYNAMIC_FEE_FLAG) === DYNAMIC_FEE_FLAG
+  if (!dynamic) {
+    return false
+  }
+  return hooks === ZERO_V4_HOOKS
+}
 import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataServicePools.js'
 import {
   getWrappedNativeAddressByChainIdSync,
@@ -32,11 +72,14 @@ import { getBridgeTokenAddressByChain } from './chainInfoService.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import type {
+  ClassicPoolInRoute,
   PoolInfo,
   V2PairFromSubgraph,
   V3PoolInRoute,
   V2PoolInRoute,
 } from './quoteService.types.js'
+import { getSlowRouteBuildingWarnThresholdMs, shouldUseSubgraphFirstForQuote } from './config/quoteDataSourceConfig.js'
+import { shouldSkipSubgraphWhenGraphPoolWarm } from './config/quoteSubgraphConfig.js'
 import {
   isPositive,
   isValidSqrtPriceX96,
@@ -53,12 +96,14 @@ import { safeToNumber } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { getCurrentTimestamp } from './time-helpers/index.js'
 import { getGraphPoolCacheTTLMs, getQuoteBlockTTLMs } from './routeCacheTTL.js'
+import { parseServiceEnvBool } from './config/parseServiceEnvBool.js'
 import { setCached } from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import {
   loadPoolQualityGateConfigFromEnv,
   shouldKeepLocalPoolByQualityGate,
 } from './poolQualityGate.js'
+
 /** 与前端 SDK 一致：多跳最大跳数上限（v3-sdk/v2-sdk 默认 maxHops=3） */
 const MAX_HOPS_CAP = 5
 const MIN_MAX_HOPS = 1
@@ -148,6 +193,11 @@ function validateMultihopInputs(
  * 3. USDT (第二流动的稳定币)
  * 4. DAI (去中心化稳定币)
  */
+/** Hub tokens for multihop + missing-token graph enrichment (WETH / stables / …). */
+export async function getMultihopHubTokenAddresses(chainId: number): Promise<string[]> {
+  return getIntermediateTokens(chainId)
+}
+
 async function getIntermediateTokens(chainId: number): Promise<string[]> {
   const cached = intermediateTokensCache.get(chainId)
   if (cached) {return cached}
@@ -437,8 +487,67 @@ const graphPoolCache = new Map<
   { loadedAt: number; pools: LocalGraphPool[]; maxBlockNumber?: string }
 >()
 
+/** Inflight dedupe: concurrent quotes on cold cache share one graph build per chainId. */
+const graphPoolLoadInflight = new Map<number, Promise<LocalGraphPool[]>>()
+
+/** Hot swap chains pre-built at startup (aligned with preloadUnifiedDataForStartup pool index). */
+export const DEFAULT_GRAPH_POOL_WARMUP_CHAIN_IDS = [1, 8453, 42161, 137, 10, 59144] as const
+
 export function clearLocalGraphPoolCache(): void {
   graphPoolCache.clear()
+  graphPoolLoadInflight.clear()
+}
+
+function shouldLogGraphPoolCachePerf(): boolean {
+  return parseServiceEnvBool('QUOTE_REQUEST_LOCAL_PERF_LOG', false)
+}
+
+type GraphPoolCacheOutcome = 'HIT' | 'MISS' | 'INFLIGHT' | 'BUILD'
+
+function logGraphPoolCachePerf(
+  outcome: GraphPoolCacheOutcome,
+  chainId: number,
+  fields: Record<string, unknown> = {},
+): void {
+  if (!shouldLogGraphPoolCachePerf()) {
+    return
+  }
+  getLogger().info('quoteService.multihop', 'graphPoolCache', outcome, {
+    chainId,
+    graphPoolCacheTtlMs: getGraphPoolCacheTTLMs(),
+    ...fields,
+  })
+}
+
+type MultihopRoutePhaseTiming = {
+  graphLoadMs: number
+  graphEnrichmentMs: number
+  providerMs: number
+  legacyBfsMs: number
+}
+
+function warnSlowMultihopRouteBuilding(
+  chainId: number,
+  tokenIn: string,
+  tokenOut: string,
+  totalMs: number,
+  phases: MultihopRoutePhaseTiming,
+): void {
+  const thresholdMs = getSlowRouteBuildingWarnThresholdMs()
+  if (totalMs <= thresholdMs) {
+    return
+  }
+  getLogger().warn('quoteService.multihop', 'findMultiHopRoute', 'Slow route building detected', {
+    totalMs,
+    thresholdMs,
+    graphLoadMs: phases.graphLoadMs,
+    graphEnrichmentMs: phases.graphEnrichmentMs,
+    providerMs: phases.providerMs,
+    legacyBfsMs: phases.legacyBfsMs,
+    chainId,
+    tokenIn,
+    tokenOut,
+  })
 }
 
 /**
@@ -463,10 +572,50 @@ export function getCachedBlockNumberForChain(chainId: number): {
 }
 
 /**
- * 确保该链的 graphPoolCache 已加载（供 getCurrentBlockNumber 在 cache miss 时调用，与 findMultiHopRoute 共用同一数据源，保证单次 quote 只调 1 次 getLocalPoolsByChainId）。
+ * 确保该链的 graphPoolCache 已加载（同步；prefer loadGraphPoolsForChain in async paths）。
  */
 export function ensureGraphPoolsLoadedForChain(chainId: number): void {
   getLocalGraphPoolsForChain(chainId)
+}
+
+/**
+ * Async graph load with inflight dedupe. Populates graphPoolCache + blockInfo cache.
+ * Used by generateQuote parallel fetch and startup warmup so sync graph transform
+ * does not block other parallel I/O on the first quote.
+ */
+/** Preload multihop graph for chain (inflight-deduped). */
+export function loadGraphPoolsForChain(chainId: number): Promise<LocalGraphPool[]> {
+  const now = getCurrentTimestamp()
+  const cached = graphPoolCache.get(chainId)
+  const ttlMs = getGraphPoolCacheTTLMs()
+  if (cached && now - cached.loadedAt < ttlMs) {
+    logGraphPoolCachePerf('HIT', chainId, {
+      source: 'loadGraphPoolsForChain',
+      poolCount: cached.pools.length,
+      ageMs: now - cached.loadedAt,
+      maxBlockNumber: cached.maxBlockNumber,
+    })
+    return Promise.resolve(cached.pools)
+  }
+  const inflight = graphPoolLoadInflight.get(chainId)
+  if (inflight) {
+    logGraphPoolCachePerf('INFLIGHT', chainId, { source: 'loadGraphPoolsForChain' })
+    return inflight
+  }
+  logGraphPoolCachePerf('MISS', chainId, { source: 'loadGraphPoolsForChain' })
+  const loadPromise = Promise.resolve().then(() => getLocalGraphPoolsForChain(chainId))
+  graphPoolLoadInflight.set(chainId, loadPromise)
+  return loadPromise.finally(() => {
+    graphPoolLoadInflight.delete(chainId)
+  })
+}
+
+/** Pre-build multihop graph for swap-hot chains (cacheWarmup / server startup). */
+export async function warmupGraphPoolCache(
+  chainIds: readonly number[] = DEFAULT_GRAPH_POOL_WARMUP_CHAIN_IDS,
+): Promise<void> {
+  const unique = [...new Set(chainIds.filter((id) => Number.isFinite(id) && id > 0))]
+  await Promise.allSettled(unique.map((chainId) => loadGraphPoolsForChain(chainId)))
 }
 
 function extractNumericValue(value: unknown): string {
@@ -503,6 +652,116 @@ function normalizeAddressForSdkToken(chainId: number, address: string): string {
     return addresses.wrappedAddress
   }
   return normalized
+}
+
+/** True when graphPoolCache is warm and both tokens appear in the local multihop graph. */
+export async function isPairCoveredByWarmGraphPool(
+  chainId: number,
+  tokenIn: string,
+  tokenOut: string,
+): Promise<boolean> {
+  const pools = await loadGraphPoolsForChain(chainId)
+  if (pools.length === 0) {
+    return false
+  }
+  return (
+    graphIncludesToken(chainId, pools, tokenIn) &&
+    graphIncludesToken(chainId, pools, tokenOut)
+  )
+}
+
+/**
+ * Graph adjacency keys use wrapped token addresses (same as LocalGraphRouteProvider).
+ * V4 `token0`/`token1` are `Currency` and may be native — never read `.address` on Currency.
+ */
+function graphPoolTokenAddress(token: Currency | Token): string {
+  return token.wrapped.address.toLowerCase()
+}
+
+/** Whether token appears in the prebuilt multihop graph (any pool leg). */
+export function graphIncludesToken(chainId: number, pools: LocalGraphPool[], tokenAddress: string): boolean {
+  const target = normalizeAddressForSdkToken(chainId, tokenAddress).toLowerCase()
+  for (const pool of pools) {
+    if (
+      graphPoolTokenAddress(pool.token0) === target ||
+      graphPoolTokenAddress(pool.token1) === target
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Stable identity for graphPoolCache merge. LocalGraphPool = Pair | Pool | V4Pool
+ * (router-sdk); also accepts duck-typed V3/V4 from SOR seed via isV*PoolLike.
+ */
+function localGraphPoolDedupeKey(pool: LocalGraphPool): string {
+  if (pool instanceof V4Pool || isV4PoolLike(pool)) {
+    return `v4:${String(pool.poolId).toLowerCase()}`
+  }
+  if (pool instanceof Pool || isV3PoolLike(pool)) {
+    const fee = typeof pool.fee === 'bigint' ? pool.fee.toString() : String(pool.fee)
+    return `v3:${pool.token0.address.toLowerCase()}:${pool.token1.address.toLowerCase()}:${fee}`
+  }
+  // Exhaustive: remaining LocalGraphPool arm is Pair
+  return `v2:${pool.token0.address.toLowerCase()}:${pool.token1.address.toLowerCase()}`
+}
+
+/**
+ * Merge raw local pool rows into graphPoolCache (quality-gated transform).
+ * Used when hub-edge enrichment falls back to on-disk localPools for a missing token.
+ */
+export function mergeLocalPoolDataSourcesIntoGraph(chainId: number, localPools: LocalPoolDataSource[]): number {
+  if (localPools.length === 0) {
+    return 0
+  }
+  const qualityGateConfig = loadPoolQualityGateConfigFromEnv()
+  const kept = localPools.filter((pool) => shouldKeepLocalPoolByQualityGate(pool, qualityGateConfig))
+  const { pools: precleaned } = precleanLocalPoolsForGraph(kept)
+  const graphPools = precleaned
+    .map((pool) => transformLocalPoolToGraphPool(pool, chainId))
+    .filter((pool): pool is LocalGraphPool => pool !== null)
+  return mergePoolsIntoLocalGraphCache(chainId, graphPools)
+}
+
+/**
+ * Merge SDK pools into the warm graphPoolCache (deduped). Used by hub-edge enrichment and SOR seed.
+ * Does not reset loadedAt so TTL remains that of the original graph build.
+ */
+export function mergePoolsIntoLocalGraphCache(chainId: number, pools: LocalGraphPool[]): number {
+  if (pools.length === 0) {
+    return 0
+  }
+  const existing = getLocalGraphPoolsForChain(chainId)
+  const keys = new Set(existing.map(localGraphPoolDedupeKey))
+  const merged = [...existing]
+  let added = 0
+  for (const pool of pools) {
+    const key = localGraphPoolDedupeKey(pool)
+    if (keys.has(key)) {
+      continue
+    }
+    keys.add(key)
+    merged.push(pool)
+    added += 1
+  }
+  if (added === 0) {
+    return 0
+  }
+  const cached = graphPoolCache.get(chainId)
+  const now = getCurrentTimestamp()
+  graphPoolCache.set(chainId, {
+    loadedAt: cached?.loadedAt ?? now,
+    pools: merged,
+    maxBlockNumber: cached?.maxBlockNumber,
+  })
+  logGraphPoolCachePerf('BUILD', chainId, {
+    source: 'mergePoolsIntoLocalGraphCache',
+    added,
+    graphPoolCount: merged.length,
+  })
+  return added
 }
 
 function createGraphCurrency(
@@ -571,6 +830,47 @@ function createSyntheticFullRangeTicks(fee: FeeAmount, liquidity: string) {
   ]
 }
 
+function createSyntheticV4FullRangeTicks(tickSpacing: number, liquidity: string) {
+  const spacing = Math.max(1, Math.floor(tickSpacing) || 1)
+  const activeLiquidity = liquidity !== '0' ? liquidity : '1'
+  return [
+    {
+      index: nearestUsableTick(TickMath.MIN_TICK, spacing),
+      liquidityGross: activeLiquidity,
+      liquidityNet: activeLiquidity,
+    },
+    {
+      index: nearestUsableTick(TickMath.MAX_TICK, spacing),
+      liquidityGross: activeLiquidity,
+      liquidityNet: `-${activeLiquidity}`,
+    },
+  ]
+}
+
+/** Geometric-mean liquidity from token supplies when local V4 rows omit on-chain liquidity. */
+function deriveGraphLiquidityFromSupplies(
+  token0: Token,
+  token1: Token,
+  localPool: LocalPoolDataSource
+): string {
+  const reserve0 = reserveToWeiString(
+    extractNumericValue(localPool.token0Supply || localPool.reserve0),
+    token0.decimals
+  )
+  const reserve1 = reserveToWeiString(
+    extractNumericValue(localPool.token1Supply || localPool.reserve1),
+    token1.decimals
+  )
+  if (reserve0 === '0' || reserve1 === '0') {
+    return '0'
+  }
+  try {
+    return sqrt(JSBI.multiply(JSBI.BigInt(reserve0), JSBI.BigInt(reserve1))).toString()
+  } catch {
+    return '0'
+  }
+}
+
 function transformLocalPoolToGraphPool(localPool: LocalPoolDataSource, chainId: number): LocalGraphPool | null {
   const poolHint =
     (typeof localPool.id === 'string' && localPool.id) ||
@@ -599,6 +899,63 @@ function transformLocalPoolToGraphPool(localPool: LocalPoolDataSource, chainId: 
       return new Pair(
         CurrencyAmount.fromRawAmount(token0, reserve0),
         CurrencyAmount.fromRawAmount(token1, reserve1)
+      )
+    }
+
+    if (protocolVersion === 'V4') {
+      const fee = Math.round(Number.parseFloat(String(localPool.feeTier ?? '0')) || 0)
+      if (!Number.isFinite(fee) || fee < 0) {
+        return null
+      }
+      const addr0 = token0.address.toLowerCase()
+      const addr1 = token1.address.toLowerCase()
+      const [currency0, currency1] = BigInt(addr0) < BigInt(addr1) ? [addr0, addr1] : [addr1, addr0]
+      const sortedToken0 = currency0 === addr0 ? token0 : token1
+      const sortedToken1 = currency0 === addr0 ? token1 : token0
+      const hooks = normalizeV4HooksForGraph(localPool.hook?.address)
+      // Official v4-sdk invariant: do not construct Pool / do not WARN as unexpected failure.
+      if (isV4DynamicFeeMissingHook(fee, hooks)) {
+        getLogger().debug(
+          'quoteService.multihop',
+          'transformLocalPoolToGraphPool',
+          'Skipping V4 dynamic-fee pool without hooks (v4-sdk DYNAMIC_FEE_FLAG)',
+          { chainId, pool: poolHint, fee, hooks }
+        )
+        return null
+      }
+      const tickSpacing = resolveV4TickSpacingFromPoolId({
+        currency0,
+        currency1,
+        fee,
+        hooks,
+        poolId: localPool.poolId ?? localPool.id,
+      })
+      const sqrtPriceRaw = deriveV3SqrtRatioX96FromLocalPoolData(localPool)
+      const sqrtPriceX96 = toBigIntSafeString(sqrtPriceRaw)
+      if (!isValidSqrtPriceX96(sqrtPriceX96)) {
+        return null
+      }
+      const tickCurrent = getTickAtSqrtRatioX96Safe(sqrtPriceX96)
+      if (tickCurrent === null) {
+        return null
+      }
+      let liquidity = toBigIntSafeString(extractNumericValue(localPool.liquidity || '0'))
+      if (liquidity === '0') {
+        liquidity = deriveGraphLiquidityFromSupplies(sortedToken0, sortedToken1, localPool)
+      }
+      if (liquidity === '0') {
+        return null
+      }
+      return new V4Pool(
+        sortedToken0,
+        sortedToken1,
+        fee,
+        tickSpacing,
+        hooks,
+        sqrtPriceX96,
+        liquidity,
+        tickCurrent,
+        createSyntheticV4FullRangeTicks(tickSpacing, liquidity)
       )
     }
 
@@ -705,9 +1062,17 @@ function precleanLocalPoolsForGraph(rawPools: LocalPoolDataSource[]): {
 }
 
 function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
-  const now = getCurrentTimestamp()
+  const buildStartMs = getCurrentTimestamp()
+  const now = buildStartMs
   const cached = graphPoolCache.get(chainId)
-  if (cached && now - cached.loadedAt < getGraphPoolCacheTTLMs()) {
+  const ttlMs = getGraphPoolCacheTTLMs()
+  if (cached && now - cached.loadedAt < ttlMs) {
+    logGraphPoolCachePerf('HIT', chainId, {
+      source: 'getLocalGraphPoolsForChain',
+      poolCount: cached.pools.length,
+      ageMs: now - cached.loadedAt,
+      maxBlockNumber: cached.maxBlockNumber,
+    })
     return cached.pools
   }
 
@@ -751,6 +1116,15 @@ function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
   // 同步写入 blockInfo 缓存，使 getCurrentBlockNumber(chainId) 直接命中，避免再调 getLocalPoolsByChainId（并行/后续调用只触发 1 次 getLocalPoolsByChainId）
   const blockStr = maxBlockNumber ?? '0'
   setCached(CacheKeys.blockInfo(chainId), blockStr, getQuoteBlockTTLMs())
+  logGraphPoolCachePerf('BUILD', chainId, {
+    source: 'getLocalGraphPoolsForChain',
+    buildMs: getCurrentTimestamp() - buildStartMs,
+    rawPoolCount: rawPools.length,
+    precleanedPoolCount: precleanedPools.length,
+    graphPoolCount: pools.length,
+    maxBlockNumber,
+    ...precleanStats,
+  })
   return pools
 }
 
@@ -765,7 +1139,35 @@ function buildRouteHopFromGraphPool(
   amountIn: string,
   amountOut: string,
   chainId: number
-): V3PoolInRoute | V2PoolInRoute {
+): ClassicPoolInRoute {
+  if (pool instanceof V4Pool || isV4PoolLike(pool)) {
+    const v4Pool = pool as V4Pool
+    return {
+      type: 'v4-pool',
+      address: String(v4Pool.poolId),
+      tokenIn: {
+        address: tokenInAddress,
+        chainId,
+        symbol: tokenInSymbol,
+        decimals: formatTokenInRouteDecimals(tokenInDecimals),
+      },
+      tokenOut: {
+        address: tokenOutAddress,
+        chainId,
+        symbol: tokenOutSymbol,
+        decimals: formatTokenInRouteDecimals(tokenOutDecimals),
+      },
+      sqrtRatioX96: v4Pool.sqrtRatioX96.toString(),
+      liquidity: v4Pool.liquidity.toString(),
+      tickCurrent: String(v4Pool.tickCurrent),
+      fee: String(v4Pool.fee),
+      tickSpacing: String(v4Pool.tickSpacing),
+      hooks: v4Pool.hooks.toString(),
+      amountIn,
+      amountOut,
+    }
+  }
+
   if (pool instanceof Pool) {
     const zeroForOne = pool.token0.address.toLowerCase() === normalizeAddressForSdkToken(chainId, tokenInAddress)
     return {
@@ -774,13 +1176,13 @@ function buildRouteHopFromGraphPool(
         address: tokenInAddress,
         chainId,
         symbol: tokenInSymbol,
-        decimals: tokenInDecimals,
+        decimals: formatTokenInRouteDecimals(tokenInDecimals),
       },
       tokenOut: {
         address: tokenOutAddress,
         chainId,
         symbol: tokenOutSymbol,
-        decimals: tokenOutDecimals,
+        decimals: formatTokenInRouteDecimals(tokenOutDecimals),
       },
       sqrtRatioX96: pool.sqrtRatioX96.toString(),
       liquidity: pool.liquidity.toString(),
@@ -792,43 +1194,57 @@ function buildRouteHopFromGraphPool(
     }
   }
 
+  // Remaining LocalGraphPool after V4/V3 narrow: V2 Pair (token0/token1 are Token).
+  const pair = pool as Pair
+  const tokenInFot = tokenInRouteFotFieldsFromLocal(chainId, tokenInAddress)
+  const tokenOutFot = tokenInRouteFotFieldsFromLocal(chainId, tokenOutAddress)
+  const reserve0Fot = tokenInRouteFotFieldsFromLocal(chainId, pair.token0.address)
+  const reserve1Fot = tokenInRouteFotFieldsFromLocal(chainId, pair.token1.address)
   return {
     type: 'v2-pool',
     tokenIn: {
       address: tokenInAddress,
       chainId,
       symbol: tokenInSymbol,
-      decimals: tokenInDecimals,
+      decimals: formatTokenInRouteDecimals(tokenInDecimals),
+      ...tokenInFot,
     },
     tokenOut: {
       address: tokenOutAddress,
       chainId,
       symbol: tokenOutSymbol,
-      decimals: tokenOutDecimals,
+      decimals: formatTokenInRouteDecimals(tokenOutDecimals),
+      ...tokenOutFot,
     },
     reserve0: {
       token: {
-        address: pool.token0.address,
+        address: pair.token0.address,
         chainId,
-        symbol: pool.token0.symbol ?? 'UNKNOWN',
-        decimals: pool.token0.decimals,
+        symbol: pair.token0.symbol ?? 'UNKNOWN',
+        decimals: formatTokenInRouteDecimals(pair.token0.decimals),
+        ...reserve0Fot,
       },
-      quotient: pool.reserve0.quotient.toString(),
+      quotient: pair.reserve0.quotient.toString(),
     },
     reserve1: {
       token: {
-        address: pool.token1.address,
+        address: pair.token1.address,
         chainId,
-        symbol: pool.token1.symbol ?? 'UNKNOWN',
-        decimals: pool.token1.decimals,
+        symbol: pair.token1.symbol ?? 'UNKNOWN',
+        decimals: formatTokenInRouteDecimals(pair.token1.decimals),
+        ...reserve1Fot,
       },
-      quotient: pool.reserve1.quotient.toString(),
+      quotient: pair.reserve1.quotient.toString(),
     },
     amountIn,
     amountOut,
   }
 }
 
+/**
+ * Convert MixedRouteTrade (V2/V3/V4) into classic URA hops.
+ * V4 hops are emitted as `v4-pool` (same shape as SOR → URA mapping).
+ */
 async function buildLegacyRouteFromTrade(
   trade: MixedRouteTrade<Currency, Currency, TradeType>,
   tokenInAddress: string,
@@ -838,21 +1254,9 @@ async function buildLegacyRouteFromTrade(
   tokenOutDecimals: number,
   tokenOutSymbol: string,
   chainId: number
-): Promise<Array<V3PoolInRoute | V2PoolInRoute>> {
+): Promise<ClassicPoolInRoute[]> {
   const swap = trade.swaps[0]
-  // 本 legacy 路径构造只支持 v2/v3 池。
-  // 一旦混入 v4 pool，这条 trade 的计算/编码语义不再等价于 classic（SwapRouter02/AlphaRouter）路径，
-  // 因此直接放弃该 legacy 路径（返回空，让上层 fallback 到其它路由策略）。
-  const pools: LocalGraphPool[] = []
-  for (const pool of swap.route.pools) {
-    if (pool instanceof V4Pool) {
-      getLogger().debug('quoteService.multihop', 'buildLegacyRouteFromTrade', 'V4 pool detected; skipping legacy route', {
-        chainId,
-      })
-      return []
-    }
-    pools.push(pool)
-  }
+  const pools: LocalGraphPool[] = [...swap.route.pools]
   if (pools.length === 0) {
     return []
   }
@@ -861,14 +1265,24 @@ async function buildLegacyRouteFromTrade(
   if (trade.tradeType === TradeType.EXACT_INPUT) {
     amounts[0] = trade.inputAmount.wrapped
     for (let i = 0; i < pools.length; i++) {
-      const [nextOutput] = await pools[i].getOutputAmount(amounts[i])
-      amounts[i + 1] = nextOutput
+      const pool = pools[i]
+      const amountIn = amounts[i]
+      const [nextOutput] =
+        pool instanceof V4Pool || isV4PoolLike(pool)
+          ? await (pool as V4Pool).getOutputAmount(amountIn)
+          : await (pool as Pair | Pool).getOutputAmount(amountIn)
+      amounts[i + 1] = nextOutput.wrapped
     }
   } else {
     amounts[amounts.length - 1] = trade.outputAmount.wrapped
     for (let i = pools.length - 1; i >= 0; i--) {
-      const [nextInput] = await pools[i].getInputAmount(amounts[i + 1])
-      amounts[i] = nextInput
+      const pool = pools[i]
+      const amountOut = amounts[i + 1]
+      const [nextInput] =
+        pool instanceof V4Pool || isV4PoolLike(pool)
+          ? await (pool as V4Pool).getInputAmount(amountOut)
+          : await (pool as Pair | Pool).getInputAmount(amountOut)
+      amounts[i] = nextInput.wrapped
     }
   }
 
@@ -892,6 +1306,17 @@ async function buildLegacyRouteFromTrade(
   })
 }
 
+type ProviderMultiHopOutcome =
+  | {
+      outcome: 'routed'
+      route: Array<Array<ClassicPoolInRoute>>
+      quote: string
+      quoteDecimals: string
+    }
+  | { outcome: 'no_trade' }
+  /** Provider found a trade but classic hop conversion failed. */
+  | { outcome: 'unconvertible_trade' }
+
 async function findMultiHopRouteWithProvider(
   chainId: number,
   tokenIn: string,
@@ -903,14 +1328,10 @@ async function findMultiHopRouteWithProvider(
   amount: string,
   isExactInput: boolean,
   maxHops: number
-): Promise<{
-  route: Array<Array<V3PoolInRoute | V2PoolInRoute>>
-  quote: string
-  quoteDecimals: string
-} | null> {
+): Promise<ProviderMultiHopOutcome> {
   const pools = getLocalGraphPoolsForChain(chainId)
   if (pools.length === 0) {
-    return null
+    return { outcome: 'no_trade' }
   }
 
   const amountCurrency = isExactInput
@@ -934,13 +1355,24 @@ async function findMultiHopRouteWithProvider(
     maxNumResults: 1,
   })
 
-  const trade = await provider.getRoute(
-    amountCurrency,
-    quoteCurrency,
-    isExactInput ? TradeType.EXACT_INPUT : TradeType.EXACT_OUTPUT
-  )
+  let trade
+  try {
+    trade = await provider.getRoute(
+      amountCurrency,
+      quoteCurrency,
+      isExactInput ? TradeType.EXACT_INPUT : TradeType.EXACT_OUTPUT
+    )
+  } catch (error) {
+    getLogger().debug('quoteService.multihop', 'findMultiHopRouteWithProvider', 'LocalGraphRouteProvider.getRoute failed', {
+      chainId,
+      tokenIn,
+      tokenOut,
+      error: getErrorMessage(error),
+    })
+    return { outcome: 'no_trade' }
+  }
   if (!trade) {
-    return null
+    return { outcome: 'no_trade' }
   }
 
   const route = await buildLegacyRouteFromTrade(
@@ -954,10 +1386,11 @@ async function findMultiHopRouteWithProvider(
     chainId
   )
   if (route.length === 0) {
-    return null
+    return { outcome: 'unconvertible_trade' }
   }
 
   return {
+    outcome: 'routed',
     route: [route],
     quote: (isExactInput ? trade.outputAmount : trade.inputAmount).quotient.toString(),
     quoteDecimals: String(isExactInput ? tokenOutDecimals : tokenInDecimals),
@@ -1062,8 +1495,48 @@ async function findDirectPools(
   tokenIn: string,
   tokenOut: string
 ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> {
+  if (shouldUseSubgraphFirstForQuote()) {
+    let skipSubgraph = false
+    if (shouldSkipSubgraphWhenGraphPoolWarm()) {
+      try {
+        skipSubgraph = await isPairCoveredByWarmGraphPool(chainId, tokenIn, tokenOut)
+        if (skipSubgraph) {
+          getLogger().debug('quoteService.multihop', 'findDirectPools', 'Skipping subgraph — warm graphPool covers pair', {
+            chainId,
+            tokenIn,
+            tokenOut,
+          })
+        }
+      } catch {
+        skipSubgraph = false
+      }
+    }
+    if (!skipSubgraph) {
+      try {
+        const { fetchPoolsFromSubgraphForQuote } = await import('../graphql/services/poolService.subgraph.js')
+        const subgraphPools = await fetchPoolsFromSubgraphForQuote(chainId, tokenIn, tokenOut)
+        if (subgraphPools.v3Pools.length > 0 || subgraphPools.v2Pools.length > 0) {
+          getLogger().debug('quoteService.multihop', 'findDirectPools', 'Using subgraph pools for multihop', {
+            chainId,
+            tokenIn,
+            tokenOut,
+            v3PoolsCount: subgraphPools.v3Pools.length,
+            v2PoolsCount: subgraphPools.v2Pools.length,
+          })
+          return subgraphPools
+        }
+      } catch (error) {
+        getLogger().debug('quoteService.multihop', 'findDirectPools', 'Subgraph failed, falling back to local pools', {
+          chainId,
+          tokenIn,
+          tokenOut,
+          error: getErrorMessage(error),
+        })
+      }
+    }
+  }
+
   try {
-    // ✅ 从本地数据源获取池子（getLocalPoolsForTokenPair 已支持 native 变体，能匹配 WETH-USDC 等）
     const qualityGateConfig = loadPoolQualityGateConfigFromEnv()
     const localPools = getLocalPoolsForTokenPair(chainId, tokenIn, tokenOut).filter((pool) =>
       shouldKeepLocalPoolByQualityGate(pool, qualityGateConfig),
@@ -1080,7 +1553,6 @@ async function findDirectPools(
       return { v3Pools: [], v2Pools: [] }
     }
 
-    // ✅ Transform 内用 poolTokenAddressMatches：池子可能是 DEFAULT_NATIVE_ADDRESS(ETH) 或 0xc02aaa(WETH)，与请求的 native/wrapped 均能匹配
     const v3Pools: PoolInfo[] = []
     const v2Pools: V2PairFromSubgraph[] = []
 
@@ -1094,14 +1566,12 @@ async function findDirectPools(
         }
       } else {
         const poolInfo = transformLocalPoolToPoolInfo(localPool, tokenIn, tokenOut, chainId)
-        // 仅加入 sqrtPrice 有效的 V3 池，避免 calculateSingleHopQuote 中 "sqrtPrice is zero, cannot reverse"
         if (poolInfo && isValidSqrtPriceX96(poolInfo.sqrtPrice)) {
           v3Pools.push(poolInfo)
         }
       }
     }
 
-    // 按 TVL 选池：V3 用 totalValueLockedUSD，V2 用 reserveUSD；同档位可按 fee 优先
     v3Pools.sort((a, b) => {
       const tvlA = Number(a.totalValueLockedUSD || 0)
       const tvlB = Number(b.totalValueLockedUSD || 0)
@@ -1121,26 +1591,6 @@ async function findDirectPools(
         v2PoolsCount: v2Pools.length,
       })
     }
-    if (localPools.length > 0 && v3Pools.length === 0 && v2Pools.length === 0) {
-      const first = localPools[0]
-      const poolT0 = first ? getPoolTokenAddressForTransform(first.token0) : null
-      const poolT1 = first ? getPoolTokenAddressForTransform(first.token1) : null
-      const token0PriceRaw = first?.token0Price != null ? String((first as { token0Price?: unknown }).token0Price) : 'missing'
-      const token1PriceRaw = first?.token1Price != null ? String((first as { token1Price?: unknown }).token1Price) : 'missing'
-      getLogger().warn('quoteService.multihop', 'findDirectPools', 'Local pools found but all transforms failed (check pool shape)', {
-        chainId,
-        tokenIn,
-        tokenOut,
-        localPoolsCount: localPools.length,
-        firstPoolId: first?.id,
-        firstPoolProtocol: first?.protocolVersion,
-        firstPoolToken0: poolT0 ?? 'null',
-        firstPoolToken1: poolT1 ?? 'null',
-        firstPoolToken0Price: token0PriceRaw,
-        firstPoolToken1Price: token1PriceRaw,
-      })
-    }
-
     return { v3Pools, v2Pools }
   } catch (error) {
     getLogger().debug('quoteService.multihop', 'findDirectPools', 'Failed to find direct pools from local data', {
@@ -1186,13 +1636,13 @@ function buildPoolRoute(
         address: tokenIn,
         chainId: tokenInChainId,
         symbol: tokenInSymbol,
-        decimals: tokenInDecimals,
+        decimals: formatTokenInRouteDecimals(tokenInDecimals),
       },
       tokenOut: {
         address: tokenOut,
         chainId: tokenOutChainId,
         symbol: tokenOutSymbol,
-        decimals: tokenOutDecimals,
+        decimals: formatTokenInRouteDecimals(tokenOutDecimals),
       },
       sqrtRatioX96: sqrtRatioX96Out,
       liquidity: toBigIntSafeString(v3Pool.liquidity),
@@ -1262,20 +1712,23 @@ function buildPoolRoute(
         address: tokenIn,
         chainId: tokenInChainId,
         symbol: tokenInSymbol,
-        decimals: tokenInDecimals,
+        decimals: formatTokenInRouteDecimals(tokenInDecimals),
+        ...tokenInRouteFotFieldsFromLocal(tokenInChainId, tokenIn),
       },
       tokenOut: {
         address: tokenOut,
         chainId: tokenOutChainId,
         symbol: tokenOutSymbol,
-        decimals: tokenOutDecimals,
+        decimals: formatTokenInRouteDecimals(tokenOutDecimals),
+        ...tokenInRouteFotFieldsFromLocal(tokenOutChainId, tokenOut),
       },
       reserve0: {
         token: {
           address: v2Pair.token0.id,
           chainId: token0ChainId,
           symbol: v2Pair.token0.symbol,
-          decimals: safeToNumber(v2Pair.token0.decimals, 18),
+          decimals: formatTokenInRouteDecimals(safeToNumber(v2Pair.token0.decimals, 18)),
+          ...tokenInRouteFotFieldsFromLocal(token0ChainId, v2Pair.token0.id),
         },
         quotient: v2Pair.reserve0,
       },
@@ -1284,7 +1737,8 @@ function buildPoolRoute(
           address: v2Pair.token1.id,
           chainId: token1ChainId,
           symbol: v2Pair.token1.symbol,
-          decimals: safeToNumber(v2Pair.token1.decimals, 18),
+          decimals: formatTokenInRouteDecimals(safeToNumber(v2Pair.token1.decimals, 18)),
+          ...tokenInRouteFotFieldsFromLocal(token1ChainId, v2Pair.token1.id),
         },
         quotient: v2Pair.reserve1,
       },
@@ -1322,12 +1776,18 @@ export async function findMultiHopRoute(
   maxHops: number = 3,
   initialDirectPools?: { v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }
 ): Promise<{
-  route: Array<Array<V3PoolInRoute | V2PoolInRoute>>
+  route: Array<Array<ClassicPoolInRoute>>
   quote: string
   quoteDecimals: string
 }> {
   const startTime = getCurrentTimestamp()
   const tradeType = isExactInput ? 'EXACT_INPUT' : 'EXACT_OUTPUT'
+  const routePhaseTiming: MultihopRoutePhaseTiming = {
+    graphLoadMs: 0,
+    graphEnrichmentMs: 0,
+    providerMs: 0,
+    legacyBfsMs: 0,
+  }
 
   const validation = validateMultihopInputs(
     chainId,
@@ -1381,7 +1841,78 @@ export async function findMultiHopRoute(
     }
   }
 
+  const graphLoadStart = getCurrentTimestamp()
+  await loadGraphPoolsForChain(chainId)
+  routePhaseTiming.graphLoadMs = getCurrentTimestamp() - graphLoadStart
+
+  const graphPoolsForChain = getLocalGraphPoolsForChain(chainId)
+  let tokenInInGraph =
+    graphPoolsForChain.length > 0 && graphIncludesToken(chainId, graphPoolsForChain, tokenIn)
+  let tokenOutInGraph =
+    graphPoolsForChain.length > 0 && graphIncludesToken(chainId, graphPoolsForChain, tokenOut)
+  const skipLocalGraphGate = shouldUseSubgraphFirstForQuote()
+  const directPoolsExhausted =
+    initialDirectPools == null ||
+    (initialDirectPools.v3Pools.length === 0 && initialDirectPools.v2Pools.length === 0)
+  let tokenMissingFromLocalGraph =
+    graphPoolsForChain.length > 0 && (!tokenInInGraph || !tokenOutInGraph)
+
+  // Production closed loop: missing long-tail (RLUSD) → hub-edge subgraph enrich before fast-fail / BFS.
+  if (tokenMissingFromLocalGraph && shouldUseSubgraphFirstForQuote()) {
+    const enrichStart = getCurrentTimestamp()
+    try {
+      const { ensureTokensCoveredInLocalGraph } = await import('./quoteService.multihop.graphEnrichment.js')
+      const enrich = await ensureTokensCoveredInLocalGraph(chainId, [tokenIn, tokenOut])
+      if (enrich.mergedCount > 0) {
+        const refreshed = getLocalGraphPoolsForChain(chainId)
+        tokenInInGraph = graphIncludesToken(chainId, refreshed, tokenIn)
+        tokenOutInGraph = graphIncludesToken(chainId, refreshed, tokenOut)
+        tokenMissingFromLocalGraph = !tokenInInGraph || !tokenOutInGraph
+      }
+    } catch (err) {
+      getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'graph_enrichment_failed', {
+        chainId,
+        tokenIn: lowerTokenIn,
+        tokenOut: lowerTokenOut,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      routePhaseTiming.graphEnrichmentMs = getCurrentTimestamp() - enrichStart
+    }
+  }
+
+  if (!skipLocalGraphGate && tokenMissingFromLocalGraph) {
+    const quoteDecimals = isExactInput ? tokenOutDecimals : tokenInDecimals
+    getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'token_not_in_local_graph', {
+      chainId,
+      tokenIn: lowerTokenIn,
+      tokenOut: lowerTokenOut,
+      tokenInInGraph,
+      tokenOutInGraph,
+      graphPoolCount: graphPoolsForChain.length,
+      elapsedMs: getCurrentTimestamp() - startTime,
+    })
+    return { route: [], quote: '0', quoteDecimals: String(quoteDecimals) }
+  }
+
+  // Subgraph-first: still fast-fail when direct pool lookup is empty and token(s) absent from local graph
+  // (same outcome as token_not_in_local_graph_after_provider, without LocalGraphRouteProvider.getRoute).
+  if (skipLocalGraphGate && directPoolsExhausted && tokenMissingFromLocalGraph) {
+    const quoteDecimals = isExactInput ? tokenOutDecimals : tokenInDecimals
+    getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'token_not_in_local_graph_fast_fail', {
+      chainId,
+      tokenIn: lowerTokenIn,
+      tokenOut: lowerTokenOut,
+      tokenInInGraph,
+      tokenOutInGraph,
+      graphPoolCount: graphPoolsForChain.length,
+      elapsedMs: getCurrentTimestamp() - startTime,
+    })
+    return { route: [], quote: '0', quoteDecimals: String(quoteDecimals) }
+  }
+
   try {
+    const providerStart = getCurrentTimestamp()
     const providerResult = await findMultiHopRouteWithProvider(
       chainId,
       tokenIn,
@@ -1394,7 +1925,8 @@ export async function findMultiHopRoute(
       isExactInput,
       maxHopsClamped
     )
-    if (providerResult && providerResult.route.length > 0 && providerResult.quote !== '0') {
+    routePhaseTiming.providerMs = getCurrentTimestamp() - providerStart
+    if (providerResult.outcome === 'routed' && providerResult.route.length > 0 && providerResult.quote !== '0') {
       getLogger().info('quoteService.multihop', 'findMultiHopRoute', 'provider_route_found', {
         chainId,
         tokenIn: lowerTokenIn,
@@ -1403,7 +1935,43 @@ export async function findMultiHopRoute(
         hops: providerResult.route[0]?.length ?? 0,
         quote: providerResult.quote,
       })
-      return providerResult
+      const totalMs = getCurrentTimestamp() - startTime
+      warnSlowMultihopRouteBuilding(chainId, lowerTokenIn, lowerTokenOut, totalMs, routePhaseTiming)
+      return {
+        route: providerResult.route,
+        quote: providerResult.quote,
+        quoteDecimals: providerResult.quoteDecimals,
+      }
+    }
+    if (providerResult.outcome === 'no_trade') {
+      const quoteDecimals = isExactInput ? tokenOutDecimals : tokenInDecimals
+      if (graphPoolsForChain.length > 0 && (!tokenInInGraph || !tokenOutInGraph)) {
+        getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'token_not_in_local_graph_after_provider', {
+          chainId,
+          tokenIn: lowerTokenIn,
+          tokenOut: lowerTokenOut,
+          tokenInInGraph,
+          tokenOutInGraph,
+          graphPoolCount: graphPoolsForChain.length,
+          elapsedMs: getCurrentTimestamp() - startTime,
+        })
+        return { route: [], quote: '0', quoteDecimals: String(quoteDecimals) }
+      }
+      getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'provider_no_route_falling_back_to_bfs', {
+        chainId,
+        tokenIn: lowerTokenIn,
+        tokenOut: lowerTokenOut,
+        graphPoolCount: graphPoolsForChain.length,
+        elapsedMs: getCurrentTimestamp() - startTime,
+      })
+    } else if (providerResult.outcome === 'unconvertible_trade') {
+      getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'provider_unconvertible_falling_back_to_bfs', {
+        chainId,
+        tokenIn: lowerTokenIn,
+        tokenOut: lowerTokenOut,
+        graphPoolCount: graphPoolsForChain.length,
+        elapsedMs: getCurrentTimestamp() - startTime,
+      })
     }
   } catch (error) {
     const graphPoolCount = getLocalGraphPoolsForChain(chainId).length
@@ -1416,6 +1984,8 @@ export async function findMultiHopRoute(
       error: getErrorMessage(error),
     })
   }
+
+  const legacyBfsStart = getCurrentTimestamp()
 
   // 单次多跳搜索内按代币对缓存池子；key 与 CacheKeyBuilder 一致用 tokenSortsBefore 规范 token0 < token1
   const poolCache = new Map<string, { v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }>()
@@ -1445,7 +2015,7 @@ export async function findMultiHopRoute(
   }
 
   const directPools = await getPoolsCached(chainId, tokenIn, tokenOut)
-  let bestRoute: Array<(V3PoolInRoute | V2PoolInRoute)[]> = []
+  let bestRoute: Array<ClassicPoolInRoute[]> = []
   let bestQuote = BigNumber.from(0)
   const quoteDecimalsByType = isExactInput ? tokenOutDecimals : tokenInDecimals
   let bestQuoteDecimals = String(quoteDecimalsByType)
@@ -1461,24 +2031,24 @@ export async function findMultiHopRoute(
 
   // 评估直接路径（池子可能为 DEFAULT_NATIVE_ADDRESS 或 WETH，transform 已统一；此处用请求的 tokenIn/tokenOut 即可匹配）
   if (hasDirectPools) {
-    const bestPool = directPools.v3Pools[0] || directPools.v2Pools[0]
-    const isV3 = directPools.v3Pools.length > 0
-    const quote = calculateSingleHopQuote(
-      bestPool,
-      isV3,
-      tokenIn,
-      tokenInDecimals,
-      tokenOut,
-      tokenOutDecimals,
-      amountBN,
-      isExactInput,
-      chainId
-    )
-
-    if (isPositive(quote)) {
+    for (const pool of directPools.v3Pools) {
+      const quote = calculateSingleHopQuote(
+        pool,
+        true,
+        tokenIn,
+        tokenInDecimals,
+        tokenOut,
+        tokenOutDecimals,
+        amountBN,
+        isExactInput,
+        chainId
+      )
+      if (!isPositive(quote)) {
+        continue
+      }
       const poolRoute = buildPoolRoute(
-        bestPool,
-        isV3,
+        pool,
+        true,
         tokenIn,
         chainId,
         tokenInDecimals,
@@ -1492,6 +2062,42 @@ export async function findMultiHopRoute(
       )
       bestRoute = [[poolRoute]]
       bestQuote = quote
+      break
+    }
+    if (!isPositive(bestQuote)) {
+      for (const pool of directPools.v2Pools) {
+        const quote = calculateSingleHopQuote(
+          pool,
+          false,
+          tokenIn,
+          tokenInDecimals,
+          tokenOut,
+          tokenOutDecimals,
+          amountBN,
+          isExactInput,
+          chainId
+        )
+        if (!isPositive(quote)) {
+          continue
+        }
+        const poolRoute = buildPoolRoute(
+          pool,
+          false,
+          tokenIn,
+          chainId,
+          tokenInDecimals,
+          tokenInSymbol,
+          tokenOut,
+          chainId,
+          tokenOutDecimals,
+          tokenOutSymbol,
+          amountBN.toString(),
+          quote.toString()
+        )
+        bestRoute = [[poolRoute]]
+        bestQuote = quote
+        break
+      }
     }
   }
 
@@ -1813,9 +2419,13 @@ export async function findMultiHopRoute(
     }
   }
 
+  routePhaseTiming.legacyBfsMs = getCurrentTimestamp() - legacyBfsStart
+
   const durationMs = getCurrentTimestamp() - startTime
   const hops = bestRoute.length > 0 ? bestRoute[0].length : 0
   const success = bestRoute.length > 0 && isPositive(bestQuote)
+
+  warnSlowMultihopRouteBuilding(chainId, lowerTokenIn, lowerTokenOut, durationMs, routePhaseTiming)
 
   getLogger().info('quoteService.multihop', 'findMultiHopRoute', 'multihop_done', {
     chainId,
@@ -1823,6 +2433,10 @@ export async function findMultiHopRoute(
     tokenOut: lowerTokenOut,
     type: tradeType,
     durationMs,
+    graphLoadMs: routePhaseTiming.graphLoadMs,
+    graphEnrichmentMs: routePhaseTiming.graphEnrichmentMs,
+    providerMs: routePhaseTiming.providerMs,
+    legacyBfsMs: routePhaseTiming.legacyBfsMs,
     success,
     hops,
     quote: bestQuote.toString(),
@@ -1833,6 +2447,37 @@ export async function findMultiHopRoute(
     route: bestRoute,
     quote: bestQuote.toString(),
     quoteDecimals: bestQuoteDecimals,
+  }
+}
+
+export interface QuoteGraphPairCoverage {
+  chainId: number
+  tokenIn: string
+  tokenOut: string
+  graphPoolCount: number
+  tokenInInGraph: boolean
+  tokenOutInGraph: boolean
+  /** Both tokens appear in at least one graph pool leg (required for provider search). */
+  pairEligibleForProvider: boolean
+}
+
+/** Quote routing graph presence for a token pair (local-first / LocalGraphRouteProvider). */
+export function getQuoteGraphPairCoverage(
+  chainId: number,
+  tokenIn: string,
+  tokenOut: string
+): QuoteGraphPairCoverage {
+  const pools = getLocalGraphPoolsForChain(chainId)
+  const tokenInInGraph = pools.length > 0 && graphIncludesToken(chainId, pools, tokenIn)
+  const tokenOutInGraph = pools.length > 0 && graphIncludesToken(chainId, pools, tokenOut)
+  return {
+    chainId,
+    tokenIn: tokenIn.toLowerCase(),
+    tokenOut: tokenOut.toLowerCase(),
+    graphPoolCount: pools.length,
+    tokenInInGraph,
+    tokenOutInGraph,
+    pairEligibleForProvider: tokenInInGraph && tokenOutInGraph,
   }
 }
 

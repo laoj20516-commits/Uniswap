@@ -1,7 +1,6 @@
-import { describe, expect, it } from '@jest/globals'
 import { Percent, Token } from '@laotl5342/sdk-core'
 import JSBI from 'jsbi'
-import { PaymentsExtended } from './paymentsExtended'
+import { PaymentsExtended } from './paymentsExtended.js'
 
 const recipient = '0x0000000000000000000000000000000000000003'
 const amount = JSBI.BigInt(123)

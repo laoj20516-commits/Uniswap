@@ -57,7 +57,12 @@ export function RestoreWalletModal(): JSX.Element | null {
   }
 
   return (
-    <Modal hideHandlebar backgroundColor={colors.surface1!.val} isDismissible={false} name={ModalName.RestoreWallet}>
+    <Modal
+      hideHandlebar
+      backgroundColor={colors.surface1.val}
+      isDismissible={false}
+      name={ModalName.RestoreWallet}
+    >
       <Flex centered gap="$spacing24" px="$spacing24" py="$spacing12" backgroundColor="$surface1">
         <Flex
           centered

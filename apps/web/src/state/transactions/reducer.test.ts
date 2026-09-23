@@ -117,7 +117,7 @@ describe('transaction reducer', () => {
       )
       expect(store.getState()).toEqual({})
     })
-    it('sets lastCheckedBlockNumber', () => {
+    it('sets lastCheckedBlockNumber and lastCheckedAt', () => {
       store.dispatch(
         addTransaction({
           hash: '0x0',
@@ -132,20 +132,23 @@ describe('transaction reducer', () => {
           from: ACCOUNT_0X0,
         }),
       )
+      const before = Date.now()
       store.dispatch(
         checkedTransaction({
           account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 1,
+          checkedAt: before,
         }),
       )
       const tx = store.getState()[ACCOUNT_0X0]?.[UniverseChainId.Mainnet]?.[
         '0x0'
       ] as PendingTransactionDetails
       expect(tx.lastCheckedBlockNumber).toEqual(1)
+      expect(tx.lastCheckedAt).toEqual(before)
     })
-    it('never decreases', () => {
+    it('never decreases lastCheckedBlockNumber and refreshes lastCheckedAt', () => {
       store.dispatch(
         addTransaction({
           hash: '0x0',
@@ -166,6 +169,7 @@ describe('transaction reducer', () => {
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 3,
+          checkedAt: 1_000,
         }),
       )
       store.dispatch(
@@ -174,12 +178,14 @@ describe('transaction reducer', () => {
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 1,
+          checkedAt: 2_000,
         }),
       )
       const tx = store.getState()[ACCOUNT_0X0]?.[UniverseChainId.Mainnet]?.[
         '0x0'
       ] as PendingTransactionDetails
       expect(tx.lastCheckedBlockNumber).toEqual(3)
+      expect(tx.lastCheckedAt).toEqual(2_000)
     })
   })
 

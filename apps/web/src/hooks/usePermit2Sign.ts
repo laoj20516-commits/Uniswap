@@ -1,40 +1,61 @@
-// src/hooks/usePermit2Sign.ts  – 自定义 Permit2 签名 Hook（4 参数版本）
-import { PERMIT2_ABI } from 'constants/abis'
-import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
+import {
+  getPermit2Address,
+  PERMIT2_ALLOWANCE_EXPIRATION_SECONDS,
+  PERMIT2_SIG_DEADLINE_SECONDS,
+} from 'constants/permit2'
 import { usePermit2Builder } from 'hooks/usePermit2Builder'
 import { usePermit2Context } from 'hooks/usePermit2Context'
 import { useCallback, useState } from 'react'
-import type { Address, EnhancedPermitSingle, SerializablePermitSingle } from 'types/permit2'
+import type { Address, SerializablePermitSingle } from 'types/permit2'
+import { PERMIT2_ABI } from 'uniswap/src/abis/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
+import { serializePermit } from 'utils/permit2'
 import {
   PERMIT2_FLOW_PRECONDITION_MESSAGES,
   getPermit2FlowErrorMessageOnly,
   isExpectedPermit2FlowBusinessError,
   isUserRejectedWalletError,
 } from 'utils/permit2FlowErrors'
-import { Hash, WalletClient, getAddress, isAddress } from 'viem'
+import { resolveWalletActiveChainId } from 'utils/walletClientChain'
+import { Hash, getAddress, isAddress } from 'viem'
+
+/**
+ * Parse Permit2 `allowance` return → nonce.
+ * viem may return a tuple `[amount, expiration, nonce]` and/or a named object;
+ * `uint48` fields are often `number`, not `bigint`.
+ */
+export function parsePermit2AllowanceNonce(result: unknown): bigint | null {
+  const coerce = (value: unknown): bigint | null => {
+    if (typeof value === 'bigint') {
+      return value
+    }
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      return BigInt(value)
+    }
+    if (typeof value === 'string' && value.length > 0) {
+      try {
+        return BigInt(value)
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+
+  if (Array.isArray(result)) {
+    return coerce(result[2])
+  }
+  if (typeof result === 'object' && result !== null) {
+    return coerce((result as { nonce?: unknown }).nonce)
+  }
+  return null
+}
 
 /**
  * Hook: usePermit2Sign
- * - 彻底移除对 `expiration` / `nonce` 的 `Number()` 强转，保持 bigint
- * - 彻底移除本地 nonce 缓存逻辑，每次都链上查 nonce
- * - 4 参数版本：sign(token, spender, amount, deadline)
- * - 使用本地常量文件，避免与 uniswap 包冲突
+ * EIP-712 via usePermit2Builder → AllowanceTransfer.getPermitData (same as usePermitAllowance).
+ * Wire format via {@link serializePermit} (same as POST /api/permit2/submit).
  */
-function toSerializablePermit(message: EnhancedPermitSingle): SerializablePermitSingle {
-  return {
-    details: {
-      token: message.details.token,
-      amount: message.details.amount.toString(),
-      expiration: message.details.expiration.toString(),
-      nonce: message.details.nonce.toString(),
-    },
-    spender: message.spender,
-    sigDeadline: message.sigDeadline.toString(),
-    chainId: message.chainId,
-  }
-}
-
 export function usePermit2Sign() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
@@ -46,19 +67,21 @@ export function usePermit2Sign() {
       token: Address,
       spender: Address,
       amount: bigint,
-      deadline?: bigint,
+      deadlines?: {
+        expiration?: bigint
+        sigDeadline?: bigint
+      },
     ): Promise<{ signature: Hash; nonce: bigint; serializedPermit: SerializablePermitSingle }> => {
       getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> called', {
         token,
         spender,
         amount,
-        deadline,
+        deadlines,
       })
       setIsLoading(true)
       setError(null)
 
       try {
-        // ----- 参数验证 -----
         if (!isAddress(getAddress(token))) {
           throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_TOKEN_ADDRESS)
         }
@@ -69,7 +92,6 @@ export function usePermit2Sign() {
           throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.INVALID_AMOUNT)
         }
 
-        // ----- 钱包准备 -----
         const {
           walletClient: client,
           publicClient: provider,
@@ -79,50 +101,49 @@ export function usePermit2Sign() {
           throw new Error('PUBLIC_CLIENT_NOT_READY')
         }
 
-        // ----- 每次都链上查 nonce -----
+        const walletActiveChainId = await resolveWalletActiveChainId(client)
+        if (walletActiveChainId != null && walletActiveChainId !== chainId) {
+          throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.CHAIN_ID_MISMATCH)
+        }
+
         const result = await provider.readContract({
-          address: getAddress(getPermit2Address(chainId)),
+          address: getPermit2Address(chainId),
           abi: PERMIT2_ABI,
           functionName: 'allowance',
           args: [walletAddress, getAddress(token), getAddress(spender)],
         })
-        let nonce: bigint | null = null
-        if (Array.isArray(result)) {
-          nonce = typeof result[2] === 'bigint' ? result[2] : null
-        } else if (typeof result === 'object' && result !== null) {
-          const maybeNonce = (result as { nonce?: unknown }).nonce
-          if (typeof maybeNonce === 'bigint') {
-            nonce = maybeNonce
-          } else if (typeof maybeNonce === 'number') {
-            nonce = BigInt(maybeNonce)
-          }
-        }
+        const nonce = parsePermit2AllowanceNonce(result)
         if (nonce === null) {
+          getLogger().warn('usePermit2Sign', 'sign', '[Permit2] allowance nonce parse failed', {
+            result,
+            chainId,
+            token,
+            spender,
+          })
           throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.FAILED_TO_FETCH_NONCE)
         }
 
-        // ----- 默认 7 天后失效 -----
-        const expiration = BigInt(Math.floor(Date.now() / 1000) + 7 * 24 * 3600)
+        const nowSec = BigInt(Math.floor(Date.now() / 1000))
         const permit = buildPermit({
           chainId,
           token,
           spender,
           amount,
-          deadline: deadline ?? expiration,
+          expiration: deadlines?.expiration ?? nowSec + BigInt(PERMIT2_ALLOWANCE_EXPIRATION_SECONDS),
+          sigDeadline: deadlines?.sigDeadline ?? nowSec + BigInt(PERMIT2_SIG_DEADLINE_SECONDS),
           nonce,
         })
         getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', permit)
 
-        // ----- 直接 BigInt 签名 -----
         getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] will call signTypedData', {
           account: walletAddress,
           domain: permit.domain,
           message: permit.message,
         })
-        const signature = await (client as WalletClient).signTypedData({
+        const signature = await client.signTypedData({
           account: walletAddress,
           domain: permit.domain,
-          types: PERMIT2_TYPE,
+          types: permit.types,
           primaryType: 'PermitSingle',
           message: {
             ...permit.message,
@@ -138,7 +159,7 @@ export function usePermit2Sign() {
         return {
           signature,
           nonce,
-          serializedPermit: toSerializablePermit(permit.message),
+          serializedPermit: serializePermit(permit.message),
         }
       } catch (err: unknown) {
         if (isUserRejectedWalletError(err)) {

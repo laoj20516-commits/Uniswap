@@ -33,6 +33,7 @@ export {
   DERIVE_SQRT_PRICE_SCALE,
   coercePoolNumericString,
   deriveSqrtPriceX96FromToken0Price,
+  humanToken0PriceToRawRatio,
   deriveSqrtPriceX96FromToken1Price,
   deriveSqrtRatioX96FromPoolFields,
   type PoolSqrtPriceSourceFields,

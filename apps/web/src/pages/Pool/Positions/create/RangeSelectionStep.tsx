@@ -1,7 +1,8 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, Price } from '@uniswap/sdk-core'
-import { LiquidityRangeInput } from 'components/Charts/LiquidityRangeInput/LiquidityRangeInput'
 import { PositionInfo } from 'components/Liquidity/types'
+import { D3LiquidityRangeInput } from 'features/Liquidity/charts/D3LiquidityRangeInput/D3LiquidityRangeInput'
+import { RangeAmountInputPriceMode } from 'features/Liquidity/Create/types'
 import { BaseQuoteFiatAmount } from 'pages/Pool/Positions/create/BaseQuoteFiatAmount'
 import {
   useCreatePositionContext,
@@ -11,11 +12,12 @@ import { PoolOutOfSyncError } from 'pages/Pool/Positions/create/PoolOutOfSyncErr
 import { PositionOutOfRangeError } from 'pages/Pool/Positions/create/PositionOutOfRangeError'
 import { useTokenControlOptions } from 'pages/Pool/Positions/create/hooks/useTokenControlOptions'
 import { CreatePositionInfo, PriceRangeState } from 'pages/Pool/Positions/create/types'
-import { getInvertedTuple } from 'pages/Pool/Positions/create/utils'
+import { getInvertedTuple, getCurrencyWithWrap } from 'pages/Pool/Positions/create/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRangeHopCallbacks } from 'state/mint/v3/hooks'
 import { tryParsePrice } from 'state/mint/v3/utils'
+import { PositionField } from 'types/position'
 import {
   AnimatePresence,
   Button,
@@ -379,9 +381,19 @@ function RangeInput({
   const handlePriceRangeInput = useCallback(
     (input: RangeSelectionInput, value: string) => {
       if (input === RangeSelectionInput.MIN) {
-        setPriceRangeState((prev) => ({ ...prev, minPrice: value, fullRange: false }))
+        setPriceRangeState((prev) => ({
+          ...prev,
+          minPrice: value,
+          minTick: undefined,
+          fullRange: false,
+        }))
       } else {
-        setPriceRangeState((prev) => ({ ...prev, maxPrice: value, fullRange: false }))
+        setPriceRangeState((prev) => ({
+          ...prev,
+          maxPrice: value,
+          maxTick: undefined,
+          fullRange: false,
+        }))
       }
 
       setTypedValue(value)
@@ -520,9 +532,19 @@ export const SelectPriceRangeStep = ({
   const handleSelectToken = useCallback(
     (option: string) => {
       if (option === token0?.symbol) {
-        setPriceRangeState((prevState) => ({ ...prevState, priceInverted: false }))
+        setPriceRangeState((prevState) => ({
+          ...prevState,
+          priceInverted: false,
+          minTick: undefined,
+          maxTick: undefined,
+        }))
       } else {
-        setPriceRangeState((prevState) => ({ ...prevState, priceInverted: true }))
+        setPriceRangeState((prevState) => ({
+          ...prevState,
+          priceInverted: true,
+          minTick: undefined,
+          maxTick: undefined,
+        }))
       }
     },
     [token0?.symbol, setPriceRangeState],
@@ -587,13 +609,13 @@ export const SelectPriceRangeStep = ({
           ...prevState,
           minPrice: '',
           maxPrice: '',
+          minTick: undefined,
+          maxTick: undefined,
           fullRange: true,
         }))
       } else {
         setPriceRangeState((prevState) => ({
           ...prevState,
-          minPrice: undefined,
-          maxPrice: undefined,
           fullRange: false,
         }))
       }
@@ -626,43 +648,66 @@ export const SelectPriceRangeStep = ({
     ]
   }, [isSorted, prices, ticksAtLimit, initialPosition])
 
-  const handleChartRangeInput = useCallback(
-    (input: RangeSelectionInput, value: string | undefined) => {
-      if (priceRangeState.fullRange || initialPosition?.isOutOfRange) {
-        return
-      } else if (input === RangeSelectionInput.MIN) {
-        setPriceRangeState((prev) => ({ ...prev, minPrice: value, fullRange: false }))
-      } else {
-        setPriceRangeState((prev) => ({ ...prev, maxPrice: value, fullRange: false }))
-      }
-    },
-    [priceRangeState.fullRange, initialPosition?.isOutOfRange, setPriceRangeState],
+  const sdkCurrencies = useMemo(
+    () => ({
+      [PositionField.TOKEN0]: getCurrencyWithWrap(token0, derivedPositionInfo.protocolVersion),
+      [PositionField.TOKEN1]: getCurrencyWithWrap(token1, derivedPositionInfo.protocolVersion),
+    }),
+    [token0, token1, derivedPositionInfo.protocolVersion],
   )
 
-  const { rangeInputMinPrice, rangeInputMaxPrice } = useMemo(() => {
-    if (priceRangeState.fullRange && !initialPosition?.isOutOfRange) {
-      return {
-        rangeInputMinPrice: undefined,
-        rangeInputMaxPrice: undefined,
-      }
-    }
+  const pool =
+    derivedPositionInfo.protocolVersion === ProtocolVersion.V3 ||
+    derivedPositionInfo.protocolVersion === ProtocolVersion.V4
+      ? derivedPositionInfo.pool
+      : undefined
+  const poolTickCurrent = pool && 'tickCurrent' in pool ? pool.tickCurrent : undefined
+  const poolTickSpacing = pool?.tickSpacing ?? fee.tickSpacing
 
-    if (invertPrice) {
-      return {
-        rangeInputMinPrice: prices?.[1]
-          ? parseFloat(prices?.[1].invert().toSignificant(8))
-          : undefined,
-        rangeInputMaxPrice: prices?.[0]
-          ? parseFloat(prices?.[0].invert().toSignificant(8))
-          : undefined,
-      }
+  const currentPriceNumber = useMemo(() => {
+    if (!price) {
+      return undefined
     }
+    const display = invertPrice ? price.invert() : price
+    return parseFloat(display.toSignificant(8))
+  }, [price, invertPrice])
 
-    return {
-      rangeInputMinPrice: prices?.[0] ? parseFloat(prices?.[0].toSignificant(8)) : undefined,
-      rangeInputMaxPrice: prices?.[1] ? parseFloat(prices?.[1].toSignificant(8)) : undefined,
-    }
-  }, [priceRangeState.fullRange, prices, invertPrice, initialPosition])
+  const setMinTickFromChart = useCallback(
+    (tick?: number) => {
+      if (priceRangeState.fullRange || initialPosition?.isOutOfRange) {
+        return
+      }
+      setPriceRangeState((prev) => {
+        if (tick !== undefined && prev.maxTick !== undefined && tick >= prev.maxTick) {
+          return { ...prev, minTick: prev.maxTick - poolTickSpacing, fullRange: false }
+        }
+        return { ...prev, minTick: tick, fullRange: false }
+      })
+    },
+    [priceRangeState.fullRange, initialPosition?.isOutOfRange, poolTickSpacing, setPriceRangeState],
+  )
+
+  const setMaxTickFromChart = useCallback(
+    (tick?: number) => {
+      if (priceRangeState.fullRange || initialPosition?.isOutOfRange) {
+        return
+      }
+      setPriceRangeState((prev) => {
+        if (tick !== undefined && prev.minTick !== undefined && tick <= prev.minTick) {
+          return { ...prev, maxTick: prev.minTick + poolTickSpacing, fullRange: false }
+        }
+        return { ...prev, maxTick: tick, fullRange: false }
+      })
+    },
+    [priceRangeState.fullRange, initialPosition?.isOutOfRange, poolTickSpacing, setPriceRangeState],
+  )
+
+  const setInputMode = useCallback(
+    (inputMode: RangeAmountInputPriceMode) => {
+      setPriceRangeState((prev) => ({ ...prev, inputMode }))
+    },
+    [setPriceRangeState],
+  )
 
   const invalidState =
     onDisableContinue ||
@@ -671,21 +716,29 @@ export const SelectPriceRangeStep = ({
     (derivedPositionInfo.creatingPoolOrPair &&
       (!priceRangeState.initialPrice || priceRangeState.initialPrice.length === 0))
 
-  // Setting min/max price to empty string resets them to defaults (0 / Infinity)
+  // Clear ticks so chart / derived info can apply defaults (0 / Infinity).
   const setFallbackRangePrices = useCallback(() => {
     if (initialPosition?.isOutOfRange) {
       return
     }
 
-    handleChartRangeInput(RangeSelectionInput.MIN, '')
-    handleChartRangeInput(RangeSelectionInput.MAX, '')
-  }, [handleChartRangeInput, initialPosition?.isOutOfRange])
+    setPriceRangeState((prev) => ({
+      ...prev,
+      minTick: undefined,
+      maxTick: undefined,
+      minPrice: '',
+      maxPrice: '',
+      fullRange: false,
+    }))
+  }, [initialPosition?.isOutOfRange, setPriceRangeState])
 
-  // If no pool is found for custom range, set min/max price to defaults
+  // If no pool is found for custom range, reset so defaults apply (once: prices become '').
   useEffect(() => {
     if (
       !priceRangeState.fullRange &&
       !derivedPositionInfo.poolId &&
+      priceRangeState.minTick === undefined &&
+      priceRangeState.maxTick === undefined &&
       priceRangeState.minPrice === undefined &&
       priceRangeState.maxPrice === undefined
     ) {
@@ -693,6 +746,8 @@ export const SelectPriceRangeStep = ({
     }
   }, [
     priceRangeState.fullRange,
+    priceRangeState.minTick,
+    priceRangeState.maxTick,
     priceRangeState.minPrice,
     priceRangeState.maxPrice,
     derivedPositionInfo.poolId,
@@ -704,7 +759,7 @@ export const SelectPriceRangeStep = ({
   }
 
   const isDisabled = initialPosition?.isOutOfRange
-  const showIncrementButtons = !!derivedPositionInfo.pool && !priceRangeState.fullRange
+  const showIncrementButtons = !!pool && !priceRangeState.fullRange
 
   return (
     <>
@@ -726,10 +781,10 @@ export const SelectPriceRangeStep = ({
         )}
         {!initialPosition?.isOutOfRange && (
           <Text variant="body3" color="$neutral2">
-            {derivedPositionInfo.creatingPoolOrPair
-              ? t('position.provide.liquidityDescription.creatingPool')
-              : priceRangeState.fullRange
-              ? t('position.provide.liquidityDescription')
+            {priceRangeState.fullRange
+              ? derivedPositionInfo.creatingPoolOrPair
+                ? t('position.provide.liquidityDescription.creatingPool')
+                : t('position.provide.liquidityDescription')
               : t('position.provide.liquidityDescription.custom')}
           </Text>
         )}
@@ -749,74 +804,60 @@ export const SelectPriceRangeStep = ({
               zIndex={zIndexes.overlay}
             />
           )}
-          {baseCurrency && quoteCurrency && derivedPositionInfo.poolId && (
-            <Flex
-              backgroundColor="$surface2"
-              p="$padding16"
-              gap="$gap16"
-              borderRadius={derivedPositionInfo.poolId ? '$none' : '$rounded20'}
-              borderTopLeftRadius={derivedPositionInfo.poolId ? '$rounded20' : '$none'}
-              borderTopRightRadius={derivedPositionInfo.poolId ? '$rounded20' : '$none'}
-              $lg={{
-                px: '$spacing8',
+          {baseCurrency &&
+          quoteCurrency &&
+          derivedPositionInfo.poolId &&
+          poolTickCurrent !== undefined &&
+          poolTickSpacing !== undefined ? (
+            <D3LiquidityRangeInput
+              key={buildRangeInputKey({ derivedPositionInfo, priceRangeState })}
+              baseCurrency={baseCurrency}
+              quoteCurrency={quoteCurrency}
+              sdkCurrencies={sdkCurrencies}
+              currencyControlOptions={controlOptions}
+              priceInverted={priceRangeState.priceInverted}
+              feeTier={fee.feeAmount}
+              tickSpacing={poolTickSpacing}
+              protocolVersion={derivedPositionInfo.protocolVersion}
+              poolId={derivedPositionInfo.poolId}
+              poolOrPairLoading={derivedPositionInfo.poolOrPairLoading}
+              creatingPoolOrPair={creatingPoolOrPair}
+              price={invertPrice ? price?.invert() : price}
+              hook={hook}
+              currentPrice={currentPriceNumber}
+              isFullRange={priceRangeState.fullRange}
+              currentTick={poolTickCurrent}
+              minTick={priceRangeState.minTick}
+              maxTick={priceRangeState.maxTick}
+              inputMode={priceRangeState.inputMode ?? RangeAmountInputPriceMode.PRICE}
+              setInputMode={setInputMode}
+              setMinTick={setMinTickFromChart}
+              setMaxTick={setMaxTickFromChart}
+              setIsFullRange={(isFullRange: boolean) => {
+                handleSelectRange(isFullRange ? RangeSelection.FULL : RangeSelection.CUSTOM)
               }}
-            >
-              <Flex
-                row
-                justifyContent="space-between"
-                alignItems="center"
-                $sm={{ row: false, alignItems: 'flex-start', gap: '$gap8' }}
-              >
-                <DisplayCurrentPrice price={invertPrice ? price?.invert() : price} />
-                {!creatingPoolOrPair && (
-                  <SegmentedControl
-                    options={controlOptions}
-                    selectedOption={baseCurrency?.symbol ?? ''}
-                    onSelectOption={handleSelectToken}
-                    size="smallThumbnail"
-                  />
-                )}
-              </Flex>
-              <LiquidityRangeInput
-                key={buildRangeInputKey({ derivedPositionInfo, priceRangeState })}
-                quoteCurrency={quoteCurrency}
-                baseCurrency={baseCurrency}
-                feeTier={fee.feeAmount}
-                hook={hook}
-                tickSpacing={derivedPositionInfo.pool?.tickSpacing}
-                protocolVersion={derivedPositionInfo.protocolVersion}
-                poolId={derivedPositionInfo.poolId}
-                disableBrushInteraction={priceRangeState.fullRange}
-                minPrice={rangeInputMinPrice}
-                maxPrice={rangeInputMaxPrice}
-                setMinPrice={(minPrice?: number) => {
-                  handleChartRangeInput(RangeSelectionInput.MIN, minPrice?.toString())
-                }}
-                setMaxPrice={(maxPrice?: number) => {
-                  handleChartRangeInput(RangeSelectionInput.MAX, maxPrice?.toString())
-                }}
-                setFallbackRangePrices={setFallbackRangePrices}
+              handleSelectToken={handleSelectToken}
+            />
+          ) : (
+            <Flex row gap="$gap4" $lg={{ row: false }}>
+              <RangeInput
+                input={RangeSelectionInput.MIN}
+                decrement={isSorted ? getDecrementLower : getIncrementUpper}
+                increment={isSorted ? getIncrementLower : getDecrementUpper}
+                value={rangeSelectionInputValues[0]}
+                showIncrementButtons={showIncrementButtons}
+                isInvalid={invalidRange}
+              />
+              <RangeInput
+                input={RangeSelectionInput.MAX}
+                decrement={isSorted ? getDecrementUpper : getIncrementLower}
+                increment={isSorted ? getIncrementUpper : getDecrementLower}
+                value={rangeSelectionInputValues[1]}
+                showIncrementButtons={showIncrementButtons}
+                isInvalid={invalidRange}
               />
             </Flex>
           )}
-          <Flex row gap="$gap4" $lg={{ row: false }}>
-            <RangeInput
-              input={RangeSelectionInput.MIN}
-              decrement={isSorted ? getDecrementLower : getIncrementUpper}
-              increment={isSorted ? getIncrementLower : getDecrementUpper}
-              value={rangeSelectionInputValues[0]}
-              showIncrementButtons={showIncrementButtons}
-              isInvalid={invalidRange}
-            />
-            <RangeInput
-              input={RangeSelectionInput.MAX}
-              decrement={isSorted ? getDecrementUpper : getIncrementLower}
-              increment={isSorted ? getIncrementUpper : getDecrementLower}
-              value={rangeSelectionInputValues[1]}
-              showIncrementButtons={showIncrementButtons}
-              isInvalid={invalidRange}
-            />
-          </Flex>
         </Flex>
         {(invalidPrice || invalidRange) && (
           <Flex row alignItems="center" px="$padding16" gap="$gap4">

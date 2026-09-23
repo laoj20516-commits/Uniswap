@@ -7,7 +7,11 @@ import { SignerManager } from 'wallet/src/features/wallet/signing/SignerManager'
 import { EthTypedMessage } from 'wallet/src/features/wallet/signing/types'
 
 // https://docs.ethers.io/v5/api/signer/#Signer--signing-methods
-export async function signMessage(message: string, account: Account, signerManager: SignerManager): Promise<string> {
+export async function signMessage(
+  message: string,
+  account: Account,
+  signerManager: SignerManager,
+): Promise<string> {
   const signer = await signerManager.getSignerForAccount(account)
   const formattedMessage = isHexString(message) ? arrayify(message) : message
   const signature = await signer.signMessage(formattedMessage)

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Project } from 'ts-morph'
 import {
   TRADING_API_MODIFY_REQUEST_BASENAMES,
@@ -8,6 +8,7 @@ import {
   addImport,
   getTradingApiGeneratedModelsDir,
   modifyType,
+  rewriteCanonicalChainIdModel,
   rewriteCanonicalRouteHopModels,
   runModifyTradingApiTypes,
 } from 'uniswap/src/data/tradingApi/modifyTradingApiTypes.logic'
@@ -31,10 +32,7 @@ describe('modifyTradingApiTypes.logic', () => {
   describe('addImport', () => {
     it('should add a new import from ../../types when none exists', () => {
       const project = new Project({ useInMemoryFileSystem: true })
-      const file = project.createSourceFile(
-        'Foo.ts',
-        `export type Foo = { x: string }\n`,
-      )
+      const file = project.createSourceFile('Foo.ts', `export type Foo = { x: string }\n`)
       addImport(file, 'GasStrategy')
       expect(file.getFullText()).toMatch(/\{\s*GasStrategy\s*\}\s*from\s*['"]\.\.\/\.\.\/types['"]/)
     })
@@ -46,8 +44,15 @@ describe('modifyTradingApiTypes.logic', () => {
         `import type { Other } from '../../types'\nexport type Foo = { x: string }\n`,
       )
       addImport(file, 'GasStrategy')
-      const decl = file.getImportDeclaration((imp) => imp.getModuleSpecifierValue() === '../../types')
-      expect(decl?.getNamedImports().map((n) => n.getName()).sort()).toEqual(['GasStrategy', 'Other'])
+      const decl = file.getImportDeclaration(
+        (imp) => imp.getModuleSpecifierValue() === '../../types',
+      )
+      expect(
+        decl
+          ?.getNamedImports()
+          .map((n) => n.getName())
+          .sort(),
+      ).toEqual(['GasStrategy', 'Other'])
     })
 
     it('should not duplicate a named import', () => {
@@ -57,7 +62,9 @@ describe('modifyTradingApiTypes.logic', () => {
         `import type { GasStrategy } from '../../types'\nexport type Foo = { x: string }\n`,
       )
       addImport(file, 'GasStrategy')
-      const decl = file.getImportDeclaration((imp) => imp.getModuleSpecifierValue() === '../../types')
+      const decl = file.getImportDeclaration(
+        (imp) => imp.getModuleSpecifierValue() === '../../types',
+      )
       expect(decl?.getNamedImports().map((n) => n.getName())).toEqual(['GasStrategy'])
     })
   })
@@ -69,7 +76,9 @@ describe('modifyTradingApiTypes.logic', () => {
         'QuoteRequest.ts',
         `export type QuoteRequest = {\n  chainId: number\n}\n`,
       )
-      modifyType(file, 'QuoteRequest', [{ name: 'gasStrategies', type: 'GasStrategy[]', isOptional: true }])
+      modifyType(file, 'QuoteRequest', [
+        { name: 'gasStrategies', type: 'GasStrategy[]', isOptional: true },
+      ])
       expect(file.getFullText()).toContain('gasStrategies?: GasStrategy[]')
     })
 
@@ -79,9 +88,33 @@ describe('modifyTradingApiTypes.logic', () => {
         'QuoteRequest.ts',
         `export type QuoteRequest = {\n  gasStrategies?: GasStrategy[]\n}\n`,
       )
-      modifyType(file, 'QuoteRequest', [{ name: 'gasStrategies', type: 'GasStrategy[]', isOptional: true }])
+      modifyType(file, 'QuoteRequest', [
+        { name: 'gasStrategies', type: 'GasStrategy[]', isOptional: true },
+      ])
       const matches = file.getFullText().match(/gasStrategies/g)
       expect(matches?.length).toBe(1)
+    })
+  })
+
+  describe('rewriteCanonicalChainIdModel', () => {
+    let dir: string
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'trading-api-chain-id-'))
+    })
+    afterEach(() => {
+      if (dir && existsSync(dir)) {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
+
+    it('should re-export ChainId from types/tradingApiChainId', () => {
+      rewriteCanonicalChainIdModel(dir)
+
+      const banner =
+        '/* Rewritten by modifyTradingApiTypes.logic.ts (run-add-local-types.cjs) — tradingApiChainId */\n'
+      expect(readFileSync(join(dir, 'ChainId.ts'), 'utf8')).toBe(
+        `${banner}export { ChainId } from '../../types/tradingApiChainId'\n`,
+      )
     })
   })
 

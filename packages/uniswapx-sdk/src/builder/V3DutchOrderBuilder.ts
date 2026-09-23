@@ -16,9 +16,7 @@ import { getPermit2, getReactor } from "../utils/index.js";
 import { OrderBuilder } from "./OrderBuilder.js";
 
 export class V3DutchOrderBuilder extends OrderBuilder {
-  static fromOrder<T extends UnsignedV3DutchOrder>(
-    order: T
-  ): V3DutchOrderBuilder {
+  static fromOrder<T extends UnsignedV3DutchOrder>(order: T): V3DutchOrderBuilder {
     const builder = new V3DutchOrderBuilder(order.chainId, order.info.reactor);
     builder
       .cosigner(order.info.cosigner)
@@ -41,9 +39,7 @@ export class V3DutchOrderBuilder extends OrderBuilder {
       builder.decayStartBlock(order.info.cosignerData.decayStartBlock);
       builder.exclusiveFiller(order.info.cosignerData.exclusiveFiller);
       builder.inputOverride(order.info.cosignerData.inputOverride);
-      builder.exclusivityOverrideBps(
-        order.info.cosignerData.exclusivityOverrideBps
-      );
+      builder.exclusivityOverrideBps(order.info.cosignerData.exclusivityOverrideBps);
       builder.outputOverrides(order.info.cosignerData.outputOverrides);
     }
     return builder;
@@ -63,7 +59,7 @@ export class V3DutchOrderBuilder extends OrderBuilder {
         cosignature: this.info.cosignature,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
   private permit2Address: string;
@@ -72,7 +68,7 @@ export class V3DutchOrderBuilder extends OrderBuilder {
   constructor(
     private chainId: number,
     reactorAddress?: string,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     super();
 
@@ -125,73 +121,52 @@ export class V3DutchOrderBuilder extends OrderBuilder {
     return true;
   }
 
-  private checkUnsignedInvariants(
-    info: Partial<CosignedV3DutchOrderInfo>
-  ): asserts info is UnsignedV3DutchOrderInfo {
+  private checkUnsignedInvariants(info: Partial<CosignedV3DutchOrderInfo>): asserts info is UnsignedV3DutchOrderInfo {
     invariant(info.cosigner !== undefined, "cosigner not set");
     invariant(info.startingBaseFee !== undefined, "startingBaseFee not set");
     invariant(info.input !== undefined, "input not set");
     invariant(info.outputs && info.outputs.length > 0, "outputs not set");
     // Check if input curve is valid
     invariant(
-      info.input.curve.relativeAmounts.length ===
-        info.input.curve.relativeBlocks.length,
-      "relativeBlocks and relativeAmounts length mismatch"
+      info.input.curve.relativeAmounts.length === info.input.curve.relativeBlocks.length,
+      "relativeBlocks and relativeAmounts length mismatch",
     );
     invariant(
       this.isRelativeBlocksIncreasing(info.input.curve.relativeBlocks),
-      "relativeBlocks not strictly increasing"
+      "relativeBlocks not strictly increasing",
     );
     // For each output's curve, we need to make sure relativeBlocks is strictly increasing
     info.outputs.forEach((output) => {
       invariant(
-        output.curve.relativeBlocks.length ===
-          output.curve.relativeAmounts.length,
-        "relativeBlocks and relativeAmounts length mismatch"
+        output.curve.relativeBlocks.length === output.curve.relativeAmounts.length,
+        "relativeBlocks and relativeAmounts length mismatch",
       );
       // For each output's curve, we need to make sure relativeBlocks is strictly increasing
-      invariant(
-        this.isRelativeBlocksIncreasing(output.curve.relativeBlocks),
-        "relativeBlocks not strictly increasing"
-      );
+      invariant(this.isRelativeBlocksIncreasing(output.curve.relativeBlocks), "relativeBlocks not strictly increasing");
     });
     // In V3, we don't have a decayEndTime field and use OrderInfo.deadline field for Permit2
     invariant(this.orderInfo.deadline !== undefined, "deadline not set");
     invariant(this.orderInfo.swapper !== undefined, "swapper not set");
   }
 
-  private checkCosignedInvariants(
-    info: Partial<CosignedV3DutchOrderInfo>
-  ): asserts info is CosignedV3DutchOrderInfo {
+  private checkCosignedInvariants(info: Partial<CosignedV3DutchOrderInfo>): asserts info is CosignedV3DutchOrderInfo {
     // In V3, we are not enforcing that the startAmount is greater than the endAmount
     invariant(info.cosignerData !== undefined, "cosignerData not set");
-    invariant(
-      info.cosignerData.decayStartBlock !== undefined,
-      "decayStartBlock not set"
-    );
-    invariant(
-      info.cosignerData.exclusiveFiller !== undefined,
-      "exclusiveFiller not set"
-    );
-    invariant(
-      info.cosignerData.exclusivityOverrideBps !== undefined,
-      "exclusivityOverrideBps not set"
-    );
-    invariant(
-      info.cosignerData.outputOverrides.length > 0,
-      "outputOverrides not set"
-    );
+    invariant(info.cosignerData.decayStartBlock !== undefined, "decayStartBlock not set");
+    invariant(info.cosignerData.exclusiveFiller !== undefined, "exclusiveFiller not set");
+    invariant(info.cosignerData.exclusivityOverrideBps !== undefined, "exclusivityOverrideBps not set");
+    invariant(info.cosignerData.outputOverrides.length > 0, "outputOverrides not set");
     invariant(
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       info.cosignerData.inputOverride.lte(this.info.input!.startAmount),
-      "inputOverride larger than original input"
+      "inputOverride larger than original input",
     );
     info.cosignerData.outputOverrides.forEach((override, idx) => {
       if (override.toString() != "0") {
         invariant(
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           override.gte(this.info.outputs![idx].startAmount),
-          "outputOverride smaller than original output"
+          "outputOverride smaller than original output",
         );
       }
     });
@@ -280,19 +255,13 @@ export class V3DutchOrderBuilder extends OrderBuilder {
 
   // ensures that we only change non fee outputs
   nonFeeRecipient(newRecipient: string, feeRecipient?: string): this {
-    invariant(
-      newRecipient !== feeRecipient,
-      `newRecipient must be different from feeRecipient: ${newRecipient}`
-    );
+    invariant(newRecipient !== feeRecipient, `newRecipient must be different from feeRecipient: ${newRecipient}`);
     if (!this.info.outputs) {
       return this;
     }
     this.info.outputs = this.info.outputs.map((output) => {
       // if fee output then pass through
-      if (
-        feeRecipient &&
-        output.recipient.toLowerCase() === feeRecipient.toLowerCase()
-      ) {
+      if (feeRecipient && output.recipient.toLowerCase() === feeRecipient.toLowerCase()) {
         return output;
       }
 
@@ -315,24 +284,18 @@ export class V3DutchOrderBuilder extends OrderBuilder {
         startingBaseFee: this.info.startingBaseFee,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
 
   // A helper function for users of the class to easily find the value to pass to maxAmount in an input
-  static getMaxAmountOut(
-    startAmount: BigNumber,
-    relativeAmounts: bigint[]
-  ): BigNumber {
+  static getMaxAmountOut(startAmount: BigNumber, relativeAmounts: bigint[]): BigNumber {
     if (relativeAmounts.length == 0) {
       return startAmount;
     }
 
     // Find the minimum of the relative amounts
-    const minRelativeAmount = relativeAmounts.reduce(
-      (min, amount) => (amount < min ? amount : min),
-      BigInt(0)
-    );
+    const minRelativeAmount = relativeAmounts.reduce((min, amount) => (amount < min ? amount : min), BigInt(0));
 
     // Maximum is the start - the min of the relative amounts
     const maxOut = startAmount.sub(minRelativeAmount.toString());
@@ -340,19 +303,13 @@ export class V3DutchOrderBuilder extends OrderBuilder {
   }
 
   // A helper function for users of the class find the lowest possible output amount
-  static getMinAmountOut(
-    startAmount: BigNumber,
-    relativeAmounts: bigint[]
-  ): BigNumber {
+  static getMinAmountOut(startAmount: BigNumber, relativeAmounts: bigint[]): BigNumber {
     if (relativeAmounts.length == 0) {
       return startAmount;
     }
 
     // Find the maximum of the relative amounts
-    const maxRelativeAmount = relativeAmounts.reduce(
-      (max, amount) => (amount > max ? amount : max),
-      BigInt(0)
-    );
+    const maxRelativeAmount = relativeAmounts.reduce((max, amount) => (amount > max ? amount : max), BigInt(0));
 
     // Minimum is the start - the max of the relative amounts
     const minOut = startAmount.sub(maxRelativeAmount.toString());

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
   applyStableRecoveryTestEnv,
   assertAuxiliaryFakeTimerSemantics,
@@ -7,7 +7,13 @@ import {
 } from './redis.test.helpers.js'
 
 type ClusterNodeMock = {
-  scan: (cursor: string, _match: 'MATCH', pattern: string, _count: 'COUNT', count: number) => Promise<[string, string[]]>
+  scan: (
+    cursor: string,
+    _match: 'MATCH',
+    pattern: string,
+    _count: 'COUNT',
+    count: number,
+  ) => Promise<[string, string[]]>
 }
 
 type Records = {
@@ -63,11 +69,15 @@ jest.mock('ioredis', () => {
       records.redisSetex.push(key)
       return 'OK'
     }
-    async del(_key: string) { return 1 }
+    async del(_key: string) {
+      return 1
+    }
     async scan(_cursor: string, _match: string, _pattern: string, _count: string, _n: number) {
       return ['0', []] as [string, string[]]
     }
-    async ttl(_key: string) { return -1 }
+    async ttl(_key: string) {
+      return -1
+    }
     pipeline() {
       const records = getRecords()
       const queued: string[] = []
@@ -89,7 +99,9 @@ jest.mock('ioredis', () => {
   class Cluster {
     status = 'ready'
     constructor(_nodes?: any, _options?: any) {}
-    async ping() { return 'PONG' }
+    async ping() {
+      return 'PONG'
+    }
     async get(key: string) {
       const records = getRecords()
       records.clusterGet.push(key)
@@ -100,7 +112,9 @@ jest.mock('ioredis', () => {
       records.clusterDel.push(key)
       return 1
     }
-    async ttl(_key: string) { return -1 }
+    async ttl(_key: string) {
+      return -1
+    }
     nodes(role?: string) {
       const records = getRecords()
       records.clusterNodesCalls.push(role)
@@ -167,13 +181,13 @@ jest.mock('./redis-cluster.js', () => ({
 }))
 
 import {
+  __runRedisRecoveryCheckForTests,
+  __setRedisAvailabilityCheckerForTests,
   cacheGet,
   cacheSet,
   closeRedisConnection,
   deleteRedisKeysByPattern,
   flushRedisWriteQueueOnRecovery,
-  __setRedisAvailabilityCheckerForTests,
-  __runRedisRecoveryCheckForTests,
 } from './redis.js'
 
 const makeEnv = (overrides: Record<string, string | undefined>): NodeJS.ProcessEnv => ({
@@ -183,6 +197,10 @@ const makeEnv = (overrides: Record<string, string | undefined>): NodeJS.ProcessE
 
 describe('graphql/utils/redis cache helpers', () => {
   let records: Records
+
+  afterAll(async () => {
+    await closeRedisConnection()
+  })
 
   beforeEach(() => {
     records = getRecords()
@@ -227,10 +245,13 @@ describe('graphql/utils/redis cache helpers', () => {
 
     const master1: ClusterNodeMock = {
       scan: async (cursor, _m, _pattern) =>
-        cursor !== '0' ? ['0', []] : ['0', ['pfx:tokenMarket:ETHEREUM:0x1', 'pfx:tokenMarket:ETHEREUM:0x2']],
+        cursor !== '0'
+          ? ['0', []]
+          : ['0', ['pfx:tokenMarket:ETHEREUM:0x1', 'pfx:tokenMarket:ETHEREUM:0x2']],
     }
     const master2: ClusterNodeMock = {
-      scan: async (cursor, _m, _pattern) => (cursor !== '0' ? ['0', []] : ['0', ['pfx:tokenMarket:BASE:0x3']]),
+      scan: async (cursor, _m, _pattern) =>
+        cursor !== '0' ? ['0', []] : ['0', ['pfx:tokenMarket:BASE:0x3']],
     }
     records.clusterMasters = [master1, master2]
 
@@ -303,7 +324,9 @@ describe('graphql/utils/redis cache helpers', () => {
       await assertAuxiliaryFakeTimerSemantics()
       await runStableRecoveryFlow({
         cacheSet,
-        setAvailabilityChecker: __setRedisAvailabilityCheckerForTests as (checker: ((client: unknown) => Promise<boolean>) | null) => void,
+        setAvailabilityChecker: __setRedisAvailabilityCheckerForTests as (
+          checker: ((client: unknown) => Promise<boolean>) | null,
+        ) => void,
         runRecoveryCheck: __runRedisRecoveryCheckForTests,
         keyPrefixForAssertion: 'stable:key',
         redisSetexRecords: records.redisSetex,
@@ -315,5 +338,4 @@ describe('graphql/utils/redis cache helpers', () => {
       jest.useRealTimers()
     }
   })
-
 })

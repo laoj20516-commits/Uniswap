@@ -1,4 +1,4 @@
-/* eslint-disable complexity */
+ 
 import { createElement, useMemo, useState } from 'react'
 import { TXN_HISTORY_LOADER_ICON_SIZE } from 'ui/src'
 import { AppTFunction } from 'ui/src/i18n/types'
@@ -16,7 +16,12 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { useInterval } from 'utilities/src/time/timing'
-import { LoadingItem, SectionHeader, isLoadingItem, isSectionHeader } from 'wallet/src/features/activity/utils'
+import {
+  LoadingItem,
+  SectionHeader,
+  isLoadingItem,
+  isSectionHeader,
+} from 'wallet/src/features/activity/utils'
 import { ApproveSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/ApproveSummaryItem'
 import { BridgeSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/BridgeSummaryItem'
 import { NFTApproveSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/NFTApproveSummaryItem'
@@ -30,7 +35,10 @@ import { SwapSummaryItem } from 'wallet/src/features/transactions/SummaryCards/S
 import { UnknownSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/UnknownSummaryItem'
 import { WCSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/WCSummaryItem'
 import { WrapSummaryItem } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/WrapSummaryItem'
-import { SummaryItemProps, SwapSummaryCallbacks } from 'wallet/src/features/transactions/SummaryCards/types'
+import {
+  SummaryItemProps,
+  SwapSummaryCallbacks,
+} from 'wallet/src/features/transactions/SummaryCards/types'
 
 export const TXN_HISTORY_ICON_SIZE = TXN_HISTORY_LOADER_ICON_SIZE
 export const TXN_STATUS_ICON_SIZE = iconSizes.icon16
@@ -38,15 +46,29 @@ export const TXN_STATUS_ICON_SIZE = iconSizes.icon16
 const MAX_SHOW_RETRY_TIME = 15 * ONE_MINUTE_MS
 
 export type ActivityItem = TransactionDetails | SectionHeader | LoadingItem
-export type ActivityItemRenderer = ({ item, index }: { item: ActivityItem; index: number }) => JSX.Element
+export type ActivityItemRenderer = ({
+  item,
+  index,
+}: {
+  item: ActivityItem
+  index: number
+}) => JSX.Element
 
 export function generateActivityItemRenderer(
   loadingItem: JSX.Element,
   sectionHeaderElement: React.FunctionComponent<{ title: string; index?: number }>,
   swapCallbacks: SwapSummaryCallbacks | undefined,
-  authTrigger: ((args: { successCallback: () => void; failureCallback: () => void }) => Promise<void>) | undefined,
+  authTrigger:
+    | ((args: { successCallback: () => void; failureCallback: () => void }) => Promise<void>)
+    | undefined,
 ): ActivityItemRenderer {
-  return function ActivityItemComponent({ item, index }: { item: ActivityItem; index: number }): JSX.Element {
+  return function ActivityItemComponent({
+    item,
+    index,
+  }: {
+    item: ActivityItem
+    index: number
+  }): JSX.Element {
     // if it's a loading item, render the loading placeholder
     if (isLoadingItem(item)) {
       return loadingItem
@@ -291,11 +313,12 @@ function getTransactionTypeVerbs(
   }
 }
 
-export function getTransactionSummaryTitle(tx: TransactionDetails, t: AppTFunction): string | undefined {
-  const { success, pending, failed, canceling, canceled, expired, insufficientFunds } = getTransactionTypeVerbs(
-    tx.typeInfo,
-    t,
-  )
+export function getTransactionSummaryTitle(
+  tx: TransactionDetails,
+  t: AppTFunction,
+): string | undefined {
+  const { success, pending, failed, canceling, canceled, expired, insufficientFunds } =
+    getTransactionTypeVerbs(tx.typeInfo, t)
 
   switch (tx.status) {
     case TransactionStatus.Pending:
@@ -337,8 +360,8 @@ export function useFormattedTime(time: number): string {
         // so for the first 30s it would show 0 minutes
         `${Math.ceil(localizedDayjs().diff(wrappedAddedTime) / ONE_MINUTE_MS)}m` // within an hour
       : localizedDayjs().isBefore(wrappedAddedTime.add(24, 'hour'))
-        ? wrappedAddedTime.format(FORMAT_TIME_SHORT) // within last 24 hours
-        : wrappedAddedTime.format(FORMAT_DATE_MONTH_DAY) // current year
+      ? wrappedAddedTime.format(FORMAT_TIME_SHORT) // within last 24 hours
+      : wrappedAddedTime.format(FORMAT_DATE_MONTH_DAY) // current year
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [time, unixTime, localizedDayjs])
 }
@@ -358,7 +381,8 @@ export function useOnRetrySwap(
   const isTheLatestSwap = latestSwapTx && latestSwapTx.id === transaction.id
   // if this is the latest tx or it was added within the last 15 minutes, show the retry button
   const shouldShowRetry =
-    isTheLatestSwap || (Date.now() - transaction.addedTime < MAX_SHOW_RETRY_TIME && swapCallbacks?.onRetryGenerator)
+    isTheLatestSwap ||
+    (Date.now() - transaction.addedTime < MAX_SHOW_RETRY_TIME && swapCallbacks?.onRetryGenerator)
 
   const onRetry = swapCallbacks?.onRetryGenerator?.(swapFormState)
   return swapFormState && shouldShowRetry ? onRetry : undefined

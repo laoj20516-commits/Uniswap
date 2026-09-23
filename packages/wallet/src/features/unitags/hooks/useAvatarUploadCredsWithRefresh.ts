@@ -21,7 +21,8 @@ export const useAvatarUploadCredsWithRefresh = ({
   avatarUploadUrlResponse?: UnitagGetAvatarUploadUrlResponse
 } => {
   const [avatarUploadUrlLoading, setAvatarUploadUrlLoading] = useState(false)
-  const [avatarUploadUrlResponse, setAvatarUploadUrlResponse] = useState<UnitagGetAvatarUploadUrlResponse>()
+  const [avatarUploadUrlResponse, setAvatarUploadUrlResponse] =
+    useState<UnitagGetAvatarUploadUrlResponse>()
 
   // Re-fetch the avatar upload pre-signed URL every 110 seconds to ensure it's always fresh
   useEffect(() => {
@@ -51,7 +52,10 @@ export const useAvatarUploadCredsWithRefresh = ({
     })
 
     // Set up the interval to refetch creds 10 seconds before expiry
-    const intervalId = setInterval(fetchAvatarUploadUrl, (AVATAR_UPLOAD_CREDS_EXPIRY_SECONDS - 10) * ONE_SECOND_MS)
+    const intervalId = setInterval(
+      fetchAvatarUploadUrl,
+      (AVATAR_UPLOAD_CREDS_EXPIRY_SECONDS - 10) * ONE_SECOND_MS,
+    )
 
     // Clear the interval on component unmount
     return (): void => {

@@ -1,4 +1,4 @@
-import { renderHook as renderHookBare, act, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from 'test-utils/renderHookUnit'
 import { ConnectionContext } from 'hooks/connectionProvider'
 import { useConnect } from 'hooks/useConnect'
 import { PropsWithChildren, useContext, useMemo } from 'react'
@@ -54,13 +54,18 @@ describe('useConnect (real ConnectionProvider + wagmi)', () => {
   })
 
   afterEach(() => {
-    delete (window as unknown as { ethereum?: unknown }).ethereum
+    delete window.ethereum
   })
 
   it('should throw when used outside ConnectionProvider', () => {
-    expect(() => {
-      renderHookBare(() => useConnect(), { wrapper: MinimalWrapper })
-    }).toThrow('useConnect must be used within a ConnectionProvider')
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(() => {
+        renderHook(() => useConnect(), { wrapper: MinimalWrapper })
+      }).toThrow('useConnect must be used within a ConnectionProvider')
+    } finally {
+      consoleError.mockRestore()
+    }
   })
 
   it('should call wagmi connection.connect when connectWallet succeeds', async () => {
@@ -74,6 +79,7 @@ describe('useConnect (real ConnectionProvider + wagmi)', () => {
 
     await act(async () => {
       await result.current.connection.connectWallet(injected!)
+      await flushProviderAsyncState()
     })
     await flushProviderAsyncState()
 

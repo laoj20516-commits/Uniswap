@@ -5,9 +5,10 @@ import { STATUS_RATIO } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
-import { isMobileApp } from 'utilities/src/platform'
 import { getLogger } from 'utilities/src/logger/logger'
+import { isMobileApp } from 'utilities/src/platform'
 
 interface TokenLogoProps {
   url?: string | null
@@ -18,6 +19,8 @@ interface TokenLogoProps {
   chainId?: UniverseChainId | null
   size?: number
   hideNetworkLogo?: boolean
+  /** When true, show the chain badge on mainnet (e.g. multichain explore tables). */
+  alwaysShowNetworkLogo?: boolean
   networkLogoBorderWidth?: number
   loading?: boolean
 }
@@ -33,6 +36,7 @@ export const TokenLogo = memo(function _TokenLogo({
   chainId,
   size = iconSizes.icon40,
   hideNetworkLogo,
+  alwaysShowNetworkLogo,
   networkLogoBorderWidth = isMobileApp ? 2 : 1.5,
   loading,
 }: TokenLogoProps): JSX.Element {
@@ -44,7 +48,8 @@ export const TokenLogo = memo(function _TokenLogo({
   const isTestnetToken = chainId && isTestnetChain(chainId)
   const borderWidth = isTestnetToken ? size / TESTNET_BORDER_DIVISOR : 0
 
-  const showNetworkLogo = !hideNetworkLogo && chainId && chainId !== UniverseChainId.Mainnet
+  const showNetworkLogo =
+    !hideNetworkLogo && chainId && (alwaysShowNetworkLogo || chainId !== UniverseChainId.Mainnet)
   const networkLogoSize = Math.round(size * STATUS_RATIO)
 
   const borderOffset = isTestnetToken ? BORDER_OFFSET : 0
@@ -135,7 +140,7 @@ export const TokenLogo = memo(function _TokenLogo({
       alignItems="center"
       height={size}
       justifyContent="center"
-      testID="token-logo"
+      testID={TestID.TokenLogo}
       pointerEvents="auto"
       width={size}
       position="relative"
@@ -168,7 +173,11 @@ export const TokenLogo = memo(function _TokenLogo({
       )}
       {showNetworkLogo && (
         <Flex bottom={-2} position="absolute" right={-3} zIndex={zIndexes.mask}>
-          <NetworkLogo borderWidth={networkLogoBorderWidth} chainId={chainId} size={networkLogoSize} />
+          <NetworkLogo
+            borderWidth={networkLogoBorderWidth}
+            chainId={chainId}
+            size={networkLogoSize}
+          />
         </Flex>
       )}
     </Flex>

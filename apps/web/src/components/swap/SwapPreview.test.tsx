@@ -13,6 +13,7 @@ import {
 } from 'test-utils/constants'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { swapModalAmountTestId } from 'uniswap/src/test/fixtures/testIDs'
 
 describe('SwapPreview.tsx', () => {
   it('matches base snapshot, test trade exact input', async () => {
@@ -21,8 +22,8 @@ describe('SwapPreview.tsx', () => {
     )
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText(/Output is estimated. You will receive at least /i)).toBeInTheDocument()
-    expect(screen.getByTestId('input-amount')).toHaveTextContent(`<0.00001 ABC`)
-    expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
+    expect(screen.getByTestId(swapModalAmountTestId('input'))).toHaveTextContent(`<0.00001 ABC`)
+    expect(screen.getByTestId(swapModalAmountTestId('output'))).toHaveTextContent(`<0.00001 DEF`)
   })
 
   it('renders ETH input token for an ETH input UniswapX swap', async () => {
@@ -35,8 +36,8 @@ describe('SwapPreview.tsx', () => {
     )
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText(/Output is estimated. You will receive at least /i)).toBeInTheDocument()
-    expect(screen.getByTestId('input-amount')).toHaveTextContent(`<0.00001 ETH`)
-    expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
+    expect(screen.getByTestId(swapModalAmountTestId('input'))).toHaveTextContent(`<0.00001 ETH`)
+    expect(screen.getByTestId(swapModalAmountTestId('output'))).toHaveTextContent(`<0.00001 DEF`)
   })
 
   it('renders ETH input token for an ETH input UniswapX v2 swap', async () => {
@@ -49,8 +50,8 @@ describe('SwapPreview.tsx', () => {
     )
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText(/Output is estimated. You will receive at least /i)).toBeInTheDocument()
-    expect(screen.getByTestId('input-amount')).toHaveTextContent(`<0.00001 ETH`)
-    expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
+    expect(screen.getByTestId(swapModalAmountTestId('input'))).toHaveTextContent(`<0.00001 ETH`)
+    expect(screen.getByTestId(swapModalAmountTestId('output'))).toHaveTextContent(`<0.00001 DEF`)
   })
 
   it('test trade exact output, no recipient', async () => {
@@ -60,8 +61,8 @@ describe('SwapPreview.tsx', () => {
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText(/Input is estimated. You will sell at most/i)).toBeInTheDocument()
 
-    expect(screen.getByTestId('input-amount')).toHaveTextContent(`<0.00001 ABC`)
-    expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 GHI`)
+    expect(screen.getByTestId(swapModalAmountTestId('input'))).toHaveTextContent(`<0.00001 ABC`)
+    expect(screen.getByTestId(swapModalAmountTestId('output'))).toHaveTextContent(`<0.00001 GHI`)
   })
 
   it('renders preview trades with loading states', async () => {

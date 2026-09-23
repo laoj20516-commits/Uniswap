@@ -1,16 +1,20 @@
 /* eslint-disable max-lines */
 import { BigNumber } from '@ethersproject/bignumber'
+import { Pair, Route as V2Route } from '@laotl5342/v2-sdk'
 import { MixedRouteSDK } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Token, TradeType } from '@uniswap/sdk-core'
-import { Address } from 'viem'
-import { Pair, Route as V2Route } from '@laotl5342/v2-sdk'
-import { FeeAmount, Pool as V3Pool, Route as V3Route, TickMath } from '@uniswap/v3-sdk'
-import JSBI from 'jsbi'
+import { parseTokenInRouteDecimals } from '@uniswap/trading-api-route-types'
+import { FeeAmount, TickMath, Pool as V3Pool, Route as V3Route } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool, Route as V4Route } from '@uniswap/v4-sdk'
+import JSBI from 'jsbi'
 import { useMemo } from 'react'
-import { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { USDC_OPTIMISM, USDC_OPTIMISM_LEGACY } from 'uniswap/src/constants/tokens'
+import { AutoSlippage } from 'uniswap/src/constants/transactions'
 import {
-  AutoSlippage,
+  ClassicQuoteResponse,
+  DiscriminatedQuoteResponse,
+} from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import {
   BridgeQuote,
   ClassicQuote,
   HooksOptions,
@@ -51,7 +55,7 @@ import {
 } from 'uniswap/src/features/transactions/swap/utils/protocols'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { currencyId } from 'uniswap/src/utils/currencyId'
+import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isInterface } from 'utilities/src/platform'
 
@@ -67,14 +71,52 @@ interface TradingApiResponseToTradeArgs {
   tradeType: TradeType
   deadline: number | undefined
   data: DiscriminatedQuoteResponse | undefined
+  isUsdSpotQuote?: boolean
 }
 
-export function transformTradingApiResponseToTrade(params: TradingApiResponseToTradeArgs): Trade | null {
+export function createSyntheticClassicTradeForUsdSpot({
+  data,
+  currencyIn,
+  currencyOut,
+  tradeType,
+  deadline,
+}: {
+  data: ClassicQuoteResponse
+  currencyIn: Currency
+  currencyOut: Currency
+  tradeType: TradeType
+  deadline: number
+}): ClassicTrade | null {
+  return ClassicTrade.fromUsdSpotQuoteLegs({
+    quoteResponse: data,
+    deadline,
+    currencyIn,
+    currencyOut,
+    tradeType,
+  })
+}
+
+export function transformTradingApiResponseToTrade(
+  params: TradingApiResponseToTradeArgs,
+): Trade | null {
   const { currencyIn, currencyOut, tradeType, deadline, data } = params
 
   switch (data?.routing) {
     case Routing.CLASSIC: {
-      const routes = computeRoutes(currencyIn.isNative, currencyOut.isNative, data)
+      if (params.isUsdSpotQuote && deadline) {
+        return createSyntheticClassicTradeForUsdSpot({
+          data,
+          currencyIn,
+          currencyOut,
+          tradeType,
+          deadline,
+        })
+      }
+
+      const routes = computeRoutes(currencyIn.isNative, currencyOut.isNative, data, {
+        currencyIn,
+        currencyOut,
+      })
 
       if (!routes || !deadline) {
         return null
@@ -86,7 +128,8 @@ export function transformTradingApiResponseToTrade(params: TradingApiResponseToT
         v2Routes: routes?.flatMap((r) => (r?.routev2 ? { ...r, routev2: r.routev2 } : [])) ?? [],
         v3Routes: routes?.flatMap((r) => (r?.routev3 ? { ...r, routev3: r.routev3 } : [])) ?? [],
         v4Routes: routes?.flatMap((r) => (r?.routev4 ? { ...r, routev4: r.routev4 } : [])) ?? [],
-        mixedRoutes: routes?.flatMap((r) => (r?.mixedRoute ? { ...r, mixedRoute: r.mixedRoute } : [])) ?? [],
+        mixedRoutes:
+          routes?.flatMap((r) => (r?.mixedRoute ? { ...r, mixedRoute: r.mixedRoute } : [])) ?? [],
         tradeType,
       })
     }
@@ -98,9 +141,15 @@ export function transformTradingApiResponseToTrade(params: TradingApiResponseToT
       // We validate the token addresses match to ensure the trade is valid.
       const currencyOutAddress = getTokenAddressForApi(currencyOut)
       if (
-        !areAddressesEqual(currencyIn.wrapped.address as Address, quote.orderInfo.input.token as Address) || // UniswapX quotes should use wrapped native as input, rather than the native token
+        !areAddressesEqual(
+          currencyIn.wrapped.address as Address,
+          quote.orderInfo.input.token as Address,
+        ) || // UniswapX quotes should use wrapped native as input, rather than the native token
         !currencyOutAddress ||
-        !areAddressesEqual(currencyOutAddress as Address, quote.orderInfo.outputs[0]?.token as Address)
+        !areAddressesEqual(
+          currencyOutAddress as Address,
+          quote.orderInfo.outputs[0]?.token as Address,
+        )
       ) {
         return null
       }
@@ -115,12 +164,40 @@ export function transformTradingApiResponseToTrade(params: TradingApiResponseToT
       }
     }
     case Routing.BRIDGE: {
+      // Backend: cross-chain + routingPreference BEST_PRICE → QuoteResponse.routing BRIDGE.
+      // BridgeQuote has input/output legs only (no route); BridgeTrade uses executionPrice, not routes[].
+      // @see backend/src/services/quoteService.orderUtils.ts generateBridgeQuote
       return new BridgeTrade({ quote: data, currencyIn, currencyOut, tradeType })
     }
     default: {
       return null
     }
   }
+}
+
+/** Prefer form-side Currency (correct decimals) over route token metadata when addresses match. */
+function resolveClassicRouteEndpointCurrency(
+  routeToken: TradingApiTokenInRoute,
+  formCurrency: Currency | undefined,
+  tokenIsNative: boolean,
+): Currency {
+  if (tokenIsNative) {
+    return NativeCurrency.onChain(routeToken.chainId)
+  }
+  if (formCurrency && routeToken.chainId === formCurrency.chainId && routeToken.address) {
+    const routeAddr = routeToken.address as Address
+    const formAddr = formCurrency.wrapped.address as Address
+    if (areAddressesEqual(routeAddr, formAddr)) {
+      return formCurrency
+    }
+    if (
+      formCurrency.chainId === UniverseChainId.Optimism &&
+      areOptimismUsdcFamilyAddresses(routeAddr, formAddr)
+    ) {
+      return formCurrency
+    }
+  }
+  return parseTokenApi(routeToken)
 }
 
 /**
@@ -131,6 +208,7 @@ export function computeRoutes(
   tokenInIsNative: boolean,
   tokenOutIsNative: boolean,
   quoteResponse?: QuoteResponse,
+  formCurrencies?: { currencyIn?: Currency; currencyOut?: Currency },
 ):
   | {
       routev4: V4Route<Currency, Currency> | null
@@ -169,9 +247,17 @@ export function computeRoutes(
     throw new Error('Expected all token properties to be present')
   }
 
-  const parsedCurrencyIn = tokenInIsNative ? NativeCurrency.onChain(tokenIn.chainId) : parseTokenApi(tokenIn)
+  const parsedCurrencyIn = resolveClassicRouteEndpointCurrency(
+    tokenIn,
+    formCurrencies?.currencyIn,
+    tokenInIsNative,
+  )
 
-  const parsedCurrencyOut = tokenOutIsNative ? NativeCurrency.onChain(tokenOut.chainId) : parseTokenApi(tokenOut)
+  const parsedCurrencyOut = resolveClassicRouteEndpointCurrency(
+    tokenOut,
+    formCurrencies?.currencyOut,
+    tokenOutIsNative,
+  )
 
   try {
     return quote.route.map((route) => {
@@ -201,7 +287,9 @@ export function computeRoutes(
       const v4Routes = route.filter((r): r is V4PoolInRoute => r.type === 'v4-pool')
 
       return {
-        routev4: isOnlyV4 ? new V4Route(v4Routes.map(parseV4PoolApi), parsedCurrencyIn, parsedCurrencyOut) : null,
+        routev4: isOnlyV4
+          ? new V4Route(v4Routes.map(parseV4PoolApi), parsedCurrencyIn, parsedCurrencyOut)
+          : null,
         routev3: isOnlyV3
           ? new V3Route(
               route.map((p) => parseV3PoolApi(p as TradingApiV3PoolInRoute)),
@@ -232,16 +320,15 @@ export function computeRoutes(
     getLogger().error(e, {
       tags: { file: 'tradingApi.ts', function: 'computeRoutes' },
       extra: {
-        input: parsedCurrencyIn.address,
-        output: parsedCurrencyOut.address,
+        input: parsedCurrencyIn.isToken ? parsedCurrencyIn.wrapped.address : 'native',
+        output: parsedCurrencyOut.isToken ? parsedCurrencyOut.wrapped.address : 'native',
         inputChainId: parsedCurrencyIn.chainId,
         outputChainId: parsedCurrencyOut.chainId,
         // Debug: surface the exact quote.route shape that triggered invariant(INPUT)
         // so we can pinpoint which token/pool field violates SDK assumptions.
         firstRoute: quote.route?.[0],
         firstHop: quote.route?.[0]?.[0],
-        lastHop:
-          quote.route?.[0]?.[quote.route?.[0]?.length - 1],
+        lastHop: quote.route?.[0]?.[quote.route?.[0]?.length - 1],
       },
     })
     return undefined
@@ -250,7 +337,13 @@ export function computeRoutes(
 
 function parseTokenApi(token: TradingApiTokenInRoute): Token {
   const { address, chainId, decimals, symbol, buyFeeBps, sellFeeBps } = token
-  if (!chainId || !address || !decimals || !symbol) {
+  if (
+    !chainId ||
+    !address ||
+    decimals == null ||
+    (typeof decimals === 'string' && decimals.trim() === '') ||
+    !symbol
+  ) {
     throw new Error('Expected token to have chainId, address, decimals, and symbol')
   }
 
@@ -258,13 +351,15 @@ function parseTokenApi(token: TradingApiTokenInRoute): Token {
     throw new Error('Cannot parse native currency as an erc20 Token')
   }
 
+  const bypassChecksum = chainId === UniverseChainId.Solana
+
   return new Token(
     chainId,
     address,
-    parseInt(decimals.toString(), 10),
+    parseTokenInRouteDecimals(decimals),
     symbol,
     /**name=*/ undefined,
-    false,
+    bypassChecksum,
     buyFeeBps ? BigNumber.from(buyFeeBps) : undefined,
     sellFeeBps ? BigNumber.from(sellFeeBps) : undefined,
   )
@@ -288,8 +383,12 @@ function parseV4PoolApi({
   const outputIsNative = tokenOut.address === NATIVE_ADDRESS_FOR_TRADING_API
 
   // Unlike lower protocol versions, v4 routes can involve unwrapped native tokens.
-  const currencyIn = inputIsNative ? NativeCurrency.onChain(tokenIn.chainId) : parseTokenApi(tokenIn)
-  const currencyOut = outputIsNative ? NativeCurrency.onChain(tokenOut.chainId) : parseTokenApi(tokenOut)
+  const currencyIn = inputIsNative
+    ? NativeCurrency.onChain(tokenIn.chainId)
+    : parseTokenApi(tokenIn)
+  const currencyOut = outputIsNative
+    ? NativeCurrency.onChain(tokenOut.chainId)
+    : parseTokenApi(tokenOut)
 
   return new V4Pool(
     currencyIn,
@@ -316,7 +415,9 @@ function parseV3PoolApi({
   }
 
   // Convert sqrtRatioX96 to JSBI for validation
-  const sqrtRatioX96JSBI = JSBI.BigInt(typeof sqrtRatioX96 === 'string' ? sqrtRatioX96 : String(sqrtRatioX96))
+  const sqrtRatioX96JSBI = JSBI.BigInt(
+    typeof sqrtRatioX96 === 'string' ? sqrtRatioX96 : String(sqrtRatioX96),
+  )
 
   // Calculate the correct tick from sqrtRatioX96 to ensure they match
   // This prevents PRICE_BOUNDS errors when sqrtRatioX96 and tickCurrent don't align
@@ -345,7 +446,10 @@ function parseV2PairApi({ reserve0, reserve1 }: TradingApiV2PoolInRoute): Pair {
   )
 }
 
-type ClassicPoolInRoute = TradingApiV2PoolInRoute | TradingApiV3PoolInRoute | TradingApiV4PoolInRoute
+type ClassicPoolInRoute =
+  | TradingApiV2PoolInRoute
+  | TradingApiV3PoolInRoute
+  | TradingApiV4PoolInRoute
 function parseMixedRouteApi(pool: ClassicPoolInRoute): Pair | V3Pool | V4Pool {
   if (isV2Pool(pool)) {
     return parseV2PairApi(pool)
@@ -381,7 +485,10 @@ function isV4OnlyRouteApi(route: ClassicPoolInRoute[]): boolean {
   return route.every(isV4Pool)
 }
 
-export function getTokenAddressFromChainForTradingApi(address: Address, chainId: UniverseChainId): string {
+export function getTokenAddressFromChainForTradingApi(
+  address: Address,
+  chainId: UniverseChainId,
+): string {
   // For native currencies, we need to map to 0x0000000000000000000000000000000000000000
   if (address === getChainInfo(chainId).nativeCurrency.address) {
     return NATIVE_ADDRESS_FOR_TRADING_API
@@ -408,7 +515,9 @@ function isTradingApiSupportedChainId(chainId?: number): chainId is TradingApiCh
   return Object.values(SUPPORTED_TRADING_API_CHAIN_IDS).includes(chainId)
 }
 
-export function toTradingApiSupportedChainId(chainId: Maybe<number>): TradingApiChainId | undefined {
+export function toTradingApiSupportedChainId(
+  chainId: Maybe<number>,
+): TradingApiChainId | undefined {
   if (!chainId || !isTradingApiSupportedChainId(chainId)) {
     return undefined
   }
@@ -435,13 +544,10 @@ export function getBridgeQuoteFromResponse(quote?: QuoteResponse): BridgeQuote |
   return quote?.routing === Routing.BRIDGE ? quote.quote : undefined
 }
 
-/** Lowercase hex; aligned with `backend/src/config/interfaceTokenExpectations.ts` (Optimism canonical + USDC.e). */
-const OPTIMISM_USDC_CANONICAL_LC = '0x0b2c639c533813f4aa9d7837caf62653d097ff85'
-const OPTIMISM_USDC_LEGACY_BRIDGED_LC = '0x7f5c764cbc14f9669b88837ca1490cca17c31607'
-
 /**
  * True when both addresses are the same Optimism USDC “family” (native USDC vs legacy USDC.e).
- * Keeps frontend `validateTrade` aligned with `analyzeClassicQuoteInterfaceAlignment` on the backend.
+ * Address set from {@link USDC_OPTIMISM} / {@link USDC_OPTIMISM_LEGACY}; backend mirrors via
+ * `utilities/src/tradingApi/constants.ts` (`INTERFACE_CANONICAL_TOKENS.optimism`).
  */
 export function areOptimismUsdcFamilyAddresses(a: Address, b: Address): boolean {
   const al = String(a).toLowerCase()
@@ -449,7 +555,10 @@ export function areOptimismUsdcFamilyAddresses(a: Address, b: Address): boolean 
   if (al === bl) {
     return true
   }
-  const family = new Set([OPTIMISM_USDC_CANONICAL_LC, OPTIMISM_USDC_LEGACY_BRIDGED_LC])
+  const family = new Set([
+    USDC_OPTIMISM.address.toLowerCase(),
+    USDC_OPTIMISM_LEGACY.address.toLowerCase(),
+  ])
   return family.has(al) && family.has(bl)
 }
 
@@ -462,6 +571,9 @@ function tradeValidationSidesMatch(formCurrency: Currency, tradeLegCurrency: Cur
   if (formCurrency.chainId !== tradeLegCurrency.chainId) {
     return false
   }
+  if (areCurrencyIdsEqual(currencyId(formCurrency), currencyId(tradeLegCurrency))) {
+    return true
+  }
   if (formCurrency.chainId === UniverseChainId.Optimism) {
     return areOptimismUsdcFamilyAddresses(a, b)
   }
@@ -473,8 +585,7 @@ function exactAmountMatchesTradeLeg(
   trade: Trade<Currency, Currency, TradeType>,
   exactCurrencyField: CurrencyField,
 ): boolean {
-  const leg =
-    exactCurrencyField === CurrencyField.INPUT ? trade.inputAmount : trade.outputAmount
+  const leg = exactCurrencyField === CurrencyField.INPUT ? trade.inputAmount : trade.outputAmount
   if (exactAmount.equalTo(leg)) {
     return true
   }
@@ -530,7 +641,9 @@ export function validateTrade({
       getLogger().warn(
         'tradingApi/utils',
         'validateTrade',
-        !tokenAddressesMatch ? 'Mismatched address in swap trade (discarded)' : 'Mismatched exact amount in swap trade (discarded)',
+        !tokenAddressesMatch
+          ? 'Mismatched address in swap trade (discarded)'
+          : 'Mismatched exact amount in swap trade (discarded)',
         {
           formState: {
             currencyIdIn: currencyId(currencyIn),
@@ -538,8 +651,12 @@ export function validateTrade({
             exactAmount: exactAmount.toExact(),
             exactCurrencyField,
           },
-          tradeInput: trade.inputAmount.currency ? currencyId(trade.inputAmount.currency) : undefined,
-          tradeOutput: trade.outputAmount.currency ? currencyId(trade.outputAmount.currency) : undefined,
+          tradeInput: trade.inputAmount.currency
+            ? currencyId(trade.inputAmount.currency)
+            : undefined,
+          tradeOutput: trade.outputAmount.currency
+            ? currencyId(trade.outputAmount.currency)
+            : undefined,
         },
       )
     }
@@ -564,10 +681,16 @@ export function useQuoteRoutingParams({
   tokenOutChainId,
   isUSDQuote,
   isV4HookPoolsEnabled = true,
-}: UseQuoteRoutingParamsArgs): Pick<QuoteRequest, 'routingPreference' | 'protocols' | 'hooksOptions'> {
+}: UseQuoteRoutingParamsArgs): Pick<
+  QuoteRequest,
+  'routingPreference' | 'protocols' | 'hooksOptions'
+> {
   // User-selected protocols (V2, V3, V4, UniswapX) from TradeRoutingPreferenceScreen, filtered by chain
   // via useProtocolsForChain; these are sent as request params to Trading API to request those quote types.
-  const protocols = useProtocolsForChain(selectedProtocols ?? DEFAULT_PROTOCOL_OPTIONS, tokenInChainId)
+  const protocols = useProtocolsForChain(
+    selectedProtocols ?? DEFAULT_PROTOCOL_OPTIONS,
+    tokenInChainId,
+  )
   const v4HooksToggleFFEnabled = useFeatureFlag(FeatureFlags.SwapSettingsV4HooksToggle)
 
   return useMemo(() => {
@@ -603,7 +726,14 @@ export function useQuoteRoutingParams({
 
       return { protocols: finalProtocols, hooksOptions }
     }
-  }, [isUSDQuote, tokenInChainId, tokenOutChainId, protocols, isV4HookPoolsEnabled, v4HooksToggleFFEnabled])
+  }, [
+    isUSDQuote,
+    tokenInChainId,
+    tokenOutChainId,
+    protocols,
+    isV4HookPoolsEnabled,
+    v4HooksToggleFFEnabled,
+  ])
 }
 
 type UseQuoteSlippageParamsArgs = {
@@ -621,7 +751,9 @@ export function useQuoteSlippageParams({
   tokenInChainId,
   tokenOutChainId,
   isUSDQuote,
-}: UseQuoteSlippageParamsArgs): Pick<QuoteRequest, 'autoSlippage' | 'slippageTolerance'> | undefined {
+}: UseQuoteSlippageParamsArgs):
+  | Pick<QuoteRequest, 'autoSlippage' | 'slippageTolerance'>
+  | undefined {
   const minAutoSlippageToleranceL2 = useDynamicConfigValue(
     DynamicConfigs.Swap,
     SwapConfigKey.MinAutoSlippageToleranceL2,
@@ -645,5 +777,11 @@ export function useQuoteSlippageParams({
 
     // Otherwise, use an auto slippage tolerance calculated on the backend
     return { autoSlippage: AutoSlippage.DEFAULT }
-  }, [customSlippageTolerance, isUSDQuote, minAutoSlippageToleranceL2, tokenInChainId, tokenOutChainId])
+  }, [
+    customSlippageTolerance,
+    isUSDQuote,
+    minAutoSlippageToleranceL2,
+    tokenInChainId,
+    tokenOutChainId,
+  ])
 }

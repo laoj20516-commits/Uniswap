@@ -1,9 +1,9 @@
-import type { TransactionSettingConfig } from 'uniswap/src/features/transactions/components/settings/types'
-import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
-import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { useSetAtom } from 'jotai'
-import { useEvent } from 'utilities/src/react/hooks'
 import { Switch } from 'ui/src'
+import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
+import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
+import type { TransactionSettingConfig } from 'uniswap/src/features/transactions/components/settings/types'
+import { useEvent } from 'utilities/src/react/hooks'
 
 /** Hook to set the override flag that disables one-click after a failed submit (Swap only). Uses jotai atom (WEB-7763). */
 export function useSetOverrideOneClickSwapFlag(): () => void {
@@ -37,12 +37,6 @@ export const OneClickSwap: TransactionSettingConfig = {
       }
     })
 
-    return (
-      <Switch
-        checked={enabled}
-        variant="branded"
-        onCheckedChange={onCheckedChange}
-      />
-    )
+    return <Switch checked={enabled} variant="branded" onCheckedChange={onCheckedChange} />
   },
 }

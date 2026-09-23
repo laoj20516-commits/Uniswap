@@ -1,12 +1,23 @@
 /**
- * 必须在任何 `import 'viem'` 之前执行：`jestLocalhostApiNocks` 等模块会在加载时拉取 viem，而 viem 依赖 `globalThis.TextEncoder`。
- * ESM 会提升 import，故不能仅在 `setupTests.core` 中间写 `if`；单独文件保证先于其它应用侧 import 求值。
+ * Must evaluate before any `import 'viem'`: modules such as `jestLocalhostApiNocks` pull viem at load
+ * time, and viem reads `globalThis.TextEncoder`. ESM hoists imports, so an inline `if` in
+ * `setupTests.core` would run too late; this dedicated file stays the first application-side import.
+ *
+ * Prefer Node's WHATWG constructors from `util` / `stream/web` (same surfaces Chrome exposes) — do not
+ * substitute Node's classic `stream.Readable` for `ReadableStream`.
+ *
+ * Assignments use a narrow cast only because TypeScript's DOM + `@types/node` declare parallel WHATWG
+ * constructor types that are structurally the same at runtime.
  */
-import { Readable } from 'stream'
-import { TextDecoder, TextEncoder } from 'util'
+import { ReadableStream as NodeReadableStream } from 'stream/web'
+import { TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder } from 'util'
 
 if (typeof globalThis.TextEncoder === 'undefined') {
-  globalThis.ReadableStream = Readable as unknown as typeof globalThis.ReadableStream
-  globalThis.TextEncoder = TextEncoder as any
-  globalThis.TextDecoder = TextDecoder as any
+  globalThis.TextEncoder = NodeTextEncoder as typeof globalThis.TextEncoder
+}
+if (typeof globalThis.TextDecoder === 'undefined') {
+  globalThis.TextDecoder = NodeTextDecoder as typeof globalThis.TextDecoder
+}
+if (typeof globalThis.ReadableStream === 'undefined') {
+  globalThis.ReadableStream = NodeReadableStream as typeof globalThis.ReadableStream
 }

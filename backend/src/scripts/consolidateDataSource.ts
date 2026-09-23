@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 数据源整合脚本
  *
  * 目标：
@@ -28,9 +28,11 @@
  *   CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_MAX_POINTS — 两锚点之间最多插入的中间点数，默认 400
  *   CONSOLIDATE_SKIP_WRITE_ENRICHED_LOCAL_TOKENS=1 — 不写回 localTokens.json（默认在 consolidate 结束后写回 enrich 后的 tokens）
  *   CONSOLIDATE_WRITE_ENRICHED_LOCAL_TOKENS=0|false — 显式关闭写回（兼容旧变量名）
+ *   poolIdToAddress — consolidate 会从 localPools 推导 V2/V3 poolId→address 并写入 unifiedDataSource.json（含官方 mainnet hub 池 overlay）
  */
 
 import fs from 'fs'
+import { classifyTokenInfoFieldReject } from './tokenInfoConsolidateValidation.js'
 import { config } from '../config/env.js'
 import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import path from 'path'
@@ -57,6 +59,7 @@ import type {
   ExtensionValue,
   Amount,
   StablecoinsDataSource,
+  ProtectionInfo,
 } from '../types/dataSource.types.js'
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename, ProtocolVersion } from '../types/graphql.js'
@@ -69,7 +72,11 @@ import {
   validateChain,
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
   validateV4PoolId,
+  isValidAddress,
+  resolveGraphqlChainFromTokenFields,
 } from '../graphql/utils/validation.js'
+import { isUniverseChainId } from '../constants/universeChains.js'
+import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { keccak256, encodeAbiParameters } from 'viem'
 import { validateAgainstGeneratedInterfaces } from './validateAgainstGeneratedInterfaces.js'
 import { alignChainFieldsFromChainIdInPlace } from './unifiedDataSourceChainAlignment.js'
@@ -77,6 +84,8 @@ import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { toBigIntSafeString } from '../services/quoteService.calculations.js'
 import { enrichTokenMarketFromPoolsAggregation } from './enrichTokenMarketFromPools.js'
 import { enrichTokenMarketFromHistoricalPrice } from './enrichTokenMarketFromHistorical.js'
+import { extractPlausiblePoolDayVolumeUsd } from '../graphql/utils/poolVolumeUsd.js'
+import { buildPoolIdToAddressMapAllChains } from '../config/buildPoolIdToAddressMap.js'
 
 // 路径配置
 const WEB_DATA_DIR = getBackendWebDir()
@@ -127,7 +136,7 @@ const TESTNET_TO_MAINNET_MAP: Partial<Record<Chain, Chain>> = {
   [Chain.ArbitrumSepolia]: Chain.Arbitrum,
   [Chain.BaseSepolia]: Chain.Base,
   [Chain.AstrochainSepolia]: Chain.Ethereum,
-  [Chain.MonadTestnet]: Chain.Ethereum,
+  [Chain.Monad]: Chain.Ethereum,
 }
 
 /**
@@ -136,7 +145,14 @@ const TESTNET_TO_MAINNET_MAP: Partial<Record<Chain, Chain>> = {
  *
  * ✅ 优化：使用 validation.ts 中的现有函数，避免重复代码
  */
-function validateAndNormalizeChain(chain: Chain | string | undefined, chainId?: number): Chain {
+function validateAndNormalizeChain(chain: Chain | string | number | undefined, chainId?: number): Chain {
+  if (typeof chain === 'number') {
+    return validateAndNormalizeChain(undefined, chainId ?? chain)
+  }
+  if (typeof chain === 'string' && /^\d+$/.test(chain.trim())) {
+    return validateAndNormalizeChain(undefined, chainId ?? Number.parseInt(chain.trim(), 10))
+  }
+
   // 如果没有 chain 值，尝试从 chainId 获取
   if (!chain) {
     if (chainId) {
@@ -440,7 +456,8 @@ function toLocalFeeDataSource(
   chainId: number,
   address: string,
   id: string,
-  feeData: FeeData
+  feeData: FeeData,
+  protectionInfo?: ProtectionInfo
 ): LocalFeeDataSource {
   return {
     chain,
@@ -453,6 +470,7 @@ function toLocalFeeDataSource(
     externalTransferFailed: feeData.externalTransferFailed ?? null,
     sellReverted: feeData.sellReverted ?? null,
     __typename: feeData.__typename ?? GraphQLTypename.FeeData,
+    ...(protectionInfo ? { protectionInfo } : {}),
   }
 }
 
@@ -507,6 +525,82 @@ function unifyFeeData(unifiedData: UnifiedDataSourceStructureLocal): void {
   if (filledFromArray > 0 || addedFromToken > 0) {
     console.log(
       `  ✓ 统一 feeData: ${filledFromArray} 个 token 从 feeData 数组补全, ${addedFromToken} 个 token 内嵌 feeData 写入数组, 共 ${unifiedData.feeData!.length} 条`
+    )
+  }
+}
+
+/**
+ * 统一 protectionInfo：localFeeData.json / feeData[] 与 token 内嵌 protectionInfo 双向同步
+ */
+function unifyProtectionInfo(unifiedData: UnifiedDataSourceStructureLocal): void {
+  if (!unifiedData.tokens || unifiedData.tokens.length === 0) {
+    return
+  }
+  if (!unifiedData.feeData) {
+    unifiedData.feeData = []
+  }
+
+  const protectionByKey = new Map<string, ProtectionInfo>()
+  for (const fd of unifiedData.feeData) {
+    const chainId = fd.chainId ?? (fd.chain ? getChainId(fd.chain as Chain) : null)
+    if (chainId == null || !fd.protectionInfo?.result) {
+      continue
+    }
+    const addr = (fd.address ?? '').toLowerCase()
+    if (!addr) {
+      continue
+    }
+    protectionByKey.set(`${chainId}:${addr}`, fd.protectionInfo)
+  }
+
+  let filledFromArray = 0
+  let addedFromToken = 0
+
+  for (const token of unifiedData.tokens) {
+    const chainId = token.chainId ?? (token.chain ? getChainId(token.chain as Chain) : null)
+    const address = token.address?.toLowerCase() ?? ''
+    if (chainId == null || !address) {
+      continue
+    }
+    const key = `${chainId}:${address}`
+
+    if (!token.protectionInfo && protectionByKey.has(key)) {
+      token.protectionInfo = protectionByKey.get(key)!
+      filledFromArray++
+    }
+
+    if (token.protectionInfo?.result && !protectionByKey.has(key)) {
+      const chain = (token.chain ?? validateAndNormalizeChain(undefined, chainId)) as Chain
+      const id = token.id ?? `${chainId}:${address}`
+      let row = unifiedData.feeData!.find(
+        (fd) => fd.chainId === chainId && fd.address?.toLowerCase() === address,
+      )
+      const feeFields: FeeData = token.feeData ?? {
+        sellFeeBps: null,
+        buyFeeBps: null,
+        feeTakenOnTransfer: null,
+        externalTransferFailed: null,
+        sellReverted: null,
+        __typename: GraphQLTypename.FeeData,
+      }
+      if (!row) {
+        row = toLocalFeeDataSource(chain, chainId, address, id, feeFields, token.protectionInfo)
+        unifiedData.feeData!.push(row)
+      } else {
+        row.protectionInfo = token.protectionInfo
+        if (token.feeData) {
+          row.sellFeeBps = token.feeData.sellFeeBps ?? row.sellFeeBps ?? null
+          row.buyFeeBps = token.feeData.buyFeeBps ?? row.buyFeeBps ?? null
+        }
+      }
+      protectionByKey.set(key, token.protectionInfo)
+      addedFromToken++
+    }
+  }
+
+  if (filledFromArray > 0 || addedFromToken > 0) {
+    console.log(
+      `  ✓ 统一 protectionInfo: ${filledFromArray} 个 token 从 feeData 数组补全, ${addedFromToken} 个 token 内嵌 protectionInfo 写入数组`,
     )
   }
 }
@@ -880,7 +974,7 @@ function validateAndCleanTokenList(tokenlist: TokenListDataSource): TokenListDat
           /^[ \w]+$/.test(tagValue.name) &&
           tagValue.description.length >= 1 &&
           tagValue.description.length <= 200 &&
-          /^[ \w\.,:]+$/.test(tagValue.description)
+          /^[ \w.,:]+$/.test(tagValue.description)
         ) {
           tags[key] = { name: tagValue.name, description: tagValue.description }
         }
@@ -1078,6 +1172,7 @@ export const DATA_SOURCE_FILES = {
   historicalPrice: path.join(WEB_DATA_DIR, 'historicalPrice.json'),
   historicalTVL: path.join(WEB_DATA_DIR, 'historicalTVL.json'),
   historicalVolume: path.join(WEB_DATA_DIR, 'historicalVolume.json'),
+  historicalPoolVolume: path.join(WEB_DATA_DIR, 'historicalPoolVolume.json'),
   historicalProtocolStats: path.join(WEB_DATA_DIR, 'historicalProtocolStats.json'),
   // 补充数据源（由对应 generate 脚本生成）
   v2EthereumSubgraphData: path.join(WEB_DATA_DIR, 'v2-ethereum-subgraph-data.json'),
@@ -1106,6 +1201,23 @@ function includePoolsInUnifiedDataSource(): boolean {
     return false
   }
   return true
+}
+
+function loadExistingPoolIdToAddressFromUnifiedFile(): Record<string, Record<string, string>> | undefined {
+  if (!fs.existsSync(OUTPUT_FILE)) {
+    return undefined
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf-8')) as {
+      poolIdToAddress?: Record<string, Record<string, string>>
+    }
+    if (raw.poolIdToAddress && typeof raw.poolIdToAddress === 'object') {
+      return raw.poolIdToAddress
+    }
+  } catch {
+    // ignore corrupt prior file
+  }
+  return undefined
 }
 
 /**
@@ -1209,6 +1321,19 @@ function loadExistingDataSources(): Partial<UnifiedDataSourceStructure> {
   if (historicalVolumeData) {
     historical.volume = historicalVolumeData
     console.log('  ✓ 加载历史交易量数据')
+  }
+
+  const historicalPoolVolumeData = loadJsonFile<Record<string, Record<string, Array<HistoricalVolumeDataPointStructure>>>>(
+    DATA_SOURCE_FILES.historicalPoolVolume,
+    isHistoricalVolumeData,
+  )
+  if (historicalPoolVolumeData) {
+    (historical as Record<string, unknown>).poolVolume = historicalPoolVolumeData
+    const poolSeries = Object.values(historicalPoolVolumeData).reduce(
+      (sum, byAddr) => sum + Object.keys(byAddr).length,
+      0,
+    )
+    console.log(`  ✓ 加载池级历史交易量数据: ${poolSeries} 个池序列`)
   }
 
   const historicalProtocolStatsData = loadJsonFile<Record<string, Array<HistoricalProtocolStatsDataPointStructure>>>(
@@ -1481,7 +1606,8 @@ function envIsTruthy(name: string): boolean {
 const TOKEN_REJECT_HINTS: Record<string, string> = {
   missing_chainId_and_chain: '缺少 chainId/chain',
   invalid_chainId: 'chainId 无效',
-  invalid_address_format: 'address 非 0x+40hex',
+  chainId_not_in_universe: 'chainId 不在前端 Universe（ALL_CHAIN_IDS）',
+  invalid_address_format: 'address 与 chain 格式不匹配（EVM 0x+40hex / Solana Base58）',
   invalid_decimals: 'decimals 非法',
   invalid_name: 'name 长度或字符不合规',
   invalid_symbol: 'symbol 长度或字符不合规',
@@ -1509,12 +1635,20 @@ function classifyTokenReject(token: LocalTokenDataSource): string | null {
   if (!token.chainId && !token.chain) {
     return 'missing_chainId_and_chain'
   }
-  const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)
+  const resolvedChain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+  const chainId = token.chainId || (resolvedChain ? getChainId(resolvedChain) : null)
   if (!chainId || chainId < 1) {
     return 'invalid_chainId'
   }
-  if (token.address && typeof token.address === 'string') {
-    if (!/^0x[a-fA-F0-9]{40}$/.test(token.address)) {
+  if (!isUniverseChainId(chainId)) {
+    return 'chainId_not_in_universe'
+  }
+    if (token.address && typeof token.address === 'string') {
+    let chainForAddress: Chain | null = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+    if (!chainForAddress) {
+      chainForAddress = getChainFromChainId(chainId)
+    }
+    if (!isValidAddress(token.address, chainForAddress ?? undefined)) {
       return 'invalid_address_format'
     }
   }
@@ -1526,23 +1660,9 @@ function classifyTokenReject(token: LocalTokenDataSource): string | null {
   ) {
     return 'invalid_decimals'
   }
-  if (
-    !token.name ||
-    typeof token.name !== 'string' ||
-    token.name.length < 1 ||
-    token.name.length > 40 ||
-    !/^[ \w.'+\-%/À-ÖØ-öø-ÿ:&\[\]\(\)]+$/.test(token.name)
-  ) {
-    return 'invalid_name'
-  }
-  if (
-    !token.symbol ||
-    typeof token.symbol !== 'string' ||
-    token.symbol.length < 1 ||
-    token.symbol.length > 20 ||
-    !/^[a-zA-Z0-9+\-%/$.]+$/.test(token.symbol)
-  ) {
-    return 'invalid_symbol'
+  const fieldReject = classifyTokenInfoFieldReject(token.name, token.symbol)
+  if (fieldReject) {
+    return fieldReject
   }
   return null
 }
@@ -1556,7 +1676,8 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
   if (rejectReason) {
     tokenValidationRejectStats[rejectReason] = (tokenValidationRejectStats[rejectReason] || 0) + 1
     if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_TOKENS')) {
-      const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)
+      const resolvedChain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+  const chainId = token.chainId || (resolvedChain ? getChainId(resolvedChain) : null)
       const tokenAddress = (token.address || '').toLowerCase()
       const tokenId = token.id || (chainId ? `${chainId}:${tokenAddress}` : tokenAddress || '(no id)')
       // eslint-disable-next-line no-console
@@ -1565,12 +1686,16 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
     return null
   }
 
-  const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)!
+  const resolvedChain = resolveGraphqlChainFromTokenFields(token.chain, token.chainId)
+  const chainId = token.chainId || (resolvedChain ? getChainId(resolvedChain) : null)!
   // 获取并验证 chain 枚举值，确保符合 schema
   const chain = validateAndNormalizeChain(token.chain, chainId)
 
   // 生成 token ID（格式: "chainId:address"）
-  const tokenAddress = (token.address || '').toLowerCase()
+  const tokenAddress =
+    chain === Chain.Solana
+      ? (token.address || '').trim()
+      : (token.address || '').toLowerCase()
   const tokenId = token.id || `${chainId}:${tokenAddress}`
   // classifyTokenReject 已保证下列字段存在且类型正确
   const decimalsNum = token.decimals as number
@@ -2023,6 +2148,38 @@ function resetPoolValidationCounters(): void {
  * 验证并清理 Pool 数据
  * 确保符合 LocalPoolDataSource 类型定义
  */
+/**
+ * Embed per-pool volume series from historicalPoolVolume.json into pool records
+ * so v3Pool/v2Pair resolvers can serve historicalVolume without subgraph.
+ */
+function enrichPoolsHistoricalVolumeFromFile(
+  pools: LocalPoolDataSource[],
+  poolVolumeByChain: Record<string, Record<string, Array<HistoricalVolumeDataPointStructure>>> | undefined,
+): number {
+  if (!poolVolumeByChain || pools.length === 0) {
+    return 0
+  }
+  let enriched = 0
+  for (const pool of pools) {
+    if (pool.historicalVolume && Array.isArray(pool.historicalVolume) && pool.historicalVolume.length > 0) {
+      continue
+    }
+    const chainId = pool.chainId
+    const rawAddress = pool.poolId ?? pool.address ?? pool.id
+    if (chainId == null || rawAddress == null || typeof rawAddress !== 'string') {
+      continue
+    }
+    const chainKey = String(chainId)
+    const address = rawAddress.trim().toLowerCase()
+    const series = poolVolumeByChain[chainKey]?.[address]
+    if (series && Array.isArray(series) && series.length > 0) {
+      pool.historicalVolume = series
+      enriched++
+    }
+  }
+  return enriched
+}
+
 function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | null {
   // 基本验证
   if (!pool.id || !pool.protocolVersion || !pool.token0 || !pool.token1) {
@@ -2233,21 +2390,14 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
     cleaned.totalLiquidityAmount = totalLiquidityAmount
   }
 
-  // 确保 volume24h 有 value 字段
-  if (pool.volume24h) {
-    const volume24hId = pool.volume24h.id || `${pool.id}:volume24h`
-    cleaned.volume24h = {
-      ...pool.volume24h,
-      id: sanitizeAmountId(volume24hId) || volume24hId,
-      value: pool.volume24h.value ?? 0,
-    }
-  } else if (pool.volumeUSD) {
-    // 如果只有 volumeUSD，转换为 volume24h
-    const volume24hId = `${pool.id}:volume24h`
+  // Plausible 24h volume only — never promote lifetime volumeUSD into volume24h.
+  const plausibleVolume24h = extractPlausiblePoolDayVolumeUsd(pool)
+  if (plausibleVolume24h != null) {
+    const volume24hId = pool.volume24h?.id || `${pool.id}:volume24h`
     cleaned.volume24h = {
       id: sanitizeAmountId(volume24hId) || volume24hId,
-      value: typeof pool.volumeUSD === 'object' ? pool.volumeUSD.value : parseFloat(String(pool.volumeUSD)) || 0,
-      currency: typeof pool.volumeUSD === 'object' ? pool.volumeUSD.currency : Currency.Usd,
+      value: plausibleVolume24h,
+      currency: Currency.Usd,
       __typename: 'Amount' as const,
     }
   }
@@ -2682,6 +2832,16 @@ async function consolidateDataSource() {
     }
   }
 
+  const historicalPoolVolumeData = loadJsonFile<
+    Record<string, Record<string, Array<HistoricalVolumeDataPointStructure>>>
+  >(DATA_SOURCE_FILES.historicalPoolVolume, isHistoricalVolumeData)
+  if (existingData.pools && historicalPoolVolumeData) {
+    const poolVolumeEnriched = enrichPoolsHistoricalVolumeFromFile(existingData.pools, historicalPoolVolumeData)
+    if (poolVolumeEnriched > 0) {
+      console.log(`  ✓ 从 historicalPoolVolume.json 补全 pool.historicalVolume: ${poolVolumeEnriched} 个池`)
+    }
+  }
+
   // 2. 验证和清理数据
   console.log('🔄 验证和清理数据...')
   const validatedTokens: LocalTokenDataSource[] = []
@@ -2885,6 +3045,7 @@ async function consolidateDataSource() {
 
   // 统一 feeData：localFeeData.json（独立数组）与 token 内嵌 feeData 双向同步
   unifyFeeData(unifiedData)
+  unifyProtectionInfo(unifiedData)
 
   // 包含 Rewards
   if (existingData.rewards && Object.keys(existingData.rewards).length > 0) {
@@ -2951,6 +3112,24 @@ async function consolidateDataSource() {
     console.log('  ✓ 包含 crvusdMainnetSubgraphData')
   }
 
+  console.log('📍 构建 poolIdToAddress（V2/V3 poolId → contract address）...')
+  const existingPoolIdToAddress = loadExistingPoolIdToAddressFromUnifiedFile()
+  const poolIdToAddress = buildPoolIdToAddressMapAllChains(validatedPools, {
+    existingByChain: existingPoolIdToAddress,
+  })
+  if (Object.keys(poolIdToAddress).length > 0) {
+    unifiedData.poolIdToAddress = poolIdToAddress
+    const totalEntries = Object.values(poolIdToAddress).reduce((sum, m) => sum + Object.keys(m).length, 0)
+    console.log(`  ✓ poolIdToAddress: ${Object.keys(poolIdToAddress).length} chains, ${totalEntries} entries`)
+    for (const [chainId, map] of Object.entries(poolIdToAddress).sort(
+      (a, b) => Number.parseInt(a[0], 10) - Number.parseInt(b[0], 10),
+    )) {
+      console.log(`    - chain ${chainId}: ${Object.keys(map).length} entries`)
+    }
+  } else {
+    console.log('  ⚠ 未生成 poolIdToAddress（无可用 V2/V3 池）')
+  }
+
   const chainAlignStats = alignChainFieldsFromChainIdInPlace(unifiedData, false)
   if (chainAlignStats.chainFieldFixes > 0) {
     console.log(`  ✓ 已按 chainId 对齐 chain 字段 ${chainAlignStats.chainFieldFixes} 处`)
@@ -2977,6 +3156,7 @@ async function consolidateDataSource() {
     unifiedData.v2EthereumSubgraphData ? 'v2EthereumSubgraphData' : null,
     unifiedData.volumeMainnetSubgraphData ? 'volumeMainnetSubgraphData' : null,
     unifiedData.crvusdMainnetSubgraphData ? 'crvusdMainnetSubgraphData' : null,
+    unifiedData.poolIdToAddress ? 'poolIdToAddress' : null,
   ].filter(Boolean).length
 
   console.log(`  ✓ 总计: ${unifiedData.tokens.length} tokens, ${unifiedData.pools.length} pools, ${unifiedData.portfolios.length} portfolios`)
@@ -3029,6 +3209,15 @@ async function consolidateDataSource() {
     console.log(`  ✓ 文件大小: ${fileSizeMB} MB`)
     console.log(`  ✓ Tokens: ${unifiedData.tokens.length}`)
     console.log(`  ✓ Pools: ${unifiedData.pools.length}`)
+    if (unifiedData.poolIdToAddress) {
+      const poolIdEntries = Object.values(unifiedData.poolIdToAddress).reduce(
+        (sum, m) => sum + Object.keys(m).length,
+        0,
+      )
+      console.log(
+        `  ✓ poolIdToAddress: ${Object.keys(unifiedData.poolIdToAddress).length} chains, ${poolIdEntries} entries`,
+      )
+    }
     console.log(`  ✓ Portfolios: ${unifiedData.portfolios.length}`)
     if (unifiedData.nfts) {
       console.log(`  ✓ NFTs: ${unifiedData.nfts.length}`)

@@ -31,7 +31,9 @@ function _WalletOptionItemContextMenu({
     () => [
       {
         onPress: toggleFavoriteWallet,
-        label: isFavorited ? t('explore.wallets.favorite.action.remove') : t('explore.wallets.favorite.action.add'),
+        label: isFavorited
+          ? t('explore.wallets.favorite.action.remove')
+          : t('explore.wallets.favorite.action.add'),
         Icon: Heart,
         iconColor: '$neutral2',
       },

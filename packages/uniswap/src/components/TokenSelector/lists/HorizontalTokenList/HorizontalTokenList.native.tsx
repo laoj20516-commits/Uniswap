@@ -26,7 +26,9 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
       ItemSeparatorComponent={itemSeparatorComponent}
       renderItem={({ item: token }) => (
         <TokenPill
-          key={token.currencyInfo.currencyId + token.currencyInfo.currency.chainId + section.sectionKey}
+          key={
+            token.currencyInfo.currencyId + token.currencyInfo.currency.chainId + section.sectionKey
+          }
           index={index}
           section={section}
           token={token}

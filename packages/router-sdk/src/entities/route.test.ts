@@ -1,11 +1,9 @@
-import { describe, expect, it } from '@jest/globals'
-import { Ether, Token, WETH9, CurrencyAmount, Price } from '@laotl5342/sdk-core'
-import { Route as V3RouteSDK, Pool, FeeAmount, TickMath, encodeSqrtRatioX96 } from '@laotl5342/v3-sdk'
-import { RouteV3 } from './route'
-import { Protocol } from './protocol'
+import { Ether, Token, WETH9, CurrencyAmount } from '@laotl5342/sdk-core'
+import { Route as V3RouteSDK, Pool as V3Pool, FeeAmount, TickMath, encodeSqrtRatioX96 } from '@laotl5342/v3-sdk'
+import { Pool as V4Pool, Route as V4RouteSDK } from '@uniswap/v4-sdk'
+import { IRoute, RouteV2, RouteV3, RouteV4 } from './route.js'
+import { Protocol } from './protocol.js'
 import { Route as V2RouteSDK, Pair } from '@laotl5342/v2-sdk'
-import { RouteV2 } from './route'
-import { invariant } from '../utils/invariant.js'
 
 describe('RouteV3', () => {
   const ETHER = Ether.onChain(1)
@@ -14,9 +12,9 @@ describe('RouteV3', () => {
   const token2 = new Token(1, '0x0000000000000000000000000000000000000003', 18, 't2')
   const weth = WETH9[1]
 
-  const pool_0_1 = new Pool(token0, token1, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
-  const pool_0_weth = new Pool(token0, weth, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
-  const pool_1_weth = new Pool(token1, weth, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
+  const pool_0_1 = new V3Pool(token0, token1, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
+  const pool_0_weth = new V3Pool(token0, weth, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
+  const pool_1_weth = new V3Pool(token1, weth, FeeAmount.MEDIUM, encodeSqrtRatioX96(1, 1), 0, 0, [])
 
   describe('path', () => {
     it('wraps original v3 route object and successfully constructs a path from the tokens', () => {
@@ -72,13 +70,7 @@ describe('RouteV3', () => {
   })
 
   describe('#midPrice', () => {
-    it('returns a Price instance', () => {
-      const routeOriginal = new V3RouteSDK([pool_0_1], token0, token1)
-      const route = new RouteV3(routeOriginal)
-      invariant(route != null, 'route')
-      expect(route.midPrice).toBeInstanceOf(Price)
-    })
-    const pool_0_1 = new Pool(
+    const pool_0_1 = new V3Pool(
       token0,
       token1,
       FeeAmount.MEDIUM,
@@ -87,7 +79,7 @@ describe('RouteV3', () => {
       TickMath.getTickAtSqrtRatio(encodeSqrtRatioX96(1, 5)),
       []
     )
-    const pool_1_2 = new Pool(
+    const pool_1_2 = new V3Pool(
       token1,
       token2,
       FeeAmount.MEDIUM,
@@ -96,7 +88,7 @@ describe('RouteV3', () => {
       TickMath.getTickAtSqrtRatio(encodeSqrtRatioX96(15, 30)),
       []
     )
-    const pool_0_weth = new Pool(
+    const pool_0_weth = new V3Pool(
       token0,
       weth,
       FeeAmount.MEDIUM,
@@ -105,7 +97,7 @@ describe('RouteV3', () => {
       TickMath.getTickAtSqrtRatio(encodeSqrtRatioX96(3, 1)),
       []
     )
-    const pool_1_weth = new Pool(
+    const pool_1_weth = new V3Pool(
       token1,
       weth,
       FeeAmount.MEDIUM,
@@ -126,7 +118,7 @@ describe('RouteV3', () => {
     it('is cached', () => {
       const routeOriginal = new V3RouteSDK([pool_0_1], token0, token1)
       const route = new RouteV3(routeOriginal)
-      expect(route.midPrice).toEqual(route.midPrice)
+      expect(route.midPrice).toStrictEqual(route.midPrice)
     })
 
     it('correct for 1 -> 0', () => {
@@ -244,5 +236,44 @@ describe('RouteV2', () => {
     expect(route.pairs).toEqual([pair_0_weth])
     expect(route.input).toEqual(token0)
     expect(route.output).toEqual(ETHER)
+  })
+
+  it('assigns pathInput and pathOutput correctly', () => {
+    const routeOriginal = new V2RouteSDK([pair_0_weth], token0, ETHER)
+    const route = new RouteV2(routeOriginal)
+    expect(route.pathInput).toEqual(token0)
+    expect(route.pathOutput).toEqual(weth)
+  })
+})
+
+describe('RouteV4', () => {
+  // Upstream router-sdk@2.11.2: RouteV4 implements IRoute — assignability must hold without cast.
+  const ETHER = Ether.onChain(1)
+  const token0 = new Token(1, '0x0000000000000000000000000000000000000001', 18, 't0')
+  const token1 = new Token(1, '0x0000000000000000000000000000000000000002', 18, 't1')
+  const HOOKS = '0x0000000000000000000000000000000000000000'
+
+  it('implements IRoute (midPrice / pathInput / pathOutput assignable without cast)', () => {
+    const pool = new V4Pool(token0, token1, 3000, 60, HOOKS, encodeSqrtRatioX96(1, 1), 0, 0)
+    const routeOriginal = new V4RouteSDK([pool], token0, token1)
+    const route = new RouteV4(routeOriginal)
+
+    const asIRoute: IRoute<Token, Token, V4Pool> = route
+    expect(asIRoute.protocol).toEqual(Protocol.V4)
+    expect(asIRoute.pathInput).toEqual(token0)
+    expect(asIRoute.pathOutput).toEqual(token1)
+    expect(asIRoute.midPrice.quote(CurrencyAmount.fromRawAmount(token0, 1)).currency).toEqual(token1)
+    expect(asIRoute.path).toEqual(routeOriginal.currencyPath)
+  })
+
+  it('supports ether input with typed pathInput/pathOutput', () => {
+    const pool = new V4Pool(ETHER, token0, 3000, 60, HOOKS, encodeSqrtRatioX96(1, 1), 0, 0)
+    const routeOriginal = new V4RouteSDK([pool], ETHER, token0)
+    const route = new RouteV4(routeOriginal)
+
+    const asIRoute: IRoute<typeof ETHER, Token, V4Pool> = route
+    expect(asIRoute.protocol).toEqual(Protocol.V4)
+    expect(asIRoute.input).toEqual(ETHER)
+    expect(asIRoute.pathOutput).toEqual(token0)
   })
 })

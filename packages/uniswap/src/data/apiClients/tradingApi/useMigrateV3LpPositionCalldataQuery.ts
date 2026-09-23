@@ -3,7 +3,10 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { migrateLpPosition } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import { MigrateLPPositionRequest, MigrateLPPositionResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  MigrateLPPositionRequest,
+  MigrateLPPositionResponse,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 export function useMigrateV3LpPositionCalldataQuery({

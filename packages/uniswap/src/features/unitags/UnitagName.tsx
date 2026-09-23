@@ -2,6 +2,11 @@ import { Flex, FlexProps, Text, TextProps } from 'ui/src'
 import { Unitag } from 'ui/src/components/icons/Unitag'
 import { fonts, spacing } from 'ui/src/theme'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime'
+
+function shouldOmitUnitagEnterExitAnimation(): boolean {
+  return isUnitTestRuntime() && process.env.UI_JEST_USE_NOOP_TAMAGUI_ANIMATIONS === '1'
+}
 
 export function UnitagName({
   name,
@@ -20,6 +25,8 @@ export function UnitagName({
   displayUnitagSuffix?: boolean
   textProps?: TextProps
 }): JSX.Element {
+  const omitAnimation = shouldOmitUnitagEnterExitAnimation()
+
   const iconContainerProps: FlexProps = displayIconInline
     ? {}
     : {
@@ -32,9 +39,9 @@ export function UnitagName({
     <Flex
       row
       alignSelf="center"
-      animation="lazy"
-      enterStyle={animateText ? { opacity: 0 } : undefined}
-      exitStyle={animateText ? { opacity: 0 } : undefined}
+      animation={omitAnimation ? undefined : 'lazy'}
+      enterStyle={omitAnimation || !animateText ? undefined : { opacity: 0 }}
+      exitStyle={omitAnimation || !animateText ? undefined : { opacity: 0 }}
       opacity={opacity}
       alignItems="center"
     >
@@ -61,10 +68,10 @@ export function UnitagName({
       <Flex
         {...iconContainerProps}
         row
-        animation="lazy"
+        animation={omitAnimation ? undefined : 'lazy'}
         ml="$spacing4"
-        enterStyle={animateIcon ? { opacity: 0, scale: 0.8, x: 20 } : undefined}
-        exitStyle={animateIcon ? { opacity: 0, scale: 0.8, x: -20 } : undefined}
+        enterStyle={omitAnimation || !animateIcon ? undefined : { opacity: 0, scale: 0.8, x: 20 }}
+        exitStyle={omitAnimation || !animateIcon ? undefined : { opacity: 0, scale: 0.8, x: -20 }}
       >
         <Unitag size="$icon.24" />
       </Flex>

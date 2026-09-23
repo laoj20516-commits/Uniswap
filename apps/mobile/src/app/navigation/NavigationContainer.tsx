@@ -4,7 +4,6 @@ import {
   NavigationContainer as NativeNavigationContainer,
   NavigationContainerRefWithCurrent,
 } from '@react-navigation/native'
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import React, { FC, PropsWithChildren, useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { useDispatch } from 'react-redux'
@@ -15,6 +14,7 @@ import { DIRECT_LOG_ONLY_SCREENS } from 'src/features/telemetry/directLogScreens
 import { getEventParams } from 'src/features/telemetry/utils'
 import { processWidgetEvents } from 'src/features/widgets/widgets'
 import { useSporeColors } from 'ui/src'
+import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { MobileNavScreen } from 'uniswap/src/types/screens/mobile'
@@ -23,11 +23,16 @@ import { useAsyncData } from 'utilities/src/react/hooks'
 import { sleep } from 'utilities/src/time/timing'
 
 interface Props {
-  onReady?: (navigationRef: NavigationContainerRefWithCurrent<ReactNavigation.RootParamList>) => void
+  onReady?: (
+    navigationRef: NavigationContainerRefWithCurrent<ReactNavigation.RootParamList>,
+  ) => void
 }
 
 /** Wrapped `NavigationContainer` with telemetry tracing. */
-export const NavigationContainer: FC<PropsWithChildren<Props>> = ({ children, onReady }: PropsWithChildren<Props>) => {
+export const NavigationContainer: FC<PropsWithChildren<Props>> = ({
+  children,
+  onReady,
+}: PropsWithChildren<Props>) => {
   const colors = useSporeColors()
   const [routeName, setRouteName] = useState<MobileNavScreen>()
   const [routeParams, setRouteParams] = useState<Record<string, unknown> | undefined>()
@@ -41,7 +46,7 @@ export const NavigationContainer: FC<PropsWithChildren<Props>> = ({ children, on
       // avoid white flickering background on screen navigation
       theme={{
         ...DefaultTheme,
-        colors: { ...DefaultTheme.colors, background: colors.surface1!.val },
+        colors: { ...DefaultTheme.colors, background: colors.surface1.val },
       }}
       onReady={(): void => {
         onReady?.(navigationRef)
@@ -59,7 +64,8 @@ export const NavigationContainer: FC<PropsWithChildren<Props>> = ({ children, on
       }}
       onStateChange={(): void => {
         const previousRouteName = routeName
-        const currentRouteName: MobileNavScreen = navigationRef.getCurrentRoute()?.name as MobileNavScreen
+        const currentRouteName: MobileNavScreen = navigationRef.getCurrentRoute()
+          ?.name as MobileNavScreen
 
         if (
           currentRouteName &&

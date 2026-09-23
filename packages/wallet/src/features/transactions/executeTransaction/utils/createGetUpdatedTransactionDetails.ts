@@ -34,8 +34,8 @@ export function createGetUpdatedTransactionDetails(ctx: {
     const privateRpcProvider = ctx.isPrivateRpc
       ? 'flashbots'
       : transaction.options.submitViaPrivateRpc
-        ? 'mevblocker'
-        : undefined
+      ? 'mevblocker'
+      : undefined
 
     const updatedTransaction: OnChainTransactionDetails = {
       ...transaction,

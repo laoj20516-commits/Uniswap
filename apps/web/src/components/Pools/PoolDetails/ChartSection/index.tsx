@@ -1,10 +1,11 @@
 import { ProtocolVersion as RestProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Token } from '@uniswap/sdk-core'
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import { ChartHeader } from 'components/Charts/ChartHeader'
 import { Chart, refitChartContentAtom } from 'components/Charts/ChartModel'
-import { LiquidityBarChartModel, useLiquidityBarData } from 'components/Charts/LiquidityChart'
-import { LiquidityBarData } from 'components/Charts/LiquidityChart/renderer'
+import { LiquidityBarChartModel, useLiquidityBarData } from 'features/Liquidity/charts/LiquidityChart'
+import { LiquidityBarData } from 'features/Liquidity/charts/LiquidityChart/renderer'
+import { PositionField } from 'types/position'
 import { ChartSkeleton } from 'components/Charts/LoadingState'
 import { PriceChartData, PriceChartDelta, PriceChartModel } from 'components/Charts/PriceChart'
 import { VolumeChart } from 'components/Charts/VolumeChart'
@@ -56,6 +57,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { useUSDCPrice } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import {
   GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
   GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
@@ -235,8 +237,10 @@ export default function ChartSection(props: ChartSectionProps) {
   )
 
   const liquidityResult = useLiquidityBarData({
-    currencyA,
-    currencyB,
+    sdkCurrencies:
+      currencyA && currencyB
+        ? { [PositionField.TOKEN0]: currencyA, [PositionField.TOKEN1]: currencyB }
+        : undefined,
     feeTier: props.poolData ? Number(props.poolData.feeTier) : FeeAmount.MEDIUM,
     isReversed: props.isReversed,
     chainId,
@@ -334,7 +338,7 @@ export default function ChartSection(props: ChartSectionProps) {
 
   return (
     <Flex ref={chartContainerRef}>
-      <Flex data-testid="pdp-chart-container">
+      <Flex data-testid={TestID.PdpChartContainer}>
         {ChartBody}
         <ChartActionsContainer>
           <PDPChartTypeSelector
@@ -526,8 +530,10 @@ function LiquidityChart({
   const tokenBDescriptor = currencyB.symbol ?? currencyB.name ?? t('common.tokenB')
 
   const fetched = useLiquidityBarData({
-    currencyA,
-    currencyB,
+    sdkCurrencies:
+      currencyA && currencyB
+        ? { [PositionField.TOKEN0]: currencyA, [PositionField.TOKEN1]: currencyB }
+        : undefined,
     feeTier,
     isReversed,
     chainId,
@@ -574,11 +580,26 @@ function LiquidityChart({
     >
       {(crosshair) => {
         const displayPoint = crosshair ?? tickData?.activeRangeData
+        // Avoid template-string "undefined" when activeRangeData was filtered out (WEB-3672) or ticks empty.
+        const hasPrices =
+          displayPoint != null &&
+          displayPoint.price0 != null &&
+          displayPoint.price0 !== '' &&
+          displayPoint.price1 != null &&
+          displayPoint.price1 !== ''
         const display = (
           <>
-            <FadeInHeading>{`1 ${tokenADescriptor} = ${displayPoint?.price0} ${tokenBDescriptor}`}</FadeInHeading>
-            <FadeInHeading>{`1 ${tokenBDescriptor} = ${displayPoint?.price1} ${tokenADescriptor}`}</FadeInHeading>
-            {displayPoint && displayPoint.tick === activeTick && (
+            <FadeInHeading>
+              {hasPrices
+                ? `1 ${tokenADescriptor} = ${displayPoint.price0} ${tokenBDescriptor}`
+                : `1 ${tokenADescriptor} = — ${tokenBDescriptor}`}
+            </FadeInHeading>
+            <FadeInHeading>
+              {hasPrices
+                ? `1 ${tokenBDescriptor} = ${displayPoint.price1} ${tokenADescriptor}`
+                : `1 ${tokenBDescriptor} = — ${tokenADescriptor}`}
+            </FadeInHeading>
+            {hasPrices && displayPoint.tick === activeTick && (
               <FadeInSubheader color="neutral2" paddingTop="4px">
                 <Trans i18nKey="pool.activeRange" />
               </FadeInSubheader>

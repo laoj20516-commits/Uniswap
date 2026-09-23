@@ -1,12 +1,14 @@
+import userEvent from '@testing-library/user-event'
 import { SettingsToggle } from 'components/AccountDrawer/SettingsToggle'
-import { act } from 'test-utils/render'
+import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('SettingsToggle', () => {
   it('Updates value on click', async () => {
+    const user = userEvent.setup()
     let mockActive = false
     const mockToggle = jest.fn().mockImplementation(() => (mockActive = !mockActive))
-    const component = await renderAndFlush(
+    await renderAndFlush(
       <SettingsToggle
         dataid="testId"
         title="Test toggle"
@@ -17,14 +19,14 @@ describe('SettingsToggle', () => {
     )
 
     expect(mockActive).toBeFalsy()
-    expect(component.container).toHaveTextContent('Test toggle')
-    expect(component.container).toHaveTextContent('Test description')
+    expect(screen.getByText('Test toggle')).toBeInTheDocument()
+    expect(screen.getByText('Test description')).toBeInTheDocument()
 
-    act(() => component.getByTestId('testId').click())
+    await user.click(screen.getByRole('switch'))
     expect(mockToggle).toHaveBeenCalledTimes(1)
     expect(mockActive).toBeTruthy()
 
-    act(() => component.getByTestId('testId').click())
+    await user.click(screen.getByRole('switch'))
     expect(mockToggle).toHaveBeenCalledTimes(2)
     expect(mockActive).toBeFalsy()
   })

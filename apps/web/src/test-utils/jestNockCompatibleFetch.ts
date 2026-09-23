@@ -17,8 +17,31 @@ function normalizeHeaders(h?: HeadersInit): Record<string, string> | undefined {
   return h as Record<string, string>
 }
 
+let jestNockCompatibleFetchImpl: typeof fetch | undefined
+
 export function installJestNockCompatibleFetch(): void {
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  jestNockCompatibleFetchImpl = createJestNockCompatibleFetchImpl()
+  assignFetchImplementationEverywhere(jestNockCompatibleFetchImpl)
+}
+
+/** Re-bind after `nock.restore()` in `afterEach` so wasm / `.riv` fetches stay on the nock graph. */
+export function reapplyJestNockCompatibleFetchBindings(): void {
+  if (!jestNockCompatibleFetchImpl) {
+    installJestNockCompatibleFetch()
+    return
+  }
+  assignFetchImplementationEverywhere(jestNockCompatibleFetchImpl)
+}
+
+export function assignFetchImplementationEverywhere(fetchImpl: typeof fetch): void {
+  globalThis.fetch = fetchImpl
+  if (typeof window !== 'undefined') {
+    window.fetch = fetchImpl
+  }
+}
+
+function createJestNockCompatibleFetchImpl(): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const urlString =
       typeof input === 'string'
         ? input
@@ -31,26 +54,26 @@ export function installJestNockCompatibleFetch(): void {
     const u = new URL(urlString, 'http://localhost')
     const method = init?.method ?? 'GET'
     const headers = normalizeHeaders(init?.headers)
-    let body: string | undefined
+    let body: Buffer | string | undefined
     if (init?.body != null) {
       if (typeof init.body === 'string') {
         body = init.body
       } else if (init.body instanceof URLSearchParams) {
         body = init.body.toString()
       } else if (init.body instanceof ArrayBuffer) {
-        body = Buffer.from(init.body).toString('utf8')
+        body = Buffer.from(init.body)
       } else if (ArrayBuffer.isView(init.body)) {
         const v = init.body as NodeJS.ArrayBufferView
-        body = Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('utf8')
+        body = Buffer.from(v.buffer, v.byteOffset, v.byteLength)
       } else {
         body = String(init.body)
       }
     }
 
-    const { statusCode, resHeaders, text } = await new Promise<{
+    const { statusCode, resHeaders, bodyBuffer } = await new Promise<{
       statusCode: number
       resHeaders: http.IncomingHttpHeaders
-      text: string
+      bodyBuffer: Buffer
     }>((resolve, reject) => {
       const lib = u.protocol === 'https:' ? https : http
       const req = lib.request(
@@ -66,7 +89,7 @@ export function installJestNockCompatibleFetch(): void {
             resolve({
               statusCode: res.statusCode ?? 500,
               resHeaders: res.headers,
-              text: Buffer.concat(chunks).toString('utf8'),
+              bodyBuffer: Buffer.concat(chunks),
             })
           })
         },
@@ -78,7 +101,7 @@ export function installJestNockCompatibleFetch(): void {
       req.end()
     })
 
-    return new Response(text, {
+    return new Response(new Uint8Array(bodyBuffer), {
       status: statusCode,
       headers: resHeaders as HeadersInit,
     })

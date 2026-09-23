@@ -15,9 +15,7 @@ describe('buildLinearGradientCssBackground', () => {
 
   it('should include color stops when locations are provided', () => {
     const css = buildLinearGradientCssBackground(['#ff0000', '#0000ff'], [0, 1], [0, 0], [1, 0])
-    expect(css).toBe(
-      'linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(0,0,255,1) 100%)',
-    )
+    expect(css).toBe('linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(0,0,255,1) 100%)')
   })
 
   it('should default to a black–white gradient when colors is empty', () => {

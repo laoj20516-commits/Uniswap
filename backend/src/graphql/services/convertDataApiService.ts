@@ -15,14 +15,29 @@
  * ✅ 稳定币（USDC 等）：derivedETH = priceUSD/ethPriceUSD（≈ 1/ethPriceUSD），不硬编码 1 USD。
  */
 
-import { getLogger } from '../../utils/logger.js'
-import { computeMidPriceFormatted, formatRawAmountToDisplay } from '../../services/quoteService.calculations.js'
+import type { Maybe } from '../../constants/chainAddresses.js'
+import {
+  getChainAddressInfo,
+  getWrappedNativeAddressByChain,
+} from '../../constants/chainAddresses.js'
+import {
+  computeMidPriceFormatted,
+  formatRawAmountToDisplay,
+} from '../../services/quoteService.calculations.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
 import { Currency } from '../../types/graphql.js'
-import type { Maybe } from '../../constants/chainAddresses.js'
-import { getWrappedNativeAddressByChain, getChainAddressInfo } from '../../constants/chainAddresses.js'
-import { currencyFromChainAndAddress, isNativeCurrency, isToken } from '../utils/currencyResolver.js'
-import { getBundle, getFiatUsdPerUnit, getPriceInUsdFromChainAndAddress } from './currencyService.js'
+import { getLogger } from '../../utils/logger.js'
+import {
+  currencyFromChainAndAddress,
+  isNativeCurrency,
+  isToken,
+} from '../utils/currencyResolver.js'
+import { isStablecoinAddress } from '../utils/validation.js'
+import {
+  getBundle,
+  getFiatUsdPerUnit,
+  getPriceInUsdFromChainAndAddress,
+} from './currencyService.js'
 
 /** 是否为枚举意义上的原生货币（ETH / MATIC） */
 function isNativeCurrencyEnum(currency: Currency): boolean {
@@ -40,7 +55,9 @@ function isEmptyAddress(a: Maybe<string>): boolean {
  * - MATIC → Polygon 原生
  * - 其他法币/枚举无默认链
  */
-export function getDefaultChainAndAddressForCurrency(currency: Currency): { chain: ChainEnum; address: string | null } | null {
+export function getDefaultChainAndAddressForCurrency(
+  currency: Currency,
+): { chain: ChainEnum; address: string | null } | null {
   if (currency === Currency.Eth) {
     return { chain: ChainEnum.Ethereum, address: null }
   }
@@ -66,7 +83,7 @@ export async function resolveDerivedETH(
   currency: Currency,
   ethPriceUSD: number,
   chain?: ChainEnum | null,
-  address?: string | null
+  address?: string | null,
 ): Promise<number> {
   if (currency === Currency.Usd) {
     return 0
@@ -94,8 +111,15 @@ export async function resolveDerivedETH(
 
   if (isNative && effectiveChain) {
     // Native 在 Data 层必须统一成 WrappedNative；与 SDK 一致，后端小写存储/比较
-    const wrappedAddress = (getChainAddressInfo(effectiveChain)?.wrappedAddress ?? getWrappedNativeAddressByChain(effectiveChain))?.toLowerCase() ?? ''
-    const priceUSD = await getPriceInUsdFromChainAndAddress(effectiveChain, wrappedAddress || undefined)
+    const wrappedAddress =
+      (
+        getChainAddressInfo(effectiveChain)?.wrappedAddress ??
+        getWrappedNativeAddressByChain(effectiveChain)
+      )?.toLowerCase() ?? ''
+    const priceUSD = await getPriceInUsdFromChainAndAddress(
+      effectiveChain,
+      wrappedAddress || undefined,
+    )
     if (priceUSD != null && Number.isFinite(priceUSD) && priceUSD > 0 && ethPriceUSD > 0) {
       return priceUSD / ethPriceUSD
     }
@@ -105,7 +129,13 @@ export async function resolveDerivedETH(
   if (effectiveChain && effectiveAddress) {
     const addressNorm = effectiveAddress.toLowerCase()
     const priceUSD = await getPriceInUsdFromChainAndAddress(effectiveChain, addressNorm)
-    if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0 || ethPriceUSD <= 0) {
+    if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) {
+      if (ethPriceUSD > 0 && isStablecoinAddress(addressNorm, effectiveChain)) {
+        return 1 / ethPriceUSD
+      }
+      return 0
+    }
+    if (ethPriceUSD <= 0) {
       return 0
     }
     return priceUSD / ethPriceUSD
@@ -121,28 +151,41 @@ export async function resolveDerivedETH(
  */
 export async function getDerivedETH(
   chain: ChainEnum,
-  address: string | null
+  address: string | null,
 ): Promise<number | null> {
   const bundle = await getBundle()
-  if (!bundle?.ethPriceUSD) {return null}
+  if (!bundle?.ethPriceUSD) {
+    return null
+  }
   const ethPriceUSD = Number(bundle.ethPriceUSD)
-  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {return null}
+  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {
+    return null
+  }
 
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
   const addressForPrice =
     currency && isNativeCurrency(currency)
-      ? (getChainAddressInfo(chain)?.wrappedAddress ?? getWrappedNativeAddressByChain(chain)) ?? undefined
+      ? getChainAddressInfo(chain)?.wrappedAddress ??
+        getWrappedNativeAddressByChain(chain) ??
+        undefined
       : currency && isToken(currency)
-        ? currency.address
-        : (address ?? '').trim() || undefined
+      ? currency.address
+      : (address ?? '').trim() || undefined
 
   const priceUSD = await getPriceInUsdFromChainAndAddress(chain, addressForPrice)
-  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) {return null}
+  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) {
+    return null
+  }
   return priceUSD / ethPriceUSD
 }
 
 export interface ConvertInput {
-  fromAmount: { currency: Currency; value: number; chain?: ChainEnum | null; address?: string | null }
+  fromAmount: {
+    currency: Currency
+    value: number
+    chain?: ChainEnum | null
+    address?: string | null
+  }
   toCurrency: Currency
   toChain?: ChainEnum | null
   toAddress?: string | null
@@ -155,7 +198,7 @@ export interface ConvertInput {
  * ethPriceUSD 在比例中约掉，不查池、不走 Router。
  */
 export async function convertUsingDerivedETHAndBundle(
-  input: ConvertInput
+  input: ConvertInput,
 ): Promise<{ currency: Currency; value: number } | null> {
   const { fromAmount, toCurrency, toChain, toAddress } = input
 
@@ -171,7 +214,9 @@ export async function convertUsingDerivedETHAndBundle(
 
   const ethPriceUSD = Number(bundle.ethPriceUSD)
   if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {
-    getLogger().warn('convertDataApi: Invalid bundle.ethPriceUSD', { ethPriceUSD: bundle.ethPriceUSD })
+    getLogger().warn('convertDataApi: Invalid bundle.ethPriceUSD', {
+      ethPriceUSD: bundle.ethPriceUSD,
+    })
     return null
   }
 
@@ -179,13 +224,13 @@ export async function convertUsingDerivedETHAndBundle(
     fromAmount.currency,
     ethPriceUSD,
     fromAmount.chain,
-    fromAmount.address
+    fromAmount.address,
   )
   const toDerivedETH = await resolveDerivedETH(
     toCurrency,
     ethPriceUSD,
     toChain ?? null,
-    toAddress ?? null
+    toAddress ?? null,
   )
 
   let toValue: number
@@ -200,8 +245,7 @@ export async function convertUsingDerivedETHAndBundle(
       toValue = fromUSD
     } else if (toDerivedETH === 0) {
       const fiatUsdPerUnit = await getFiatUsdPerUnit(toCurrency)
-      toValue =
-        fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromUSD / fiatUsdPerUnit : 0
+      toValue = fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromUSD / fiatUsdPerUnit : 0
     } else {
       toValue = fromUSD / (toDerivedETH * ethPriceUSD)
     }
@@ -210,10 +254,7 @@ export async function convertUsingDerivedETHAndBundle(
     let fromUSD: number
     if (fromDerivedETH === 0) {
       const fiatUsdPerUnit = await getFiatUsdPerUnit(fromAmount.currency)
-      fromUSD =
-        fiatUsdPerUnit != null && fiatUsdPerUnit > 0
-          ? fromAmount.value * fiatUsdPerUnit
-          : 0
+      fromUSD = fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromAmount.value * fiatUsdPerUnit : 0
     } else {
       fromUSD = fromAmount.value * fromDerivedETH * ethPriceUSD
     }
@@ -223,17 +264,13 @@ export async function convertUsingDerivedETHAndBundle(
     let fromUSD: number
     if (fromDerivedETH === 0) {
       const fiatUsdPerUnit = await getFiatUsdPerUnit(fromAmount.currency)
-      fromUSD =
-        fiatUsdPerUnit != null && fiatUsdPerUnit > 0
-          ? fromAmount.value * fiatUsdPerUnit
-          : 0
+      fromUSD = fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromAmount.value * fiatUsdPerUnit : 0
     } else {
       fromUSD = fromAmount.value * fromDerivedETH * ethPriceUSD
     }
     if (toDerivedETH === 0) {
       const fiatUsdPerUnit = await getFiatUsdPerUnit(toCurrency)
-      toValue =
-        fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromUSD / fiatUsdPerUnit : 0
+      toValue = fiatUsdPerUnit != null && fiatUsdPerUnit > 0 ? fromUSD / fiatUsdPerUnit : 0
     } else {
       toValue = fromUSD / (toDerivedETH * ethPriceUSD)
     }
@@ -264,7 +301,7 @@ export function formatMidPriceForDisplay(
   amountRaw: string,
   quoteRaw: string,
   tokenInDecimals: number,
-  tokenOutDecimals: number
+  tokenOutDecimals: number,
 ): string | undefined {
   return computeMidPriceFormatted(amountRaw, quoteRaw, tokenInDecimals, tokenOutDecimals)
 }

@@ -1,8 +1,14 @@
 import { useMemo } from 'react'
 import { SplitLogo } from 'uniswap/src/components/CurrencyLogo/SplitLogo'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { useNativeCurrencyInfo, useWrappedNativeCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { TransactionDetails, WrapTransactionInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  useNativeCurrencyInfo,
+  useWrappedNativeCurrencyInfo,
+} from 'uniswap/src/features/tokens/useCurrencyInfo'
+import {
+  TransactionDetails,
+  WrapTransactionInfo,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getFormattedCurrencyAmount } from 'uniswap/src/utils/currency'
 import { TransactionSummaryLayout } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/TransactionSummaryLayout'
 import { SummaryItemProps } from 'wallet/src/features/transactions/SummaryCards/types'
@@ -30,14 +36,24 @@ export function WrapSummaryItem({
 
     const { currency: inputCurrency } = inputCurrencyInfo
     const { currency: outputCurrency } = outputCurrencyInfo
-    const currencyAmount = getFormattedCurrencyAmount(inputCurrency, transaction.typeInfo.currencyAmountRaw, formatter)
+    const currencyAmount = getFormattedCurrencyAmount(
+      inputCurrency,
+      transaction.typeInfo.currencyAmountRaw,
+      formatter,
+    )
     const otherCurrencyAmount = getFormattedCurrencyAmount(
       outputCurrency,
       transaction.typeInfo.currencyAmountRaw,
       formatter,
     )
     return `${currencyAmount}${inputCurrency.symbol} → ${otherCurrencyAmount}${outputCurrency.symbol}`
-  }, [nativeCurrencyInfo, transaction.typeInfo.currencyAmountRaw, unwrapped, wrappedCurrencyInfo, formatter])
+  }, [
+    nativeCurrencyInfo,
+    transaction.typeInfo.currencyAmountRaw,
+    unwrapped,
+    wrappedCurrencyInfo,
+    formatter,
+  ])
 
   const icon = useMemo(
     () => (
@@ -51,5 +67,12 @@ export function WrapSummaryItem({
     [nativeCurrencyInfo, transaction.chainId, unwrapped, wrappedCurrencyInfo],
   )
 
-  return <TransactionSummaryLayout caption={caption} icon={icon} index={index} transaction={transaction} />
+  return (
+    <TransactionSummaryLayout
+      caption={caption}
+      icon={icon}
+      index={index}
+      transaction={transaction}
+    />
+  )
 }

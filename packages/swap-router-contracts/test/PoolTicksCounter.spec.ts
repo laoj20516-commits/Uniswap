@@ -1,7 +1,7 @@
-import { Contract, MaxUint256 } from 'ethers'
+﻿import { Contract, MaxUint256 } from 'ethers'
 import { ethers } from 'hardhat'
 
-import type { PoolTicksCounterTest } from '../typechain-types'
+import type { PoolTicksCounterTest } from '../typechain'
 import { asDeployedContract } from './shared/asDeployedContract'
 import { expect } from './shared/expect'
 

@@ -7,7 +7,7 @@ import {
 } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Percent, Price } from '@uniswap/sdk-core'
 import { BreadcrumbNavContainer, BreadcrumbNavLink } from 'components/BreadcrumbNav'
-import { WrappedLiquidityPositionRangeChart } from 'components/Charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
+import { WrappedLiquidityPositionRangeChart } from 'features/Liquidity/charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
 import { DropdownSelector } from 'components/DropdownSelector'
 import { LiquidityPositionAmountRows } from 'components/Liquidity/LiquidityPositionAmountRows'
 import { LiquidityPositionInfo } from 'components/Liquidity/LiquidityPositionInfo'
@@ -65,6 +65,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { InterfacePageNameLocal, ModalName } from 'uniswap/src/features/telemetry/events'
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { buildCurrencyId, currencyId, currencyIdToAddress } from 'uniswap/src/utils/currencyId'
@@ -233,7 +234,7 @@ function PositionPage() {
 
   if (positionLoading) {
     return (
-      <BodyWrapper>
+      <BodyWrapper data-testid={TestID.PositionPageLoading}>
         <LoadingRows>
           <LoadingRow />
           <LoadingRow />
@@ -260,23 +261,25 @@ function PositionPage() {
     !quoteCurrency
   ) {
     return (
-      <NotFound
-        title={<Text variant="heading2">{t('position.notFound')}</Text>}
-        subtitle={
-          <Flex centered maxWidth="75%" mt="$spacing20">
-            <Text color="$neutral2" variant="heading3" textAlign="center">
-              {t('position.notFound.description')}
-            </Text>
-          </Flex>
-        }
-        actionButton={
-          <Flex row centered>
-            <Button width="fit-content" variant="branded" onPress={() => navigate('/positions')}>
-              {t('common.backToPositions')}
-            </Button>
-          </Flex>
-        }
-      />
+      <Flex data-testid={TestID.PositionPageNotFound}>
+        <NotFound
+          title={<Text variant="heading2">{t('position.notFound')}</Text>}
+          subtitle={
+            <Flex centered maxWidth="75%" mt="$spacing20">
+              <Text color="$neutral2" variant="heading3" textAlign="center">
+                {t('position.notFound.description')}
+              </Text>
+            </Flex>
+          }
+          actionButton={
+            <Flex row centered>
+              <Button width="fit-content" variant="branded" onPress={() => navigate('/positions')}>
+                {t('common.backToPositions')}
+              </Button>
+            </Flex>
+          }
+        />
+      </Flex>
     )
   }
 
@@ -448,6 +451,11 @@ function PositionPage() {
                   version={positionInfo.version}
                   quoteCurrency={quoteCurrency}
                   baseCurrency={baseCurrency}
+                  priceInverted={priceInverted}
+                  sdkCurrencies={{
+                    TOKEN0: currency0Amount.currency,
+                    TOKEN1: currency1Amount.currency,
+                  }}
                   poolAddressOrId={positionInfo.poolId}
                   chainId={positionInfo.chainId}
                   tickSpacing={positionInfo.tickSpacing}

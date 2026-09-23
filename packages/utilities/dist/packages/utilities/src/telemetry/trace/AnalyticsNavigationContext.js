@@ -7,6 +7,6 @@ const defaultState = {
 const context = createContext(defaultState);
 export const useAnalyticsNavigationContext = () => useContext(context);
 export function AnalyticsNavigationContextProvider({ useIsPartOfNavigationTree, shouldLogScreen, children, }) {
-    return _jsx(context.Provider, { value: { useIsPartOfNavigationTree, shouldLogScreen }, children: children });
+    return (_jsx(context.Provider, { value: { useIsPartOfNavigationTree, shouldLogScreen }, children: children }));
 }
 //# sourceMappingURL=AnalyticsNavigationContext.js.map

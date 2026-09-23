@@ -23,13 +23,19 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 
-type Props = NativeStackScreenProps<OnboardingStackParamList, OnboardingScreens.RestoreCloudBackupLoading>
+type Props = NativeStackScreenProps<
+  OnboardingStackParamList,
+  OnboardingScreens.RestoreCloudBackupLoading
+>
 
 const MIN_LOADING_UI_MS = ONE_SECOND_MS
 // 10s timeout time for query for backups, since we don't know when the query completes
 const MAX_LOADING_TIMEOUT_MS = ONE_SECOND_MS * 10
 
-export function RestoreCloudBackupLoadingScreen({ navigation, route: { params } }: Props): JSX.Element {
+export function RestoreCloudBackupLoadingScreen({
+  navigation,
+  route: { params },
+}: Props): JSX.Element {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const entryPoint = params.entryPoint
@@ -56,7 +62,7 @@ export function RestoreCloudBackupLoadingScreen({ navigation, route: { params } 
     setTimeout(async () => {
       try {
         await startFetchingCloudStorageBackups()
-      } catch (e) {
+      } catch {
         setIsError(true)
       }
     }, 0)
@@ -88,7 +94,7 @@ export function RestoreCloudBackupLoadingScreen({ navigation, route: { params } 
       backups.length === 0 ? MAX_LOADING_TIMEOUT_MS : MIN_LOADING_UI_MS,
     )
 
-    return () => {
+    return (): void => {
       clearTimeout(timer)
     }
   }, [backups.length, isLoading])

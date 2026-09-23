@@ -1,11 +1,10 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flex, GeneratedIcon, InlineCard, LabeledCheckbox, Text, TouchableArea } from 'ui/src'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { getWarningIcon, getWarningIconColors } from 'uniswap/src/components/warnings/utils'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { openUri } from 'uniswap/src/utils/linking'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
@@ -47,7 +46,8 @@ export function InlineWarningCard({
   const [checkedFallback, setCheckedFallback] = useState(false)
   const { color, textColor, backgroundColor } = getWarningIconColors(severity)
   const WarningIcon = getWarningIcon(severity)
-  const shouldShowCtaIcon = !hideCtaIcon && severity !== WarningSeverity.Low && severity !== WarningSeverity.None
+  const shouldShowCtaIcon =
+    !hideCtaIcon && severity !== WarningSeverity.Low && severity !== WarningSeverity.None
   const trace = useTrace()
 
   const onCheckPressed = (isChecked: boolean): void => {
@@ -119,11 +119,11 @@ export function InlineWarningCard({
         </Flex>
       }
       heading={
-        heading && (
+        heading?.trim() ? (
           <Text color={textColor} variant="body3" testID={headingTestId}>
-            {heading}
+            {heading.trim()}
           </Text>
-        )
+        ) : undefined
       }
       iconBackgroundColor={heroIcon ? backgroundColor : undefined}
       iconColor={color}

@@ -15,12 +15,8 @@ export class OrderValidator extends UniswapXOrderQuoter {
     return (await super.quote(order)).validation;
   }
 
-  async validateBatch(
-    orders: SignedUniswapXOrder[]
-  ): Promise<OrderValidation[]> {
-    return (await super.quoteBatch(orders)).map(
-      (quote: UniswapXOrderQuote) => quote.validation
-    );
+  async validateBatch(orders: SignedUniswapXOrder[]): Promise<OrderValidation[]> {
+    return (await super.quoteBatch(orders)).map((quote: UniswapXOrderQuote) => quote.validation);
   }
 }
 
@@ -30,8 +26,6 @@ export class RelayOrderValidator extends RelayOrderQuoter {
   }
 
   async validateBatch(orders: SignedRelayOrder[]): Promise<OrderValidation[]> {
-    return (await super.quoteBatch(orders)).map(
-      (quote: RelayOrderQuote) => quote.validation
-    );
+    return (await super.quoteBatch(orders)).map((quote: RelayOrderQuote) => quote.validation);
   }
 }

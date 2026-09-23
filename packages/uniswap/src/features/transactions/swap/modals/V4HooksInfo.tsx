@@ -13,7 +13,10 @@ export function V4HooksInfo(): JSX.Element {
   return (
     <WarningInfo
       infoButton={
-        <LearnMoreLink textVariant={isWeb ? 'body4' : undefined} url={uniswapUrls.helpArticleUrls.v4HooksInfo} />
+        <LearnMoreLink
+          textVariant={isWeb ? 'body4' : undefined}
+          url={uniswapUrls.helpArticleUrls.v4HooksInfo}
+        />
       }
       modalProps={{
         caption: t('swap.settings.routingPreference.option.v4.hooks.tooltip'),

@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`LongMarkdownText renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "column",
@@ -9,7 +9,7 @@ exports[`LongMarkdownText renders without error 1`] = `
     }
   }
 >
-  <View
+  <RCTView
     onLayout={[Function]}
     style={
       {
@@ -18,7 +18,7 @@ exports[`LongMarkdownText renders without error 1`] = `
     }
     testID="markdown-wrapper"
   >
-    <View
+    <RCTView
       onLayout={[Function]}
       pointerEvents="none"
       style={
@@ -66,12 +66,12 @@ exports[`LongMarkdownText renders without error 1`] = `
                 ]
               }
             >
-              .
+              A
             </Text>
           </Text>
         </View>
       </View>
-    </View>
+    </RCTView>
     <View
       style={
         {
@@ -114,6 +114,6 @@ exports[`LongMarkdownText renders without error 1`] = `
         </Text>
       </View>
     </View>
-  </View>
-</View>
+  </RCTView>
+</RCTView>
 `;

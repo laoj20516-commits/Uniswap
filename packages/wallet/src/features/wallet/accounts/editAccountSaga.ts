@@ -7,7 +7,10 @@ import { unique } from 'utilities/src/primitives/array'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { Account, BackupType } from 'wallet/src/features/wallet/accounts/types'
 import { selectAccounts } from 'wallet/src/features/wallet/selectors'
-import { editAccount as editInStore, removeAccounts as removeAccountsInStore } from 'wallet/src/features/wallet/slice'
+import {
+  editAccount as editInStore,
+  removeAccounts as removeAccountsInStore,
+} from 'wallet/src/features/wallet/slice'
 import { createMonitoredSaga } from 'wallet/src/utils/saga'
 
 export enum EditAccountAction {
@@ -106,7 +109,14 @@ function* editAccount(params: EditAccountParams) {
 
 function* renameAccount(params: RenameParams, account: Account) {
   const { newName } = params
-  getLogger().debug('editAccountSaga', 'renameAccount', 'Renaming account', account.address, 'to ', newName)
+  getLogger().debug(
+    'editAccountSaga',
+    'renameAccount',
+    'Renaming account',
+    account.address,
+    'to ',
+    newName,
+  )
   yield* put(
     editInStore({
       address: account.address,

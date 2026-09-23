@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { Suspense, memo } from 'react'
 import { Flex, ScrollView } from 'ui/src'
 import { extraMarginForHoverAnimation } from 'uniswap/src/features/transactions/swap/form/body/DefaultTokenOptions/constants'
 import { TokenOptions } from 'uniswap/src/features/transactions/swap/form/body/DefaultTokenOptions/TokenOptions/TokenOptions'
@@ -22,7 +22,9 @@ function _DefaultTokenOptions({ currencyField }: { currencyField: CurrencyField 
           : {})}
         animation="100ms"
       >
-        <TokenOptions currencyField={currencyField} />
+        <Suspense fallback={null}>
+          <TokenOptions currencyField={currencyField} />
+        </Suspense>
       </Flex>
     </ScrollView>
   )

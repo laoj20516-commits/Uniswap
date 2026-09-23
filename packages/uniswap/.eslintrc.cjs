@@ -20,6 +20,8 @@ module.exports = {
         'src/index.ts',
         'src/features/telemetry/constants/index.ts',
         'src/i18n/index.ts',
+        // Upstream web entry (exact alias `uniswap/src/i18n` → this file); middle ext still counts as "index".
+        'src/i18n/index.web-app.ts',
         'src/state/index.ts',
         'src/test/**',
       ],
@@ -45,5 +47,6 @@ module.exports = {
         'local-rules/custom-map-sort': 'error',
       },
     },
+    ...require('@uniswap/eslint-config/overrides/outOfProjectJs'),
   ],
 }

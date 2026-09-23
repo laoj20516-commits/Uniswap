@@ -4,7 +4,9 @@ import { AppearanceSettingType } from 'wallet/src/features/appearance/slice'
 import { WalletState } from 'wallet/src/state/walletReducer'
 
 export function useCurrentAppearanceSetting(): AppearanceSettingType {
-  const { selectedAppearanceSettings } = useSelector((state: WalletState) => state.appearanceSettings)
+  const { selectedAppearanceSettings } = useSelector(
+    (state: WalletState) => state.appearanceSettings,
+  )
   return selectedAppearanceSettings
 }
 

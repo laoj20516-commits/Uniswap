@@ -69,7 +69,10 @@ describe(filter, () => {
 
   it('filters by partial token name', () => {
     expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, null, 'th')).toEqual([ETH])
-    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, null, 'stable')).toEqual([DAI, DAI_ARBITRUM_ONE])
+    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, null, 'stable')).toEqual([
+      DAI,
+      DAI_ARBITRUM_ONE,
+    ])
   })
 
   it('filters by first characters of token address', () => {
@@ -89,10 +92,18 @@ describe(filter, () => {
 
   it('filters by chainFilter and searchFilter', () => {
     expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.Mainnet, 'DA')).toEqual([DAI])
-    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.Mainnet, DAI.address)).toEqual([DAI])
-    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.ArbitrumOne, 'DAI')).toEqual([DAI_ARBITRUM_ONE])
-    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.ArbitrumOne, DAI_ARBITRUM_ONE.address)).toEqual([
+    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.Mainnet, DAI.address)).toEqual([
+      DAI,
+    ])
+    expect(filterAndGetCurrencies(TEST_TOKEN_INPUT, UniverseChainId.ArbitrumOne, 'DAI')).toEqual([
       DAI_ARBITRUM_ONE,
     ])
+    expect(
+      filterAndGetCurrencies(
+        TEST_TOKEN_INPUT,
+        UniverseChainId.ArbitrumOne,
+        DAI_ARBITRUM_ONE.address,
+      ),
+    ).toEqual([DAI_ARBITRUM_ONE])
   })
 })

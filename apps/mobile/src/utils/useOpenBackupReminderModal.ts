@@ -47,7 +47,7 @@ export function useOpenBackupReminderModal(activeAccount: Account): void {
         navigation.navigate(ModalName.BackupReminder as never)
       }, remainingTimeMs)
 
-      return () => clearTimeout(timeoutId)
+      return (): void => clearTimeout(timeoutId)
     }
 
     return undefined

@@ -1,0 +1,10 @@
+{
+  "type": "EXACT_INPUT",
+  "amount": "1000000000000000000",
+  "tokenInChainId": 1,
+  "tokenOutChainId": 1,
+  "tokenIn": "0x0000000000000000000000000000000000000000",
+  "tokenOut": "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD",
+  "swapper": "0x0000000000000000000000000000000000000002",
+  "routingPreference": "BEST_PRICE"
+}

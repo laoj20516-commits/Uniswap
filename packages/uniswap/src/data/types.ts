@@ -1,6 +1,5 @@
 import { type QueryResult } from '@apollo/client'
 import { ApolloError } from '@apollo/client/errors'
-import { Address } from 'viem'
 
 /**
  * Apollo QueryResult<T> 的封装类型，用于 data 层统一返回「带 refetch/error」的查询结果。
@@ -51,7 +50,7 @@ export enum CustomRankingType {
 
 /**
  * 认证请求 payload，用于请求头或签名参数。
- * - x-uni-address: 地址（viem Address）
+ * - x-uni-address: 地址（ambient global Address from root index.d.ts）
  * - x-uni-timestamp: 时间戳（数字）
  */
 export type AuthData = {

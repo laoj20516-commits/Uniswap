@@ -1,5 +1,8 @@
 import type { Currency, CurrencyAmount } from '@uniswap/sdk-core'
-import { OnChainTransactionFields, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import {
+  OnChainTransactionFields,
+  TransactionStepType,
+} from 'uniswap/src/features/transactions/steps/types'
 import type { ValidatedTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 
 export interface WrapTransactionStep extends OnChainTransactionFields {

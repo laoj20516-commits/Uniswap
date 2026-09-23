@@ -1,4 +1,4 @@
-/* eslint-disable complexity */
+ 
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import {
@@ -109,19 +109,34 @@ export function useTransactionDetailsInfoRows(
       )
       break
     case TransactionType.Receive:
-      specificRows.push(<TransactionParticipantRow key="txnParticipant" address={typeInfo.sender} onClose={onClose} />)
+      specificRows.push(
+        <TransactionParticipantRow
+          key="txnParticipant"
+          address={typeInfo.sender}
+          onClose={onClose}
+        />,
+      )
       break
     case TransactionType.Send:
       specificRows.push(
-        <TransactionParticipantRow key="txnParticipant" isSend address={typeInfo.recipient} onClose={onClose} />,
+        <TransactionParticipantRow
+          key="txnParticipant"
+          isSend
+          address={typeInfo.recipient}
+          onClose={onClose}
+        />,
       )
       break
     case TransactionType.OnRampPurchase:
     case TransactionType.OnRampTransfer:
-      specificRows.push(<FORProviderRow key="forProvider" isDarkMode={isDarkMode} typeInfo={typeInfo} />)
+      specificRows.push(
+        <FORProviderRow key="forProvider" isDarkMode={isDarkMode} typeInfo={typeInfo} />,
+      )
       break
     case TransactionType.OffRampSale:
-      specificRows.push(<FORProviderRow key="forProvider" isDarkMode={isDarkMode} typeInfo={typeInfo} />)
+      specificRows.push(
+        <FORProviderRow key="forProvider" isDarkMode={isDarkMode} typeInfo={typeInfo} />,
+      )
       specificRows.push(
         <InfoRow key="forFee" label={t('transaction.details.providerFee')}>
           <Text variant="body3">
@@ -184,7 +199,9 @@ export function useTransactionDetailsInfoRows(
               <Text variant="body3">{shortenAddress(address)}</Text>
               <TouchableArea
                 onPress={async (): Promise<void> => {
-                  await openUri(getExplorerLink(transactionDetails.chainId, address, ExplorerDataType.ADDRESS))
+                  await openUri(
+                    getExplorerLink(transactionDetails.chainId, address, ExplorerDataType.ADDRESS),
+                  )
                 }}
               >
                 <ExternalLink color="$neutral3" size="$icon.16" />
@@ -203,7 +220,11 @@ export function useTransactionDetailsInfoRows(
   return [...specificRows, ...defaultRows]
 }
 
-function NetworkFeeRow({ transactionDetails }: { transactionDetails: TransactionDetails }): JSX.Element {
+function NetworkFeeRow({
+  transactionDetails,
+}: {
+  transactionDetails: TransactionDetails
+}): JSX.Element {
   const { t } = useTranslation()
   const { value: networkFeeValue } = useNetworkFee(transactionDetails)
   const isLoading = networkFeeValue === '-'
@@ -222,7 +243,11 @@ function NetworkFeeRow({ transactionDetails }: { transactionDetails: Transaction
   )
 }
 
-function TransactionHashRow({ transactionDetails }: { transactionDetails: TransactionDetails }): JSX.Element | null {
+function TransactionHashRow({
+  transactionDetails,
+}: {
+  transactionDetails: TransactionDetails
+}): JSX.Element | null {
   const { hash, chainId } = transactionDetails
   const { t } = useTranslation()
 
@@ -278,7 +303,15 @@ function TransactionOfframpRow({ transactionId }: { transactionId?: string }): J
   )
 }
 
-function DappInfoRow({ label, name, iconUrl }: { label: string; name: string; iconUrl?: string | null }): JSX.Element {
+function DappInfoRow({
+  label,
+  name,
+  iconUrl,
+}: {
+  label: string
+  name: string
+  iconUrl?: string | null
+}): JSX.Element {
   return (
     <InfoRow label={label}>
       {iconUrl && (
@@ -301,7 +334,11 @@ function DappInfoRow({ label, name, iconUrl }: { label: string; name: string; ic
   )
 }
 
-function SwapRateRow({ typeInfo }: { typeInfo: SwapTypeTransactionInfo | BridgeTransactionInfo }): JSX.Element {
+function SwapRateRow({
+  typeInfo,
+}: {
+  typeInfo: SwapTypeTransactionInfo | BridgeTransactionInfo
+}): JSX.Element {
   const { t } = useTranslation()
   const formatter = useLocalizationContext()
 
@@ -381,7 +418,9 @@ function FORProviderRow({
             borderRadius: borderRadii.rounded4,
           },
         }}
-        uri={isDarkMode ? typeInfo.serviceProvider.logoDarkUrl : typeInfo.serviceProvider.logoLightUrl}
+        uri={
+          isDarkMode ? typeInfo.serviceProvider.logoDarkUrl : typeInfo.serviceProvider.logoLightUrl
+        }
       />
       <Text variant="body3">{typeInfo.serviceProvider.name}</Text>
     </InfoRow>

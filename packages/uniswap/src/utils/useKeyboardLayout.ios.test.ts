@@ -17,15 +17,17 @@ jest.mock('react-native', () => {
     ...RN,
     Keyboard: {
       ...RN.Keyboard,
-      addListener: jest.fn((eventName: string, callback: (e: { endCoordinates: { screenY: number } }) => void) => {
-        if (eventName === 'keyboardWillChangeFrame') {
-          const g = globalThis as Record<string, unknown>
-          const list = (g[KEYBOARD_HANDLERS_KEY] as typeof callback[] | undefined) ?? []
-          list.push(callback)
-          g[KEYBOARD_HANDLERS_KEY] = list
-        }
-        return { remove: jest.fn() }
-      }),
+      addListener: jest.fn(
+        (eventName: string, callback: (e: { endCoordinates: { screenY: number } }) => void) => {
+          if (eventName === 'keyboardWillChangeFrame') {
+            const g = globalThis as Record<string, unknown>
+            const list = (g[KEYBOARD_HANDLERS_KEY] as (typeof callback)[] | undefined) ?? []
+            list.push(callback)
+            g[KEYBOARD_HANDLERS_KEY] = list
+          }
+          return { remove: jest.fn() }
+        },
+      ),
     },
     useWindowDimensions: jest.fn(() => windowDims),
     Dimensions: {
@@ -48,7 +50,9 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
 
 function getKeyboardHandlers(): Array<(e: { endCoordinates: { screenY: number } }) => void> {
   const g = globalThis as Record<string, unknown>
-  return (g[KEYBOARD_HANDLERS_KEY] as Array<(e: { endCoordinates: { screenY: number } }) => void>) ?? []
+  return (
+    (g[KEYBOARD_HANDLERS_KEY] as Array<(e: { endCoordinates: { screenY: number } }) => void>) ?? []
+  )
 }
 
 const showKeyboard = async (): Promise<void> => {
@@ -77,7 +81,8 @@ const hideKeyboard = async (): Promise<void> => {
 
 describe(useKeyboardLayout, () => {
   beforeEach(() => {
-    (globalThis as Record<string, unknown>)[KEYBOARD_HANDLERS_KEY] = []
+    const store = globalThis as Record<string, unknown>
+    store[KEYBOARD_HANDLERS_KEY] = []
   })
 
   it('returns isVisible as false if keyboard is not visible', () => {

@@ -1,11 +1,20 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { isNativeCurrency } from '@uniswap/universal-router-sdk'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ContextMenuAction, ContextMenuOnPressNativeEvent } from 'react-native-context-menu-view'
+import type {
+  ContextMenuAction,
+  ContextMenuOnPressNativeEvent,
+} from 'react-native-context-menu-view'
 import { useDispatch, useSelector } from 'react-redux'
 import { GeneratedIcon, isWeb } from 'ui/src'
-import { CoinConvert, ExternalLink, Eye, EyeOff, ReceiveAlt, SendAction } from 'ui/src/components/icons'
+import {
+  CoinConvert,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  ReceiveAlt,
+  SendAction,
+} from 'ui/src/components/icons'
 import { selectHasViewedContractAddressExplainer } from 'uniswap/src/features/behaviorHistory/selectors'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -13,11 +22,20 @@ import { usePortfolioCacheUpdater } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName, SectionName, WalletEventName } from 'uniswap/src/features/telemetry/events'
+import {
+  ElementName,
+  SectionName,
+  SharedEventName,
+  WalletEventName,
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setTokenVisibility } from 'uniswap/src/features/visibility/slice'
 import { CurrencyField, CurrencyId } from 'uniswap/src/types/currency'
-import { areCurrencyIdsEqual, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
+import {
+  areCurrencyIdsEqual,
+  currencyIdToAddress,
+  currencyIdToChain,
+} from 'uniswap/src/utils/currencyId'
 import { isExtension } from 'utilities/src/platform'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
@@ -43,7 +61,11 @@ interface TokenMenuParams {
   copyAddressToClipboard?: (address: string) => Promise<void>
 }
 
-type MenuAction = ContextMenuAction & { onPress: () => void; Icon?: GeneratedIcon; name: TokenMenuActionType }
+type MenuAction = ContextMenuAction & {
+  onPress: () => void
+  Icon?: GeneratedIcon
+  name: TokenMenuActionType
+}
 
 export function useTokenContextMenu({
   currencyId,
@@ -64,7 +86,8 @@ export function useTokenContextMenu({
   const activeAccountAddress = useActiveAccountAddressWithThrow()
   const { defaultChainId } = useEnabledChains()
 
-  const { navigateToSwapFlow, navigateToReceive, navigateToSend, handleShareToken } = useWalletNavigation()
+  const { navigateToSwapFlow, navigateToReceive, navigateToSend, handleShareToken } =
+    useWalletNavigation()
 
   const activeAccountHoldsToken =
     portfolioBalance && areCurrencyIdsEqual(currencyId, portfolioBalance?.currencyInfo.currencyId)
@@ -112,7 +135,12 @@ export function useTokenContextMenu({
     }
 
     await copyAddressToClipboard?.(currencyAddress)
-  }, [currencyAddress, hasViewedContractAddressExplainer, openContractAddressExplainerModal, copyAddressToClipboard])
+  }, [
+    currencyAddress,
+    hasViewedContractAddressExplainer,
+    openContractAddressExplainerModal,
+    copyAddressToClipboard,
+  ])
 
   const onPressHiddenStatus = useCallback(() => {
     /**
@@ -141,7 +169,15 @@ export function useTokenContextMenu({
         }),
       )
     }
-  }, [updateCache, isVisible, portfolioBalance, currencyId, dispatch, tokenSymbolForNotification, t])
+  }, [
+    updateCache,
+    isVisible,
+    portfolioBalance,
+    currencyId,
+    dispatch,
+    tokenSymbolForNotification,
+    t,
+  ])
 
   const menuActions = useMemo(() => {
     const allMenuActions: MenuAction[] = [
@@ -201,7 +237,9 @@ export function useTokenContextMenu({
               title: isVisible ? t('tokens.action.hide') : t('tokens.action.unhide'),
               destructive: isVisible,
               onPress: onPressHiddenStatus,
-              ...(isWeb ? { Icon: isVisible ? EyeOff : Eye } : { systemIcon: isVisible ? 'eye.slash' : 'eye' }),
+              ...(isWeb
+                ? { Icon: isVisible ? EyeOff : Eye }
+                : { systemIcon: isVisible ? 'eye.slash' : 'eye' }),
             },
           ]
         : []),

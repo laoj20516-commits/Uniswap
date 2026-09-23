@@ -1,6 +1,8 @@
+// Legacy path redirects must run before heavy sideEffects imports block the main thread.
+import 'entryRedirects'
+
 // Ordering is intentional and must be preserved: sideEffects followed by functionality.
 import 'sideEffects'
-import 'utils/polyfills' // 确保 polyfills 在其他导入之前加载
 
 import { createRoot } from 'react-dom/client'
 import { unregister as unregisterServiceWorker } from 'utils/serviceWorker'
@@ -8,6 +10,7 @@ import { primeBlockedPathsSnapshot } from 'utils/blockedPaths'
 import { initializeScrollWatcher } from 'uniswap/src/components/modals/ScrollLock.web'
 import { configureInterfaceEntryPreamble } from 'indexEntryPreamble'
 import { InterfaceApplicationRoot } from 'indexRoot'
+import { bootstrapWalletPersistence } from 'connection/bootstrapWalletPersistence'
 import { riveWasmReady } from 'setupRive'
 
 configureInterfaceEntryPreamble()
@@ -26,10 +29,13 @@ initializeScrollWatcher()
  * 进而 MaxListeners 告警与中继 WebSocket 重连风暴。将 `Web3Provider`（`WagmiProvider`）置于 `StrictMode` 外，
  * 使钱包上下文只初始化一次；其余 UI 仍在 `StrictMode` 内保留检查。
  *
+ * Injected / MetaMask：`injectedWithDeferredReconnect` 跳过无持久化会话时的 `reconnectOnMount` RPC 探测，
+ * 避免 MetaMask contentscript ObjectMultiplex 在冷启动时多余初始化（见 MetaMask/metamask-extension#43090）。
+ *
  * Also await bundled Rive WASM URL binding once before first render, so initial `useRive`
  * won't race and fallback to CDN (unpkg/jsdelivr), which is frequently blocked by CSP.
  */
-void riveWasmReady.finally(() => {
+void Promise.all([riveWasmReady, bootstrapWalletPersistence()]).finally(() => {
   createRoot(container).render(<InterfaceApplicationRoot />)
 })
 

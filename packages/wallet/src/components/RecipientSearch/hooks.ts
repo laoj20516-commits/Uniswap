@@ -222,9 +222,11 @@ export function useRecipients(
 
   const searchableRecipientOptions = useMemo(
     () =>
-      uniqueAddressesOnly([...validatedAddressRecipients, ...inactiveLocalAccounts, ...recentRecipients]).map(
-        (item) => ({ data: item, key: item.address }),
-      ),
+      uniqueAddressesOnly([
+        ...validatedAddressRecipients,
+        ...inactiveLocalAccounts,
+        ...recentRecipients,
+      ]).map((item) => ({ data: item, key: item.address })),
     [recentRecipients, validatedAddressRecipients, inactiveLocalAccounts],
   )
 
@@ -253,14 +255,18 @@ export function useFilteredRecipientSections(
   const isDebouncingOrLoading = loading || searchPattern !== debouncedPattern
 
   const getFilteredSections = useCallback(() => {
-    const filteredAddresses = filterRecipientByNameAndAddress(debouncedPattern, searchableRecipientOptions).map(
-      (item) => item.data.address,
-    )
+    const filteredAddresses = filterRecipientByNameAndAddress(
+      debouncedPattern,
+      searchableRecipientOptions,
+    ).map((item) => item.data.address)
     return filterSections(sections, filteredAddresses)
   }, [debouncedPattern, searchableRecipientOptions, sections])
 
   const getFilteredRecipientList = useCallback(
-    () => filterRecipientByNameAndAddress(debouncedPattern, searchableRecipientOptions).map((item) => item.data),
+    () =>
+      filterRecipientByNameAndAddress(debouncedPattern, searchableRecipientOptions).map(
+        (item) => item.data,
+      ),
     [debouncedPattern, searchableRecipientOptions],
   )
 

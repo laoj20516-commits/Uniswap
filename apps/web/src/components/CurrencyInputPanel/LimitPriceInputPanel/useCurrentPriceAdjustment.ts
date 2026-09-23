@@ -21,8 +21,8 @@ export function useCurrentPriceAdjustment({
 }: {
   parsedLimitPrice?: Price<Currency, Currency>
   marketPrice?: Price<Currency, Currency>
-  baseCurrency?: Currency
-  quoteCurrency?: Currency
+  baseCurrency?: Currency | null
+  quoteCurrency?: Currency | null
   limitPriceInverted: boolean
 }): CurrentPriceAdjustmentResult {
   return useMemo(() => {

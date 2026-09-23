@@ -7,7 +7,10 @@ import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { SwapTradeBaseProperties } from 'uniswap/src/features/telemetry/types'
-import { PermitMethod, ValidatedSwapTxContext } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
+import {
+  PermitMethod,
+  ValidatedSwapTxContext,
+} from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { tradeToTransactionInfo } from 'uniswap/src/features/transactions/swap/utils/trade'
 import {
@@ -24,13 +27,19 @@ import {
   ExecuteTransactionParams,
   executeTransaction,
 } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
-import { CalculatedNonce, tryGetNonce } from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
+import {
+  CalculatedNonce,
+  tryGetNonce,
+} from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
 import {
   getShouldWaitBetweenTransactions,
   getSwapTransactionCount,
   waitForTransactionConfirmation,
 } from 'wallet/src/features/transactions/swap/delegatedAccountUtils'
-import { SubmitUniswapXOrderParams, submitUniswapXOrder } from 'wallet/src/features/transactions/swap/submitOrderSaga'
+import {
+  SubmitUniswapXOrderParams,
+  submitUniswapXOrder,
+} from 'wallet/src/features/transactions/swap/submitOrderSaga'
 import { wrap } from 'wallet/src/features/transactions/swap/wrapSaga'
 import { selectWalletSwapProtectionSetting } from 'wallet/src/features/wallet/selectors'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
@@ -58,7 +67,8 @@ export function* approveAndSwap(params: SwapParams) {
 
     // MEV protection is not needed for UniswapX approval and/or wrap transactions.
     // We disable for bridge to avoid any potential issues with BE checking status.
-    const submitViaPrivateRpc = !isUniswapXRouting && !isBridge && (yield* call(shouldSubmitViaPrivateRpc, chainId))
+    const submitViaPrivateRpc =
+      !isUniswapXRouting && !isBridge && (yield* call(shouldSubmitViaPrivateRpc, chainId))
 
     const shouldWait = yield* call(getShouldWaitBetweenTransactions, {
       swapper: account.address,
@@ -105,14 +115,18 @@ export function* approveAndSwap(params: SwapParams) {
       }
 
       // TODO(WEB-4406) - Refactor the approval submission's rpc call latency to not delay wrap submission
-      approveTxHash = (yield* call(executeTransaction, executeTransactionParams)).transactionResponse.hash
+      approveTxHash = (yield* call(executeTransaction, executeTransactionParams))
+        .transactionResponse.hash
       nonce = nonce ? nonce + 1 : undefined
 
       yield* call(handleTransactionSpacing, { shouldWait, hash: approveTxHash, onFailure })
     }
 
     // Permit transaction logic (smart account mismatch case)
-    if (swapTxContext.routing === Routing.CLASSIC && swapTxContext.permit?.method === PermitMethod.Transaction) {
+    if (
+      swapTxContext.routing === Routing.CLASSIC &&
+      swapTxContext.permit?.method === PermitMethod.Transaction
+    ) {
       const permitTxRequest = swapTxContext.permit.txRequest
 
       // Spender should be routing contract, called in the swap tx
@@ -136,7 +150,8 @@ export function* approveAndSwap(params: SwapParams) {
         transactionOriginType: TransactionOriginType.Internal,
       }
 
-      const permitTxHash = (yield* call(executeTransaction, executeTransactionParams)).transactionResponse.hash
+      const permitTxHash = (yield* call(executeTransaction, executeTransactionParams))
+        .transactionResponse.hash
       nonce = nonce ? nonce + 1 : undefined
 
       yield* call(handleTransactionSpacing, { shouldWait, hash: permitTxHash, onFailure })
@@ -145,7 +160,11 @@ export function* approveAndSwap(params: SwapParams) {
     // Default to input for USD volume amount
     const transactedUSDValue = analytics.token_in_amount_usd
 
-    const typeInfo = tradeToTransactionInfo(swapTxContext.trade, transactedUSDValue, gasFeeEstimation?.swapEstimates)
+    const typeInfo = tradeToTransactionInfo(
+      swapTxContext.trade,
+      transactedUSDValue,
+      gasFeeEstimation?.swapEstimates,
+    )
 
     // TODO(WEB-7432) - Remove UniswapX wrap logic, as ETH-input UniswapX is a dead flow / disabled by backend.
     // Swap Logic - UniswapX
@@ -199,7 +218,12 @@ export function* approveAndSwap(params: SwapParams) {
         transactionOriginType: TransactionOriginType.Internal,
       }
       yield* call(executeTransaction, executeTransactionParams)
-      yield* put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+      yield* put(
+        pushNotification({
+          type: AppNotificationType.SwapPending,
+          wrapType: WrapType.NotApplicable,
+        }),
+      )
 
       // Call onSuccess now if it wasn't called earlier in function due to transaction spacing
       if (swapTxHasDelayedSubmission) {
@@ -221,7 +245,12 @@ export function* approveAndSwap(params: SwapParams) {
         transactionOriginType: TransactionOriginType.Internal,
       }
       yield* call(executeTransaction, executeTransactionParams)
-      yield* put(pushNotification({ type: AppNotificationType.SwapPending, wrapType: WrapType.NotApplicable }))
+      yield* put(
+        pushNotification({
+          type: AppNotificationType.SwapPending,
+          wrapType: WrapType.NotApplicable,
+        }),
+      )
 
       // Call onSuccess now if it wasn't called earlier in function due to transaction spacing
       if (swapTxHasDelayedSubmission) {
@@ -246,13 +275,19 @@ export const {
 export function* shouldSubmitViaPrivateRpc(chainId: number) {
   const swapProtectionSetting = yield* select(selectWalletSwapProtectionSetting)
   const swapProtectionOn = swapProtectionSetting === SwapProtectionSetting.On
-  const privateRpcFeatureEnabled = getStatsigClient().checkGate(getFeatureFlagName(FeatureFlags.PrivateRpc))
+  const privateRpcFeatureEnabled = getStatsigClient().checkGate(
+    getFeatureFlagName(FeatureFlags.PrivateRpc),
+  )
   const privateRpcSupportedOnChain = chainId ? isPrivateRpcSupportedOnChain(chainId) : false
   return Boolean(swapProtectionOn && privateRpcSupportedOnChain && privateRpcFeatureEnabled)
 }
 
 /** Returns after the transactions corresponding to the given hash returns. Calls onFailure and throws an error if the transaction does not succeed. */
-export function* handleTransactionSpacing(params: { shouldWait: boolean; hash: string; onFailure: () => void }) {
+export function* handleTransactionSpacing(params: {
+  shouldWait: boolean
+  hash: string
+  onFailure: () => void
+}) {
   const { shouldWait, hash } = params
 
   if (!shouldWait) {

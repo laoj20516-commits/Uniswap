@@ -11,7 +11,6 @@ import {
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { Address } from 'viem'
 
 export function useCommonTokensOptions(
   address: Address | undefined,
@@ -34,7 +33,9 @@ export function useCommonTokensOptions(
   const excludedTokens = useQuickSelectExcludedTokens()
   const filteredCommonBaseCurrencies = useMemo(() => {
     return commonBaseCurrencies?.filter((currency) => {
-      if (currency.currency.isNative) {return true}
+      if (currency.currency.isNative) {
+        return true
+      }
       return !isTokenExcludedFromQuickSelect(
         currency.currency.chainId,
         currency.currency.address,
@@ -49,7 +50,8 @@ export function useCommonTokensOptions(
   })
 
   const error =
-    (!portfolioBalancesById && portfolioBalancesByIdError) || (!commonBaseCurrencies && commonBaseCurrenciesError)
+    (!portfolioBalancesById && portfolioBalancesByIdError) ||
+    (!commonBaseCurrencies && commonBaseCurrenciesError)
 
   const filteredCommonBaseTokenOptions = useMemo(
     () => commonBaseTokenOptions && filter(commonBaseTokenOptions, chainFilter),
@@ -57,9 +59,11 @@ export function useCommonTokensOptions(
   )
 
   const refetch = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
       await Promise.all([
-        portfolioBalancesByIdRefetch?.(_variables),
+        address ? portfolioBalancesByIdRefetch?.(_variables) : Promise.resolve(),
         refetchCommonBaseCurrencies?.(_variables),
       ])
       return {
@@ -68,7 +72,12 @@ export function useCommonTokensOptions(
         networkStatus: 7, // ready
       } as ApolloQueryResult<TokenOption[] | undefined>
     },
-    [portfolioBalancesByIdRefetch, refetchCommonBaseCurrencies, filteredCommonBaseTokenOptions],
+    [
+      address,
+      portfolioBalancesByIdRefetch,
+      refetchCommonBaseCurrencies,
+      filteredCommonBaseTokenOptions,
+    ],
   )
 
   return useMemo(
@@ -78,6 +87,12 @@ export function useCommonTokensOptions(
       error: error || undefined,
       loading: loadingPorfolioBalancesById || loadingCommonBaseCurrencies,
     }),
-    [error, loadingCommonBaseCurrencies, loadingPorfolioBalancesById, filteredCommonBaseTokenOptions, refetch],
+    [
+      error,
+      loadingCommonBaseCurrencies,
+      loadingPorfolioBalancesById,
+      filteredCommonBaseTokenOptions,
+      refetch,
+    ],
   )
 }

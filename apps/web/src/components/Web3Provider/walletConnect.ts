@@ -1,4 +1,6 @@
 import { isWebAndroid, isWebIOS } from 'utilities/src/platform'
+import { isLoopbackBrowserHostname } from 'utilities/src/environment/browserDom'
+import { isDevEnv } from 'utilities/src/environment/env'
 import {
   readReactAppEnvVar,
   readReactAppEnvVarRequired,
@@ -21,15 +23,19 @@ const DOMAIN =
   readReactAppEnvVar('REACT_APP_FRONTEND_URL') ||
   'http://localhost:3000'
 
-function resolveWalletConnectMetadataUrl(): string {
-  // Dev: avoid localhost/127.0.0.1 mismatch warning from WalletConnect metadata validator.
-  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
-    const h = window.location.hostname
-    if (h === 'localhost' || h === '127.0.0.1') {
-      return window.location.origin
-    }
+/**
+ * WalletConnect / Reown requires `metadata.url` to match the page origin.
+ * Prefer `window.location.origin` in the browser (LAN / WSL / Docker hosts included);
+ * fall back to configured DOMAIN only when no document origin is available (SSR / tests).
+ */
+// eslint-disable-next-line import/no-unused-modules -- used in walletConnect.metadataUrl.test.ts (CRA ESLint does not count test imports)
+export function resolveWalletConnectMetadataUrl(locationOrigin?: string): string {
+  const resolved =
+    locationOrigin ?? (typeof window !== 'undefined' ? window.location.origin : undefined)
+  if (typeof resolved === 'string' && resolved.length > 0) {
+    return resolved.replace(/\/$/, '')
   }
-  return DOMAIN
+  return DOMAIN.replace(/\/$/, '')
 }
 
 /** CRA dev server path：setupProxy + craco 将 WSS 转发到 relay.walletconnect.org（仅显式开启代理时使用）。 */
@@ -56,11 +62,10 @@ function resolveWalletConnectRelayUrl(): string | undefined {
   if (readReactAppEnvVar('REACT_APP_WALLETCONNECT_RELAY_PROXY') !== '1') {
     return undefined
   }
-  if (process.env.NODE_ENV !== 'development' || typeof window === 'undefined') {
+  if (!isDevEnv() || typeof window === 'undefined') {
     return undefined
   }
-  const h = window.location.hostname
-  if (h !== 'localhost' && h !== '127.0.0.1') {
+  if (!isLoopbackBrowserHostname(window.location.hostname)) {
     return undefined
   }
   const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'

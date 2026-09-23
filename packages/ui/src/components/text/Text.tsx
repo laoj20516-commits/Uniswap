@@ -201,7 +201,13 @@ export const Text = TextFrame.styleable<TextProps>(
     if (loading) {
       return (
         <TextLoaderWrapper loadingShimmer={loading !== 'no-shimmer'}>
-          <TextComponent ref={ref} allowFontScaling={enableFontScaling} color="$transparent" opacity={0} {...rest}>
+          <TextComponent
+            ref={ref}
+            allowFontScaling={enableFontScaling}
+            color="$transparent"
+            opacity={0}
+            {...rest}
+          >
             {/* Important that `children` isn't used or rendered by <Text> when `loading` is true, because if the child of a <Text> component is a dynamic variable that might not be finished fetching yet, it'll result in an error until it's finished loading. We use `loadingPlaceholderText` to set the size of the loading element instead. */}
             {loadingPlaceholderText}
           </TextComponent>
@@ -209,6 +215,8 @@ export const Text = TextFrame.styleable<TextProps>(
       )
     }
 
-    return <TextComponent ref={ref} allowFontScaling={enableFontScaling} color="$neutral1" {...rest} />
+    return (
+      <TextComponent ref={ref} allowFontScaling={enableFontScaling} color="$neutral1" {...rest} />
+    )
   },
 )

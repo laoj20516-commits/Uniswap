@@ -1,4 +1,8 @@
+const path = require('path')
 let { extension: restrictedImports } = require('@uniswap/eslint-config/restrictedImports')
+
+/** Absolute so a repo-root `eslint <file>` does not enumerate the whole monorepo. */
+const extensionSrc = path.resolve(__dirname, '../../apps/extension/src')
 
 module.exports = {
   extends: [require.resolve('./base.js')],
@@ -26,7 +30,7 @@ module.exports = {
       files: ['**/*.ts', '**/*.tsx'],
       excludedFiles: ['**/__mocks__/**', '*.d.ts'],
       rules: {
-        'import/no-unused-modules': ['error', { unusedExports: true }],
+        'import/no-unused-modules': ['error', { unusedExports: true, src: [extensionSrc] }],
       },
     },
     {

@@ -1,5 +1,4 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { TFunction } from 'i18next'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,14 +15,13 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { usePortfolioBalances } from 'uniswap/src/features/dataApi/balances'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { useENS } from 'uniswap/src/features/ens/useENS'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 import { normalizeTextInput } from 'utilities/src/primitives/string'
-import { Address } from 'viem'
 import { createViewOnlyAccount } from 'wallet/src/features/onboarding/createViewOnlyAccount'
 import { createAccountsActions } from 'wallet/src/features/wallet/create/createAccountsSaga'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
@@ -47,7 +45,12 @@ const validateForm = ({
   isSmartContractAddress: boolean
   isValidSmartContract: boolean
 }): boolean => {
-  return (!!validAddress || !!name) && !walletExists && !loading && (!isSmartContractAddress || isValidSmartContract)
+  return (
+    (!!validAddress || !!name) &&
+    !walletExists &&
+    !loading &&
+    (!isSmartContractAddress || isValidSmartContract)
+  )
 }
 
 const getErrorText = ({
@@ -97,7 +100,9 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
     (validAddress || resolvedAddress) ?? undefined,
     defaultChainId,
   )
-  const address = isSmartContractAddress ? ((validAddress || resolvedAddress) as Address | undefined) : undefined
+  const address = isSmartContractAddress
+    ? ((validAddress || resolvedAddress) as Address | undefined)
+    : undefined
   // Allow smart contracts with non-null balances
   const { data: balancesById } = usePortfolioBalances({
     address,
@@ -123,7 +128,9 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
     isValidSmartContract,
   })
 
-  const errorText = !isValid ? getErrorText({ walletExists, isSmartContractAddress, loading, t }) : undefined
+  const errorText = !isValid
+    ? getErrorText({ walletExists, isSmartContractAddress, loading, t })
+    : undefined
 
   const onSubmit = useCallback(async () => {
     if (isValid && value) {
@@ -156,7 +163,7 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
       setShowLiveCheck(true)
     }, LIVE_CHECK_DELAY)
 
-    return () => {
+    return (): void => {
       clearTimeout(delayFn)
     }
   }, [value])

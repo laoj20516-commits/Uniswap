@@ -15,6 +15,8 @@ import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 export interface TransactionsConfig {
   /** Use subgraph as fallback when local data returns empty (default false = local first) */
   useSubgraph: boolean
+  /** Max wait for subgraph fallback when local data is empty (production: fail fast, return []) */
+  subgraphTimeoutMs: number
 }
 
 /**
@@ -22,6 +24,7 @@ export interface TransactionsConfig {
  */
 export const DEFAULT_TRANSACTIONS_CONFIG: TransactionsConfig = {
   useSubgraph: true,
+  subgraphTimeoutMs: 10_000,
 }
 
 /**
@@ -31,7 +34,13 @@ export const DEFAULT_TRANSACTIONS_CONFIG: TransactionsConfig = {
  * (e.g. for BNB chain or chains without local transactions).
  */
 export function loadTransactionsConfig(): TransactionsConfig {
+  const timeoutRaw = process.env.TRANSACTIONS_SUBGRAPH_TIMEOUT_MS?.trim()
+  const parsedTimeout = timeoutRaw ? Number.parseInt(timeoutRaw, 10) : NaN
   return {
     useSubgraph: parseServiceEnvBool('TRANSACTIONS_USE_SUBGRAPH', DEFAULT_TRANSACTIONS_CONFIG.useSubgraph),
+    subgraphTimeoutMs:
+      Number.isFinite(parsedTimeout) && parsedTimeout > 0
+        ? parsedTimeout
+        : DEFAULT_TRANSACTIONS_CONFIG.subgraphTimeoutMs,
   }
 }

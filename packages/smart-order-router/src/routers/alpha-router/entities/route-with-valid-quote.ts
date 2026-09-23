@@ -1,8 +1,8 @@
 import { BigNumber } from '@ethersproject/bignumber'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, Token, TradeType } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import _ from 'lodash'
 

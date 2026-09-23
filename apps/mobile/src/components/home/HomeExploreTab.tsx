@@ -19,7 +19,10 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
-import { DynamicConfigs, HomeScreenExploreTokensConfigKey } from 'uniswap/src/features/gating/configs'
+import {
+  DynamicConfigs,
+  HomeScreenExploreTokensConfigKey,
+} from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { isContractInputArrayType } from 'uniswap/src/features/gating/typeGuards'
 import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
@@ -28,7 +31,6 @@ import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { isAndroid } from 'utilities/src/platform'
 import { selectHasUsedExplore } from 'wallet/src/features/behaviorHistory/selectors'
 import { TokenMetadataDisplayType } from 'wallet/src/features/wallet/types'
-import { Address } from 'viem'
 
 const ESTIMATED_ITEM_SIZE = 68
 
@@ -59,7 +61,9 @@ export const HomeExploreTab = memo(
 
     const { onContentSizeChange } = useAdaptiveFooter(containerProps?.contentContainerStyle)
 
-    const { data } = useHomeScreenTokensQuery({ variables: { contracts: recommendedTokens, chain: ethChainId } })
+    const { data } = useHomeScreenTokensQuery({
+      variables: { contracts: recommendedTokens, chain: ethChainId },
+    })
     const tokenDataList = useMemo(
       () =>
         [data?.eth, ...(data?.tokens ?? [])]
@@ -119,9 +123,11 @@ export const HomeExploreTab = memo(
     const refreshControl = useMemo(() => {
       return (
         <RefreshControl
-          progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
+          progressViewOffset={
+            insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)
+          }
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3!.get()}
+          tintColor={colors.neutral3.get()}
           onRefresh={onRefresh}
         />
       )

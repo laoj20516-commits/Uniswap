@@ -1,4 +1,4 @@
-import { isUniverseChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
+﻿import { isUniverseChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export const UNKNOWN_SIM_ERROR = 'Unknown gas simulation error'
 
@@ -36,7 +36,7 @@ export const WRAP_FALLBACK_GAS_UNITS_BY_CHAIN: Partial<Record<UniverseChainId, n
   [UniverseChainId.Unichain]: 58_000,
   [UniverseChainId.UnichainSepolia]: 58_000,
   [UniverseChainId.Soneium]: 58_000,
-  [UniverseChainId.MonadTestnet]: 45_000,
+  [UniverseChainId.Monad]: 45_000,
 }
 
 /** Resolve wrap fallback gas units for a chain; unknown IDs use {@link DEFAULT_WRAP_FALLBACK_GAS_UNITS}. */
@@ -78,7 +78,7 @@ export const APPROVE_FALLBACK_GAS_UNITS_BY_CHAIN: Partial<Record<UniverseChainId
   [UniverseChainId.Unichain]: 85_000,
   [UniverseChainId.UnichainSepolia]: 85_000,
   [UniverseChainId.Soneium]: 85_000,
-  [UniverseChainId.MonadTestnet]: 65_000,
+  [UniverseChainId.Monad]: 65_000,
 }
 
 /** Resolve approve fallback gas units for a chain; unknown IDs use {@link DEFAULT_APPROVE_FALLBACK_GAS_UNITS}. */
@@ -96,7 +96,8 @@ export function getApproveFallbackGasUnits(chainId: number): number {
 export const WRAP_FALLBACK_ASSUMED_GAS_PRICE_GWEI = 10
 
 /** {@link WRAP_FALLBACK_ASSUMED_GAS_PRICE_GWEI} gwei expressed in wei. */
-export const WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI = WRAP_FALLBACK_ASSUMED_GAS_PRICE_GWEI * WEI_PER_GWEI
+export const WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI =
+  WRAP_FALLBACK_ASSUMED_GAS_PRICE_GWEI * WEI_PER_GWEI
 
 /**
  * Rough native-token max fee (wei) for wrap fallback on **Ethereum mainnet** (gas units × assumed gas price).
@@ -111,4 +112,9 @@ export function getWrapFallbackFeeWeiEstimate(chainId: number): number {
   return getWrapFallbackGasUnits(chainId) * WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI
 }
 
-export const FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS = 1000
+/**
+ * When Statsig Swap.tradingApiSwapRequestMs is unavailable, match backend
+ * `gatingConfigs` / production default (30s) — not 1s. A 1s fallback hammered
+ * `/v1/swap` + Anvil eth_call and triggered Slow Request Detected in E2E.
+ */
+export const FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS = 30_000

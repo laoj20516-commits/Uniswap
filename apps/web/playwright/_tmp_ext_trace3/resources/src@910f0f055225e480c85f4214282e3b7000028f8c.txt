@@ -1,0 +1,91 @@
+import type { BrowserContext, Page } from '@playwright/test'
+
+/**
+ * Maps Playwright BrowserContext → CDP virtual authenticator id.
+ * Authenticator state lives in the Chromium process; this id is how we query it via typed CDP
+ * (`WebAuthn.getCredentials`) across pages in the same persistent profile (CreateWallet → popup).
+ *
+ * Note: Chromium CDP ToT / Playwright 1.49 do **not** expose `WebAuthn.getVirtualAuthenticators`;
+ * do not invent that method — use the id returned by `addVirtualAuthenticator`.
+ */
+const authenticatorIdByContext = new WeakMap<BrowserContext, string>()
+
+const VIRTUAL_AUTHENTICATOR_OPTIONS = {
+  protocol: 'ctap2' as const,
+  transport: 'usb' as const,
+  hasResidentKey: true,
+  hasUserVerification: true,
+  isUserVerified: true,
+  automaticPresenceSimulation: true,
+}
+
+export type WebAuthnSetupResult = {
+  authenticatorId: string
+}
+
+/**
+ * Enables Chromium CDP WebAuthn and ensures one virtual authenticator (resident key + UV).
+ * Prefer importing **`test` from `playwright/fixtures/webAuthnTest`** so this runs automatically;
+ * call this only when you need explicit timing control in a spec that uses plain `@playwright/test`.
+ *
+ * Idempotent per browser context: later pages (e.g. Extension Passkey popup) only enable WebAuthn
+ * on that target and reuse the same `authenticatorId` (and resident keys) for Sign In.
+ */
+export async function setupWebAuthn(page: Page): Promise<WebAuthnSetupResult> {
+  const context = page.context()
+  const client = await context.newCDPSession(page)
+  await client.send('WebAuthn.enable')
+
+  const existingId = authenticatorIdByContext.get(context)
+  if (existingId) {
+    return { authenticatorId: existingId }
+  }
+
+  const { authenticatorId } = await client.send('WebAuthn.addVirtualAuthenticator', {
+    options: VIRTUAL_AUTHENTICATOR_OPTIONS,
+  })
+  authenticatorIdByContext.set(context, authenticatorId)
+  return { authenticatorId }
+}
+
+export type VirtualAuthenticatorCredential = {
+  isResidentCredential: boolean
+  rpId?: string
+  signCount: number
+}
+
+export type VirtualAuthenticatorCredentialsResult = {
+  credentials: VirtualAuthenticatorCredential[]
+}
+
+/**
+ * CDP probe of credentials on the context's virtual authenticator (browser-process source of truth).
+ * Call after CreateWallet to verify a resident key exists before Extension popup Sign In.
+ */
+export async function getVirtualAuthenticatorCredentials(
+  page: Page,
+): Promise<VirtualAuthenticatorCredentialsResult> {
+  const { authenticatorId } = await setupWebAuthn(page)
+  const client = await page.context().newCDPSession(page)
+  await client.send('WebAuthn.enable')
+  const { credentials } = await client.send('WebAuthn.getCredentials', { authenticatorId })
+  return {
+    credentials: credentials.map((credential) => ({
+      isResidentCredential: credential.isResidentCredential,
+      rpId: credential.rpId,
+      signCount: credential.signCount,
+    })),
+  }
+}
+
+/** Fails closed when CreateWallet did not leave a resident credential on the virtual authenticator. */
+export async function assertResidentWebAuthnCredential(page: Page): Promise<void> {
+  const { credentials } = await getVirtualAuthenticatorCredentials(page)
+  const hasResident = credentials.some((credential) => credential.isResidentCredential)
+  if (!hasResident) {
+    throw new Error(
+      `Expected ≥1 resident WebAuthn credential on virtual authenticator (got ${credentials.length}). ` +
+        'CreateWallet and Extension Sign In must share the same persistent Chromium profile.',
+    )
+  }
+}

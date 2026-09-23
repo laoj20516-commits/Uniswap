@@ -45,5 +45,11 @@ describe('reactAppRuntimeEnv', () => {
         globalThis.process = saved
       }
     })
+
+    it('should read process.env[key] even when free `process` identity is odd (DefinePlugin shape)', () => {
+      // Webpack replaces `process.env` as a whole; reads must not require `typeof process !== 'undefined'`.
+      env[key] = 'gateway-ok'
+      expect(readReactAppEnvVar(key)).toBe('gateway-ok')
+    })
   })
 })

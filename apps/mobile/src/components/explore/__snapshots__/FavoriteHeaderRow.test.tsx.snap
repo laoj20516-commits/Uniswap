@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`FavoriteHeaderRow when editing renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "alignItems": "center",
@@ -14,37 +14,28 @@ exports[`FavoriteHeaderRow when editing renders without error 1`] = `
     }
   }
 >
-  <Text
-    allowFontScaling={true}
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.65)",
-            "light": "rgba(19, 19, 19, 0.63)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.63)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 17,
         "fontWeight": "400",
         "lineHeight": 20,
       }
     }
-    suppressHighlighting={true}
   >
     Editing Title
-  </Text>
-  <View
-    collapsable={false}
+  </RCTText>
+  <RCTView
     focusVisibleStyle={{}}
-    forwardedRef={[Function]}
     hitSlop={16}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     onBlur={[Function]}
     onClick={[Function]}
     onFocus={[Function]}
@@ -73,36 +64,34 @@ exports[`FavoriteHeaderRow when editing renders without error 1`] = `
       }
     }
   >
-    <Text
-      allowFontScaling={true}
+    <RCTText
+      accessible={true}
+      allowFontScaling={false}
+      ellipsizeMode="tail"
+      isHighlighted={false}
       maxFontSizeMultiplier={1.2}
       onBlur={[Function]}
       onFocus={[Function]}
+      selectionColor={null}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FF37C7",
-              "light": "#FF37C7",
-            },
-          },
+          "color": "#FF37C7",
           "fontFamily": "Basel Grotesk",
           "fontSize": 17,
           "fontWeight": "500",
           "lineHeight": 19.549999999999997,
         }
       }
-      suppressHighlighting={true}
       testID="done"
     >
       Done
-    </Text>
-  </View>
-</View>
+    </RCTText>
+  </RCTView>
+</RCTView>
 `;
 
 exports[`FavoriteHeaderRow when not editing renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "alignItems": "center",
@@ -115,37 +104,28 @@ exports[`FavoriteHeaderRow when not editing renders without error 1`] = `
     }
   }
 >
-  <Text
-    allowFontScaling={true}
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.65)",
-            "light": "rgba(19, 19, 19, 0.63)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.63)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 17,
         "fontWeight": "400",
         "lineHeight": 20,
       }
     }
-    suppressHighlighting={true}
   >
     Title
-  </Text>
-  <View
-    collapsable={false}
+  </RCTText>
+  <RCTView
     focusVisibleStyle={{}}
-    forwardedRef={[Function]}
     hitSlop={16}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     onBlur={[Function]}
     onClick={[Function]}
     onFocus={[Function]}
@@ -297,6 +277,6 @@ exports[`FavoriteHeaderRow when not editing renders without error 1`] = `
         />
       </RNSVGGroup>
     </RNSVGSvgView>
-  </View>
-</View>
+  </RCTView>
+</RCTView>
 `;

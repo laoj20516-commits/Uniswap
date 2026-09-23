@@ -28,6 +28,81 @@ describe('getSwapTxAndGasInfoQueryKeySegment', () => {
       requestId: 'quote-req-1',
       routing: Routing.BRIDGE,
       approvalAction: 'permit2-approve',
+      canBatchTransactions: false,
+      isBatchingCapabilityPending: false,
+      swapDelegationAddress: null,
+    })
+  })
+
+  it('should include canBatchTransactions in withTrade segment when batching is enabled', () => {
+    const params = {
+      trade: {
+        quote: { requestId: 'quote-req-2' },
+        routing: Routing.CLASSIC,
+      } as Trade,
+      derivedSwapInfo: {} as DerivedSwapInfo,
+      approvalTxInfo: {
+        tokenApprovalInfo: { action: 'none' },
+      } as ApprovalTxInfo,
+      canBatchTransactions: true,
+    } satisfies SwapTxAndGasInfoParameters<Trade>
+
+    expect(getSwapTxAndGasInfoQueryKeySegment(params)).toEqual({
+      kind: 'withTrade',
+      requestId: 'quote-req-2',
+      routing: Routing.CLASSIC,
+      approvalAction: 'none',
+      canBatchTransactions: true,
+      isBatchingCapabilityPending: false,
+      swapDelegationAddress: null,
+    })
+  })
+
+  it('should include isBatchingCapabilityPending in withTrade segment while capabilities load', () => {
+    const params = {
+      trade: {
+        quote: { requestId: 'quote-req-pending' },
+        routing: Routing.CLASSIC,
+      } as Trade,
+      derivedSwapInfo: {} as DerivedSwapInfo,
+      approvalTxInfo: {
+        tokenApprovalInfo: { action: 'none' },
+      } as ApprovalTxInfo,
+      isBatchingCapabilityPending: true,
+    } satisfies SwapTxAndGasInfoParameters<Trade>
+
+    expect(getSwapTxAndGasInfoQueryKeySegment(params)).toEqual({
+      kind: 'withTrade',
+      requestId: 'quote-req-pending',
+      routing: Routing.CLASSIC,
+      approvalAction: 'none',
+      canBatchTransactions: false,
+      isBatchingCapabilityPending: true,
+      swapDelegationAddress: null,
+    })
+  })
+
+  it('should include swapDelegationAddress in withTrade segment for EIP-7702', () => {
+    const params = {
+      trade: {
+        quote: { requestId: 'quote-req-3' },
+        routing: Routing.CLASSIC,
+      } as Trade,
+      derivedSwapInfo: {} as DerivedSwapInfo,
+      approvalTxInfo: {
+        tokenApprovalInfo: { action: 'none' },
+      } as ApprovalTxInfo,
+      swapDelegationAddress: '0xAbCDEF0000000000000000000000000000000001',
+    } satisfies SwapTxAndGasInfoParameters<Trade>
+
+    expect(getSwapTxAndGasInfoQueryKeySegment(params)).toEqual({
+      kind: 'withTrade',
+      requestId: 'quote-req-3',
+      routing: Routing.CLASSIC,
+      approvalAction: 'none',
+      canBatchTransactions: false,
+      isBatchingCapabilityPending: false,
+      swapDelegationAddress: '0xabcdef0000000000000000000000000000000001',
     })
   })
 

@@ -2,7 +2,8 @@ import type { TFunction } from 'i18next'
 import { getSwappableTokensErrorText } from 'uniswap/src/features/bridging/utils/swappableTokensError'
 
 describe('getSwappableTokensErrorText', () => {
-  const t = ((_: string, options?: { defaultValue?: string }) => options?.defaultValue ?? '') as unknown as TFunction
+  const t = ((_: string, options?: { defaultValue?: string }) =>
+    options?.defaultValue ?? '') as unknown as TFunction
 
   it('returns chain mismatch message for 400 token-chain validation errors', () => {
     const message = getSwappableTokensErrorText(
@@ -49,4 +50,3 @@ describe('getSwappableTokensErrorText', () => {
     expect(message).toBeUndefined()
   })
 })
-

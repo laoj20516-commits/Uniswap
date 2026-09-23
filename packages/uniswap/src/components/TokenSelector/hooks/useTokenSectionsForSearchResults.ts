@@ -5,7 +5,10 @@ import { useCurrencyInfosToTokenOptions } from 'uniswap/src/components/TokenSele
 import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioBalancesForAddressById'
 import { usePortfolioTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioTokenOptions'
 import { mergeSearchResultsWithBridgingTokens } from 'uniswap/src/components/TokenSelector/utils'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
@@ -18,7 +21,6 @@ import { useSearchTokensRest } from 'uniswap/src/features/dataApi/searchTokensRe
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { Address } from 'viem'
 
 export function useTokenSectionsForSearchResults(
   address: Address | undefined,
@@ -49,7 +51,11 @@ export function useTokenSectionsForSearchResults(
     error: bridgingTokenOptionsError,
     refetch: refetchBridgingTokenOptions,
     loading: bridgingTokenOptionsLoading,
-  } = useBridgingTokensOptions({ oppositeSelectedToken: input, walletAddress: address, chainFilter })
+  } = useBridgingTokensOptions({
+    oppositeSelectedToken: input,
+    walletAddress: address,
+    chainFilter,
+  })
 
   // Only call search endpoint if isBalancesOnlySearch is false
   const searchRevampEnabled = useFeatureFlag(FeatureFlags.SearchRevamp)
@@ -58,7 +64,11 @@ export function useTokenSectionsForSearchResults(
     error: searchTokensErrorGql,
     refetch: refetchSearchTokensGql,
     loading: searchTokensLoadingGql,
-  } = useSearchTokensGql(searchFilter, chainFilter, /*skip*/ isBalancesOnlySearch || searchRevampEnabled)
+  } = useSearchTokensGql(
+    searchFilter,
+    chainFilter,
+    /*skip*/ isBalancesOnlySearch || searchRevampEnabled,
+  )
 
   const {
     data: searchResultCurrenciesRest,
@@ -71,21 +81,25 @@ export function useTokenSectionsForSearchResults(
     skip: isBalancesOnlySearch || !searchRevampEnabled,
   })
 
-  const { searchResultCurrencies, searchTokensError, refetchSearchTokens, searchTokensLoading } = searchRevampEnabled
-    ? {
-        searchResultCurrencies: searchResultCurrenciesRest,
-        searchTokensError: searchTokensErrorRest,
-        refetchSearchTokens: refetchSearchTokensRest,
-        searchTokensLoading: searchTokensLoadingRest,
-      }
-    : {
-        searchResultCurrencies: searchResultCurrenciesGql,
-        searchTokensError: searchTokensErrorGql,
-        refetchSearchTokens: refetchSearchTokensGql,
-        searchTokensLoading: searchTokensLoadingGql,
-      }
+  const { searchResultCurrencies, searchTokensError, refetchSearchTokens, searchTokensLoading } =
+    searchRevampEnabled
+      ? {
+          searchResultCurrencies: searchResultCurrenciesRest,
+          searchTokensError: searchTokensErrorRest,
+          refetchSearchTokens: refetchSearchTokensRest,
+          searchTokensLoading: searchTokensLoadingRest,
+        }
+      : {
+          searchResultCurrencies: searchResultCurrenciesGql,
+          searchTokensError: searchTokensErrorGql,
+          refetchSearchTokens: refetchSearchTokensGql,
+          searchTokensLoading: searchTokensLoadingGql,
+        }
 
-  const [selectedNetworkResults, otherNetworksSearchResults] = useMemo((): [CurrencyInfo[], CurrencyInfo[]] => {
+  const [selectedNetworkResults, otherNetworksSearchResults] = useMemo((): [
+    CurrencyInfo[],
+    CurrencyInfo[],
+  ] => {
     if (!searchResultCurrencies) {
       return [[], []]
     }
@@ -135,8 +149,11 @@ export function useTokenSectionsForSearchResults(
   const allSections = useMemo(() => {
     // Start with existing sections (bridging tokens + search results)
     let sections =
-      mergeSearchResultsWithBridgingTokens(searchResultsSections, bridgingTokenOptions, searchResultsSectionHeader) ??
-      []
+      mergeSearchResultsWithBridgingTokens(
+        searchResultsSections,
+        bridgingTokenOptions,
+        searchResultsSectionHeader,
+      ) ?? []
 
     // Add other networks section if it exists
     if (otherNetworksSection?.length) {
@@ -144,7 +161,12 @@ export function useTokenSectionsForSearchResults(
     }
 
     return sections
-  }, [searchResultsSections, bridgingTokenOptions, searchResultsSectionHeader, otherNetworksSection])
+  }, [
+    searchResultsSections,
+    bridgingTokenOptions,
+    searchResultsSectionHeader,
+    otherNetworksSection,
+  ])
 
   const error =
     (!bridgingTokenOptions && bridgingTokenOptionsError) ||
@@ -153,11 +175,13 @@ export function useTokenSectionsForSearchResults(
     (!isBalancesOnlySearch && !searchResults && searchTokensError)
 
   const refetchAll = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
       await Promise.all([
-        refetchPortfolioBalances?.(_variables),
+        address ? refetchPortfolioBalances?.(_variables) : Promise.resolve(),
         refetchSearchTokens?.(_variables),
-        refetchPortfolioTokenOptions?.(_variables),
+        address ? refetchPortfolioTokenOptions?.(_variables) : Promise.resolve(),
         refetchBridgingTokenOptions?.(_variables),
       ])
       return {
@@ -166,7 +190,14 @@ export function useTokenSectionsForSearchResults(
         networkStatus: 7,
       } as ApolloQueryResult<OnchainItemSection<TokenOption>[]>
     },
-    [refetchBridgingTokenOptions, refetchPortfolioBalances, refetchPortfolioTokenOptions, refetchSearchTokens, allSections],
+    [
+      address,
+      refetchBridgingTokenOptions,
+      refetchPortfolioBalances,
+      refetchPortfolioTokenOptions,
+      refetchSearchTokens,
+      allSections,
+    ],
   )
 
   return useMemo(

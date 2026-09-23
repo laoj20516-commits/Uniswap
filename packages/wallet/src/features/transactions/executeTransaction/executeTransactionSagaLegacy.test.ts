@@ -1,10 +1,6 @@
 import dayjs from 'dayjs'
-import { BigNumber, providers } from 'ethers'
+import { BigNumber } from 'ethers'
 import { expectSaga } from 'redux-saga-test-plan'
-import {
-  finishExpectSagaSilent,
-  finishExpectSagaWithExpectedRootFailure,
-} from 'wallet/src/test/expectSagaTest'
 import { throwError } from 'redux-saga-test-plan/providers'
 import { call } from 'redux-saga/effects'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
@@ -15,7 +11,11 @@ import {
   primeStatsigGatesForUnitTest,
   resetStatsigUnitTestClient,
 } from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
-import { addTransaction, finalizeTransaction, updateTransaction } from 'uniswap/src/features/transactions/slice'
+import {
+  addTransaction,
+  finalizeTransaction,
+  updateTransaction,
+} from 'uniswap/src/features/transactions/slice'
 import {
   TransactionDetails,
   TransactionOriginType,
@@ -26,7 +26,10 @@ import { noOpFunction } from 'utilities/src/test/utils'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import { executeTransactionLegacy } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSagaLegacy'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
-import { getPendingPrivateTxCount, tryGetNonce } from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
+import {
+  getPendingPrivateTxCount,
+  tryGetNonce,
+} from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
 import { ReadOnlyAccount } from 'wallet/src/features/wallet/accounts/types'
 import {
   getPrivateProvider,
@@ -34,22 +37,22 @@ import {
   getProviderManager,
   getSignerManager,
 } from 'wallet/src/features/wallet/context'
+import {
+  finishExpectSagaSilent,
+  finishExpectSagaWithExpectedRootFailure,
+} from 'wallet/src/test/expectSagaTest'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
-import { provider, providerManager, signerManager } from 'wallet/src/test/mocks'
+import {
+  createTxNonceProbeProvider,
+  getTxProvidersMocks,
+  signerManager,
+  TX_MOCK_BLOCK_NUMBER,
+} from 'wallet/src/test/mocks'
+
+const { mockProvider, mockProviderManager } = getTxProvidersMocks()
 
 let mockGates: Record<string, boolean> = {}
 let mockExperiments: Record<string, Record<string, unknown>> = {}
-
-jest.mock('uniswap/src/features/gating/hooks', () => {
-  return {
-    ...jest.requireActual('uniswap/src/features/gating/hooks'),
-    getExperimentValue: jest
-      .fn()
-      .mockImplementation((config: Experiments.PrivateRpc, key: PrivateRpcProperties, defaultVal: unknown) => {
-        return mockExperiments[config]?.[key] ?? defaultVal
-      }),
-  }
-})
 
 const account = signerMnemonicAccount()
 
@@ -64,15 +67,6 @@ const sendParams = {
   transactionOriginType: TransactionOriginType.Internal,
 }
 
-const mockProvider = {
-  ...provider,
-  _getInternalBlockNumber: jest.fn(),
-  getNetwork: jest.fn(),
-  getBlockNumber: jest.fn(),
-  getGasPrice: jest.fn(),
-  getFeeData: jest.fn(),
-} as unknown as providers.Provider
-
 describe(executeTransactionLegacy, () => {
   let dateNowSpy: jest.SpyInstance
 
@@ -81,15 +75,15 @@ describe(executeTransactionLegacy, () => {
       'mev-blocker': true,
     }
     mockExperiments = {
-      private_rpc: {
-        flashbots_enabled: true,
+      [Experiments.PrivateRpc]: {
+        [PrivateRpcProperties.FlashbotsEnabled]: true,
       },
     }
-    primeStatsigGatesForUnitTest(mockGates)
+    primeStatsigGatesForUnitTest(mockGates, { experimentValues: mockExperiments })
   })
 
-  afterEach(() => {
-    resetStatsigUnitTestClient()
+  afterEach(async () => {
+    await resetStatsigUnitTestClient()
   })
 
   beforeAll(() => {
@@ -108,11 +102,15 @@ describe(executeTransactionLegacy, () => {
         .withState({ transactions: {}, wallet: {} })
         .provide([
           [call(getProvider, sendParams.chainId), mockProvider],
-          [call(getProviderManager), providerManager],
+          [call(getProviderManager), mockProviderManager],
           [call(getSignerManager), signerManager],
           [
             call(signAndSubmitTransaction, txRequest, account, mockProvider, signerManager),
-            { transactionResponse: txResponse, populatedRequest: txRequest, timestampBeforeSend: Date.now() },
+            {
+              transactionResponse: txResponse,
+              populatedRequest: txRequest,
+              timestampBeforeSend: Date.now(),
+            },
           ],
         ])
         .put(
@@ -160,7 +158,7 @@ describe(executeTransactionLegacy, () => {
               currentBlockFetchDelayMs: 0,
               timeoutTimestampMs: undefined,
               privateRpcProvider: undefined,
-              blockSubmitted: undefined,
+              blockSubmitted: TX_MOCK_BLOCK_NUMBER,
             },
           }),
         ),
@@ -186,11 +184,11 @@ describe(executeTransactionLegacy, () => {
       expectSaga(executeTransactionLegacy, sendParams)
         .withState({ transactions: {}, wallet: {} })
         .provide([
-          [call(getProvider, sendParams.chainId), provider],
-          [call(getProviderManager), providerManager],
+          [call(getProvider, sendParams.chainId), mockProvider],
+          [call(getProviderManager), mockProviderManager],
           [call(getSignerManager), signerManager],
           [
-            call(signAndSubmitTransaction, txRequest, account, provider as providers.Provider, signerManager),
+            call(signAndSubmitTransaction, txRequest, account, mockProvider, signerManager),
             throwError(new Error('Something went wrong with nonce')),
           ],
         ])
@@ -214,7 +212,9 @@ describe(executeTransactionLegacy, () => {
       account: readOnlyAccount,
     }
     return finishExpectSagaSilent(
-      expectSaga(executeTransactionLegacy, params).throws(new Error('Account must support signing')),
+      expectSaga(executeTransactionLegacy, params).throws(
+        new Error('Account must support signing'),
+      ),
     )
   })
 
@@ -239,7 +239,13 @@ describe(executeTransactionLegacy, () => {
           [call(getProvider, sendParams.chainId), mockProvider],
           [call(getSignerManager), signerManager],
           [
-            call(signAndSubmitTransaction, { ...request, nonce: mockNonce }, account, mockProvider, signerManager),
+            call(
+              signAndSubmitTransaction,
+              { ...request, nonce: mockNonce },
+              account,
+              mockProvider,
+              signerManager,
+            ),
             { transactionResponse: txResponse, populatedRequest: { ...request, nonce: mockNonce } },
           ],
         ])
@@ -260,98 +266,95 @@ describe(executeTransactionLegacy, () => {
   describe(tryGetNonce, () => {
     it('Uses private RPC provider when feature flag is enabled and chain is supported', async () => {
       const mockNonce = 10
-      const privateProvider = {
-        getTransactionCount: jest.fn(),
-      } as unknown as providers.Provider
+      const { provider: privateProvider, getTransactionCount } = createTxNonceProbeProvider()
 
       return finishExpectSagaSilent(
         expectSaga(tryGetNonce, account, UniverseChainId.Mainnet)
           .provide([
             [call(isPrivateRpcSupportedOnChain, UniverseChainId.Mainnet), true],
             [call(getPrivateProvider, UniverseChainId.Mainnet, account), privateProvider],
-            [call([privateProvider, privateProvider.getTransactionCount], account.address, 'pending'), mockNonce],
+            [call([privateProvider, getTransactionCount], account.address, 'pending'), mockNonce],
           ])
           .call(getPrivateProvider, UniverseChainId.Mainnet, account)
-          .call([privateProvider, privateProvider.getTransactionCount], account.address, 'pending')
+          .call([privateProvider, getTransactionCount], account.address, 'pending')
           .returns({ nonce: mockNonce }),
       )
     })
 
     it('Uses public provider when private RPC is not supported for the chain', async () => {
       const mockNonce = 15
-      const publicProvider = {
-        getTransactionCount: jest.fn(),
-      } as unknown as providers.Provider
+      const { provider: publicProvider, getTransactionCount } = createTxNonceProbeProvider()
 
       return finishExpectSagaSilent(
         expectSaga(tryGetNonce, account, UniverseChainId.Optimism)
           .provide([
             [call(isPrivateRpcSupportedOnChain, UniverseChainId.Optimism), false],
             [call(getProvider, UniverseChainId.Optimism), publicProvider],
-            [call([publicProvider, publicProvider.getTransactionCount], account.address, 'pending'), mockNonce],
+            [call([publicProvider, getTransactionCount], account.address, 'pending'), mockNonce],
           ])
           .call(getProvider, UniverseChainId.Optimism)
-          .call([publicProvider, publicProvider.getTransactionCount], account.address, 'pending')
+          .call([publicProvider, getTransactionCount], account.address, 'pending')
           .returns({ nonce: mockNonce }),
       )
     })
 
     it('Includes local pending private transactions when using MEVBlocker as private RPC', async () => {
       mockExperiments = {
-        private_rpc: {
-          flashbots_enabled: false,
+        [Experiments.PrivateRpc]: {
+          [PrivateRpcProperties.FlashbotsEnabled]: false,
         },
       }
+      primeStatsigGatesForUnitTest(mockGates, { experimentValues: mockExperiments })
       const mockNonce = 15
-      const publicProvider = {
-        getTransactionCount: jest.fn(),
-      } as unknown as providers.Provider
+      const { provider: publicProvider, getTransactionCount } = createTxNonceProbeProvider()
 
       return finishExpectSagaSilent(
         expectSaga(tryGetNonce, account, UniverseChainId.Mainnet)
           .provide([
             [call(isPrivateRpcSupportedOnChain, UniverseChainId.Mainnet), false],
             [call(getProvider, UniverseChainId.Mainnet), publicProvider],
-            [call([publicProvider, publicProvider.getTransactionCount], account.address, 'pending'), mockNonce],
+            [call([publicProvider, getTransactionCount], account.address, 'pending'), mockNonce],
             [call(getPendingPrivateTxCount, account.address, UniverseChainId.Mainnet), 3],
           ])
           .call(getProvider, UniverseChainId.Mainnet)
-          .call([publicProvider, publicProvider.getTransactionCount], account.address, 'pending')
+          .call([publicProvider, getTransactionCount], account.address, 'pending')
           .returns({ nonce: mockNonce + 3, pendingPrivateTxCount: 3 }),
       )
     })
 
     it('Does not include local pending private transactions when using Flashbots as private RPC', async () => {
       const mockNonce = 15
-      const privateProvider = {
-        getTransactionCount: jest.fn(),
-      } as unknown as providers.Provider
+      const { provider: privateProvider, getTransactionCount } = createTxNonceProbeProvider()
 
       return finishExpectSagaSilent(
         expectSaga(tryGetNonce, account, UniverseChainId.Mainnet)
           .provide([
             [call(isPrivateRpcSupportedOnChain, UniverseChainId.Mainnet), false],
             [call(getPrivateProvider, UniverseChainId.Mainnet, account), privateProvider],
-            [call([privateProvider, privateProvider.getTransactionCount], account.address, 'pending'), mockNonce],
+            [call([privateProvider, getTransactionCount], account.address, 'pending'), mockNonce],
             [call(getPendingPrivateTxCount, account.address, UniverseChainId.Mainnet), 3],
           ])
           .call(getPrivateProvider, UniverseChainId.Mainnet, account)
-          .call([privateProvider, privateProvider.getTransactionCount], account.address, 'pending')
+          .call([privateProvider, getTransactionCount], account.address, 'pending')
           .returns({ nonce: mockNonce }),
       )
     })
 
     it('Returns undefined when nonce fetching fails', async () => {
       const error = new Error('Failed to fetch nonce')
+      const { provider: privateProvider, getTransactionCount } = createTxNonceProbeProvider()
 
       return finishExpectSagaSilent(
         expectSaga(tryGetNonce, account, UniverseChainId.Mainnet)
           .provide([
-            [call(getPrivateProvider, UniverseChainId.Mainnet, account), provider],
-            [call([provider, provider.getTransactionCount], account.address, 'pending'), throwError(error)],
+            [call(getPrivateProvider, UniverseChainId.Mainnet, account), privateProvider],
+            [
+              call([privateProvider, getTransactionCount], account.address, 'pending'),
+              throwError(error),
+            ],
           ])
           .call(getPrivateProvider, UniverseChainId.Mainnet, account)
-          .call([provider, provider.getTransactionCount], account.address, 'pending')
+          .call([privateProvider, getTransactionCount], account.address, 'pending')
           .returns(undefined),
       )
     })
