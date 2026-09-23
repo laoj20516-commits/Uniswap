@@ -309,7 +309,10 @@
     "@laotl5342/router-sdk#build": {
       "dependsOn": [
         "^prepare",
-        "@laotl5342/v3-sdk#build"
+        "@laotl5342/v3-sdk#build",
+        "@laotl5342/v4-sdk#build",
+        "@laotl5342/v2-sdk#build",
+        "@laotl5342/swap-router-contracts#build"
       ],
       "inputs": [
         "package.json",
