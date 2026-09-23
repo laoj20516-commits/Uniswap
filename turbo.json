@@ -613,6 +613,26 @@
         "FORK_URL"
       ]
     },
+    "@laotl5342/universal-router-sdk#build": {
+      "dependsOn": [
+        "@laotl5342/permit2-sdk#build",
+        "@laotl5342/sdk-core#build",
+        "@laotl5342/v3-sdk#build",
+        "@laotl5342/v4-sdk#build",
+        "@laotl5342/router-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig*.json",
+        "src/**/*.ts",
+        "abis/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
     "@laotl5342/universal-router#typecheck": {
       "dependsOn": [
         "compile",
