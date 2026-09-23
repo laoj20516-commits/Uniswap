@@ -1936,6 +1936,8 @@
     "@laotl5342/v3-staker#typecheck": {
       "dependsOn": [
         "compile",
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-periphery#compile",
         "prepare"
       ],
       "inputs": [
