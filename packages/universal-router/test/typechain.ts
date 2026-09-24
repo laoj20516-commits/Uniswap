@@ -1,103 +1,83 @@
 /**
- * Runtime factories for Hardhat/Mocha tests — loaded from Hardhat artifact JSON
- * via absolute paths (never import typechain paths containing .sol segments).
+ * Slim Hardhat/Mocha entry for generated typechain factories.
  *
- * Types are Contract aliases so this module does not depend on generated typechain
- * files existing on disk (CI has historically failed to materialize *.sol/ factories).
+ * Value exports load via createRequire + absolute paths under `typechain/factories`
+ * so Node/tsx do not treat `Contract.sol/` directory segments as a file extension.
+ * Type-only re-exports come from the same generated tree (production layout).
+ *
+ * Requires `yarn compile` (run-typechain) before Hardhat tests.
  */
-import { Contract, ContractFactory, Signer, providers } from 'ethers'
+import { createRequire } from 'module'
 import fs from 'fs'
 import path from 'path'
 
-/** Minimal PoolKey shape used by v4Helpers (matches IPoolManager.PoolKey). */
-export type PoolKeyStruct = {
-  currency0: string
-  currency1: string
-  fee: number | string
-  tickSpacing: number | string
-  hooks: string
-}
+export type { UniversalRouter } from '../typechain/contracts/UniversalRouter.sol/UniversalRouter'
+export type { ERC20 } from '../typechain/lib/solmate/src/tokens/ERC20.sol/ERC20'
+export type { IPermit2 } from '../typechain/lib/permit2/src/interfaces/IPermit2.sol/IPermit2'
+export type { INonfungiblePositionManager } from '../typechain/lib/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol/INonfungiblePositionManager'
+export type { PositionManager } from '../typechain/lib/v4-periphery/src/PositionManager.sol/PositionManager'
+export type { IPoolManager } from '../typechain/lib/v4-periphery/lib/v4-core/src/interfaces/IPoolManager.sol/IPoolManager'
+export type {
+  PoolKeyStruct,
+  PoolManager,
+} from '../typechain/lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager'
+export type { IWETH9 } from '../typechain/lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9'
 
-export type UniversalRouter = Contract
-export type ERC20 = Contract
-export type IPermit2 = Contract
-export type INonfungiblePositionManager = Contract
-export type PositionManager = Contract
-export type IPoolManager = Contract
-export type PoolManager = Contract
-export type IWETH9 = Contract
+const requireFromHere = createRequire(__filename)
+const factoriesRoot = path.join(__dirname, '../typechain/factories')
 
+/** Relative paths under typechain/factories (no extension). */
+const FACTORY_PATHS = {
+  UniversalRouter: 'contracts/UniversalRouter.sol/UniversalRouter__factory',
+  ERC20: 'lib/solmate/src/tokens/ERC20.sol/ERC20__factory',
+  IPermit2: 'lib/permit2/src/interfaces/IPermit2.sol/IPermit2__factory',
+  INonfungiblePositionManager:
+    'lib/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol/INonfungiblePositionManager__factory',
+  PositionManager: 'lib/v4-periphery/src/PositionManager.sol/PositionManager__factory',
+  IPoolManager: 'lib/v4-periphery/lib/v4-core/src/interfaces/IPoolManager.sol/IPoolManager__factory',
+  PoolManager: 'lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager__factory',
+  IWETH9: 'lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9__factory',
+} as const
 
-type ArtifactJson = {
-  abi: unknown[]
-  bytecode?: string
-}
-
-const artifactsRoot = path.join(__dirname, '../artifacts')
-
-function readArtifact(relativePath: string): ArtifactJson {
-  const full = path.join(artifactsRoot, relativePath)
-  if (!fs.existsSync(full)) {
-    throw new Error(`Missing Hardhat artifact: ${relativePath} (run yarn compile)`)
-  }
-  return JSON.parse(fs.readFileSync(full, 'utf8')) as ArtifactJson
-}
-
-type SignerOrProvider = Signer | providers.Provider
-
-function makeDeployableFactory(relativePath: string) {
-  const artifact = readArtifact(relativePath)
-  if (!artifact.bytecode || artifact.bytecode === '0x') {
-    throw new Error(`Artifact has no bytecode: ${relativePath}`)
-  }
-  return class ArtifactContractFactory {
-    static readonly abi = artifact.abi
-    static readonly bytecode = artifact.bytecode
-
-    constructor(private readonly signer: Signer) {}
-
-    deploy(...args: unknown[]): Promise<Contract> {
-      return new ContractFactory(artifact.abi, artifact.bytecode as string, this.signer).deploy(
-        ...(args as never[]),
-      )
-    }
-
-    static connect(address: string, signerOrProvider: SignerOrProvider): Contract {
-      return new Contract(address, artifact.abi, signerOrProvider)
+function resolveFactoryFile(relativeFactoryPath: string): string {
+  const base = path.join(factoriesRoot, relativeFactoryPath)
+  for (const ext of ['.ts', '.js'] as const) {
+    const candidate = `${base}${ext}`
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate
     }
   }
+  throw new Error(
+    `Missing typechain factory "${relativeFactoryPath}" under ${factoriesRoot}. Run yarn compile in packages/universal-router.`,
+  )
 }
 
-function makeConnectOnlyFactory(relativePath: string) {
-  const artifact = readArtifact(relativePath)
-  return class ArtifactInterfaceFactory {
-    static readonly abi = artifact.abi
-
-    static connect(address: string, signerOrProvider: SignerOrProvider): Contract {
-      return new Contract(address, artifact.abi, signerOrProvider)
-    }
+function loadFactoryExport<T>(relativeFactoryPath: string, exportName: string): T {
+  const filePath = resolveFactoryFile(relativeFactoryPath)
+  // Absolute path bypasses Node treating ".sol" as a module extension.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = requireFromHere(filePath) as Record<string, T | undefined>
+  const value = mod[exportName]
+  if (value === undefined) {
+    throw new Error(`typechain module ${filePath} missing export ${exportName}`)
   }
+  return value
 }
 
-export const UniversalRouter__factory = makeDeployableFactory(
-  'contracts/UniversalRouter.sol/UniversalRouter.json',
+export const UniversalRouter__factory = loadFactoryExport(
+  FACTORY_PATHS.UniversalRouter,
+  'UniversalRouter__factory',
 )
-export const ERC20__factory = makeConnectOnlyFactory('lib/solmate/src/tokens/ERC20.sol/ERC20.json')
-export const IPermit2__factory = makeConnectOnlyFactory(
-  'lib/permit2/src/interfaces/IPermit2.sol/IPermit2.json',
+export const ERC20__factory = loadFactoryExport(FACTORY_PATHS.ERC20, 'ERC20__factory')
+export const IPermit2__factory = loadFactoryExport(FACTORY_PATHS.IPermit2, 'IPermit2__factory')
+export const INonfungiblePositionManager__factory = loadFactoryExport(
+  FACTORY_PATHS.INonfungiblePositionManager,
+  'INonfungiblePositionManager__factory',
 )
-export const INonfungiblePositionManager__factory = makeConnectOnlyFactory(
-  'lib/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol/INonfungiblePositionManager.json',
+export const PositionManager__factory = loadFactoryExport(
+  FACTORY_PATHS.PositionManager,
+  'PositionManager__factory',
 )
-export const PositionManager__factory = makeDeployableFactory(
-  'lib/v4-periphery/src/PositionManager.sol/PositionManager.json',
-)
-export const IPoolManager__factory = makeConnectOnlyFactory(
-  'lib/v4-periphery/lib/v4-core/src/interfaces/IPoolManager.sol/IPoolManager.json',
-)
-export const PoolManager__factory = makeDeployableFactory(
-  'lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager.json',
-)
-export const IWETH9__factory = makeConnectOnlyFactory(
-  'lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9.json',
-)
+export const IPoolManager__factory = loadFactoryExport(FACTORY_PATHS.IPoolManager, 'IPoolManager__factory')
+export const PoolManager__factory = loadFactoryExport(FACTORY_PATHS.PoolManager, 'PoolManager__factory')
+export const IWETH9__factory = loadFactoryExport(FACTORY_PATHS.IWETH9, 'IWETH9__factory')

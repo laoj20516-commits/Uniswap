@@ -82,7 +82,12 @@ function installTypechainResolveHook() {
       return typechainIndex
     }
     if (request.startsWith('@universal-router/typechain/')) {
-      return path.join(packageRoot, 'typechain', request.slice('@universal-router/typechain/'.length))
+      const joined = path.join(packageRoot, 'typechain', request.slice('@universal-router/typechain/'.length))
+      const resolved = resolveExistingFile(joined) || (fs.existsSync(joined) ? joined : null)
+      if (resolved) {
+        return resolved
+      }
+      return joined
     }
     if (request.startsWith('@universal-router/artifacts/')) {
       return path.join(packageRoot, 'artifacts', request.slice('@universal-router/artifacts/'.length))
