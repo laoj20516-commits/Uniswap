@@ -26,7 +26,7 @@ export type { IWETH9 } from '../typechain/lib/v4-periphery/src/interfaces/extern
 const requireFromHere = createRequire(__filename)
 const factoriesRoot = path.join(__dirname, '../typechain/factories')
 
-/** Relative paths under typechain/factories (no extension). */
+/** Relative paths under typechain/factories (no extension). Keep in sync with scripts/required-typechain-factories.cjs */
 const FACTORY_PATHS = {
   UniversalRouter: 'contracts/UniversalRouter.sol/UniversalRouter__factory',
   ERC20: 'lib/solmate/src/tokens/ERC20.sol/ERC20__factory',
