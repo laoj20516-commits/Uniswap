@@ -76,6 +76,20 @@ function collectArtifactPaths(dir, list = []) {
 async function main() {
   const stubPath = path.join(OUT_DIR, 'index.d.ts')
   if (fs.existsSync(stubPath)) fs.unlinkSync(stubPath)
+
+  const requiredFactories = require('./required-typechain-factories.cjs')
+
+  function assertRequiredFactories() {
+    const missing = requiredFactories.filter((rel) => !fs.existsSync(path.join(OUT_DIR, rel)))
+    if (missing.length > 0) {
+      console.error('run-typechain: required factory files missing:')
+      for (const rel of missing) {
+        console.error(`  - typechain/${rel}`)
+      }
+      process.exit(1)
+    }
+  }
+
   const allFiles = collectArtifactPaths(ARTIFACTS_DIR)
   const withAbi = allFiles.filter((p) => {
     try {
@@ -89,8 +103,11 @@ async function main() {
   })
 
   if (withAbi.length === 0) {
-    console.log('run-typechain: no artifact with ABI found under artifacts/, skipping.')
-    return
+    console.error(
+      'run-typechain: no artifact with ABI found under artifacts/. Run hardhat compile first.',
+    )
+    assertRequiredFactories()
+    process.exit(1)
   }
 
   dedupeArtifactAbis(withAbi)
@@ -113,15 +130,7 @@ async function main() {
   console.log(`run-typechain: successfully generated ${result.filesGenerated} typings in ${path.relative(ROOT, OUT_DIR)}`)
 
   // Gate Hardhat tests that load factories via absolute path (test/typechain.ts).
-  const requiredFactories = require('./required-typechain-factories.cjs')
-  const missing = requiredFactories.filter((rel) => !fs.existsSync(path.join(OUT_DIR, rel)))
-  if (missing.length > 0) {
-    console.error('run-typechain: required factory files missing after generate:')
-    for (const rel of missing) {
-      console.error(`  - typechain/${rel}`)
-    }
-    process.exit(1)
-  }
+  assertRequiredFactories()
 }
 
 main().catch((err) => {

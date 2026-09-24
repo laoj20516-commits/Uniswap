@@ -1,7 +1,7 @@
 /**
  * Hardhat test factories that must exist after `run-typechain`
  * (loaded by test/typechain.ts via absolute paths).
- * Keep in sync with FACTORY_PATHS in test/typechain.ts.
+ * Single source of truth — test/typechain.ts and run-typechain.cjs both require this list.
  */
 module.exports = [
   'factories/contracts/UniversalRouter.sol/UniversalRouter__factory.ts',

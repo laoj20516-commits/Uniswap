@@ -5,7 +5,8 @@
  * so Node/tsx do not treat `Contract.sol/` directory segments as a file extension.
  * Type-only re-exports come from the same generated tree (production layout).
  *
- * Requires `yarn compile` (run-typechain) before Hardhat tests.
+ * Factory paths: single source of truth in scripts/required-typechain-factories.cjs
+ * (also gated by run-typechain after generate). Requires `yarn compile` before Hardhat tests.
  */
 import { createRequire } from 'module'
 import fs from 'fs'
@@ -23,21 +24,27 @@ export type {
 } from '../typechain/lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager'
 export type { IWETH9 } from '../typechain/lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9'
 
+import type { UniversalRouter__factory as UniversalRouterFactoryCtor } from '../typechain/factories/contracts/UniversalRouter.sol/UniversalRouter__factory'
+import type { ERC20__factory as ERC20FactoryCtor } from '../typechain/factories/lib/solmate/src/tokens/ERC20.sol/ERC20__factory'
+import type { IPermit2__factory as IPermit2FactoryCtor } from '../typechain/factories/lib/permit2/src/interfaces/IPermit2.sol/IPermit2__factory'
+import type { INonfungiblePositionManager__factory as INonfungiblePositionManagerFactoryCtor } from '../typechain/factories/lib/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol/INonfungiblePositionManager__factory'
+import type { PositionManager__factory as PositionManagerFactoryCtor } from '../typechain/factories/lib/v4-periphery/src/PositionManager.sol/PositionManager__factory'
+import type { IPoolManager__factory as IPoolManagerFactoryCtor } from '../typechain/factories/lib/v4-periphery/lib/v4-core/src/interfaces/IPoolManager.sol/IPoolManager__factory'
+import type { PoolManager__factory as PoolManagerFactoryCtor } from '../typechain/factories/lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager__factory'
+import type { IWETH9__factory as IWETH9FactoryCtor } from '../typechain/factories/lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9__factory'
+
 const requireFromHere = createRequire(__filename)
 const factoriesRoot = path.join(__dirname, '../typechain/factories')
 
-/** Relative paths under typechain/factories (no extension). Keep in sync with scripts/required-typechain-factories.cjs */
-const FACTORY_PATHS = {
-  UniversalRouter: 'contracts/UniversalRouter.sol/UniversalRouter__factory',
-  ERC20: 'lib/solmate/src/tokens/ERC20.sol/ERC20__factory',
-  IPermit2: 'lib/permit2/src/interfaces/IPermit2.sol/IPermit2__factory',
-  INonfungiblePositionManager:
-    'lib/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol/INonfungiblePositionManager__factory',
-  PositionManager: 'lib/v4-periphery/src/PositionManager.sol/PositionManager__factory',
-  IPoolManager: 'lib/v4-periphery/lib/v4-core/src/interfaces/IPoolManager.sol/IPoolManager__factory',
-  PoolManager: 'lib/v4-periphery/lib/v4-core/src/PoolManager.sol/PoolManager__factory',
-  IWETH9: 'lib/v4-periphery/src/interfaces/external/IWETH9.sol/IWETH9__factory',
-} as const
+/** `factories/.../Foo__factory.ts` → `{ relativeFactoryPath, exportName }` */
+function parseRequiredFactoryRel(relWithFactoriesPrefix: string): {
+  relativeFactoryPath: string
+  exportName: string
+} {
+  const withoutPrefix = relWithFactoriesPrefix.replace(/^factories\//, '').replace(/\.ts$/, '')
+  const exportName = withoutPrefix.slice(withoutPrefix.lastIndexOf('/') + 1)
+  return { relativeFactoryPath: withoutPrefix, exportName }
+}
 
 function resolveFactoryFile(relativeFactoryPath: string): string {
   const base = path.join(factoriesRoot, relativeFactoryPath)
@@ -52,11 +59,11 @@ function resolveFactoryFile(relativeFactoryPath: string): string {
   )
 }
 
-function loadFactoryExport<T>(relativeFactoryPath: string, exportName: string): T {
+function loadFactoryExport(relativeFactoryPath: string, exportName: string): unknown {
   const filePath = resolveFactoryFile(relativeFactoryPath)
   // Absolute path bypasses Node treating ".sol" as a module extension.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = requireFromHere(filePath) as Record<string, T | undefined>
+  const mod = requireFromHere(filePath) as Record<string, unknown>
   const value = mod[exportName]
   if (value === undefined) {
     throw new Error(`typechain module ${filePath} missing export ${exportName}`)
@@ -64,20 +71,34 @@ function loadFactoryExport<T>(relativeFactoryPath: string, exportName: string): 
   return value
 }
 
-export const UniversalRouter__factory = loadFactoryExport(
-  FACTORY_PATHS.UniversalRouter,
+const requiredFactoryRels: string[] = requireFromHere('../scripts/required-typechain-factories.cjs')
+const factoriesByExportName = Object.fromEntries(
+  requiredFactoryRels.map((rel) => {
+    const { relativeFactoryPath, exportName } = parseRequiredFactoryRel(rel)
+    return [exportName, loadFactoryExport(relativeFactoryPath, exportName)]
+  }),
+)
+
+function requireFactory<T>(exportName: string): T {
+  const value = factoriesByExportName[exportName]
+  if (value === undefined) {
+    throw new Error(
+      `required-typechain-factories.cjs is missing ${exportName}. Update scripts/required-typechain-factories.cjs.`,
+    )
+  }
+  return value as T
+}
+
+export const UniversalRouter__factory = requireFactory<typeof UniversalRouterFactoryCtor>(
   'UniversalRouter__factory',
 )
-export const ERC20__factory = loadFactoryExport(FACTORY_PATHS.ERC20, 'ERC20__factory')
-export const IPermit2__factory = loadFactoryExport(FACTORY_PATHS.IPermit2, 'IPermit2__factory')
-export const INonfungiblePositionManager__factory = loadFactoryExport(
-  FACTORY_PATHS.INonfungiblePositionManager,
-  'INonfungiblePositionManager__factory',
-)
-export const PositionManager__factory = loadFactoryExport(
-  FACTORY_PATHS.PositionManager,
+export const ERC20__factory = requireFactory<typeof ERC20FactoryCtor>('ERC20__factory')
+export const IPermit2__factory = requireFactory<typeof IPermit2FactoryCtor>('IPermit2__factory')
+export const INonfungiblePositionManager__factory =
+  requireFactory<typeof INonfungiblePositionManagerFactoryCtor>('INonfungiblePositionManager__factory')
+export const PositionManager__factory = requireFactory<typeof PositionManagerFactoryCtor>(
   'PositionManager__factory',
 )
-export const IPoolManager__factory = loadFactoryExport(FACTORY_PATHS.IPoolManager, 'IPoolManager__factory')
-export const PoolManager__factory = loadFactoryExport(FACTORY_PATHS.PoolManager, 'PoolManager__factory')
-export const IWETH9__factory = loadFactoryExport(FACTORY_PATHS.IWETH9, 'IWETH9__factory')
+export const IPoolManager__factory = requireFactory<typeof IPoolManagerFactoryCtor>('IPoolManager__factory')
+export const PoolManager__factory = requireFactory<typeof PoolManagerFactoryCtor>('PoolManager__factory')
+export const IWETH9__factory = requireFactory<typeof IWETH9FactoryCtor>('IWETH9__factory')
