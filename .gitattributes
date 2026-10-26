@@ -12,3 +12,6 @@
 # Vendored Foundry deps：明确 LF，避免 Windows 下 git add 刷屏 CRLF 提示
 packages/**/lib/solmate/** text eol=lf
 packages/**/lib/forge-std/** text eol=lf
+
+# sync-node-tron：已部署编译输入中的 Permit2 接口是 CRLF，源码字节进入合约元数据哈希，不做换行转换
+packages/sync-node-tron/contracts/interfaces/permit2/*.sol -text
