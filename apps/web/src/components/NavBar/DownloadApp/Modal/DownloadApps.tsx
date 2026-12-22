@@ -23,6 +23,7 @@ import {
   Text,
   TouchableArea,
   useSporeColors,
+  XStack,
 } from 'ui/src'
 import { UNISWAP_LOGO } from 'ui/src/assets'
 import { BackArrow } from 'ui/src/components/icons/BackArrow'
@@ -32,6 +33,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { useEvent } from 'utilities/src/react/hooks'
 
 const LazyWalletOneLinkQR = lazy(async () => {
@@ -107,7 +109,7 @@ function CardInfo({
   children,
 }: PropsWithChildren<{ title: string; details: string }>) {
   return (
-    <Flex row p="$spacing8" justifyContent="space-between" alignItems="center" width="100%">
+    <XStack p="$spacing8" justifyContent="space-between" alignItems="center" width="100%">
       <Flex alignItems="flex-start">
         <Text variant="body2" fontWeight="535">
           {title}
@@ -117,7 +119,7 @@ function CardInfo({
         </Text>
       </Flex>
       {children}
-    </Flex>
+    </XStack>
   )
 }
 
@@ -142,14 +144,14 @@ function DownloadMobile() {
         element={InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON}
         properties={{ connector_id: account?.connector?.id }}
       >
-        <Flex row justifyContent="center" gap="$spacing16">
+        <XStack justifyContent="center" gap="$spacing16">
           <BadgeLink href="https://apps.apple.com/us/app/uniswap-crypto-nft-wallet/id6443944476">
             <Image src={AppStoreBadge} alt="App Store Badge" width={150} height={50} />
           </BadgeLink>
           <BadgeLink href="https://play.google.com/store/apps/details?id=com.uniswap.mobile&pcampaignid=web_share">
             <Image src={PlayStoreBadge} alt="Play Store Badge" width={170} height={50} />
           </BadgeLink>
-        </Flex>
+        </XStack>
       </Trace>
     </ModalContent>
   )
@@ -177,7 +179,7 @@ function DownloadApps({ setPage }: { setPage: (page: Page) => void }) {
         header={<Image height={iconSizes.icon64} source={UNISWAP_LOGO} width={iconSizes.icon64} />}
         maxWidth="620px"
       >
-        <Flex row gap="$spacing12" width="100%" alignItems="flex-start">
+        <XStack gap="$spacing12" width="100%" alignItems="flex-start">
           <Card flex="1 1 auto" onClick={() => setPage(Page.DownloadMobile)}>
             <IllustrationContainer>
               <Illustration src={WalletIllustration} alt="Wallet example page" />
@@ -188,14 +190,14 @@ function DownloadApps({ setPage }: { setPage: (page: Page) => void }) {
                 element={InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON}
                 properties={{ connector_id: account?.connector?.id }}
               >
-                <Flex row gap="$spacing8">
+                <XStack gap="$spacing8">
                   <WiggleIcon>
                     <AppleLogo fill={colors.neutral1.val} />
                   </WiggleIcon>
                   <WiggleIcon>
                     <AndroidLogo fill={colors.neutral1.val} />
                   </WiggleIcon>
-                </Flex>
+                </XStack>
               </Trace>
             </CardInfo>
           </Card>
@@ -205,15 +207,15 @@ function DownloadApps({ setPage }: { setPage: (page: Page) => void }) {
                 <Illustration src={ExtensionIllustration} alt="Extension example page" />
               </IllustrationContainer>
               <CardInfo title={t('common.chromeExtension')} details="Google Chrome">
-                <Flex row gap="$spacing8">
+                <XStack gap="$spacing8">
                   <WiggleIcon>
                     <GoogleChromeLogo width="16px" height="16px" />
                   </WiggleIcon>
-                </Flex>
+                </XStack>
               </CardInfo>
             </Card>
           </Trace>
-        </Flex>
+        </XStack>
       </ModalContent>
     </Trace>
   )
@@ -241,8 +243,7 @@ export function DownloadAppsModal({
 
   return (
     <Flex maxWidth="620px">
-      <Flex
-        row
+      <XStack
         position="absolute"
         top="$spacing24"
         width="100%"
@@ -256,8 +257,8 @@ export function DownloadAppsModal({
             <BackArrow size="$icon.24" color="$neutral2" hoverColor="$neutral2Hovered" />
           </TouchableArea>
         )}
-        <ModalCloseIcon onClose={onClose} data-testid="get-the-app-close-button" />
-      </Flex>
+        <ModalCloseIcon onClose={onClose} data-testid={TestID.GetTheAppCloseButton} />
+      </XStack>
       <Flex position="relative" userSelect="none">
         {/* The Page enum value corresponds to the modal page's index */}
         <AnimatedPager currentIndex={page}>

@@ -3,8 +3,9 @@ import { I18nManager } from 'react-native'
 import { ColorTokens } from 'tamagui'
 import { IconProps } from 'ui/src/components/factories/createIcon'
 // Relative import avoids loading `icons/index` barrel (hundreds of icon modules) for a single glyph.
-import { Chevron } from './Chevron'
 import { Flex, FlexProps } from 'ui/src/components/layout'
+import { isWeb } from 'utilities/src/platform'
+import { Chevron } from './Chevron'
 
 type Props = {
   width?: string | number
@@ -19,7 +20,7 @@ function _RotatableChevron({
   width = 24,
   height = 24,
   direction = 'start',
-  animation = 'fast',
+  animation = isWeb ? 'fast' : undefined,
   '$group-item-hover': $groupItemHover,
   ...rest
 }: Props): JSX.Element {
@@ -47,7 +48,13 @@ function _RotatableChevron({
   }
 
   return (
-    <Flex centered borderRadius="$roundedFull" rotate={degree} animation={animation} {...rest}>
+    <Flex
+      centered
+      borderRadius="$roundedFull"
+      {...(animation != null ? { animation } : {})}
+      {...(isWeb ? { rotate: degree } : { style: { transform: [{ rotate: degree }] } })}
+      {...rest}
+    >
       {/* @ts-expect-error TODO(MOB-1570) this works but we should migrate to size prop */}
       <Chevron $group-item-hover={$groupItemHover} color={color} height={height} width={width} />
     </Flex>

@@ -1,6 +1,7 @@
 import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { Dispatch, ReactNode, SetStateAction, createContext } from 'react'
 import { InterfaceTrade, RouterPreference, TradeState } from 'state/routing/types'
+import { EMPTY_CURRENCY_STATE, type CurrencyState } from 'state/swap/currencyState'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 
@@ -52,7 +53,7 @@ export const SwapContext = createContext<SwapContextType>({
   setSwapState: () => undefined,
 })
 
-type SwapAndLimitContextType = {
+export type SwapAndLimitContextType = {
   currencyState: CurrencyState
   setCurrencyState: Dispatch<SetStateAction<CurrencyState>>
   currentTab: SwapTab
@@ -60,10 +61,7 @@ type SwapAndLimitContextType = {
 }
 
 export const SwapAndLimitContext = createContext<SwapAndLimitContextType>({
-  currencyState: {
-    inputCurrency: undefined,
-    outputCurrency: undefined,
-  },
+  currencyState: EMPTY_CURRENCY_STATE,
   setCurrencyState: () => undefined,
   currentTab: SwapTab.Swap,
   setCurrentTab: () => undefined,
@@ -78,11 +76,7 @@ export interface SerializedCurrencyState {
   outputChainId?: number
 }
 
-// shared state between Swap and Limit
-export interface CurrencyState {
-  inputCurrency?: Currency
-  outputCurrency?: Currency
-}
+export type { CurrencyState }
 
 export interface SwapState {
   readonly independentField: CurrencyField

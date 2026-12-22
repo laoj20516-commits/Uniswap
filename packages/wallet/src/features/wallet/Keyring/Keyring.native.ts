@@ -3,7 +3,10 @@ declare module 'react-native' {
     RNEthersRS: IKeyring
     EmbeddedWallet: {
       generateKeyPair: () => Promise<string>
-      decryptMnemonicForPublicKey: (encryptedMnemonic: string, publicKeyBase64: string) => Promise<string>
+      decryptMnemonicForPublicKey: (
+        encryptedMnemonic: string,
+        publicKeyBase64: string,
+      ) => Promise<string>
     }
   }
 }
@@ -85,11 +88,19 @@ class NativeKeyring implements IKeyring {
     return RNEthersRS.generateAddressForMnemonic(mnemonic, derivationIndex)
   }
 
-  generateAddressesForMnemonic(_mnemonicId: string, _startIndex: number, _stopIndex: number): Promise<string[]> {
+  generateAddressesForMnemonic(
+    _mnemonicId: string,
+    _startIndex: number,
+    _stopIndex: number,
+  ): Promise<string[]> {
     throw new NotImplementedError('generateAddressesForMnemonic')
   }
 
-  generateAddressesForMnemonicId(_mnemonicId: string, _startIndex: number, _stopIndex: number): Promise<string[]> {
+  generateAddressesForMnemonicId(
+    _mnemonicId: string,
+    _startIndex: number,
+    _stopIndex: number,
+  ): Promise<string[]> {
     throw new NotImplementedError('generateAddressesForMnemonicId')
   }
 

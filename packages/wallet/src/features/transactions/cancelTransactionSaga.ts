@@ -11,8 +11,15 @@ import { call, select } from 'typed-redux-saga'
 import PERMIT2_ABI from 'uniswap/src/abis/permit2.json'
 import { Permit2 } from 'uniswap/src/abis/types'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
-import { TransactionDetails, UniswapXOrderDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  isBridge,
+  isClassic,
+  isUniswapX,
+} from 'uniswap/src/features/transactions/swap/utils/routing'
+import {
+  TransactionDetails,
+  UniswapXOrderDetails,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
@@ -73,7 +80,10 @@ export async function getCancelOrderTxRequest(
     const cancelParams = getCancelSingleParams(nonce)
 
     const permit2 = getPermit2Contract()
-    const cancelTx = await permit2.populateTransaction.invalidateUnorderedNonces(cancelParams.word, cancelParams.mask)
+    const cancelTx = await permit2.populateTransaction.invalidateUnorderedNonces(
+      cancelParams.word,
+      cancelParams.mask,
+    )
     return { ...cancelTx, from, chainId }
   }
 }

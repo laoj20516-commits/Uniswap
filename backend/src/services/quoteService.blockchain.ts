@@ -3,13 +3,15 @@
  *
  * Blockchain-related utilities for quote service.
  * Block number and gas price: 仅从本地数据/配置获取，不调用外部 RPC。
- * Token USD price: getTokenPriceUSDForQuote 与 convert 同源（getPriceInUsdFromChainAndAddress），仅用本地 market/price。
+ * Token USD price: getTokenPriceUSDForQuote 与 convert 同源（getPriceInUsdFromChainAndAddress），
+ * 本地缺失时回退官方 interface TokenSpotPrice / TokenPrice（与 apps/web useTokenSpotPriceQuery 一致）。
  * Token info (decimals/symbol): 优先本地，缺失时仍可回退 RPC。
  *
  * ✅ 原生/0x0000 实现：先解析为 Currency，再按 isNativeCurrency / isToken 精准分支（与 getLogoUrlForToken、convert 一致）
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
+import { defaultAbiCoder } from '@ethersproject/abi'
 import { getLogger } from '../utils/logger.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency, isToken } from '../graphql/utils/currencyResolver.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
@@ -20,22 +22,32 @@ import { getErrorMessage } from './error-helpers.js'
 import {
   UNKNOWN_TOKEN_SYMBOL,
   getNativeDisplayByChainId,
+  getWrappedNativeTokenInfoForRoute,
+  getWeth9ForChainId,
+  WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID,
 } from '../constants/chainAddresses.js'
 import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
-import { getCachedBlockNumberForChain, ensureGraphPoolsLoadedForChain } from './quoteService.multihop.js'
+import { fetchUsdSpotPriceFromUpstreamGateway } from '../graphql/services/upstreamTokenSpotPriceGateway.js'
+import { getCachedBlockNumberForChain } from './quoteService.multihop.js'
 import {
   getQuoteBlockTTLMs,
   getQuoteGasPriceTTLMs,
-  getQuoteTokenFallbackTTLMs,
   getTTLMsByKey,
   msToSeconds,
 } from './routeCacheTTL.js'
 import { getTokenInfoFromRpcFile } from './tokenInfoFromRpcLoader.js'
 import { getChainFromChainId, getErc20SymbolByChainAndAddress } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
+import { Chain as ChainEnum } from '../types/chain.js'
+import { Currency } from '../types/graphql.js'
 import { getTokenInfoOnChain } from '../routes/tradingApi/services/onChainAnalysis.js'
 import { getGasPriceFromInfuraGasApi } from './infuraGasService.js'
+import { isLocalRpcPreferred } from '../utils/rpcConfig.js'
+import { withRpcOperationTimeout } from '../utils/rpcOperationTimeout.js'
+
+/** Bound for provider.getGasPrice — Infura Gas API uses 8s; keep RPC under frontend quote SLA. */
+const GET_GAS_PRICE_RPC_TIMEOUT_MS = 5_000
 
 /** 配置缺省为 0 时仍须返回可解析的正整数区块串（routing-api E2E 等用 `block - 10` 做 fork，见 packages/routing-api/test/mocha/e2e/quote.full.ts） */
 export function fallbackBlockNumberStringForChain(chainId: number): string {
@@ -84,32 +96,10 @@ export async function getCurrentBlockNumber(chainId: number): Promise<string> {
     return blockNumberStr
   }
 
-  try {
-    // ✅ 与 multihop 共用数据源：通过 ensureGraphPoolsLoadedForChain 加载，使 findMultiHopRoute 后续命中 graphPoolCache，单次 quote 只调 1 次 getLocalPoolsByChainId
-    ensureGraphPoolsLoadedForChain(chainId)
-    const afterLoad = getCachedBlockNumberForChain(chainId)
-    const blockNumberStr =
-      afterLoad.hit && isPositiveBlockNumberString(afterLoad.blockNumber)
-        ? afterLoad.blockNumber!
-        : fallbackBlockNumberStringForChain(chainId)
-    setCached(cacheKey, blockNumberStr, getQuoteBlockTTLMs())
-    return blockNumberStr
-  } catch (error) {
-    const errMsg = getErrorMessage(error)
-    // 开发环境控制台只打印 message，不把 meta 展开；把 chainId + error 写进 message 便于顺藤摸瓜
-    getLogger().warn(
-      'quoteService.blockchain',
-      'getCurrentBlockNumber',
-      `Failed to get block number, using configured/fallback block (chainId=${chainId}): ${errMsg}`,
-      {
-        error: errMsg,
-        chainId,
-      }
-    )
-    const fallbackBlockNumber = fallbackBlockNumberStringForChain(chainId)
-    setCached(cacheKey, fallbackBlockNumber, getQuoteBlockTTLMs())
-    return fallbackBlockNumber
-  }
+  // Graph may still be warming (generateQuote parallel loadGraphPoolsForChain); use configured fallback.
+  const fallbackBlockNumber = fallbackBlockNumberStringForChain(chainId)
+  setCached(cacheKey, fallbackBlockNumber, getQuoteBlockTTLMs())
+  return fallbackBlockNumber
 }
 
 /**
@@ -167,11 +157,17 @@ export async function getGasPrice(chainId: number): Promise<BigNumber> {
   }
 
   try {
-    // ✅ 优先级 0: 已配置 INFURA_GAS_API_URL 且 chainId 在 Gas API 支持列表中时，使用 Infura Gas API 建议价格
-    const fromInfura = await getGasPriceFromInfuraGasApi(chainId)
-    if (fromInfura && fromInfura.gt(0)) {
-      setCached(cacheKey, fromInfura.toString(), getQuoteGasPriceTTLMs())
-      return fromInfura
+    // Local Anvil exclusive: skip Infura Gas API (same policy as skip eth_estimateGas /
+    // skip provider.getGasPrice). Cache-miss Infura HTTP (~8s) caused create_swap Slow Request.
+    const preferLocalRpc = isLocalRpcPreferred()
+
+    // ✅ 优先级 0: Infura Gas API（生产 / 非本地 fork）
+    if (!preferLocalRpc) {
+      const fromInfura = await getGasPriceFromInfuraGasApi(chainId)
+      if (fromInfura && fromInfura.gt(0)) {
+        setCached(cacheKey, fromInfura.toString(), getQuoteGasPriceTTLMs())
+        return fromInfura
+      }
     }
 
     // ✅ 优先级 1: 使用默认 gas 价格（本地配置）
@@ -186,20 +182,24 @@ export async function getGasPrice(chainId: number): Promise<BigNumber> {
       return gasPrice
     }
 
-    // ✅ 优先级 2: RPC provider.getGasPrice()（当 USE_LOCAL_ONLY 未设置时）
-    if (process.env.USE_LOCAL_ONLY !== 'true') {
+    // ✅ 优先级 2: RPC provider.getGasPrice()（本地 Anvil 时跳过，避免 fork RPC 阻塞）
+    if (process.env.USE_LOCAL_ONLY !== 'true' && !preferLocalRpc) {
       try {
-        const { getRpcProviderByChainId } = await import('../utils/rpc.js')
-        const provider = getRpcProviderByChainId(chainId, true)
+        const { getRpcProviderByChainIdForQuote } = await import('../utils/rpc.js')
+        const provider = getRpcProviderByChainIdForQuote(chainId, true)
         if (provider) {
-          const gasPrice = await provider.getGasPrice()
+          const gasPrice = await withRpcOperationTimeout(
+            provider.getGasPrice(),
+            GET_GAS_PRICE_RPC_TIMEOUT_MS,
+            'provider.getGasPrice',
+          )
           if (gasPrice && gasPrice.gt(0)) {
             setCached(cacheKey, gasPrice.toString(), getQuoteGasPriceTTLMs())
             return gasPrice
           }
         }
       } catch (_) {
-        // 忽略，继续回退
+        // 忽略超时/传输错误，继续回退
       }
     }
 
@@ -679,27 +679,83 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
   const chain = AddressValidator.validateChainFromChainIdSafe(chainId, 'chainId')
   if (!chain) {throw new Error(`Failed to validate chain for getTokenInfo: ${chainId}`)}
 
-  // ✅ 判断是否原生：原生不调合约，后续用 getNativeDisplayByChainId（提前以便 acceptDecimals 使用）
+  // ✅ 判断是否原生：原生不调合约，直接走 getNativeDisplayByChainId（与函数头注释一致）。
+  // 不得先 await quoteDataService / GraphQL batch / RPC — 全量负载下那些路径可挂起整条 LIMIT_ORDER。
   const isNativeRequest = AddressValidator.parseCurrency(chain, tokenAddress).isNative
+  if (isNativeRequest) {
+    const nativeDisplay = getNativeDisplayByChainId(chainId)
+    const nativeTokenInfo = {
+      decimals: nativeDisplay.decimals,
+      symbol: nativeDisplay.symbol,
+      name: nativeDisplay.name,
+    }
+    setCached(cacheKey, nativeTokenInfo, getTTLMsByKey(cacheKey))
+    if (process.env.VERBOSE_LOGS === 'true') {
+      getLogger().debug('quoteService.blockchain: Token info from native display (early return)', {
+        chainId,
+        tokenAddress,
+        symbol: nativeDisplay.symbol,
+      })
+    }
+    return nativeTokenInfo
+  }
 
   // ✅ 优先级 1: Quote 专用缓存（命中则直接返回）
+  // Soft-heal: invented decimals=18 for exotic tokens (e.g. ASTER 9) can live for days in this cache.
+  // Prefer GraphQL token cache when it has an explicit non-18 decimals for the same address.
   if (hasCached(cacheKey)) {
     const cached = getCached<{ decimals: number; symbol: string; name: string }>(cacheKey)
     if (
       cached &&
       cached.symbol !== UNKNOWN_TOKEN_SYMBOL &&
       cached.name !== 'Unknown Token' &&
-      acceptDecimals(cached, isNativeRequest)
+      acceptDecimals(cached, false)
     ) {
+      if (cached.decimals === 18 && tokenAddress) {
+        try {
+          const gqlKey = CacheKeys.token({ chain, address: tokenAddress })
+          if (hasCached(gqlKey)) {
+            const gqlToken = getCached<{ decimals?: number | string; symbol?: string; name?: string }>(gqlKey)
+            const rawDec = gqlToken?.decimals
+            const hasExplicitDecimals =
+              (typeof rawDec === 'number' && Number.isFinite(rawDec)) ||
+              (typeof rawDec === 'string' && rawDec.trim() !== '' && Number.isFinite(Number(rawDec)))
+            if (hasExplicitDecimals) {
+              const gqlDecimals = typeof rawDec === 'number' ? rawDec : Number.parseInt(String(rawDec), 10)
+              if (
+                gqlDecimals !== 18 &&
+                acceptDecimals({ decimals: gqlDecimals }, false)
+              ) {
+                const healed = {
+                  decimals: gqlDecimals,
+                  symbol: gqlToken?.symbol && gqlToken.symbol !== UNKNOWN_TOKEN_SYMBOL ? gqlToken.symbol : cached.symbol,
+                  name: gqlToken?.name && gqlToken.name !== 'Unknown Token' ? gqlToken.name : cached.name,
+                }
+                setCached(cacheKey, healed, getTTLMsByKey(cacheKey))
+                getLogger().debug('quoteService.blockchain: Healed quote tokenInfo cache from GraphQL decimals', {
+                  chainId,
+                  tokenAddress,
+                  previousDecimals: cached.decimals,
+                  decimals: healed.decimals,
+                  symbol: healed.symbol,
+                })
+                return healed
+              }
+            }
+          }
+        } catch {
+          /* keep cached */
+        }
+      }
       if (process.env.VERBOSE_LOGS === 'true') {
-        getLogger().debug('quoteService.blockchain: Token info cache HIT (priority 0)', { chainId, tokenAddress, symbol: cached.symbol })
+        getLogger().debug('quoteService.blockchain: Token info cache HIT (priority 1)', { chainId, tokenAddress, symbol: cached.symbol })
       }
       return cached
     }
   }
 
-  // ✅ 优先级 2（文件已在优先级 0 处理，此处仅非原生时再查一次以兼容旧缓存键）: 脚本预生成的 RPC 数据文件
-  if (!isNativeRequest) {
+  // ✅ 优先级 2（文件已在优先级 0 处理，此处再查一次以兼容旧缓存键）: 脚本预生成的 RPC 数据文件
+  {
     const fromFile = getTokenInfoFromRpcFile(chainId, tokenAddress)
     if (
       fromFile &&
@@ -724,8 +780,8 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     const { getTokenInfoForQuote } = await import('./quoteDataService.js')
     const fromQuoteData = await getTokenInfoForQuote(chainId, tokenAddress)
     if (fromQuoteData) {
-      const tokenInfo = isNativeRequest ? getNativeDisplayByChainId(chainId) : fromQuoteData
-      if (!acceptDecimals(tokenInfo, isNativeRequest)) {
+      const tokenInfo = fromQuoteData
+      if (!acceptDecimals(tokenInfo, false)) {
         if (process.env.VERBOSE_LOGS === 'true') {
           getLogger().debug('quoteService.blockchain: quoteDataService returned decimals 0 for ERC20, skipping', {
             chainId,
@@ -765,8 +821,16 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       if (hasCached(graphQLCacheKey)) {
         const cachedToken = getCached<any>(graphQLCacheKey)
         if (cachedToken && typeof cachedToken === 'object') {
-          // 从缓存的 Token 对象中提取 decimals、symbol、name
-          const decimals = cachedToken.decimals ?? 18
+          // 从缓存的 Token 对象中提取 decimals、symbol、name。
+          // 缺省 decimals 不得发明 18 并写入 quote 缓存（会把 8-dec 资产当 18 算穿报价）；跳过本层继续 tokenlist/RPC。
+          const rawDec = cachedToken.decimals
+          const hasExplicitDecimals =
+            (typeof rawDec === 'number' && Number.isFinite(rawDec)) ||
+            (typeof rawDec === 'string' && rawDec.trim() !== '' && Number.isFinite(Number(rawDec)))
+          if (!hasExplicitDecimals) {
+            // fall through to next data source
+          } else {
+          const decimals = typeof rawDec === 'number' ? rawDec : Number.parseInt(String(rawDec), 10)
           const symbol = cachedToken.symbol ?? UNKNOWN_TOKEN_SYMBOL
           const name = cachedToken.name ?? 'Unknown Token'
 
@@ -775,7 +839,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
           if (
             symbol !== UNKNOWN_TOKEN_SYMBOL &&
             name !== 'Unknown Token' &&
-            acceptDecimals({ decimals }, isNativeRequest)
+            acceptDecimals({ decimals }, false)
           ) {
             const tokenInfo = { decimals, symbol, name }
             setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
@@ -789,6 +853,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
               })
             }
             return tokenInfo
+          }
           }
         }
       }
@@ -812,14 +877,23 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
 
         if (batchResults.length > 0 && batchResults[0]) {
           const token = batchResults[0]
-          const decimals = token.decimals ?? 18
+          // Align with GraphQL-cache branch: never invent decimals=18 and write quote cache
+          // (exotic 9-dec tokens would inflate EXACT_OUTPUT quote raw by ~10^9).
+          const rawDec = token.decimals
+          const hasExplicitDecimals =
+            (typeof rawDec === 'number' && Number.isFinite(rawDec)) ||
+            (typeof rawDec === 'string' && String(rawDec).trim() !== '' && Number.isFinite(Number(rawDec)))
+          if (!hasExplicitDecimals) {
+            // fall through to tokenlist / RPC
+          } else {
+          const decimals = typeof rawDec === 'number' ? rawDec : Number.parseInt(String(rawDec), 10)
           const symbol = token.symbol || UNKNOWN_TOKEN_SYMBOL
           const name = token.name || 'Unknown Token'
 
           if (
             symbol !== UNKNOWN_TOKEN_SYMBOL &&
             name !== 'Unknown Token' &&
-            acceptDecimals({ decimals }, isNativeRequest)
+            acceptDecimals({ decimals }, false)
           ) {
             const tokenInfo = { decimals, symbol, name }
             setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
@@ -832,6 +906,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
               })
             }
             return tokenInfo
+          }
           }
         }
       } catch (batchServiceError) {
@@ -863,12 +938,35 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
       cached &&
       cached.symbol !== UNKNOWN_TOKEN_SYMBOL &&
       cached.name !== 'Unknown Token' &&
-      acceptDecimals(cached, isNativeRequest)
+      acceptDecimals(cached, false)
     ) {
       if (process.env.VERBOSE_LOGS === 'true') {
         getLogger().debug('quoteService.blockchain: Token info cache HIT (priority 3b)', { chainId, tokenAddress, symbol: cached.symbol })
       }
       return cached
+    }
+  }
+
+  // ✅ 优先级 4a: 扩展链包装原生（Linea WETH 等）— WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID / WETH9
+  if (tokenAddress) {
+    const wrappedAddr = WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID[chainId]
+    if (wrappedAddr && wrappedAddr.toLowerCase() === tokenAddress.toLowerCase()) {
+      const wrapped = getWrappedNativeTokenInfoForRoute(chainId)
+      const weth9 = getWeth9ForChainId(chainId)
+      const tokenInfo = {
+        decimals: wrapped.decimals,
+        symbol: wrapped.symbol,
+        name: weth9?.name ?? `Wrapped ${wrapped.symbol}`,
+      }
+      setCached(cacheKey, tokenInfo, getTTLMsByKey(cacheKey))
+      if (process.env.VERBOSE_LOGS === 'true') {
+        getLogger().debug('quoteService.blockchain: Token info from wrapped native metadata (priority 4a)', {
+          chainId,
+          tokenAddress,
+          symbol: tokenInfo.symbol,
+        })
+      }
+      return tokenInfo
     }
   }
 
@@ -892,7 +990,7 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
   }
 
   // ✅ 优先级 5: 实时 RPC/合约（仅当本地无数据时）；USE_LOCAL_ONLY 时跳过；链上返回 decimals 0 视为无效，不采用
-  if (!isNativeRequest && process.env.USE_LOCAL_ONLY !== 'true') {
+  if (process.env.USE_LOCAL_ONLY !== 'true') {
     rpcTried = true
     const fromChain = await getTokenInfoOnChain(tokenAddress, chainId)
     if (
@@ -937,61 +1035,136 @@ export async function getTokenInfo(tokenAddress: string, chainId: number): Promi
     }
   }
 
-  // ✅ 原生代币回退（与函数开头 isNativeRequest 一致）
-  if (isNativeRequest) {
-    const nativeDisplay = getNativeDisplayByChainId(chainId)
-    const nativeTokenInfo = { decimals: nativeDisplay.decimals, symbol: nativeDisplay.symbol, name: nativeDisplay.name }
-    setCached(cacheKey, nativeTokenInfo, getTTLMsByKey(cacheKey))
-    if (process.env.VERBOSE_LOGS === 'true') {
-      getLogger().debug('quoteService.blockchain: Using native display fallback by chainId', { chainId, tokenAddress, symbol: nativeDisplay.symbol })
-    }
-    return nativeTokenInfo
-  }
-
-  // 如果所有方法都失败，返回默认值（保证任意 token/链 都有合法 decimals，不抛错）
+  // 如果所有方法都失败，返回默认值（保证任意 token/链 都有合法 decimals，不抛错）。
+  // 不缓存发明的 decimals:18 — 否则会污染后续 hop 计算；下一请求仍可走 tokenlist/RPC。
   getLogger().warn('quoteService.blockchain', 'getTokenInfo', 'Failed to fetch token info from both local data and RPC, using defaults', {
     tokenAddress,
     chainId,
   })
-  const fallbackTokenInfo = { decimals: 18, symbol: UNKNOWN_TOKEN_SYMBOL, name: 'Unknown Token' }
-  setCached(cacheKey, fallbackTokenInfo, getQuoteTokenFallbackTTLMs())
-  return fallbackTokenInfo
+  return { decimals: 18, symbol: UNKNOWN_TOKEN_SYMBOL, name: 'Unknown Token' }
 }
 
 /**
  * 获取代币 USD 价格（derivedETH 锚定，与 convert 同源）
  *
  * 用于报价中的 USD 估价（如 gas 成本以输出代币/USD 计价），与 convert 的 resolveDerivedETH + bundle 使用同一数据源：
- * getPriceInUsdFromChainAndAddress(chain, address)，仅 chain（原生）时 address=undefined；符号（USDC 等）经 quoteDataService.resolveQuoteTokenRef 解析为合约地址后再查价。
+ * 1) getPriceInUsdFromChainAndAddress（含稳定币 $1 锚定、原生 CoinGecko 回退）
+ * 2) resolveDerivedETH × bundle.ethPriceUSD（原生无 WETH 价时 derivedETH≈1）
  *
  * @param chainId - 链 ID
  * @param tokenAddress - 代币地址或原生占位符（DEFAULT_NATIVE_ADDRESS/0x0000/ETH 等）
  * @returns USD 单价（per token），失败或缺失时返回 null
  */
+function nativeCurrencyForChain(chain: Chain): Currency {
+  return chain === ChainEnum.Polygon ? Currency.Matic : Currency.Eth
+}
+
+export async function resolveDerivedETHForQuoteToken(
+  chainId: number,
+  tokenAddress: string,
+  ethPriceUSD: number,
+): Promise<number> {
+  const { resolveDerivedETH } = await import('../graphql/services/convertDataApiService.js')
+  const { resolveQuoteTokenRef } = await import('./quoteDataService.js')
+  const chain = getChainFromChainId(chainId)
+  if (!chain || !(ethPriceUSD > 0)) {
+    return 0
+  }
+  const ref = await resolveQuoteTokenRef(chainId, tokenAddress)
+  const nativeCurrency = nativeCurrencyForChain(chain)
+  if (ref.type === 'native') {
+    return resolveDerivedETH(nativeCurrency, ethPriceUSD, chain, null)
+  }
+  if (ref.type === 'erc20') {
+    return resolveDerivedETH(nativeCurrency, ethPriceUSD, chain, ref.address)
+  }
+  return 0
+}
+
 export async function getTokenPriceUSDForQuote(chainId: number, tokenAddress: string): Promise<number | null> {
   try {
-    const { getPriceInUsdFromChainAndAddress } = await import('../graphql/services/currencyService.js')
+    const { getPriceInUsdFromChainAndAddress, getBundle } = await import('../graphql/services/currencyService.js')
     const { resolveQuoteTokenRef } = await import('./quoteDataService.js')
     const chain = getChainFromChainId(chainId)
     if (!chain) {return null}
 
     const ref = await resolveQuoteTokenRef(chainId, tokenAddress)
-    const price =
+    const directPrice =
       ref.type === 'native'
         ? await getPriceInUsdFromChainAndAddress(chain)
         : ref.type === 'erc20'
           ? await getPriceInUsdFromChainAndAddress(chain, ref.address)
           : null
-    if (price == null || !Number.isFinite(price) || price <= 0) {return null}
-    return price
+    if (directPrice != null && Number.isFinite(directPrice) && directPrice > 0) {
+      return directPrice
+    }
+
+    const bundle = await getBundle()
+    if (!bundle?.ethPriceUSD) {return null}
+    const ethPriceUSD = Number(bundle.ethPriceUSD)
+    if (!(ethPriceUSD > 0)) {return null}
+
+    const derivedETH = await resolveDerivedETHForQuoteToken(chainId, tokenAddress, ethPriceUSD)
+    if (derivedETH > 0) {
+      return derivedETH * ethPriceUSD
+    }
+
+    const lookupAddress =
+      ref.type === 'native'
+        ? tokenAddress
+        : ref.type === 'erc20'
+          ? ref.address
+          : tokenAddress
+    const upstreamUsd = await fetchUsdSpotPriceFromUpstreamGateway(chain, lookupAddress)
+    if (upstreamUsd != null && Number.isFinite(upstreamUsd) && upstreamUsd > 0) {
+      getLogger().debug('quoteService.blockchain', 'getTokenPriceUSDForQuote', 'Using upstream TokenSpotPrice USD', {
+        chainId,
+        tokenAddress,
+        priceUsd: upstreamUsd,
+      })
+      return upstreamUsd
+    }
+
+    return null
   } catch (error) {
-    getLogger().debug('quoteService.blockchain', 'getTokenPriceUSDForQuote', 'Failed to get token price (derivedETH anchor)', {
+    getLogger().debug('quoteService.blockchain', 'getTokenPriceUSDForQuote', 'Failed to get token price', {
       chainId,
       tokenAddress,
       error: getErrorMessage(error),
     })
     return null
   }
+}
+
+/**
+ * V4 Quoter returns quote amounts via revert data; decode selector + uint256 and nested WrappedError payloads.
+ */
+function decodeV4QuoterAmountFromRevert(revertData: string): string | null {
+  if (!revertData.startsWith('0x') || revertData.length < 74) {
+    return null
+  }
+  try {
+    const afterSelector = revertData.slice(10)
+    if (afterSelector.length >= 64) {
+      try {
+        const decoded = defaultAbiCoder.decode(['uint256'], `0x${afterSelector.slice(0, 64)}`)
+        if (decoded?.[0] != null) {
+          return decoded[0].toString()
+        }
+      } catch {
+        // try nested payload
+      }
+    }
+    if (revertData.length > 138) {
+      const decoded = defaultAbiCoder.decode(['uint256'], `0x${revertData.slice(138)}`)
+      if (decoded?.[0] != null) {
+        return decoded[0].toString()
+      }
+    }
+  } catch {
+    // ignore decode error
+  }
+  return null
 }
 
 /**
@@ -1006,46 +1179,59 @@ export async function quoteV4ExactInputSingle(
 ): Promise<{ amountOut: string } | null> {
   const { getV4QuoterAddress } = await import('./quoteService.addresses.js')
   const quoterAddress = getV4QuoterAddress(chainId)
-  const { getRpcProviderByChainId } = await import('../utils/rpc.js')
-  const provider = getRpcProviderByChainId(chainId)
-  if (!provider || !quoterAddress) {
+  const { withQuoteRpcFallback } = await import('../utils/rpc.js')
+  if (!quoterAddress) {
     return null
   }
 
   try {
     const { Interface } = await import('@ethersproject/abi')
+    // Must be a single QuoteExactInputSingleParams tuple (nested PoolKey) — matches mainnet V4Quoter.
     const iface = new Interface([
-      'function quoteExactInputSingle((tuple(address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256 amountOut, uint256 gasEstimate)',
+      'function quoteExactInputSingle(((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) poolKey,bool zeroForOne,uint128 exactAmount,bytes hookData) params) returns (uint256 amountOut, uint256 gasEstimate)',
     ])
     const params = [
-      [
-        [poolKey.currency0, poolKey.currency1, poolKey.fee, poolKey.tickSpacing, poolKey.hooks],
+      {
+        poolKey: {
+          currency0: poolKey.currency0,
+          currency1: poolKey.currency1,
+          fee: poolKey.fee,
+          tickSpacing: poolKey.tickSpacing,
+          hooks: poolKey.hooks,
+        },
         zeroForOne,
-        amountIn,
-        '0x',
-      ],
+        exactAmount: amountIn,
+        hookData: '0x',
+      },
     ]
     const calldata = iface.encodeFunctionData('quoteExactInputSingle', params)
-    const result = await provider.call({
-      to: quoterAddress,
-      data: calldata,
-    })
-    if (result && result !== '0x') {
-      const decoded = iface.decodeFunctionResult('quoteExactInputSingle', result)
-      const amountOut = decoded?.amountOut?.toString() ?? decoded?.[0]?.toString()
-      if (amountOut) {return { amountOut }}
-    }
-  } catch (err: unknown) {
-    const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
-    if (revertData && typeof revertData === 'string' && revertData.startsWith('0x') && revertData.length > 10) {
+
+    return await withQuoteRpcFallback(chainId, async (provider) => {
       try {
-        const { defaultAbiCoder } = await import('@ethersproject/abi')
-        const decoded = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(138))
-        if (decoded?.[0] != null) {return { amountOut: decoded[0].toString() }}
-      } catch {
-        // ignore decode error
+        const result = await provider.call({
+          to: quoterAddress,
+          data: calldata,
+        })
+        if (result && result !== '0x') {
+          const decoded = iface.decodeFunctionResult('quoteExactInputSingle', result)
+          const amountOut = decoded?.amountOut?.toString() ?? decoded?.[0]?.toString()
+          if (amountOut) {
+            return { amountOut }
+          }
+        }
+        throw new Error('V4Quoter quoteExactInputSingle returned empty')
+      } catch (err: unknown) {
+        const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
+        if (revertData && typeof revertData === 'string') {
+          const amountOut = decodeV4QuoterAmountFromRevert(revertData)
+          if (amountOut != null) {
+            return { amountOut }
+          }
+        }
+        throw err
       }
-    }
+    })
+  } catch (err: unknown) {
     getLogger().debug('quoteService.blockchain', 'quoteV4ExactInputSingle', 'V4Quoter call failed', {
       chainId,
       error: getErrorMessage(err),
@@ -1067,46 +1253,58 @@ export async function quoteV4ExactOutputSingle(
 ): Promise<{ amountIn: string } | null> {
   const { getV4QuoterAddress } = await import('./quoteService.addresses.js')
   const quoterAddress = getV4QuoterAddress(chainId)
-  const { getRpcProviderByChainId } = await import('../utils/rpc.js')
-  const provider = getRpcProviderByChainId(chainId)
-  if (!provider || !quoterAddress) {
+  const { withQuoteRpcFallback } = await import('../utils/rpc.js')
+  if (!quoterAddress) {
     return null
   }
 
   try {
     const { Interface } = await import('@ethersproject/abi')
     const iface = new Interface([
-      'function quoteExactOutputSingle((tuple(address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256 amountIn, uint256 gasEstimate)',
+      'function quoteExactOutputSingle(((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) poolKey,bool zeroForOne,uint128 exactAmount,bytes hookData) params) returns (uint256 amountIn, uint256 gasEstimate)',
     ])
     const params = [
-      [
-        [poolKey.currency0, poolKey.currency1, poolKey.fee, poolKey.tickSpacing, poolKey.hooks],
+      {
+        poolKey: {
+          currency0: poolKey.currency0,
+          currency1: poolKey.currency1,
+          fee: poolKey.fee,
+          tickSpacing: poolKey.tickSpacing,
+          hooks: poolKey.hooks,
+        },
         zeroForOne,
-        amountOut,
-        '0x',
-      ],
+        exactAmount: amountOut,
+        hookData: '0x',
+      },
     ]
     const calldata = iface.encodeFunctionData('quoteExactOutputSingle', params)
-    const result = await provider.call({
-      to: quoterAddress,
-      data: calldata,
-    })
-    if (result && result !== '0x') {
-      const decoded = iface.decodeFunctionResult('quoteExactOutputSingle', result)
-      const amountIn = decoded?.amountIn?.toString() ?? decoded?.[0]?.toString()
-      if (amountIn) {return { amountIn }}
-    }
-  } catch (err: unknown) {
-    const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
-    if (revertData && typeof revertData === 'string' && revertData.startsWith('0x') && revertData.length > 10) {
+
+    return await withQuoteRpcFallback(chainId, async (provider) => {
       try {
-        const { defaultAbiCoder } = await import('@ethersproject/abi')
-        const decoded = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(138))
-        if (decoded?.[0] != null) {return { amountIn: decoded[0].toString() }}
-      } catch {
-        // ignore decode error
+        const result = await provider.call({
+          to: quoterAddress,
+          data: calldata,
+        })
+        if (result && result !== '0x') {
+          const decoded = iface.decodeFunctionResult('quoteExactOutputSingle', result)
+          const amountIn = decoded?.amountIn?.toString() ?? decoded?.[0]?.toString()
+          if (amountIn) {
+            return { amountIn }
+          }
+        }
+        throw new Error('V4Quoter quoteExactOutputSingle returned empty')
+      } catch (err: unknown) {
+        const revertData = err && typeof err === 'object' && 'data' in err ? (err as { data?: string }).data : undefined
+        if (revertData && typeof revertData === 'string') {
+          const amountIn = decodeV4QuoterAmountFromRevert(revertData)
+          if (amountIn != null) {
+            return { amountIn }
+          }
+        }
+        throw err
       }
-    }
+    })
+  } catch (err: unknown) {
     getLogger().debug('quoteService.blockchain', 'quoteV4ExactOutputSingle', 'V4Quoter call failed', {
       chainId,
       error: getErrorMessage(err),

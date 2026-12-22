@@ -18,9 +18,12 @@ import { createMockDerivedSwapInfo } from 'uniswap/src/test/fixtures/transaction
 jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo', () => ({
   useTokenApprovalInfo: jest.fn(),
 }))
-jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useTransactionRequestInfo', () => ({
-  useTransactionRequestInfo: jest.fn(),
-}))
+jest.mock(
+  'uniswap/src/features/transactions/swap/contexts/hooks/useTransactionRequestInfo',
+  () => ({
+    useTransactionRequestInfo: jest.fn(),
+  }),
+)
 
 describe('useSwapTxAndGasInfo', () => {
   const mockDerivedSwapInfo: DerivedSwapInfo = createMockDerivedSwapInfo(
@@ -30,7 +33,10 @@ describe('useSwapTxAndGasInfo', () => {
     '1000000000',
   )
 
-  const mockAccount: SignerMnemonicAccountMeta = { address: '0x123', type: AccountType.SignerMnemonic }
+  const mockAccount: SignerMnemonicAccountMeta = {
+    address: '0x123',
+    type: AccountType.SignerMnemonic,
+  }
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -148,6 +154,7 @@ describe('useSwapTxAndGasInfo', () => {
       permit: undefined,
       swapRequestArgs: undefined,
       unsigned: false,
+      atomicBatch: false,
     })
   })
 })

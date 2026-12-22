@@ -10,6 +10,7 @@ import { Flex } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { breakpoints } from 'ui/src/theme'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import { swapModalAmountTestId } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const Label = styled(ThemedText.BodySmall)<{ cursor?: string }>`
@@ -66,7 +67,7 @@ export function SwapModalHeaderAmount({
         )}
         <Column gap="xs">
           <ResponsiveHeadline
-            data-testid={`${field}-amount`}
+            data-testid={swapModalAmountTestId(field === CurrencyField.INPUT ? 'input' : 'output')}
             color={isLoading ? 'neutral2' : 'neutral1'}
             {...headerTextProps}
           >

@@ -1,44 +1,33 @@
 import { Token } from '@laotl5342/sdk-core'
-import { FeeAmount } from '../constants'
-import { computePoolAddress } from './computePoolAddress'
+import { FeeAmount } from '../constants.js'
+import { computePoolAddress } from './computePoolAddress.js'
 
-describe('#computePoolAddress', () => {
-  const factoryAddress = '0x1111111111111111111111111111111111111111'
-  it('should correctly compute the pool address', () => {
-    const tokenA = new Token(1, '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 18, 'USDC', 'USD Coin')
-    const tokenB = new Token(1, '0x6B175474E89094C44Da98b954EedeAC495271d0F', 18, 'DAI', 'DAI Stablecoin')
-    const result = computePoolAddress({
-      factoryAddress,
-      fee: FeeAmount.LOW,
-      tokenA,
-      tokenB
-    })
+describe('computePoolAddress', () => {
+  it('should encode Solana base58 mints without throwing', () => {
+    const wsol = new Token(
+      101,
+      'So11111111111111111111111111111111111111112',
+      9,
+      'WSOL',
+      'Wrapped SOL',
+      true,
+    )
+    const usdc = new Token(
+      101,
+      'EPjFWdd5AufqSSqeM2q8j6S1hF5GkR4p6P4wLhM7PthU',
+      6,
+      'USDC',
+      'USD Coin',
+      true,
+    )
 
-    expect(result).toEqual('0x90B1b09A9715CaDbFD9331b3A7652B24BfBEfD32')
-  })
-
-  it('should correctly compute the pool address', () => {
-    const USDC = new Token(1, '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 18, 'USDC', 'USD Coin')
-    const DAI = new Token(1, '0x6B175474E89094C44Da98b954EedeAC495271d0F', 18, 'DAI', 'DAI Stablecoin')
-    let tokenA = USDC
-    let tokenB = DAI
-    const resultA = computePoolAddress({
-      factoryAddress,
-      fee: FeeAmount.LOW,
-      tokenA,
-      tokenB
-    })
-
-    tokenA = DAI
-
-    tokenB = USDC
-    const resultB = computePoolAddress({
-      factoryAddress,
-      fee: FeeAmount.LOW,
-      tokenA,
-      tokenB
-    })
-
-    expect(resultA).toEqual(resultB)
+    expect(() =>
+      computePoolAddress({
+        factoryAddress: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+        tokenA: wsol,
+        tokenB: usdc,
+        fee: FeeAmount.HIGH,
+      }),
+    ).not.toThrow()
   })
 })

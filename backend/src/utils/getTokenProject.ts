@@ -9,7 +9,7 @@ import type { LocalTokenDataSource } from '../types/dataSource.types.js';
 import type { Maybe, Nullable } from '../constants/chainAddresses.js'
 import { getChainFromChainId as resolveChainFromChainId, getNativeAddress } from '../constants/chainAddresses.js';
 import { getLogoUrlForToken } from './getLogoUrlForToken.js'
-import { getAbsoluteLogoUrl } from './logoUrl.js'
+import { resolveClientLogoUrl } from './logoUrl.js'
 
 
 /** Default public IPFS HTTP gateway when IPFS_GATEWAY_URL is not set */
@@ -263,6 +263,7 @@ function getNativeTokenLogo(chainId: number): { logo: Image | null; safetyLevel:
     130: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Unichain (ETH)
     480: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // World Chain (ETH)
     1868: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Soneium (ETH)
+    143: ['https://coin-images.coingecko.com/coins/images/38927/large/mon.png'], // Monad (MON)
 
     // ============================================================================
     // Testnet Chains
@@ -271,8 +272,8 @@ function getNativeTokenLogo(chainId: number): { logo: Image | null; safetyLevel:
     11155111: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Ethereum Sepolia (ETH)
     421614: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Arbitrum Sepolia (ETH)
     84532: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Base Sepolia (ETH)
-    196: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Astrochain Sepolia (ETH)
-    1301: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Monad Testnet (ETH)
+    196: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // X Layer / Astrochain Sepolia placeholder (ETH)
+    1301: ['https://assets.coingecko.com/coins/images/279/large/ethereum.png'], // Unichain Sepolia (ETH)
 
     // ============================================================================
     // Special Cases
@@ -287,7 +288,7 @@ function getNativeTokenLogo(chainId: number): { logo: Image | null; safetyLevel:
     getLogger().debug('getNativeTokenLogo: Chain ID not found, using default Ethereum logo', { chainId });
     const defaultEthereumLogo = 'https://assets.coingecko.com/coins/images/279/large/ethereum.png'
     const proxiedUrl = getProxiedImageUrl(defaultEthereumLogo)
-    const absoluteUrl = proxiedUrl ? (getAbsoluteLogoUrl(proxiedUrl) ?? proxiedUrl) : null
+    const absoluteUrl = proxiedUrl ? resolveClientLogoUrl(proxiedUrl) : null
     return {
       logo: absoluteUrl ? {
         id: `native_${chainId}_logo`,
@@ -301,7 +302,7 @@ function getNativeTokenLogo(chainId: number): { logo: Image | null; safetyLevel:
 
   const originalUrl = logoUrls[0]
   const proxiedUrl = getProxiedImageUrl(originalUrl)
-  const absoluteUrl = proxiedUrl ? (getAbsoluteLogoUrl(proxiedUrl) ?? proxiedUrl) : null
+  const absoluteUrl = proxiedUrl ? resolveClientLogoUrl(proxiedUrl) : null
   return {
     logo: absoluteUrl ? {
       id: `native_${chainId}_logo`,
@@ -352,7 +353,7 @@ function buildTokenProject(
   const projectId = additionalFields?.id || `${chainId}:${address.toLowerCase()}`
 
   // ✅ 所有 logo 均为可 GET 的绝对 URL，与前端 project.logo.url / project.logoUrl 一致
-  const absoluteLogoUrl = logoUrl ? (getAbsoluteLogoUrl(logoUrl) ?? logoUrl) : null
+  const absoluteLogoUrl = logoUrl ? resolveClientLogoUrl(logoUrl) : null
   const logoImage: Image | null = absoluteLogoUrl ? {
     id: `${projectId}_logo`,
     url: absoluteLogoUrl,

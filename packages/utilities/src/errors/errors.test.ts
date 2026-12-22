@@ -1,4 +1,9 @@
-import { assert, errorToString, NotImplementedError, PlatformSplitStubError } from 'utilities/src/errors'
+import {
+  assert,
+  errorToString,
+  NotImplementedError,
+  PlatformSplitStubError,
+} from 'utilities/src/errors'
 
 describe(NotImplementedError, () => {
   it('throws an error with the correct message', () => {

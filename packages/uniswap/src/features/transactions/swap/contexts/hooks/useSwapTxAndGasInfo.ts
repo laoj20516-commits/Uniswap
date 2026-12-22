@@ -38,13 +38,12 @@ export function useSwapTxAndGasInfo({
     currencyOutAmount: currencyAmounts[CurrencyField.OUTPUT],
     routing: trade?.routing,
   })
-  const { tokenApprovalInfo } = approvalTxInfo
 
   // TODO(MOB-3425) decouple wrap tx from swap tx to simplify UniswapX code
   const swapTxInfo = useTransactionRequestInfo({
     account,
     derivedSwapInfo,
-    tokenApprovalInfo,
+    approvalTxInfo,
   })
 
   const permitTxInfo = usePermitTxInfo({

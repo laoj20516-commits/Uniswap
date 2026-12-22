@@ -10,3 +10,19 @@ export function withEagerlyConnectDisabled(path: string): string {
   }
   return path.includes('?') ? `${path}&${E2E_EAGERLY_CONNECT_FALSE}` : `${path}?${E2E_EAGERLY_CONNECT_FALSE}`
 }
+
+/** Stable en-US copy for role/text selectors (Buy, bridge, nav). */
+export function withPlaywrightE2eLocale(path: string): string {
+  const [pathname, search = ''] = path.split('?')
+  const params = new URLSearchParams(search)
+  if (!params.has('lng')) {
+    params.set('lng', 'en-US')
+  }
+  const qs = params.toString()
+  return qs ? `${pathname}?${qs}` : pathname
+}
+
+/** Default non-wallet E2E navigation: English locale + no auto-connect. */
+export function withPlaywrightE2eQuery(path: string): string {
+  return withPlaywrightE2eLocale(withEagerlyConnectDisabled(path))
+}

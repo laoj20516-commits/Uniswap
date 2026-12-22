@@ -4,8 +4,8 @@ import { Bytes, Signer, UnsignedTransaction, providers, utils } from 'ethers'
 import { hexlify } from 'ethers/lib/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
-import type { Address } from 'viem'
 import { areAddressesEqual, ensureLeading0x } from 'uniswap/src/utils/addresses'
+import type { Address } from 'viem'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring.native'
 
 // A signer that uses native keystore to access keys
@@ -33,7 +33,11 @@ export class NativeSigner extends Signer {
       typeof message === 'string'
         ? Keyring.signMessageForAddress(this.address, message)
         : // chainID isn't available here, but is not needed for signing hashes so just default to Mainnet
-          Keyring.signHashForAddress(this.address, hexlify(message).slice(2), UniverseChainId.Mainnet)
+          Keyring.signHashForAddress(
+            this.address,
+            hexlify(message).slice(2),
+            UniverseChainId.Mainnet,
+          )
     return signaturePromise.then((signature) => ensureLeading0x(signature))
   }
 
@@ -66,7 +70,11 @@ export class NativeSigner extends Signer {
 
     const ut = <UnsignedTransaction>tx
     const hashedTx = utils.keccak256(utils.serializeTransaction(ut))
-    const signature = await Keyring.signTransactionHashForAddress(this.address, hashedTx.slice(2), tx.chainId)
+    const signature = await Keyring.signTransactionHashForAddress(
+      this.address,
+      hashedTx.slice(2),
+      tx.chainId,
+    )
 
     return utils.serializeTransaction(ut, `0x${signature}`)
   }

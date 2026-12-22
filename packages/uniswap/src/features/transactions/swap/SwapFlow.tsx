@@ -18,6 +18,8 @@ import {
   useSwapFormContext,
 } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { SwapTxContextProvider } from 'uniswap/src/features/transactions/swap/contexts/SwapTxContext'
+import type { SwapCallback } from 'uniswap/src/features/transactions/swap/types/swapCallback'
+import type { WrapCallback } from 'uniswap/src/features/transactions/swap/types/wrapCallback'
 
 export interface SwapFlowProps extends Omit<TransactionModalProps, 'fullscreen' | 'modalName'> {
   prefilledState?: SwapFormState
@@ -26,9 +28,19 @@ export interface SwapFlowProps extends Omit<TransactionModalProps, 'fullscreen' 
   hideFooter?: boolean
   onSubmitSwap?: () => Promise<void> | void
   tokenColor?: string
+  /** Wallet tests: expose execution callbacks wired via `SwapDependenciesContextProvider`. */
+  createSwapExecutionCallbacks?: () => {
+    swapCallback: SwapCallback
+    wrapCallback: WrapCallback
+  }
 }
 
-export function SwapFlow({ settings, onSubmitSwap, tokenColor, ...transactionModalProps }: SwapFlowProps): JSX.Element {
+export function SwapFlow({
+  settings,
+  onSubmitSwap,
+  tokenColor,
+  ...transactionModalProps
+}: SwapFlowProps): JSX.Element {
   const swapFormContext = useSwapFormContext()
   const transactionSettingsContext = useTransactionSettingsContext()
   const swapDependenciesContext = useSwapDependencies()
@@ -42,7 +54,11 @@ export function SwapFlow({ settings, onSubmitSwap, tokenColor, ...transactionMod
           <SwapTxContextProvider>
             {/* Re-create the SwapDependenciesContextProvider, since native Modal causes its children to be in a separate component tree. */}
             <SwapDependenciesContext.Provider value={swapDependenciesContext}>
-              <CurrentScreen settings={settings} tokenColor={tokenColor} onSubmitSwap={onSubmitSwap} />
+              <CurrentScreen
+                settings={settings}
+                tokenColor={tokenColor}
+                onSubmitSwap={onSubmitSwap}
+              />
             </SwapDependenciesContext.Provider>
           </SwapTxContextProvider>
         </SwapFormContext.Provider>

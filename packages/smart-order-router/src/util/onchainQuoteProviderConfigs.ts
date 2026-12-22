@@ -40,6 +40,12 @@ export function constructSameBatchParamsMap<T extends BatchParams>(
   }, {})
 }
 
+/**
+ * Default on-chain quote multicall batching — tuned for Infura-class nodes
+ * (~150M eth_call gascap). `multicallChunk * gasLimitPerCall ≈ 148M`.
+ * Hardhat integ must use `blockGasLimit: 150_000_000` + Cancun-era hardfork
+ * (see hardhat.config.js); do not shrink these for local forks.
+ */
 export const DEFAULT_BATCH_PARAMS: BatchParams = {
   multicallChunk: 210,
   gasLimitPerCall: 705_000,

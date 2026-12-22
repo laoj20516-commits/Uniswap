@@ -1,11 +1,10 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { Flex, Loader, Text, TouchableArea, isWeb } from 'ui/src'
 import { fonts, iconSizes } from 'ui/src/theme'
 import { CurrencyLogo } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import {
@@ -52,7 +51,11 @@ export function TransferTransactionDetails({
       onClose={onClose}
     />
   ) : (
-    <NftTransactionDetails transactionDetails={transactionDetails} typeInfo={typeInfo} onClose={onClose} />
+    <NftTransactionDetails
+      transactionDetails={transactionDetails}
+      typeInfo={typeInfo}
+      onClose={onClose}
+    />
   )
 }
 

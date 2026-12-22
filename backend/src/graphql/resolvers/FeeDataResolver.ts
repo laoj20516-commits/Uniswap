@@ -29,13 +29,39 @@
  * - Validates boolean fields
  */
 
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import type { Maybe } from '../../types/graphql.js'
-import { getLogger } from '../../utils/logger.js'
-import { safeParseFloat } from '../utils/cleanup.js'
-import type { GraphQLContext } from '../server.js'
-import { createTokenResolverErrorContext } from './Token_implements_IContract_Resolver.js'
 import { generateTimestamp } from '../../services/time-helpers/index.js'
+import type { Maybe } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { getLogger } from '../../utils/logger.js'
+import type { GraphQLContext } from '../server.js'
+import { safeParseFloat } from '../utils/cleanup.js'
+import { asValidatedGraphQLFeeData } from '../utils/feeDataGraphQL.js'
+import { createTokenResolverErrorContext } from './Token_implements_IContract_Resolver.js'
+
+type ValidatedFeeDataParent = ResolversParentTypes['FeeData'] & { _validated?: boolean }
+
+function normalizeFeeDataParent(
+  parent: Maybe<ResolversParentTypes['FeeData']>,
+): ValidatedFeeDataParent | null | undefined {
+  if (!parent) {
+    return parent
+  }
+  if ((parent as ValidatedFeeDataParent)._validated) {
+    return parent as ValidatedFeeDataParent
+  }
+  return asValidatedGraphQLFeeData(parent) ?? (parent as ValidatedFeeDataParent)
+}
+
+function resolvePrevalidatedFeeBps(value: Maybe<string>): Maybe<string> {
+  if (!value) {
+    return undefined
+  }
+  const bpsNum = safeParseFloat(String(value))
+  if (bpsNum === null || bpsNum === 0) {
+    return undefined
+  }
+  return value
+}
 
 /**
  * Validate and normalize feeBps (basis points) value
@@ -46,17 +72,29 @@ import { generateTimestamp } from '../../services/time-helpers/index.js'
  * @param fieldName - The field name for error context
  * @returns Validated feeBps as string, or undefined if invalid
  */
-function validateFeeBps(value: string | number | null | undefined, graphQLContext: GraphQLContext, fieldName: string): Maybe<string> {
+function validateFeeBps(
+  value: string | number | null | undefined,
+  graphQLContext: GraphQLContext,
+  fieldName: string,
+): Maybe<string> {
   const timestamp = Number(generateTimestamp('unix'))
   const randomString = Math.random().toString(36).substring(2, 9)
-  const errorContext = createTokenResolverErrorContext('FeeData.validateFeeBps', {
-    value,
-    requestId: graphQLContext.requestId,
-    timestamp,
-    randomString,
-  }, graphQLContext)
+  const errorContext = createTokenResolverErrorContext(
+    'FeeData.validateFeeBps',
+    {
+      value,
+      requestId: graphQLContext.requestId,
+      timestamp,
+      randomString,
+    },
+    graphQLContext,
+  )
   if (value === null || value === undefined) {
-    getLogger().debug(`FeeData.${fieldName}: Missing value`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Missing value`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
@@ -65,7 +103,11 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
 
   // Empty string is invalid
   if (stringValue === '') {
-    getLogger().debug(`FeeData.${fieldName}: Empty string`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Empty string`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
@@ -74,13 +116,21 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
 
   // Check if parsing failed (NaN or Infinity)
   if (numValue === null) {
-    getLogger().warn(`FeeData.${fieldName}: Invalid feeBps value (NaN/Infinity)`, { ...errorContext, timestamp, randomString })
+    getLogger().warn(`FeeData.${fieldName}: Invalid feeBps value (NaN/Infinity)`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
   // Validate range: basis points should be between 0 and 10000 (0% to 100%)
   if (numValue < 0 || numValue > 10000) {
-    getLogger().warn(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
+    getLogger().warn(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
@@ -94,7 +144,6 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
   return numValue.toFixed(2).replace(/\.?0+$/, '')
 }
 
-
 /**
  * Format feeBps for display
  * Converts basis points to percentage string (e.g., "100" -> "1.00%")
@@ -104,29 +153,49 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
  * @param fieldName - The field name for error context
  * @returns Formatted percentage string or undefined
  */
-export function formatFeeBpsForDisplay(feeBps: Maybe<string>, graphQLContext: GraphQLContext, fieldName: string): Maybe<string> {
+export function formatFeeBpsForDisplay(
+  feeBps: Maybe<string>,
+  graphQLContext: GraphQLContext,
+  fieldName: string,
+): Maybe<string> {
   const timestamp = Number(generateTimestamp('unix'))
   const randomString = Math.random().toString(36).substring(2, 9)
-  const errorContext = createTokenResolverErrorContext('FeeData.formatFeeBpsForDisplay', {
-    feeBps,
-    requestId: graphQLContext.requestId,
-    timestamp,
-    randomString,
-  }, graphQLContext)
+  const errorContext = createTokenResolverErrorContext(
+    'FeeData.formatFeeBpsForDisplay',
+    {
+      feeBps,
+      requestId: graphQLContext.requestId,
+      timestamp,
+      randomString,
+    },
+    graphQLContext,
+  )
   if (!feeBps) {
-    getLogger().debug(`FeeData.${fieldName}: Missing feeBps`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Missing feeBps`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
   const numValue = safeParseFloat(feeBps)
   if (numValue === null) {
-    getLogger().debug(`FeeData.${fieldName}: Invalid feeBps value for formatting`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Invalid feeBps value for formatting`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
   // Validate range: basis points should be between 0 and 10000 (0% to 100%)
   if (numValue < 0 || numValue > 10000) {
-    getLogger().debug(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
@@ -156,15 +225,23 @@ function validateBoolean(
 ): Maybe<boolean> {
   const timestamp = Number(generateTimestamp('unix'))
   const randomString = Math.random().toString(36).substring(2, 9)
-  const errorContext = createTokenResolverErrorContext('FeeData.validateBoolean', {
-    value,
-    requestId: graphQLContext.requestId,
-    timestamp,
-    randomString,
-  }, graphQLContext)
+  const errorContext = createTokenResolverErrorContext(
+    'FeeData.validateBoolean',
+    {
+      value,
+      requestId: graphQLContext.requestId,
+      timestamp,
+      randomString,
+    },
+    graphQLContext,
+  )
   // Explicitly check for null/undefined (not using !value to avoid treating false as missing)
   if (value === null || value === undefined) {
-    getLogger().debug(`FeeData.${fieldName}: Missing boolean value`, { ...errorContext, timestamp: generateTimestamp('unix'), randomString: Math.random().toString(36).substring(2, 9) })
+    getLogger().debug(`FeeData.${fieldName}: Missing boolean value`, {
+      ...errorContext,
+      timestamp: generateTimestamp('unix'),
+      randomString: Math.random().toString(36).substring(2, 9),
+    })
     return undefined
   }
 
@@ -183,7 +260,11 @@ function validateBoolean(
       return false
     }
     // Invalid string value
-    getLogger().debug(`FeeData.${fieldName}: Invalid boolean string value`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Invalid boolean string value`, {
+      ...errorContext,
+      timestamp,
+      randomString,
+    })
     return undefined
   }
 
@@ -193,7 +274,11 @@ function validateBoolean(
   }
 
   // Invalid type
-  getLogger().debug(`FeeData.${fieldName}: Invalid boolean value type`, { ...errorContext, timestamp, randomString })
+  getLogger().debug(`FeeData.${fieldName}: Invalid boolean value type`, {
+    ...errorContext,
+    timestamp,
+    randomString,
+  })
   return undefined
 }
 
@@ -204,28 +289,36 @@ function validateBoolean(
  */
 function createBooleanFieldResolver(
   fieldName: keyof ResolversParentTypes['FeeData'],
-  graphQLContext: GraphQLContext
+  graphQLContext: GraphQLContext,
 ) {
   return (
     parent: Maybe<ResolversParentTypes['FeeData']>,
     _args: unknown,
-    _context: GraphQLContext
+    _context: GraphQLContext,
   ): Maybe<boolean> => {
     const timestamp = Number(generateTimestamp('unix'))
     const randomString = Math.random().toString(36).substring(2, 9)
-    const errorContext = createTokenResolverErrorContext(`FeeData.${fieldName}`, {
-      sellFeeBps: parent?.sellFeeBps,
-      buyFeeBps: parent?.buyFeeBps,
-      feeTakenOnTransfer: parent?.feeTakenOnTransfer,
-      externalTransferFailed: parent?.externalTransferFailed,
-      sellReverted: parent?.sellReverted,
-      requestId: graphQLContext.requestId,
-      timestamp,
-      randomString,
-    }, graphQLContext)
+    const errorContext = createTokenResolverErrorContext(
+      `FeeData.${fieldName}`,
+      {
+        sellFeeBps: parent?.sellFeeBps,
+        buyFeeBps: parent?.buyFeeBps,
+        feeTakenOnTransfer: parent?.feeTakenOnTransfer,
+        externalTransferFailed: parent?.externalTransferFailed,
+        sellReverted: parent?.sellReverted,
+        requestId: graphQLContext.requestId,
+        timestamp,
+        randomString,
+      },
+      graphQLContext,
+    )
 
     if (!parent) {
-      getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+      getLogger().debug(`FeeData.${fieldName}: Missing parent`, {
+        ...errorContext,
+        timestamp,
+        randomString,
+      })
       return undefined
     }
 
@@ -249,43 +342,27 @@ export const FeeDataResolvers = {
      * Note: Returns basis points as string (e.g., "100" for 1%).
      * Use formatFeeBpsForDisplay() to convert to percentage format (e.g., "1.00%").
      */
-    sellFeeBps: (parent: Maybe<ResolversParentTypes['FeeData']>, graphQLContext: GraphQLContext): Maybe<string> => {
+    sellFeeBps: (
+      parent: Maybe<ResolversParentTypes['FeeData']>,
+      graphQLContext: GraphQLContext,
+    ): Maybe<string> => {
       const fieldName = 'sellFeeBps'
-      const timestamp = Number(generateTimestamp('unix'))
-      const randomString = Math.random().toString(36).substring(2, 9)
-      const errorContext = createTokenResolverErrorContext(`FeeData.${fieldName}`, {
-        sellFeeBps: parent?.sellFeeBps,
-        buyFeeBps: parent?.buyFeeBps,
-        feeTakenOnTransfer: parent?.feeTakenOnTransfer,
-        externalTransferFailed: parent?.externalTransferFailed,
-        sellReverted: parent?.sellReverted,
-        requestId: graphQLContext.requestId,
-        timestamp,
-        randomString,
-      }, graphQLContext)
-      if (!parent) {
-        getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+      const normalizedParent = normalizeFeeDataParent(parent)
+      if (!normalizedParent) {
         return undefined
       }
-      const value = parent.sellFeeBps as Maybe<string>
+      if (normalizedParent._validated) {
+        return resolvePrevalidatedFeeBps(normalizedParent.sellFeeBps as Maybe<string>)
+      }
+      const value = normalizedParent.sellFeeBps as Maybe<string>
       if (!value) {
-        getLogger().debug(`FeeData.${fieldName}: Missing sellFeeBps`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const validated = validateFeeBps(value, graphQLContext, fieldName)
-
-      // Log formatted value for debugging (using formatFeeBpsForDisplay for better readability)
-      if (validated) {
-        const formatted = formatFeeBpsForDisplay(validated, graphQLContext, fieldName)
-        getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
-      }
-
-      // 0 bps = 无有效买卖税，与公网「无费字段」语义一致，避免客户端把 "0" 当成显式费率。
       const bpsNum = validated != null ? safeParseFloat(validated) : null
       if (bpsNum !== null && bpsNum === 0) {
         return undefined
       }
-
       return validated
     },
 
@@ -302,42 +379,27 @@ export const FeeDataResolvers = {
      * Note: Returns basis points as string (e.g., "100" for 1%).
      * Use formatFeeBpsForDisplay() to convert to percentage format (e.g., "1.00%").
      */
-    buyFeeBps: (parent: Maybe<ResolversParentTypes['FeeData']>, graphQLContext: GraphQLContext): Maybe<string> => {
+    buyFeeBps: (
+      parent: Maybe<ResolversParentTypes['FeeData']>,
+      graphQLContext: GraphQLContext,
+    ): Maybe<string> => {
       const fieldName = 'buyFeeBps'
-      const timestamp = Number(generateTimestamp('unix'))
-      const randomString = Math.random().toString(36).substring(2, 9)
-      const errorContext = createTokenResolverErrorContext(`FeeData.${fieldName}`, {
-        buyFeeBps: parent?.buyFeeBps,
-        sellFeeBps: parent?.sellFeeBps,
-        feeTakenOnTransfer: parent?.feeTakenOnTransfer,
-        externalTransferFailed: parent?.externalTransferFailed,
-        sellReverted: parent?.sellReverted,
-        requestId: graphQLContext.requestId,
-        timestamp,
-        randomString,
-      }, graphQLContext)
-      if (!parent) {
-        getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+      const normalizedParent = normalizeFeeDataParent(parent)
+      if (!normalizedParent) {
         return undefined
       }
-      const value = parent.buyFeeBps as Maybe<string>
+      if (normalizedParent._validated) {
+        return resolvePrevalidatedFeeBps(normalizedParent.buyFeeBps as Maybe<string>)
+      }
+      const value = normalizedParent.buyFeeBps as Maybe<string>
       if (!value) {
-        getLogger().debug(`FeeData.${fieldName}: Missing buyFeeBps`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const validated = validateFeeBps(value, graphQLContext, fieldName)
-
-      // Log formatted value for debugging (using formatFeeBpsForDisplay for better readability)
-      if (validated) {
-        const formatted = formatFeeBpsForDisplay(validated, graphQLContext, fieldName)
-        getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
-      }
-
       const bpsNum = validated != null ? safeParseFloat(validated) : null
       if (bpsNum !== null && bpsNum === 0) {
         return undefined
       }
-
       return validated
     },
 
@@ -349,8 +411,13 @@ export const FeeDataResolvers = {
     feeTakenOnTransfer: (
       parent: Maybe<ResolversParentTypes['FeeData']>,
       _args: unknown,
-      graphQLContext: GraphQLContext
-    ) => createBooleanFieldResolver('feeTakenOnTransfer', graphQLContext)(parent, _args, graphQLContext),
+      graphQLContext: GraphQLContext,
+    ) =>
+      createBooleanFieldResolver('feeTakenOnTransfer', graphQLContext)(
+        parent,
+        _args,
+        graphQLContext,
+      ),
 
     /**
      * Resolve FeeData.externalTransferFailed field
@@ -360,8 +427,13 @@ export const FeeDataResolvers = {
     externalTransferFailed: (
       parent: Maybe<ResolversParentTypes['FeeData']>,
       _args: unknown,
-      graphQLContext: GraphQLContext
-    ) => createBooleanFieldResolver('externalTransferFailed', graphQLContext)(parent, _args, graphQLContext),
+      graphQLContext: GraphQLContext,
+    ) =>
+      createBooleanFieldResolver('externalTransferFailed', graphQLContext)(
+        parent,
+        _args,
+        graphQLContext,
+      ),
 
     /**
      * Resolve FeeData.sellReverted field
@@ -371,8 +443,7 @@ export const FeeDataResolvers = {
     sellReverted: (
       parent: Maybe<ResolversParentTypes['FeeData']>,
       _args: unknown,
-      graphQLContext: GraphQLContext
+      graphQLContext: GraphQLContext,
     ) => createBooleanFieldResolver('sellReverted', graphQLContext)(parent, _args, graphQLContext),
   },
 }
-

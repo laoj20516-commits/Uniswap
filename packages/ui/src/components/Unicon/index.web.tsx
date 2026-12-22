@@ -33,9 +33,19 @@ function UniconSVGInner({
   const translateY = (size - scaledSVGSize) / 2
 
   return (
-    <svg height={size} viewBox={`0 0 ${size} ${size}`} width={size} xmlns="http://www.w3.org/2000/svg">
+    <svg
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      width={size}
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <g style={{ transformOrigin: 'center center' }}>
-        <circle cx={size / 2} cy={size / 2} fill={color + `${isDarkMode ? '29' : '1F'}`} r={size / 2} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          fill={color + `${isDarkMode ? '29' : '1F'}`}
+          r={size / 2}
+        />
         <g transform={`translate(${translateX}, ${translateY}) scale(${scaleValue})`}>
           {selectedIconPaths?.map((pathData: string, index: number) => (
             <path key={index} clipRule="evenodd" d={pathData} fill={color} fillRule="evenodd" />
@@ -46,14 +56,16 @@ function UniconSVGInner({
   )
 }
 
-const UniconSVGBase = (props: UniconProps): React.ReactElement | null => UniconSVGInner({ ...props, icons: Icons })
+const UniconSVGBase = (props: UniconProps): React.ReactElement | null =>
+  UniconSVGInner({ ...props, icons: Icons })
 
 const UniconSVGComponent = isTestEnv
   ? UniconSVGBase
   : lazy(async () => {
       const { Icons: LazyIcons } = await import('ui/src/components/Unicon/UniconSVGs')
       return {
-        default: (props: UniconProps): React.ReactElement | null => UniconSVGInner({ ...props, icons: LazyIcons }),
+        default: (props: UniconProps): React.ReactElement | null =>
+          UniconSVGInner({ ...props, icons: LazyIcons }),
       }
     })
 

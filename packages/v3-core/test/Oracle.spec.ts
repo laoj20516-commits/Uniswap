@@ -1,20 +1,13 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import { BigNumber } from 'ethers'
+﻿import { BigNumber } from 'ethers'
 import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { OracleTest } from '../typechain/test/OracleTest'
 import checkObservationEquals from './shared/checkObservationEquals'
 import { expect } from './shared/expect'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { MaxUint128 } from './shared/utilities'
 
 describe('Oracle', () => {
-  let wallet: SignerWithAddress, other: SignerWithAddress
-
-  before('get signers', async () => {
-    ;[wallet, other] = await ethers.getSigners()
-  })
-
   const oracleFixture = async () => {
     const oracleTestFactory = await ethers.getContractFactory('OracleTest')
     return (await oracleTestFactory.deploy()) as OracleTest

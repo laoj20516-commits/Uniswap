@@ -3,7 +3,6 @@
  * 不 `jest.mock` 业务依赖（`matchRecoverableWsInterruptionError`、`sendAnalyticsEvent` 等走真实模块图；Jest 下 `isTestEnv()` 为 true，不会发 telemetry）。
  */
 import {
-  coercePlainUnhandledRejectionToError,
   configureInterfaceEntryPreamble,
   extractUnhandledRejectionTelemetry,
   serializeUnknownReasonForDev,
@@ -75,26 +74,6 @@ describe('serializeUnknownReasonForDev', () => {
     const circular: Record<string, unknown> = {}
     circular.self = circular
     expect(serializeUnknownReasonForDev(circular)).toBe('[object Object]')
-  })
-})
-
-describe('coercePlainUnhandledRejectionToError', () => {
-  it('should return null for Error instances', () => {
-    expect(coercePlainUnhandledRejectionToError(new Error('x'))).toBeNull()
-  })
-
-  it('should return null for primitives and null', () => {
-    expect(coercePlainUnhandledRejectionToError(null)).toBeNull()
-    expect(coercePlainUnhandledRejectionToError(undefined)).toBeNull()
-    expect(coercePlainUnhandledRejectionToError('s')).toBeNull()
-    expect(coercePlainUnhandledRejectionToError(1)).toBeNull()
-  })
-
-  it('should wrap plain objects in Error with serialized payload', () => {
-    const err = coercePlainUnhandledRejectionToError({ code: 1, message: 'rpc failed' })
-    expect(err).toBeInstanceOf(Error)
-    expect(err?.message).toContain('Unhandled promise rejection')
-    expect(err?.message).toContain('rpc failed')
   })
 })
 
@@ -208,7 +187,7 @@ describe('configureInterfaceEntryPreamble', () => {
     expect(() => configureInterfaceEntryPreamble()).not.toThrow()
   })
 
-  it('should redirect to http when NODE_ENV is development, https, localhost:3000', () => {
+  it('should redirect to http when isDevEnv, https, localhost:3000', () => {
     envRecord.NODE_ENV = 'development'
     const calls = stubLocation(
       {
@@ -216,6 +195,20 @@ describe('configureInterfaceEntryPreamble', () => {
         hostname: 'localhost',
         port: '3000',
         href: 'https://localhost:3000/swap',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual(['http://localhost:3000/swap'])
+  })
+
+  it('should redirect 127.0.0.1 to localhost on http in development for WebAuthn rpId', () => {
+    envRecord.NODE_ENV = 'development'
+    const calls = stubLocation(
+      {
+        protocol: 'http:',
+        hostname: '127.0.0.1',
+        port: '3000',
+        href: 'http://127.0.0.1:3000/swap',
       },
       () => configureInterfaceEntryPreamble(),
     )
@@ -236,7 +229,7 @@ describe('configureInterfaceEntryPreamble', () => {
     expect(calls).toEqual(['http://127.0.0.1:3000/'])
   })
 
-  it('should not redirect when port is not 3000', () => {
+  it('should not redirect when port is not the default web dev server port', () => {
     envRecord.NODE_ENV = 'development'
     const calls = stubLocation(
       {
@@ -264,7 +257,7 @@ describe('configureInterfaceEntryPreamble', () => {
     expect(calls).toEqual([])
   })
 
-  it('should not redirect when NODE_ENV is not development', () => {
+  it('should not redirect when not isDevEnv', () => {
     envRecord.NODE_ENV = 'production'
     const calls = stubLocation(
       {

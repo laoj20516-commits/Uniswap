@@ -54,23 +54,31 @@ export function generateLPTransactionSteps(txContext: LiquidityTxAndGasInfo): Tr
       txContext.revokeToken1Request,
       action.currency1Amount.currency.wrapped,
     )
-    const approvalToken0 = createApprovalTransactionStep(approveToken0Request, action.currency0Amount)
-    const approvalToken1 = createApprovalTransactionStep(approveToken1Request, action.currency1Amount)
+    const approvalToken0 = createApprovalTransactionStep(
+      approveToken0Request,
+      action.currency0Amount,
+    )
+    const approvalToken1 = createApprovalTransactionStep(
+      approveToken1Request,
+      action.currency1Amount,
+    )
     const approvalPositionToken = createApprovalTransactionStep(
       approvePositionTokenRequest,
       action.liquidityToken ? CurrencyAmount.fromRawAmount(action.liquidityToken, 1) : undefined,
       [action.currency0Amount.currency, action.currency1Amount.currency],
     )
 
-    const token0PermitTransactionStep = createPermit2TransactionStep(token0PermitTransaction, action.currency0Amount, [
-      action.currency0Amount.currency,
-      action.currency1Amount.currency,
-    ])
+    const token0PermitTransactionStep = createPermit2TransactionStep(
+      token0PermitTransaction,
+      action.currency0Amount,
+      [action.currency0Amount.currency, action.currency1Amount.currency],
+    )
 
-    const token1PermitTransactionStep = createPermit2TransactionStep(token1PermitTransaction, action.currency1Amount, [
-      action.currency0Amount.currency,
-      action.currency1Amount.currency,
-    ])
+    const token1PermitTransactionStep = createPermit2TransactionStep(
+      token1PermitTransaction,
+      action.currency1Amount,
+      [action.currency0Amount.currency, action.currency1Amount.currency],
+    )
 
     const positionTokenPermitTransactionStep = createPermit2TransactionStep(
       positionTokenPermitTransaction,
@@ -89,7 +97,13 @@ export function generateLPTransactionSteps(txContext: LiquidityTxAndGasInfo): Tr
           return orderMigrateLiquiditySteps({
             permit: createPermit2SignatureStep(
               txContext.permit.typedData,
-              new Token(1, ADDRESS_ZERO, 1, 'Uniswap V3 Positions NFT-V1', 'Uniswap V3 Positions NFT-V1'),
+              new Token(
+                1,
+                ADDRESS_ZERO,
+                1,
+                'Uniswap V3 Positions NFT-V1',
+                'Uniswap V3 Positions NFT-V1',
+              ),
             ),
             migrate: createMigratePositionAsyncStep(
               txContext.migratePositionRequestArgs,
@@ -113,7 +127,11 @@ export function generateLPTransactionSteps(txContext: LiquidityTxAndGasInfo): Tr
             approvalToken0,
             approvalToken1,
             approvalPositionToken,
-            permit: createPermit2SignatureStep(txContext.permit.typedData, action.currency0Amount.currency), // TODO: what about for multiple tokens
+            // Typed data may be PermitSingle or PermitBatch (V4 LP from check_approval_lp).
+            permit: createPermit2SignatureStep(
+              txContext.permit.typedData,
+              action.currency0Amount.currency,
+            ),
             token0PermitTransaction: undefined,
             token1PermitTransaction: undefined,
             increasePosition:

@@ -14,7 +14,9 @@ export function GasAndWarningRows(): JSX.Element {
 
   const { formScreenWarning, warnings } = useParsedSwapWarnings()
   const inlineWarning =
-    formScreenWarning && formScreenWarning.displayedInline && !isBlocked ? formScreenWarning.warning : undefined
+    formScreenWarning && formScreenWarning.displayedInline && !isBlocked
+      ? formScreenWarning.warning
+      : undefined
 
   const debouncedGasInfo = useDebouncedGasInfo()
 
@@ -44,7 +46,11 @@ export function GasAndWarningRows(): JSX.Element {
           <TradeInfoRow gasInfo={debouncedGasInfo} warning={inlineWarning} />
         </Flex>
 
-        <InsufficientNativeTokenWarning flow="swap" gasFee={debouncedGasInfo.gasFee} warnings={warnings} />
+        <InsufficientNativeTokenWarning
+          flow="swap"
+          gasFee={debouncedGasInfo.gasFee}
+          warnings={warnings}
+        />
       </Flex>
     </>
   )

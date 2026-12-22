@@ -8,7 +8,6 @@ import { TransactionState } from 'uniswap/src/features/transactions/types/transa
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { NFTItem } from 'wallet/src/features/nfts/types'
 import { getSendPrefilledState } from 'wallet/src/features/transactions/send/getSendPrefilledState'
-import { Address } from 'viem'
 
 type NavigateToTransactionFlowTransactionState = {
   initialState: TransactionState
@@ -33,7 +32,10 @@ type NavigateToSendFlowPartialState = {
 
 export type NavigateToSwapFlowArgs =
   // Depending on how much control you need, you can either pass a complete `TransactionState` object or just the currency, address and chain.
-  NavigateToTransactionFlowTransactionState | NavigateToSwapFlowPartialState | NavigateToSwapFlowWithActions | undefined
+  | NavigateToTransactionFlowTransactionState
+  | NavigateToSwapFlowPartialState
+  | NavigateToSwapFlowWithActions
+  | undefined
 
 // Same as above, but for send flow
 export type NavigateToSendFlowArgs =
@@ -44,7 +46,9 @@ export type NavigateToSendFlowArgs =
 function isNavigateToTransactionFlowArgsInitialState(
   args: NavigateToSwapFlowArgs | NavigateToSendFlowArgs,
 ): args is NavigateToTransactionFlowTransactionState {
-  return Boolean(args && (args as NavigateToTransactionFlowTransactionState).initialState !== undefined)
+  return Boolean(
+    args && (args as NavigateToTransactionFlowTransactionState).initialState !== undefined,
+  )
 }
 
 export function isNavigateToSwapFlowArgsPartialState(
@@ -53,11 +57,15 @@ export function isNavigateToSwapFlowArgsPartialState(
   return Boolean(args && (args as NavigateToSwapFlowPartialState).currencyAddress !== undefined)
 }
 
-function isNavigateToSwapFlowWithActions(args: NavigateToSwapFlowArgs): args is NavigateToSwapFlowWithActions {
+function isNavigateToSwapFlowWithActions(
+  args: NavigateToSwapFlowArgs,
+): args is NavigateToSwapFlowWithActions {
   return Boolean(args && (args as NavigateToSwapFlowWithActions).openTokenSelector !== undefined)
 }
 
-function isNavigateToSendFlowArgsPartialState(args: NavigateToSendFlowArgs): args is NavigateToSendFlowPartialState {
+function isNavigateToSendFlowArgsPartialState(
+  args: NavigateToSendFlowArgs,
+): args is NavigateToSendFlowPartialState {
   return Boolean(args && (args as NavigateToSendFlowPartialState).chainId !== undefined)
 }
 
@@ -88,12 +96,14 @@ export function getNavigateToSwapFlowArgsInitialState(
   }
 }
 
-export function getNavigateToSendFlowArgsInitialState(args: NavigateToSendFlowArgs): TransactionState | undefined {
+export function getNavigateToSendFlowArgsInitialState(
+  args: NavigateToSendFlowArgs,
+): TransactionState | undefined {
   return isNavigateToTransactionFlowArgsInitialState(args)
     ? args.initialState
     : isNavigateToSendFlowArgsPartialState(args)
-      ? getSendPrefilledState(args)
-      : undefined
+    ? getSendPrefilledState(args)
+    : undefined
 }
 
 export type NavigateToNftItemArgs = {
@@ -151,7 +161,9 @@ export type WalletNavigationContextState = {
   navigateToPoolDetails: (args: NavigateToPoolDetailsArgs) => void
 }
 
-export const WalletNavigationContext = createContext<WalletNavigationContextState | undefined>(undefined)
+export const WalletNavigationContext = createContext<WalletNavigationContextState | undefined>(
+  undefined,
+)
 
 export function WalletNavigationProvider({
   children,
@@ -159,7 +171,9 @@ export function WalletNavigationProvider({
 }: {
   children: ReactNode
 } & WalletNavigationContextState): JSX.Element {
-  return <WalletNavigationContext.Provider value={props}>{children}</WalletNavigationContext.Provider>
+  return (
+    <WalletNavigationContext.Provider value={props}>{children}</WalletNavigationContext.Provider>
+  )
 }
 
 export const useWalletNavigation = (): WalletNavigationContextState => {

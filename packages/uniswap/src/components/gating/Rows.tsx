@@ -2,7 +2,11 @@ import { useCallback, useMemo } from 'react'
 import { Flex, Input, Switch, Text } from 'ui/src'
 import { Experiments, LayerProperties, Layers } from 'uniswap/src/features/gating/experiments'
 import { mergeGateExposureOptions } from 'uniswap/src/features/gating/hooks'
-import { getOverrideAdapter, useExperiment, useLayer } from 'uniswap/src/features/gating/sdk/statsig'
+import {
+  getOverrideAdapter,
+  useExperiment,
+  useLayer,
+} from 'uniswap/src/features/gating/sdk/statsig'
 
 export function LayerRow({
   value: layerName,
@@ -80,7 +84,14 @@ function Row({
     let valueElement: JSX.Element | undefined
 
     if (typeof val === 'boolean') {
-      valueElement = <Switch key={key} checked={val} variant="branded" onCheckedChange={handleBooleanChange(key)} />
+      valueElement = (
+        <Switch
+          key={key}
+          checked={val}
+          variant="branded"
+          onCheckedChange={handleBooleanChange(key)}
+        />
+      )
     } else if (typeof val === 'number') {
       valueElement = <Input value={val.toString()} onChangeText={handleNumberChange(key)} />
     } else if (typeof val === 'string') {

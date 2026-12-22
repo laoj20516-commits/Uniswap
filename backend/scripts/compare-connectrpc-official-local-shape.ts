@@ -17,14 +17,22 @@ type CompareResult = {
   extraInLocal: string[]
 }
 
-const LOCAL_BASE = (process.env.CONNECT_RPC_LOCAL_BASE ?? 'http://127.0.0.1:4000').replace(/\/$/, '')
+const LOCAL_BASE = (process.env.CONNECT_RPC_LOCAL_BASE ?? 'http://127.0.0.1:4000').replace(
+  /\/$/,
+  '',
+)
 const OFFICIAL_BASE_DEFAULT = (
-  process.env.CONNECT_RPC_OFFICIAL_BASE ??
-  'https://interface.gateway.uniswap.org'
+  process.env.CONNECT_RPC_OFFICIAL_BASE ?? 'https://interface.gateway.uniswap.org'
 ).replace(/\/$/, '')
-const OFFICIAL_BASE_MODE = (process.env.COMPARE_OFFICIAL_BASE_MODE || 'official').trim().toLowerCase()
-const OFFICIAL_BASE_MIRROR = (process.env.COMPARE_OFFICIAL_BASE_MIRROR || LOCAL_BASE).replace(/\/$/, '')
-const OFFICIAL_BASE = OFFICIAL_BASE_MODE === 'local-mirror' ? OFFICIAL_BASE_MIRROR : OFFICIAL_BASE_DEFAULT
+const OFFICIAL_BASE_MODE = (process.env.COMPARE_OFFICIAL_BASE_MODE || 'official')
+  .trim()
+  .toLowerCase()
+const OFFICIAL_BASE_MIRROR = (process.env.COMPARE_OFFICIAL_BASE_MIRROR || LOCAL_BASE).replace(
+  /\/$/,
+  '',
+)
+const OFFICIAL_BASE =
+  OFFICIAL_BASE_MODE === 'local-mirror' ? OFFICIAL_BASE_MIRROR : OFFICIAL_BASE_DEFAULT
 const INCLUDE_POOLS = process.env.COMPARE_INCLUDE_POOLS === '1'
 const INCLUDE_ALL = process.env.COMPARE_INCLUDE_ALL === '1'
 const GATE_MODE = (process.env.COMPARE_GATE_MODE || 'strict').toLowerCase() // strict | report
@@ -121,8 +129,12 @@ function buildUrl(base: string, endpointPath: string, message: Record<string, un
 }
 
 function valueType(value: unknown): string {
-  if (value === null) return 'null'
-  if (Array.isArray(value)) return 'array'
+  if (value === null) {
+    return 'null'
+  }
+  if (Array.isArray(value)) {
+    return 'array'
+  }
   return typeof value
 }
 
@@ -230,7 +242,12 @@ async function main(): Promise<void> {
   console.log(`[compare] gateMode=${GATE_MODE}`)
   console.log(`[compare] forceStrictLocal=${FORCE_STRICT_LOCAL}`)
   console.log(
-    `[compare] officialAuth=${OFFICIAL_AUTH_BEARER !== '' || (OFFICIAL_AUTH_HEADER_NAME !== '' && OFFICIAL_AUTH_HEADER_VALUE !== '') ? 'enabled' : 'disabled'}`,
+    `[compare] officialAuth=${
+      OFFICIAL_AUTH_BEARER !== '' ||
+      (OFFICIAL_AUTH_HEADER_NAME !== '' && OFFICIAL_AUTH_HEADER_VALUE !== '')
+        ? 'enabled'
+        : 'disabled'
+    }`,
   )
   if (ENDPOINT_ALLOWLIST.size > 0) {
     console.log(`[compare] endpointAllowlist=${[...ENDPOINT_ALLOWLIST].join(',')}`)
@@ -262,7 +279,10 @@ async function main(): Promise<void> {
   }
 
   const failures = results.filter(
-    (r) => r.officialStatus !== r.localStatus || r.missingInLocal.length > 0 || r.extraInLocal.length > 0,
+    (r) =>
+      r.officialStatus !== r.localStatus ||
+      r.missingInLocal.length > 0 ||
+      r.extraInLocal.length > 0,
   )
   const gateFailures = failures.filter((r) => isGateScoped(r.id))
 
@@ -275,7 +295,8 @@ async function main(): Promise<void> {
         config: {
           officialBase: OFFICIAL_BASE,
           officialBaseMode: OFFICIAL_BASE_MODE,
-          officialBaseMirror: OFFICIAL_BASE_MODE === 'local-mirror' ? OFFICIAL_BASE_MIRROR : undefined,
+          officialBaseMirror:
+            OFFICIAL_BASE_MODE === 'local-mirror' ? OFFICIAL_BASE_MIRROR : undefined,
           localBase: LOCAL_BASE,
           includePools: INCLUDE_POOLS,
           includeAll: INCLUDE_ALL,
@@ -313,4 +334,3 @@ main().catch((error) => {
   console.error('[compare] fatal:', error)
   process.exit(1)
 })
-

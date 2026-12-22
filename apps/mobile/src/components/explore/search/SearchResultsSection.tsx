@@ -25,13 +25,13 @@ import {
 import { Flex, Text } from 'ui/src'
 import { AnimatedBottomSheetFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
+import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import { useExploreSearchQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { SearchContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { useWalletSearchResults } from 'uniswap/src/features/search/SearchModal/hooks/useWalletSearchResults'
-import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import {
   ENSAddressSearchResult,
   NFTCollectionSearchResult,
@@ -42,7 +42,6 @@ import {
 } from 'uniswap/src/features/search/SearchResult'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { getLogger } from 'utilities/src/logger/logger'
-import { Address } from 'viem'
 
 const IGNORED_ERRORS = ['Subgraph provider undefined not supported']
 
@@ -106,7 +105,11 @@ export function SearchResultsSection({
   const walletResults = useMemo<SearchResultOrHeader[]>(() => {
     return walletSearchResults.map((wallet) => {
       if (wallet.type === OnchainItemListOptionType.Unitag) {
-        return { type: SearchResultType.Unitag, address: wallet.address, unitag: wallet.unitag } as UnitagSearchResult
+        return {
+          type: SearchResultType.Unitag,
+          address: wallet.address,
+          unitag: wallet.unitag,
+        } as UnitagSearchResult
       }
       if (wallet.type === OnchainItemListOptionType.ENSAddress) {
         return {
@@ -116,7 +119,10 @@ export function SearchResultsSection({
           isRawName: wallet.isRawName,
         } as ENSAddressSearchResult
       }
-      return { type: SearchResultType.WalletByAddress, address: wallet.address } as WalletByAddressSearchResult
+      return {
+        type: SearchResultType.WalletByAddress,
+        address: wallet.address,
+      } as WalletByAddressSearchResult
     })
   }, [walletSearchResults])
 
@@ -130,7 +136,9 @@ export function SearchResultsSection({
   const countWalletResults = walletSearchResults.length
   const countTotalResults = countTokenResults + countNftCollectionResults + countWalletResults
 
-  const prefixTokenMatch = tokenResults?.find((res: TokenSearchResult) => isPrefixTokenMatch(res, searchQuery))
+  const prefixTokenMatch = tokenResults?.find((res: TokenSearchResult) =>
+    isPrefixTokenMatch(res, searchQuery),
+  )
 
   const hasVerifiedNFTResults = Boolean(nftCollectionResults?.some((res) => res.isVerified))
 
@@ -138,12 +146,15 @@ export function SearchResultsSection({
     return searchQuery.includes('.')
   }, [searchQuery])
 
-  const showWalletSectionFirst = isUsernameSearch && (exactUnitagMatch || (exactENSMatch && !prefixTokenMatch))
+  const showWalletSectionFirst =
+    isUsernameSearch && (exactUnitagMatch || (exactENSMatch && !prefixTokenMatch))
   const showNftCollectionsBeforeTokens = hasVerifiedNFTResults && !tokenResults?.length
 
   const sortedSearchResults: SearchResultOrHeader[] = useMemo(() => {
     // Format results arrays with header, and handle empty results
-    const nftsWithHeader = nftCollectionResults?.length ? [NFTHeaderItem, ...nftCollectionResults] : []
+    const nftsWithHeader = nftCollectionResults?.length
+      ? [NFTHeaderItem, ...nftCollectionResults]
+      : []
     const tokensWithHeader = tokenResults?.length ? [TokenHeaderItem, ...tokenResults] : []
     const walletsWithHeader = walletResults.length > 0 ? [WalletHeaderItem, ...walletResults] : []
 
@@ -225,8 +236,9 @@ export function SearchResultsSection({
               ? undefined
               : props.index +
                 1 -
-                sortedSearchResults.slice(0, props.index + 1).filter((item) => item.type === SEARCH_RESULT_HEADER_KEY)
-                  .length
+                sortedSearchResults
+                  .slice(0, props.index + 1)
+                  .filter((item) => item.type === SEARCH_RESULT_HEADER_KEY).length
           return renderSearchItem({
             ...props,
             searchContext: {

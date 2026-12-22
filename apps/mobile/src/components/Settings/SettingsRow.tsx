@@ -137,7 +137,13 @@ export const SettingsRow = memo(
     return (
       <TouchableArea disabled={Boolean(action)} onPress={handleRow}>
         <Flex grow row alignItems="center" gap="$spacing12" minHeight={40}>
-          <Flex grow row alignItems={subText ? 'flex-start' : 'center'} flexBasis={0} gap="$spacing12">
+          <Flex
+            grow
+            row
+            alignItems={subText ? 'flex-start' : 'center'}
+            flexBasis={0}
+            gap="$spacing12"
+          >
             <Flex centered height={32} width={32}>
               {icon}
             </Flex>
@@ -242,7 +248,13 @@ const RowRightContent = memo(
           {currentSetting &&
             (shouldRender ? (
               <Flex shrink alignItems="flex-end" flexBasis="35%" justifyContent="flex-end">
-                <Text adjustsFontSizeToFit color="$neutral2" mr="$spacing8" numberOfLines={2} variant="body3">
+                <Text
+                  adjustsFontSizeToFit
+                  color="$neutral2"
+                  mr="$spacing8"
+                  numberOfLines={2}
+                  variant="body3"
+                >
                   {currentSetting}
                 </Text>
               </Flex>
@@ -256,13 +268,18 @@ const RowRightContent = memo(
                 />
               </Skeleton>
             ))}
-          <RotatableChevron color="$neutral3" direction="end" height={iconSizes.icon24} width={iconSizes.icon24} />
+          <RotatableChevron
+            color="$neutral3"
+            direction="end"
+            height={iconSizes.icon24}
+            width={iconSizes.icon24}
+          />
         </Flex>
       )
     }
 
     if (externalLink) {
-      return <Arrow color={colors.neutral3!.val} direction="ne" size={iconSizes.icon24} />
+      return <Arrow color={colors.neutral3.val} direction="ne" size={iconSizes.icon24} />
     }
 
     if (action) {

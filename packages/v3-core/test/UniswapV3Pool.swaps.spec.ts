@@ -1,4 +1,4 @@
-import { Decimal } from 'decimal.js'
+﻿import { Decimal } from 'decimal.js'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, BigNumberish, ContractTransaction } from 'ethers'
 import { ethers } from 'hardhat'
@@ -464,10 +464,10 @@ const TEST_POOLS: PoolTestCase[] = [
 ]
 
 describe('UniswapV3Pool swap tests', () => {
-  let wallet: SignerWithAddress, other: SignerWithAddress
+  let wallet: SignerWithAddress
 
   before('get signers', async () => {
-    ;[wallet, other] = await ethers.getSigners()
+    ;[wallet] = await ethers.getSigners()
   })
 
   for (const poolCase of TEST_POOLS) {

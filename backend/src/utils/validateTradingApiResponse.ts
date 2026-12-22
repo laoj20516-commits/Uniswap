@@ -10,7 +10,14 @@ import { QuoteAmountSchema, QuoteChainIdSchema, QuoteSlippageToleranceSchema } f
 import { getLogger } from './logger.js';
 import { isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js';
-import { BNB_CHAIN_ID, BNB_BRIDGED_WETH_ADDRESS } from '../routes/tradingApi/config/swappableTokensConfig.js';
+import {
+  BNB_CHAIN_ID,
+  BNB_BRIDGED_WETH_ADDRESS,
+  ETHEREUM_MAINNET_CHAIN_ID,
+  getExpectedMainnetNativeSwappableChainOrder,
+  loadSwappableTokensConfig,
+} from '../routes/tradingApi/config/swappableTokensConfig.js';
+import { POLYGON_CANONICAL_WETH_ADDRESS } from '../routes/tradingApi/config/officialCrossChainEthBridging.js';
 import type {
   GetSwappableTokensResponse,
   QuoteRequest,
@@ -86,7 +93,7 @@ function isValidAddressFormat(val: string): boolean {
 
 // Zod schema for a single SwappableToken
 // Allow standard 40-character hex addresses and native token addresses
-// Note: chainId 143 (Wormhole 桥接代币虚拟链) 是 Trading API 支持的，但会映射到 Chain.UnknownChain
+// Note: chainId 143 is Monad mainnet (UniverseChainId.Monad / Chain.Monad)
 const SwappableTokenSchema = z.object({
   address: z.string().refine(
     isValidAddressFormat,
@@ -119,7 +126,7 @@ const GetSwappableTokensResponseSchema = z.object({
  * - Polygon uses "MATIC"
  * - BNB Chain uses "BNB"
  * - Avalanche uses "AVAX"
- * - Monad Testnet uses "MON"
+ * - Monad uses "MON"
  *
  * This matches the SwapRouterNativeAssets enum in the frontend:
  * ```typescript
@@ -143,8 +150,7 @@ const AddressSchema = z.string().refine(
     message: `Invalid address format. Must be a 40-character hex address, native token address, or native asset symbol (${SwapRouterNativeAssetsSymbols.join(', ')})`
   }
 );
-// ChainId schema - Trading API supports chainId 143 (Wormhole 桥接代币虚拟链)
-// chainId 143 是 Trading API 正式支持的，但会映射到 Chain.UnknownChain（因为不在 CHAIN_ID_TO_CHAIN 映射中）
+// ChainId schema — includes Monad mainnet (143) and other Universe / Trading API chain IDs
 const ChainIdSchema = z.number().int().positive();
 const TokenAmountSchema = z.string().regex(/^[0-9]+$/, 'Token amount must be a non-negative integer string');
 const TradeTypeSchema = z.enum(['EXACT_INPUT', 'EXACT_OUTPUT']);
@@ -632,9 +638,27 @@ const NATIVE_ADDR = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase();
  * @param expectedChainIds Chain priority order from config (e.g. loadSwappableTokensConfig().configuredSubgraphChainIds)
  * @returns { valid: true } or { valid: false, errors: string[] }
  */
+/**
+ * Dev/CI ordering check: mainnet native tokenIn uses official cross-network display order,
+ * not configuredSubgraphChainIds (local_mappings / chainify order).
+ */
+export function validateSwappableTokensResponseOrdering(
+  response: GetSwappableTokensResponse,
+  options: { isNativeToken: boolean; tokenInChainId: number },
+): { valid: true } | { valid: false; errors: string[] } {
+  if (!options.isNativeToken) {
+    return { valid: true }
+  }
+  const expectedChainIds =
+    options.tokenInChainId === ETHEREUM_MAINNET_CHAIN_ID
+      ? getExpectedMainnetNativeSwappableChainOrder()
+      : Array.from(loadSwappableTokensConfig().configuredSubgraphChainIds)
+  return validateSwappableTokensOrdering(response, expectedChainIds)
+}
+
 export function validateSwappableTokensOrdering(
   response: GetSwappableTokensResponse,
-  expectedChainIds: number[]
+  expectedChainIds: readonly number[]
 ): { valid: true } | { valid: false; errors: string[] } {
   const errors: string[] = [];
   const tokens = response.tokens ?? [];
@@ -662,6 +686,7 @@ export function validateSwappableTokensOrdering(
 
   // Per-chain: first token of each chain should be native (or allowed bridged exception)
   const BNB_BRIDGED_WETH_LOWER = BNB_BRIDGED_WETH_ADDRESS.toLowerCase();
+  const POLYGON_WETH_LOWER = POLYGON_CANONICAL_WETH_ADDRESS.toLowerCase();
   for (const chainId of actualOrder) {
     const chainTokens = tokens.filter((t) => Number(t.chainId) === chainId);
     const first = chainTokens[0];
@@ -670,6 +695,8 @@ export function validateSwappableTokensOrdering(
     if (addrLower === NATIVE_ADDR) {continue;}
     // BNB (56): when tokenIn is mainnet native, we return Binance-Peg WETH as first token for that chain (no native BNB in list)
     if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) {continue;}
+    // Polygon (137): official cross-network row uses canonical WETH, not native POL sentinel
+    if (chainId === 137 && addrLower === POLYGON_WETH_LOWER) {continue;}
     errors.push(
       `Chain ${chainId}: first token should be native (address ${NATIVE_ADDRESS_FOR_TRADING_API}), got ${first.address} (${first.symbol})`
     );

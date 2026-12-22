@@ -1,19 +1,39 @@
 /**
- * Single source of truth for classic quote route hops (tokens + V2/V3 + V4).
+ * Single source of truth for classic quote route hops (tokens + V2/V3 + V4) and URA routing config.
  *
  * `packages/uniswap` OpenAPI models for route hops are post-processed to re-export from here
  * (`modifyTradingApiTypes.logic.ts` via `run-add-local-types.cjs`). `packages/routing-api` `schema.ts` re-exports the same types.
  *
  * **V4:** `FlatV4PoolInRoute` is the wire shape (Routing API / OpenAPI / `parseV4PoolApi` / backend `ClassicQuoteData`).
  * `QuoteServiceV4PoolInRoute` is retained for legacy docs only; prefer flat hops everywhere.
+ *
+ * **Routing config / slippage:** `RoutingConfig`, `buildUnifiedQuoteServiceRequest`, and
+ * `resolveTradingApiQuoteSlippage` centralize POST /v1/quote → quoteService mapping.
  */
 
-/** Token as embedded in a route hop (not top-level ClassicInput/ClassicOutput). */
+export * from './routingConfig.js'
+export * from './slippage.js'
+export * from './unifiedQuoteRequest.js'
+export {
+  formatTokenInRouteDecimals,
+  parseTokenInRouteDecimals,
+  type TokenInRouteDecimals,
+  type TokenInRouteDecimalsInput,
+} from './tokenInRouteDecimals.js'
+
+import type { TokenInRouteDecimals } from './tokenInRouteDecimals.js'
+
+/**
+ * Token as embedded in a route hop (not top-level ClassicInput/ClassicOutput).
+ *
+ * `decimals` is the official OpenAPI / routing-api wire type (`string`).
+ * Emit with {@link formatTokenInRouteDecimals}; parse for sdk-core with {@link parseTokenInRouteDecimals}.
+ */
 export interface TokenInRoute {
   address: string
   chainId: number
   symbol: string
-  decimals: number
+  decimals: TokenInRouteDecimals
   buyFeeBps?: string
   sellFeeBps?: string
 }

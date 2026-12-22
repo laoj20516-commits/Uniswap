@@ -1,11 +1,11 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { BaseProvider } from '@ethersproject/providers'
 import { afterEach, beforeEach, describe, expect, it, test } from '@jest/globals'
+import { Pair } from '@laotl5342/v2-sdk'
 import { encodeSqrtRatioX96, FeeAmount, Pool, Position, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { ADDRESS_ZERO, Protocol, SwapRouter } from '@uniswap/router-sdk'
 import { ChainId, Fraction, Percent, TradeType } from '@uniswap/sdk-core'
 import { UniversalRouterVersion } from '@uniswap/universal-router-sdk'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import JSBI from 'jsbi'
 import _ from 'lodash'
@@ -71,6 +71,7 @@ import { ProviderConfig } from '../../../../src/providers/provider'
 import { TokenValidationResult, TokenValidatorProvider } from '../../../../src/providers/token-validator-provider'
 import { IV2PoolProvider, V2PoolProvider } from '../../../../src/providers/v2/pool-provider'
 import { RouteWithValidQuote } from '../../../../src/routers/alpha-router/entities/route-with-valid-quote'
+import * as helper from '../../../../src/routers/alpha-router/functions/calculate-ratio-amount-in'
 import { MixedRouteHeuristicGasModelFactory } from '../../../../src/routers/alpha-router/gas-models/mixedRoute/mixed-route-heuristic-gas-model'
 import { V2HeuristicGasModelFactory } from '../../../../src/routers/alpha-router/gas-models/v2/v2-heuristic-gas-model'
 import { V4HeuristicGasModelFactory } from '../../../../src/routers/alpha-router/gas-models/v4/v4-heuristic-gas-model'
@@ -112,7 +113,6 @@ import {
 } from '../../../test-util/mock-data'
 import { InMemoryRouteCachingProvider } from '../../providers/caching/route/test-util/inmemory-route-caching-provider'
 
-const helper = require('../../../../src/routers/alpha-router/functions/calculate-ratio-amount-in')
 
 describe('alpha router', () => {
   let mockProvider: sinon.SinonStubbedInstance<BaseProvider>

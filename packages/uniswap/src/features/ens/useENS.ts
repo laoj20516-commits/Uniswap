@@ -5,7 +5,6 @@ import { useAddressFromEns, useENSName } from 'uniswap/src/features/ens/api'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { useDebounce } from 'utilities/src/time/timing'
-import { Address } from 'viem'
 
 type UseENSParams = {
   nameOrAddress?: string | null

@@ -2,7 +2,10 @@ import dayjs from 'dayjs'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ColorTokens, Flex, GeneratedIcon, Separator, Text, isWeb } from 'ui/src'
-import { ActionSheetModalContent, MenuItemProp } from 'uniswap/src/components/modals/ActionSheetModal'
+import {
+  ActionSheetModalContent,
+  MenuItemProp,
+} from 'uniswap/src/components/modals/ActionSheetModal'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { FORMAT_DATE_LONG, useFormattedDate } from 'uniswap/src/features/language/localizedDayjs'
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
@@ -12,7 +15,12 @@ function renderOptionItem(label: string, textColorOverride?: ColorTokens): () =>
     return (
       <>
         <Separator />
-        <Text color={textColorOverride ?? '$neutral1'} p="$spacing16" textAlign="center" variant="body1">
+        <Text
+          color={textColorOverride ?? '$neutral1'}
+          p="$spacing16"
+          textAlign="center"
+          variant="body1"
+        >
           {label}
         </Text>
       </>

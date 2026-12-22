@@ -7,22 +7,28 @@
  */
 
 import { execute, type DocumentNode, type ExecutionResult } from 'graphql'
+import type { Data } from '../../routes/functions/types.js'
+import { exploreUrlParamToGraphqlChain } from '../../routes/functions/utils/exploreUrlParamToGraphqlChain.js'
+import {
+  isInvalidPoolMetaRequest,
+  isInvalidTokenMetaRequest,
+} from '../../routes/functions/utils/metaRequestValidation.js'
 import type { Chain } from '../../types/chain.js'
 import type { ProtocolVersion } from '../../types/graphql.js'
-import type { Data } from '../../routes/functions/types.js'
 import { getLogger } from '../../utils/logger.js'
-import { getLocalDataSourceApi } from './localDataService.js'
-import { getGraphQLSchema, buildInternalGraphQLContext } from '../server.js'
+import { resolveClientLogoUrl } from '../../utils/logoUrl.js'
 import {
   META_WEB_TOKEN_QUERY,
-  META_WEB_V3_POOL_QUERY,
   META_WEB_V2_PAIR_QUERY,
+  META_WEB_V3_POOL_QUERY,
 } from '../queries/metaWebQueries.js'
+import { buildInternalGraphQLContext, getGraphQLSchema } from '../server.js'
+import { getLocalDataSourceApi } from './localDataService.js'
 import {
-  getCachedTokenMeta,
-  setCachedTokenMeta,
   getCachedPoolMeta,
+  getCachedTokenMeta,
   setCachedPoolMeta,
+  setCachedTokenMeta,
 } from './metaWebDataCache.js'
 
 const NATIVE_CHAIN_ID = 'NATIVE'
@@ -33,10 +39,13 @@ const META_WEB_GRAPHQL_TIMEOUT_MS = (() => {
 })()
 
 /** 与 schema TokenProject 及前端 TokenWeb `project.logo.url` 对齐；保留 logoUrl 作回退。 */
-type TokenProjectShape = {
-  logo?: { url?: string | null } | null
-  logoUrl?: string | null
-} | null | undefined
+type TokenProjectShape =
+  | {
+      logo?: { url?: string | null } | null
+      logoUrl?: string | null
+    }
+  | null
+  | undefined
 
 type TokenGqlShape = {
   id?: string
@@ -46,12 +55,14 @@ type TokenGqlShape = {
 }
 
 function resolveProjectLogoUrl(project: TokenProjectShape): string | undefined {
-  if (!project) {return undefined}
-  const u = project.logo?.url
-  if (typeof u === 'string' && u.length > 0) {return u}
-  const legacy = project.logoUrl
-  if (typeof legacy === 'string' && legacy.length > 0) {return legacy}
-  return undefined
+  if (!project) {
+    return undefined
+  }
+  const fromLogo = resolveClientLogoUrl(project.logo?.url)
+  if (fromLogo) {
+    return fromLogo
+  }
+  return resolveClientLogoUrl(project.logoUrl) ?? undefined
 }
 
 type PoolGqlShape = {
@@ -119,10 +130,16 @@ export async function queryTokenWebForMeta(
   tokenAddress: string,
   url: string,
 ): Promise<Data | undefined> {
+  if (isInvalidTokenMetaRequest(networkName, tokenAddress)) {
+    return undefined
+  }
+  const gqlChain = exploreUrlParamToGraphqlChain(networkName)
+  if (!gqlChain) {
+    return undefined
+  }
   try {
-    const uppercaseNetworkName = networkName.toUpperCase()
     const origin = new URL(url).origin
-    const cached = await getCachedTokenMeta(origin, uppercaseNetworkName, tokenAddress)
+    const cached = await getCachedTokenMeta(origin, networkName, tokenAddress)
     if (cached) {
       return {
         ...cached,
@@ -131,10 +148,10 @@ export async function queryTokenWebForMeta(
       }
     }
 
-    const convertedAddress = convertTokenAddress(uppercaseNetworkName, tokenAddress)
+    const convertedAddress = convertTokenAddress(gqlChain, tokenAddress)
     const addressForLocal =
       convertedAddress ?? (tokenAddress === NATIVE_CHAIN_ID ? undefined : tokenAddress)
-    const localTokenData = getLocalDataSourceApi().tokenDataForMeta(uppercaseNetworkName as Chain, addressForLocal)
+    const localTokenData = getLocalDataSourceApi().tokenDataForMeta(gqlChain, addressForLocal)
     if (localTokenData) {
       const symbol = localTokenData.symbol ?? 'UNK'
       const formattedAsset: Data = {
@@ -144,7 +161,7 @@ export async function queryTokenWebForMeta(
         tokenData: { symbol },
         name: symbol === 'UNK' ? 'Token' : symbol,
       }
-      setCachedTokenMeta(origin, uppercaseNetworkName, tokenAddress, formattedAsset)
+      setCachedTokenMeta(origin, networkName, tokenAddress, formattedAsset)
       return formattedAsset
     }
 
@@ -152,10 +169,10 @@ export async function queryTokenWebForMeta(
     const result = await runGraphql(
       META_WEB_TOKEN_QUERY,
       {
-        chain: uppercaseNetworkName,
+        chain: gqlChain,
         address: convertedAddress ?? null,
       },
-      uppercaseNetworkName as Chain,
+      gqlChain,
       origin,
     )
 
@@ -177,8 +194,8 @@ export async function queryTokenWebForMeta(
     const title = asset.symbol
       ? 'Get ' + asset.symbol + ' on Uniswap'
       : asset.name
-        ? 'Get ' + asset.name + ' on Uniswap'
-        : 'View Token on Uniswap'
+      ? 'Get ' + asset.name + ' on Uniswap'
+      : 'View Token on Uniswap'
 
     const formattedAsset: Data = {
       title,
@@ -191,7 +208,7 @@ export async function queryTokenWebForMeta(
       name: asset.name ?? 'Token',
     }
 
-    setCachedTokenMeta(origin, uppercaseNetworkName, tokenAddress, formattedAsset)
+    setCachedTokenMeta(origin, networkName, tokenAddress, formattedAsset)
     return formattedAsset
   } catch (error) {
     getLogger().warn('metaWebDataService: queryTokenWebForMeta failed', {
@@ -209,10 +226,16 @@ export async function queryPoolWebForMeta(
   poolAddress: string,
   url: string,
 ): Promise<Data | undefined> {
+  if (isInvalidPoolMetaRequest(networkName, poolAddress)) {
+    return undefined
+  }
+  const gqlChain = exploreUrlParamToGraphqlChain(networkName)
+  if (!gqlChain) {
+    return undefined
+  }
   try {
-    const uppercaseNetworkName = networkName.toUpperCase()
     const origin = new URL(url).origin
-    const cached = await getCachedPoolMeta(origin, uppercaseNetworkName, poolAddress)
+    const cached = await getCachedPoolMeta(origin, networkName, poolAddress)
     if (cached) {
       return {
         ...cached,
@@ -221,9 +244,10 @@ export async function queryPoolWebForMeta(
       }
     }
 
-    const localPoolData = getLocalDataSourceApi().poolDataForMeta(uppercaseNetworkName as Chain, poolAddress)
+    const localPoolData = getLocalDataSourceApi().poolDataForMeta(gqlChain, poolAddress)
     if (localPoolData) {
-      const name = [localPoolData.token0Symbol, localPoolData.token1Symbol].filter(Boolean).join('/') || 'Pool'
+      const name =
+        [localPoolData.token0Symbol, localPoolData.token1Symbol].filter(Boolean).join('/') || 'Pool'
       const formattedAsset: Data = {
         title: `${name} on Uniswap`,
         image: poolPreviewImageUrl(origin, networkName, poolAddress),
@@ -231,18 +255,17 @@ export async function queryPoolWebForMeta(
         name,
         poolData: localPoolData,
       }
-      setCachedPoolMeta(origin, uppercaseNetworkName, poolAddress, formattedAsset)
+      setCachedPoolMeta(origin, networkName, poolAddress, formattedAsset)
       return formattedAsset
     }
 
     const image = poolPreviewImageUrl(origin, networkName, poolAddress)
-    const chain = uppercaseNetworkName as Chain
 
     let v3Data: PoolGqlShape | null = null
     const v3Result = await runGraphql(
       META_WEB_V3_POOL_QUERY,
-      { chain: uppercaseNetworkName, address: poolAddress },
-      chain,
+      { chain: gqlChain, address: poolAddress },
+      gqlChain,
       origin,
     )
     if (!v3Result.errors?.length) {
@@ -253,8 +276,8 @@ export async function queryPoolWebForMeta(
     if (!v3Data) {
       const v2Result = await runGraphql(
         META_WEB_V2_PAIR_QUERY,
-        { chain: uppercaseNetworkName, address: poolAddress },
-        chain,
+        { chain: gqlChain, address: poolAddress },
+        gqlChain,
         origin,
       )
       if (!v2Result.errors?.length) {
@@ -295,7 +318,7 @@ export async function queryPoolWebForMeta(
       },
     }
 
-    setCachedPoolMeta(origin, uppercaseNetworkName, poolAddress, formattedAsset)
+    setCachedPoolMeta(origin, networkName, poolAddress, formattedAsset)
     return formattedAsset
   } catch (error) {
     getLogger().warn('metaWebDataService: queryPoolWebForMeta failed', {

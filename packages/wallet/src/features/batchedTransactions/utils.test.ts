@@ -169,7 +169,13 @@ describe(transformCallsToTransactionRequests, () => {
   })
 
   it('should filter out invalid calls', () => {
-    const calls = [validCall1, invalidCallMissingTo, validCall2, invalidCallOddCalldata, invalidCallBadValue]
+    const calls = [
+      validCall1,
+      invalidCallMissingTo,
+      validCall2,
+      invalidCallOddCalldata,
+      invalidCallBadValue,
+    ]
     const expected: TransactionRequest[] = [
       {
         to: validCall1.to!,

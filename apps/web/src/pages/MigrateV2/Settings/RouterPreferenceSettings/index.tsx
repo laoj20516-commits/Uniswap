@@ -7,6 +7,7 @@ import { useRouterPreference } from 'state/user/hooks'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Switch } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const InlineLink = styled(ThemedText.BodySmall)`
   color: ${({ theme }) => theme.accent1};
@@ -36,7 +37,7 @@ export default function RouterPreferenceSettings() {
         </Column>
       </Flex>
       <Switch
-        testID="toggle-uniswap-x-button"
+        testID={TestID.ToggleUniswapXButton}
         checked={routerPreference === RouterPreference.X}
         variant="branded"
         onCheckedChange={() => {

@@ -34,15 +34,8 @@ exports[`FavoriteTokenCard renders without error 1`] = `
     }
   }
 >
-  <View
-    collapsable={false}
+  <RCTView
     focusVisibleStyle={{}}
-    forwardedRef={[Function]}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     onBlur={[Function]}
     onClick={[Function]}
     onFocus={[Function]}
@@ -89,18 +82,12 @@ exports[`FavoriteTokenCard renders without error 1`] = `
     }
     testID="token-box-undefined"
   >
-    <View
+    <RCTView
       onBlur={[Function]}
       onFocus={[Function]}
       style={
         {
           "alignItems": "flex-start",
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#222222",
-            },
-          },
           "flexDirection": "column",
           "gap": 8,
           "paddingBottom": 12,
@@ -110,7 +97,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
         }
       }
     >
-      <View
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         style={
@@ -121,7 +108,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
           }
         }
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
@@ -133,7 +120,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
             }
           }
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             onLayout={[Function]}
@@ -145,7 +132,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
             }
             testID="shimmer-placeholder"
           >
-            <View
+            <RCTView
               onBlur={[Function]}
               onFocus={[Function]}
               style={
@@ -154,17 +141,12 @@ exports[`FavoriteTokenCard renders without error 1`] = `
                 }
               }
             >
-              <View
+              <RCTView
                 onBlur={[Function]}
                 onFocus={[Function]}
                 style={
                   {
-                    "backgroundColor": {
-                      "dynamic": {
-                        "dark": "rgba(255, 255, 255, 0.38)",
-                        "light": "rgba(19, 19, 19, 0.35)",
-                      },
-                    },
+                    "backgroundColor": "rgba(19, 19, 19, 0.35)",
                     "borderBottomLeftRadius": 999999,
                     "borderBottomRightRadius": 999999,
                     "borderTopLeftRadius": 999999,
@@ -175,42 +157,41 @@ exports[`FavoriteTokenCard renders without error 1`] = `
                   }
                 }
               />
-            </View>
-          </View>
-          <Text
-            allowFontScaling={true}
+            </RCTView>
+          </RCTView>
+          <RCTText
+            accessible={true}
+            allowFontScaling={false}
+            ellipsizeMode="tail"
+            isHighlighted={false}
             maxFontSizeMultiplier={1.4}
             onBlur={[Function]}
             onFocus={[Function]}
+            selectionColor={null}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#131313",
-                  },
-                },
+                "color": "#131313",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 19,
                 "fontWeight": "400",
                 "lineHeight": 24.7,
               }
             }
-            suppressHighlighting={true}
           />
-        </View>
-        <View
-          aria-disabled={true}
-          collapsable={false}
-          focusVisibleStyle={{}}
-          forwardedRef={[Function]}
-          jestAnimatedStyle={
+        </RCTView>
+        <RCTView
+          accessibilityState={
             {
-              "value": {},
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": true,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
+          focusVisibleStyle={{}}
+          focusable={false}
           onLayout={[Function]}
-          pointerEvents="box-none"
           role="button"
           style={
             {
@@ -224,6 +205,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               "height": 24,
               "justifyContent": "center",
               "opacity": 0,
+              "pointerEvents": "box-none",
               "transform": [
                 {
                   "scale": 1,
@@ -233,40 +215,28 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               "zIndex": 1080,
             }
           }
-          tabIndex={-1}
           testID="explore/remove-button"
           userSelect="none"
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
               {
-                "backgroundColor": {
-                  "dynamic": {
-                    "dark": "#1F1F1F",
-                    "light": "#F9F9F9",
-                  },
-                },
+                "backgroundColor": "#FFFFFF",
                 "borderBottomLeftRadius": 12,
                 "borderBottomRightRadius": 12,
                 "borderTopLeftRadius": 12,
                 "borderTopRightRadius": 12,
-                "color": {
-                  "dynamic": {
-                    "dark": "rgba(255, 255, 255, 0.65)",
-                    "light": "rgba(19, 19, 19, 0.63)",
-                  },
-                },
                 "flexDirection": "column",
                 "height": 2,
                 "width": 10,
               }
             }
           />
-        </View>
-      </View>
-      <View
+        </RCTView>
+      </RCTView>
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         style={
@@ -276,7 +246,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
           }
         }
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           onLayout={[Function]}
@@ -288,7 +258,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
           }
           testID="shimmer-placeholder"
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
@@ -297,17 +267,12 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               }
             }
           >
-            <View
+            <RCTView
               onBlur={[Function]}
               onFocus={[Function]}
               style={
                 {
-                  "backgroundColor": {
-                    "dynamic": {
-                      "dark": "rgba(255, 255, 255, 0.38)",
-                      "light": "rgba(19, 19, 19, 0.35)",
-                    },
-                  },
+                  "backgroundColor": "rgba(19, 19, 19, 0.35)",
                   "borderBottomLeftRadius": 12,
                   "borderBottomRightRadius": 12,
                   "borderTopLeftRadius": 12,
@@ -319,9 +284,9 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               }
               testID="loader/favorite/price"
             />
-          </View>
-        </View>
-        <View
+          </RCTView>
+        </RCTView>
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           onLayout={[Function]}
@@ -333,7 +298,7 @@ exports[`FavoriteTokenCard renders without error 1`] = `
           }
           testID="shimmer-placeholder"
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
@@ -342,17 +307,12 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               }
             }
           >
-            <View
+            <RCTView
               onBlur={[Function]}
               onFocus={[Function]}
               style={
                 {
-                  "backgroundColor": {
-                    "dynamic": {
-                      "dark": "rgba(255, 255, 255, 0.38)",
-                      "light": "rgba(19, 19, 19, 0.35)",
-                    },
-                  },
+                  "backgroundColor": "rgba(19, 19, 19, 0.35)",
                   "borderBottomLeftRadius": 12,
                   "borderBottomRightRadius": 12,
                   "borderTopLeftRadius": 12,
@@ -364,10 +324,10 @@ exports[`FavoriteTokenCard renders without error 1`] = `
               }
               testID="loader/favorite/priceChange"
             />
-          </View>
-        </View>
-      </View>
-    </View>
-  </View>
+          </RCTView>
+        </RCTView>
+      </RCTView>
+    </RCTView>
+  </RCTView>
 </View>
 `;

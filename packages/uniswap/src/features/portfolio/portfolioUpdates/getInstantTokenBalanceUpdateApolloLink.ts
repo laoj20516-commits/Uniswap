@@ -1,5 +1,4 @@
 import { ApolloCache, ApolloLink, NormalizedCacheObject } from '@apollo/client'
-import { Address } from 'viem'
 import { Reference, asyncMap } from '@apollo/client/utilities'
 import { ToolkitStore } from '@reduxjs/toolkit/dist/configureStore'
 import { Buffer } from 'buffer'
@@ -28,7 +27,11 @@ import { getLogger } from 'utilities/src/logger/logger'
 
 const APPROXIMATE_EQUALITY_THRESHOLD_PERCENT = 0.02 // 2%
 
-export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxStore: ToolkitStore }): ApolloLink {
+export function getInstantTokenBalanceUpdateApolloLink({
+  reduxStore,
+}: {
+  reduxStore: ToolkitStore
+}): ApolloLink {
   return new ApolloLink((operation, forward) => {
     if (operation.operationName !== GQLQueries.PortfolioBalances) {
       return forward(operation)
@@ -39,8 +42,12 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
         const walletAddress = (operation.variables.ownerAddress ?? '') as Address
 
         reduxStore.dispatch(removeExpiredBalanceOverrides())
-        const selectTokenBalanceOverridesForWalletAddress = makeSelectTokenBalanceOverridesForWalletAddress()
-        const tokenBalanceOverrides = selectTokenBalanceOverridesForWalletAddress(reduxStore.getState(), walletAddress)
+        const selectTokenBalanceOverridesForWalletAddress =
+          makeSelectTokenBalanceOverridesForWalletAddress()
+        const tokenBalanceOverrides = selectTokenBalanceOverridesForWalletAddress(
+          reduxStore.getState(),
+          walletAddress,
+        )
 
         if (!tokenBalanceOverrides) {
           return response
@@ -76,7 +83,9 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           return response
         }
 
-        const { cache: apolloCache } = operation.getContext() as { cache: ApolloCache<NormalizedCacheObject> }
+        const { cache: apolloCache } = operation.getContext() as {
+          cache: ApolloCache<NormalizedCacheObject>
+        }
 
         const onchainBalancesByCurrencyId = await fetchOnChainBalances({
           apolloCache,
@@ -134,7 +143,8 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           // so instead of checking for exact equality, we check if the quantities are "aproximately" equal.
           const areQuantitiesAproximatelyEqual =
             typeof cachedQuantity === 'number'
-              ? Math.abs(onchainQuantity - cachedQuantity) / cachedQuantity <= APPROXIMATE_EQUALITY_THRESHOLD_PERCENT
+              ? Math.abs(onchainQuantity - cachedQuantity) / cachedQuantity <=
+                APPROXIMATE_EQUALITY_THRESHOLD_PERCENT
               : false
 
           if (areQuantitiesAproximatelyEqual) {
@@ -183,7 +193,8 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
 
         missingTokenBalances.forEach((currencyId) => {
           const onchainBalanceQuantity = onchainBalancesByCurrencyId.get(currencyId)?.quantity
-          const denominatedValue = onchainBalancesByCurrencyId.get(currencyId)?.denominatedValue ?? null
+          const denominatedValue =
+            onchainBalancesByCurrencyId.get(currencyId)?.denominatedValue ?? null
 
           if (onchainBalanceQuantity === undefined) {
             getLogger().warn(
@@ -245,9 +256,14 @@ export function createTokenBalanceRef({
   })?.token
 
   if (!token) {
-    getLogger().warn('getInstantTokenBalanceUpdateApolloLink.ts', 'createTokenBalance', '[ITBU] No `token` found', {
-      currencyId,
-    })
+    getLogger().warn(
+      'getInstantTokenBalanceUpdateApolloLink.ts',
+      'createTokenBalance',
+      '[ITBU] No `token` found',
+      {
+        currencyId,
+      },
+    )
     return null
   }
 
@@ -342,7 +358,10 @@ function createTokenBalance({
 }
 
 // Copy/pasted from our graphql backend
-function generateEntityId(typeName: string, identifiers: Array<string | bigint | number | null>): string {
+function generateEntityId(
+  typeName: string,
+  identifiers: Array<string | bigint | number | null>,
+): string {
   const id = identifiers
     .map((x) => {
       return x === null ? 'null' : x // we allow null identifiers because null is a valid value for addresses (ex. native eth)

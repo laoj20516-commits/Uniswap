@@ -1,5 +1,5 @@
 import { BigintIsh, Currency, Token, V3_CORE_FACTORY_ADDRESSES } from '@uniswap/sdk-core'
-import { FeeAmount, Pool, computePoolAddress } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool, computePoolAddress } from '@laotl5342/v3-sdk'
 import JSBI from 'jsbi'
 import { useMemo } from 'react'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'

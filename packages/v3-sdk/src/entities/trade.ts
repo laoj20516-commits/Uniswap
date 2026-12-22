@@ -1,6 +1,6 @@
 import { Currency, Fraction, Percent, Price, sortedInsert, CurrencyAmount, TradeType, Token } from '@laotl5342/sdk-core'
 import { invariant } from '../utils/invariant.js'
-import { ONE, ZERO } from '../internalConstants.js'
+import { ONE } from '../internalConstants.js'
 import { Pool } from './pool.js'
 import { Route } from './route.js'
 

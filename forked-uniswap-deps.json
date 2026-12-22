@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "old": "@uniswap/analytics-events",
     "new": "@laotl5342/analytics-events",
@@ -17,7 +17,7 @@
   {
     "old": "@uniswap/universal-router-sdk",
     "new": "@laotl5342/universal-router-sdk",
-    "version": "4.19.5"
+    "version": "5.11.3"
   },
   {
     "old": "@uniswap/v3-sdk",
@@ -27,7 +27,7 @@
   {
     "old": "@uniswap/v4-sdk",
     "new": "@laotl5342/v4-sdk",
-    "version": "1.21.2"
+    "version": "1.29.3"
   },
   {
     "old": "@uniswap/eslint-config",
@@ -97,7 +97,7 @@
   {
     "old": "@uniswap/router-sdk",
     "new": "@laotl5342/router-sdk",
-    "version": "2.0.2"
+    "version": "2.11.2"
   },
   {
     "old": "@uniswap/sdk-core",
@@ -117,7 +117,7 @@
   {
     "old": "@uniswap/universal-router-sdk",
     "new": "@laotl5342/universal-router-sdk",
-    "version": "4.19.5"
+    "version": "5.11.3"
   },
   {
     "old": "@uniswap/v2-core",
@@ -147,7 +147,7 @@
   {
     "old": "@uniswap/v4-sdk",
     "new": "@laotl5342/v4-sdk",
-    "version": "1.21.2"
+    "version": "1.29.3"
   },
   {
     "old": "@uniswap/default-token-list",
@@ -162,7 +162,7 @@
   {
     "old": "@uniswap/router-sdk",
     "new": "@laotl5342/router-sdk",
-    "version": "2.0.2"
+    "version": "2.11.2"
   },
   {
     "old": "@uniswap/sdk-core",
@@ -177,7 +177,7 @@
   {
     "old": "@uniswap/v4-sdk",
     "new": "@laotl5342/v4-sdk",
-    "version": "1.21.2"
+    "version": "1.29.3"
   },
   {
     "old": "@uniswap/eslint-config",
@@ -217,7 +217,7 @@
   {
     "old": "@uniswap/router-sdk",
     "new": "@laotl5342/router-sdk",
-    "version": "2.0.2"
+    "version": "2.11.2"
   },
   {
     "old": "@uniswap/sdk-core",
@@ -242,7 +242,7 @@
   {
     "old": "@uniswap/v4-sdk",
     "new": "@laotl5342/v4-sdk",
-    "version": "1.21.2"
+    "version": "1.29.3"
   },
   {
     "old": "@uniswap/eslint-config",
@@ -282,7 +282,7 @@
   {
     "old": "@uniswap/router-sdk",
     "new": "@laotl5342/router-sdk",
-    "version": "2.0.2"
+    "version": "2.11.2"
   },
   {
     "old": "@uniswap/sdk-core",
@@ -297,7 +297,7 @@
   {
     "old": "@uniswap/universal-router-sdk",
     "new": "@laotl5342/universal-router-sdk",
-    "version": "4.19.5"
+    "version": "5.11.3"
   },
   {
     "old": "@uniswap/eslint-config",

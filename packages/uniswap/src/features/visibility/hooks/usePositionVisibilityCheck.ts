@@ -12,9 +12,16 @@ type VisibilityCheckParams = {
 }
 
 export function usePositionVisibilityCheck(): (params: VisibilityCheckParams) => boolean {
-  const positionVisibilities = useSelector((state: UniswapRootState) => selectPositionsVisibility(state))
+  const positionVisibilities = useSelector((state: UniswapRootState) =>
+    selectPositionsVisibility(state),
+  )
 
-  const isPositionVisible = ({ poolId, tokenId, chainId, isFlaggedSpam = false }: VisibilityCheckParams): boolean => {
+  const isPositionVisible = ({
+    poolId,
+    tokenId,
+    chainId,
+    isFlaggedSpam = false,
+  }: VisibilityCheckParams): boolean => {
     const positionId = getUniquePositionId(poolId, tokenId, chainId)
     const positionState = positionVisibilities[positionId]
 

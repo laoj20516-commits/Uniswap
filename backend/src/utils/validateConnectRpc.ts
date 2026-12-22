@@ -40,6 +40,7 @@ export const CONNECT_RPC_REQUEST_TYPES = [
   'SearchTokensRequest',
   'TokenRankingsRequest',
   'ProxyRequest',
+  'HookListRequest',
 ] as const;
 
 export type ConnectRpcRequestType = (typeof CONNECT_RPC_REQUEST_TYPES)[number];
@@ -170,6 +171,11 @@ const ProxyRequestSchema = z.looseObject({
   headers: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
+/** HookListRequest（uniswap.liquidity.v2）：limit */
+const HookListRequestSchema = z.looseObject({
+  limit: tokenRankingsLimitOptional,
+});
+
 const CONNECT_RPC_SCHEMAS: Record<ConnectRpcRequestType, z.ZodType<Record<string, unknown>>> = {
   ExploreStatsRequest: ExploreStatsRequestSchema,
   GetPairRequest: GetPairRequestSchema,
@@ -182,6 +188,7 @@ const CONNECT_RPC_SCHEMAS: Record<ConnectRpcRequestType, z.ZodType<Record<string
   SearchTokensRequest: SearchTokensRequestSchema,
   TokenRankingsRequest: TokenRankingsRequestSchema,
   ProxyRequest: ProxyRequestSchema,
+  HookListRequest: HookListRequestSchema,
 };
 
 function formatZodError(issues: z.ZodIssue[]): string {

@@ -3,7 +3,10 @@ import { default as React, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListRenderItemInfo } from 'react-native'
 import { useDispatch } from 'react-redux'
-import { OnboardingStackNavigationProp, SettingsStackNavigationProp } from 'src/app/navigation/types'
+import {
+  OnboardingStackNavigationProp,
+  SettingsStackNavigationProp,
+} from 'src/app/navigation/types'
 import { FooterSettings } from 'src/components/Settings/FooterSettings'
 import { OnboardingRow } from 'src/components/Settings/OnboardingRow'
 import { ResetBehaviorHistoryRow } from 'src/components/Settings/ResetBehaviorHistoryRow'
@@ -84,7 +87,8 @@ export function SettingsScreen(): JSX.Element {
   const { onClose } = useReactNavigationModal()
 
   // check if device supports biometric authentication, if not, hide option
-  const { touchId: isTouchIdSupported, faceId: isFaceIdSupported } = useDeviceSupportsBiometricAuth()
+  const { touchId: isTouchIdSupported, faceId: isFaceIdSupported } =
+    useDeviceSupportsBiometricAuth()
 
   const biometricsMethod = useBiometricName(isTouchIdSupported)
   const currentAppearanceSetting = useCurrentAppearanceSetting()
@@ -100,7 +104,8 @@ export function SettingsScreen(): JSX.Element {
     }, AVOID_RENDER_DURING_ANIMATION_MS)
   }, [setHapticsEnabled, hapticsEnabled])
 
-  const { notificationPermissionsEnabled: notificationOSPermission } = useNotificationOSPermissionsEnabled()
+  const { notificationPermissionsEnabled: notificationOSPermission } =
+    useNotificationOSPermissionsEnabled()
 
   const { isTestnetModeEnabled } = useEnabledChains()
   const handleTestnetModeToggle = useCallback((): void => {
@@ -138,7 +143,11 @@ export function SettingsScreen(): JSX.Element {
   const { walletNeedsRestore } = useWalletRestore()
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<SettingsSectionItem | SettingsSectionItemComponent>): JSX.Element | null => {
+    ({
+      item,
+    }: ListRenderItemInfo<
+      SettingsSectionItem | SettingsSectionItemComponent
+    >): JSX.Element | null => {
       if (item.isHidden) {
         return null
       }
@@ -146,7 +155,12 @@ export function SettingsScreen(): JSX.Element {
         return item.component
       }
       return (
-        <SettingsRow key={item.screen} navigation={navigation} page={item} checkIfCanProceed={item.checkIfCanProceed} />
+        <SettingsRow
+          key={item.screen}
+          navigation={navigation}
+          page={item}
+          checkIfCanProceed={item.checkIfCanProceed}
+        />
       )
     },
     [navigation],
@@ -155,7 +169,9 @@ export function SettingsScreen(): JSX.Element {
   const SmartWalletWrapper = useCallback(
     ({ children }: { children: React.ReactNode }): JSX.Element => (
       <ScreenWithHeader
-        centerElement={<Text variant="subheading1">{t('settings.setting.smartWallet.action.smartWallet')}</Text>}
+        centerElement={
+          <Text variant="subheading1">{t('settings.setting.smartWallet.action.smartWallet')}</Text>
+        }
         rightElement={
           <TouchableArea
             alignItems="center"
@@ -175,7 +191,7 @@ export function SettingsScreen(): JSX.Element {
 
   const sections: SettingsSection[] = useMemo((): SettingsSection[] => {
     const svgProps: IconProps = {
-      color: colors.neutral2!.get(),
+      color: colors.neutral2.get(),
       size: iconSizes.icon24,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
@@ -200,8 +216,8 @@ export function SettingsScreen(): JSX.Element {
               currentAppearanceSetting === 'system'
                 ? t('settings.setting.appearance.option.device.title')
                 : currentAppearanceSetting === 'dark'
-                  ? t('settings.setting.appearance.option.dark.title')
-                  : t('settings.setting.appearance.option.light.title'),
+                ? t('settings.setting.appearance.option.dark.title')
+                : t('settings.setting.appearance.option.light.title'),
             icon: <Contrast {...svgProps} />,
           },
           {
@@ -298,8 +314,8 @@ export function SettingsScreen(): JSX.Element {
                   screen: walletNeedsRestore
                     ? MobileScreens.OnboardingStack
                     : hasCloudBackup
-                      ? MobileScreens.SettingsCloudBackupStatus
-                      : MobileScreens.SettingsCloudBackupPasswordCreate,
+                    ? MobileScreens.SettingsCloudBackupStatus
+                    : MobileScreens.SettingsCloudBackupPasswordCreate,
                   screenProps: walletNeedsRestore
                     ? {
                         screen: OnboardingScreens.RestoreCloudBackupLoading,
@@ -403,7 +419,7 @@ export function SettingsScreen(): JSX.Element {
     isTouchIdSupported,
     isFaceIdSupported,
     biometricsMethod,
-    signerAccount?.address,
+    signerAccount,
     walletNeedsRestore,
     hasCloudBackup,
     hasPasskeyBackup,

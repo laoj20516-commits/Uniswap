@@ -5,117 +5,128 @@ exports[`LimitDetailActivityRow should render with valid details 1`] = `
   class=""
   style="display: contents;"
 >
-  <div
-    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
+  <span
+    class="_dsp_contents"
   >
-    <div
-      class="[rnw-view]"
-      style="display: flex; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: row; gap: 12px; flex-grow: 1; padding-right: 0px; padding-left: 0px; cursor: pointer; align-items: center; justify-content: space-between; white-space: nowrap; overflow-x: hidden; overflow-y: hidden; text-overflow: ellipsis;"
+    <span
+      class=" _dsp_contents is_Theme"
     >
       <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _alignItems-flex-start _flexGrow-1 _overflowX-hidden _overflowY-hidden"
+        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
       >
-        <span
-          class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-          data-disable-theme="true"
-        >
-          Expires Expires January 1, 1970 at 12:00 AM
-        </span>
         <div
-          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+          class="_whiteSpace-_platformweb_nowrap _overflowX-_platformweb_hidden _overflowY-_platformweb_hidden _textOverflow-_platformweb_ellipsis _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-gap1569 _flexGrow-1 _pr-0px _pl-0px _cursor-pointer _alignItems-center _justifyContent-space-betwe3241 portfolio-row-wrapper "
+          style="transition: all 100ms cubic-bezier(0.17, 0.67, 0.45, 1);"
         >
           <div
-            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-gap52 _alignItems-center"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _alignItems-flex-start _flexGrow-1 _overflowX-hidden _overflowY-hidden"
           >
-            <div
-              class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-              style="height: 16px; width: 16px; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull);"
-            >
-              <div
-                class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-                style="background-image: url(https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png);"
-              />
-              <img
-                alt=""
-                class="css-accessibilityImage-9pa8cd"
-                draggable="false"
-                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
-              />
-            </div>
             <span
-              class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+              class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
               data-disable-theme="true"
             >
-              252.074
-               
-              DAI
+              Expires Expires January 1, 1970 at 12:00 AM
             </span>
-            <svg
-              fill="none"
-              height="12px"
-              stroke="#131313"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="12px"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <line
-                x1="5"
-                x2="19"
-                y1="12"
-                y2="12"
-              />
-              <polyline
-                points="12 5 19 12 12 19"
-              />
-            </svg>
             <div
-              class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-              style="height: 16px; width: 16px; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull);"
+              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
             >
               <div
-                class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
-                style="background-image: url(https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png);"
-              />
-              <img
-                alt=""
-                class="css-accessibilityImage-9pa8cd"
-                draggable="false"
-                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
-              />
+                class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-gap52 _alignItems-center"
+              >
+                <div
+                  class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                  style="height: 16px; width: 16px; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull);"
+                >
+                  <div
+                    class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                    style="background-image: url(https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png);"
+                  />
+                  <img
+                    alt=""
+                    class="css-accessibilityImage-9pa8cd"
+                    draggable="false"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+                  />
+                </div>
+                <span
+                  class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+                  data-disable-theme="true"
+                >
+                  252.074
+                   
+                  DAI
+                </span>
+                <svg
+                  fill="none"
+                  height="12px"
+                  stroke="#131313"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="12px"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <line
+                    x1="5"
+                    x2="19"
+                    y1="12"
+                    y2="12"
+                  />
+                  <polyline
+                    points="12 5 19 12 12 19"
+                  />
+                </svg>
+                <div
+                  class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                  style="height: 16px; width: 16px; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull);"
+                >
+                  <div
+                    class="[rnw-view] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic] [rnw-atomic]"
+                    style="background-image: url(https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png);"
+                  />
+                  <img
+                    alt=""
+                    class="css-accessibilityImage-9pa8cd"
+                    draggable="false"
+                    src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                  />
+                </div>
+                <span
+                  class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+                  data-disable-theme="true"
+                >
+                  0.10684
+                   
+                  WETH
+                </span>
+              </div>
+              <span
+                class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+                data-disable-theme="true"
+              >
+                when 0.00042 WETH/DAI
+              </span>
             </div>
-            <span
-              class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
-              data-disable-theme="true"
-            >
-              0.10684
-               
-              WETH
-            </span>
           </div>
-          <span
-            class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"
+        </div>
+        <div
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _height-23px _justifyContent-center _width-23px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
+        >
+          <button
+            aria-checked="false"
+            class="is_Checkbox _borderTopColor-0disabled-neutral3 _borderRightColor-0disabled-neutral3 _borderBottomColor-0disabled-neutral3 _borderLeftColor-0disabled-neutral3 _borderTopColor-0hover-neutral2 _borderRightColor-0hover-neutral2 _borderBottomColor-0hover-neutral2 _borderLeftColor-0hover-neutral2 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _opacity-0 _alignItems-center _backgroundColor-transparent _borderTopColor-neutral2 _borderRightColor-neutral2 _borderBottomColor-neutral2 _borderLeftColor-neutral2 _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _cursor-pointer _height-18px _justifyContent-center _pointerEvents-auto _width-18px _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid"
             data-disable-theme="true"
-          >
-            when 0.00042 WETH/DAI
-          </span>
+            data-state="unchecked"
+            role="checkbox"
+            style="transition: all 80ms ease-in-out;"
+            type="button"
+            value="on"
+          />
         </div>
       </div>
-    </div>
-    <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _height-23px _justifyContent-center _width-23px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
-    >
-      <div
-        aria-checked="false"
-        class="[rnw-view]"
-        role="checkbox"
-        style="display: flex; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; align-items: center; cursor: pointer; height: 18px; justify-content: center; pointer-events: auto; width: 18px; border-top-style: solid; border-right-style: solid; border-bottom-style: solid; border-left-style: solid; border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; border-top-color: rgba(19,19,19,0.63); border-right-color: rgba(19,19,19,0.63); border-bottom-color: rgba(19,19,19,0.63); border-left-color: rgba(19,19,19,0.63); opacity: 0; background-color: rgba(0, 0, 0, 0); border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px;"
-        tabindex="0"
-      />
-    </div>
-  </div>
+    </span>
+  </span>
   <div
     style="display: contents;"
   />

@@ -109,9 +109,21 @@ export function SendAmountInput({
       }}
       {...rest}
     >
-      <Flex row alignItems="center" height={MAX_INPUT_FONT_SIZE} justifyContent="center" overflow="hidden">
+      <Flex
+        row
+        alignItems="center"
+        height={MAX_INPUT_FONT_SIZE}
+        justifyContent="center"
+        overflow="hidden"
+      >
         {isFiatInput && (
-          <Text allowFontScaling color={inputColor} fontSize={fontSize} height={fontSize} lineHeight={fontSize}>
+          <Text
+            allowFontScaling
+            color={inputColor}
+            fontSize={fontSize}
+            height={fontSize}
+            lineHeight={fontSize}
+          >
             {symbol}
           </Text>
         )}

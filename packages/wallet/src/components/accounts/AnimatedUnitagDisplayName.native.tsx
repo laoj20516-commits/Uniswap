@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { BaseSyntheticEvent, memo, useCallback, useMemo, useState } from 'react'
 import { LayoutChangeEvent } from 'react-native'
 import { useDispatch } from 'react-redux'
@@ -7,7 +6,7 @@ import { CopyAlt, Unitag } from 'ui/src/components/icons'
 import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -69,7 +68,8 @@ function _AnimatedUnitagDisplayName({
    * We have two animation modes. If the name is too long the animation replaces the
    * tail of the name with the unitag suffix. Otherwise it slides extends the unitag suffix.
    **/
-  const shouldAnimateSlide = nameTextWidth + unitagSuffixTextWidth + getTokenValue(unitagIconSize) < viewWidth
+  const shouldAnimateSlide =
+    nameTextWidth + unitagSuffixTextWidth + getTokenValue(unitagIconSize) < viewWidth
   const slideConfig = useMemo(() => {
     return shouldAnimateSlide
       ? {
@@ -87,7 +87,12 @@ function _AnimatedUnitagDisplayName({
   }, [shouldAnimateSlide, unitagSuffixTextWidth, showUnitagSuffix, isUnitag])
 
   return (
-    <Flex flexGrow={1} cursor="pointer" onPress={isUnitag ? onPressUnitag : undefined} onLayout={onViewWidthLayout}>
+    <Flex
+      flexGrow={1}
+      cursor="pointer"
+      onPress={isUnitag ? onPressUnitag : undefined}
+      onLayout={onViewWidthLayout}
+    >
       <Flex
         row
         width={viewWidth}
@@ -109,18 +114,38 @@ function _AnimatedUnitagDisplayName({
 
         {isUnitag && (
           <AnimatePresence>
-            <Flex row zIndex={1} animation="semiBouncy" ml={slideConfig.unitagOffset} x={slideConfig.unitagSlideX}>
+            <Flex
+              row
+              zIndex={1}
+              animation="semiBouncy"
+              ml={slideConfig.unitagOffset}
+              x={slideConfig.unitagSlideX}
+            >
               {/*
               We need to calculate this width in order to animate the suffix in and out,
               but we don't want the initial render to show the suffix nor use the space and push other elements to the right.
               So we set it to `position: absolute` on first render and then switch it to `relative` once we have the width.
               */}
-              <Flex position={isLayoutReady ? 'relative' : 'absolute'} onLayout={onUnitagSuffixTextLayout}>
-                <Text animation="semiBouncy" color="$neutral3" opacity={showUnitagSuffix ? 1 : 0} variant="subheading1">
+              <Flex
+                position={isLayoutReady ? 'relative' : 'absolute'}
+                onLayout={onUnitagSuffixTextLayout}
+              >
+                <Text
+                  animation="semiBouncy"
+                  color="$neutral3"
+                  opacity={showUnitagSuffix ? 1 : 0}
+                  variant="subheading1"
+                >
                   {UNITAG_SUFFIX}
                 </Text>
               </Flex>
-              <Flex zIndex={2} alignSelf="center" backgroundColor="$background" animation="semiBouncy" pl="$spacing4">
+              <Flex
+                zIndex={2}
+                alignSelf="center"
+                backgroundColor="$background"
+                animation="semiBouncy"
+                pl="$spacing4"
+              >
                 <Unitag size={unitagIconSize} />
               </Flex>
             </Flex>

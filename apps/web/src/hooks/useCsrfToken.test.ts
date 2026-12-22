@@ -1,11 +1,11 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from 'test-utils/renderHookUnit'
 import { useCsrfToken } from 'hooks/useCsrfToken'
-import { clearCsrfToken, getCsrfToken } from 'utils/csrf'
+import { getCsrfToken, refreshToken } from 'utils/csrf'
 import { mocked } from 'test-utils/mocked'
 
 jest.mock('utils/csrf', () => ({
   getCsrfToken: jest.fn(),
-  clearCsrfToken: jest.fn(),
+  refreshToken: jest.fn(),
 }))
 
 describe('useCsrfToken', () => {
@@ -16,7 +16,7 @@ describe('useCsrfToken', () => {
   it('should load token on mount when getCsrfToken succeeds', async () => {
     mocked(getCsrfToken).mockResolvedValue('csrf-from-effect')
 
-    const { result } = renderHook(() => useCsrfToken())
+    const { result } = renderHook(() => useCsrfToken(), { strictMode: false })
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -29,7 +29,7 @@ describe('useCsrfToken', () => {
   it('should set error and clear token when getCsrfToken throws on mount', async () => {
     mocked(getCsrfToken).mockRejectedValue(new Error('network'))
 
-    const { result } = renderHook(() => useCsrfToken())
+    const { result } = renderHook(() => useCsrfToken(), { strictMode: false })
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -41,7 +41,7 @@ describe('useCsrfToken', () => {
   it('should wrap non-Error rejections on mount', async () => {
     mocked(getCsrfToken).mockRejectedValue('bad')
 
-    const { result } = renderHook(() => useCsrfToken())
+    const { result } = renderHook(() => useCsrfToken(), { strictMode: false })
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -50,9 +50,10 @@ describe('useCsrfToken', () => {
   })
 
   it('should return refreshed token and update state without waiting for re-render', async () => {
-    mocked(getCsrfToken).mockResolvedValueOnce('first').mockResolvedValueOnce('second')
+    mocked(getCsrfToken).mockResolvedValue('first')
+    mocked(refreshToken).mockResolvedValue('second')
 
-    const { result } = renderHook(() => useCsrfToken())
+    const { result } = renderHook(() => useCsrfToken(), { strictMode: false })
 
     await waitFor(() => expect(result.current.token).toBe('first'))
 
@@ -61,16 +62,17 @@ describe('useCsrfToken', () => {
       returned = await result.current.refreshToken()
     })
 
-    expect(clearCsrfToken).toHaveBeenCalled()
+    expect(refreshToken).toHaveBeenCalled()
     expect(returned).toBe('second')
     await waitFor(() => expect(result.current.token).toBe('second'))
     expect(result.current.error).toBeNull()
   })
 
-  it('should return null from refreshToken and set error when getCsrfToken fails', async () => {
-    mocked(getCsrfToken).mockResolvedValueOnce('ok').mockRejectedValueOnce(new Error('refresh-fail'))
+  it('should return null from refreshToken and set error when refresh fails', async () => {
+    mocked(getCsrfToken).mockResolvedValue('ok')
+    mocked(refreshToken).mockRejectedValueOnce(new Error('refresh-fail'))
 
-    const { result } = renderHook(() => useCsrfToken())
+    const { result } = renderHook(() => useCsrfToken(), { strictMode: false })
 
     await waitFor(() => expect(result.current.token).toBe('ok'))
 

@@ -110,7 +110,9 @@ export function extractFORTransactionDetails(
   }
 }
 
-export function extractOnRampTransactionDetails(transaction: TransactionListQueryActivityItem): TransactionDetails | null {
+export function extractOnRampTransactionDetails(
+  transaction: TransactionListQueryActivityItem,
+): TransactionDetails | null {
   if (!transaction || transaction?.details.__typename !== TransactionDetailsType.OnRamp) {
     return null
   }
@@ -139,7 +141,9 @@ export function extractOnRampTransactionDetails(transaction: TransactionListQuer
   }
 }
 
-export function extractOffRampTransactionDetails(transaction: TransactionListQueryActivityItem): TransactionDetails | null {
+export function extractOffRampTransactionDetails(
+  transaction: TransactionListQueryActivityItem,
+): TransactionDetails | null {
   if (!transaction || transaction?.details.__typename !== TransactionDetailsType.OffRamp) {
     return null
   }

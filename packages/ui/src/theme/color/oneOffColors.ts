@@ -16,8 +16,8 @@
  * - shadowBranded: Light already uses accentBranded; dark uses distinct shadow hue
  */
 
-import { opacifyRaw } from 'ui/src/theme/color/utils'
 import { DEP_accentColors } from 'ui/src/theme/color/deprecatedAccentColors'
+import { opacifyRaw } from 'ui/src/theme/color/utils'
 
 /** Keys for one-off colors - add new entries here when introducing special colors */
 export type OneOffColorKey =
@@ -36,6 +36,19 @@ export type OneOffThemeVariant = 'light' | 'dark'
 
 /** Map of one-off color values per theme */
 export type OneOffColorPalette = Record<OneOffColorKey, string>
+
+/** All one-off keys (for tests and exhaustive palette checks). */
+export const ONE_OFF_COLOR_KEYS: readonly OneOffColorKey[] = [
+  'shadowBranded',
+  'accentSoft',
+  'blue400',
+  'backgroundBranded',
+  'backgroundOverlay',
+  'accentBranded',
+  'brandedAccentSoft',
+  'magentaDark',
+  'fiatBanner',
+]
 
 /** Base colors needed for deriving one-off values */
 const baseColors = {
@@ -79,10 +92,7 @@ export const oneOffColorsDark: OneOffColorPalette = {
  * Returns the one-off color value for the given key and theme.
  * Use this when you need programmatic access to one-off colors.
  */
-export function getOneOffColor(
-  key: OneOffColorKey,
-  theme: OneOffThemeVariant
-): string {
+export function getOneOffColor(key: OneOffColorKey, theme: OneOffThemeVariant): string {
   const palette = theme === 'dark' ? oneOffColorsDark : oneOffColorsLight
   return palette[key]
 }

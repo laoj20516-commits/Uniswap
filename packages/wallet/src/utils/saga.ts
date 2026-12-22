@@ -25,6 +25,13 @@ export interface SagaState {
   error: Nullable<string> // error details
 }
 
+export type MonitoredSagaDefinition<SagaParams = unknown> = ReturnType<
+  typeof createMonitoredSaga<SagaParams, unknown, unknown>
+>
+
+/** Monitored saga bundle returned by {@link createMonitoredSaga}. */
+export type MonitoredSaga<SagaParams = unknown> = MonitoredSagaDefinition<SagaParams>
+
 interface MonitoredSagaOptions {
   timeoutDuration?: number // in milliseconds
   // when true, skip dispatch a notification. Defaults to true
@@ -81,7 +88,9 @@ export function createMonitoredSaga<SagaParams, SagaYieldType, SagaResultType>(
   const wrappedSaga = function* () {
     while (true) {
       try {
-        const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(triggerAction.type)
+        const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(
+          triggerAction.type,
+        )
         getLogger().debug('saga', 'monitoredSaga', `${name} triggered`)
         yield* put(statusAction(SagaStatus.Started))
         const { result, cancel, timeout } = yield* race({

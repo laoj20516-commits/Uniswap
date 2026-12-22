@@ -39,8 +39,18 @@ export const WETH9: { [chainId: number]: Token } = {
   [43114]: new Token(43114, '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7', 18, 'WAVAX', 'Wrapped AVAX'),
   [42220]: new Token(42220, '0x471EcE3750Da237f93B8E339c536989b8978a438', 18, 'CELO', 'Celo'),
   [81457]: new Token(81457, '0x4300000000000000000000000000000000000004', 18, 'WETH', 'Wrapped Ether'),
-  [1301]: new Token(1301, '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', 18, 'WMON', 'Wrapped MON'),
+  [1301]: new Token(1301, '0x4200000000000000000000000000000000000006', 18, 'WETH', 'Wrapped Ether'),
 
-  // Wormhole virtual chain placeholder (mainnet WETH)
-  [143]: new Token(143, '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', 18, 'WETH', 'Wrapped Ether'),
+  // Monad mainnet (WMON) — was wrongly mainnet WETH when 143 was treated as Wormhole virtual
+  [143]: new Token(143, '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A', 18, 'WMON', 'Wrapped Monad'),
+  // Monad testnet (legacy)
+  [10143]: new Token(10143, '0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701', 18, 'WMON', 'Wrapped Monad'),
+
+  // Solana (WSOL — base58 mint; bypass EVM hex validation)
+  [101]: new Token(101, 'So11111111111111111111111111111111111111112', 9, 'WSOL', 'Wrapped SOL', true),
+
+  // Linea / Tempo / MegaETH (OP Stack WETH predeploy where applicable)
+  [59144]: new Token(59144, '0xe5D7c2a44fFddf6B295A15c148655DaA0B8b5dd8', 18, 'WETH', 'Wrapped Ether'),
+  [4217]: new Token(4217, '0x4200000000000000000000000000000000000006', 18, 'WETH', 'Wrapped Ether'),
+  [4326]: new Token(4326, '0x4200000000000000000000000000000000000006', 18, 'WETH', 'Wrapped Ether'),
 }

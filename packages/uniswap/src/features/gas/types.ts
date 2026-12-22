@@ -18,7 +18,10 @@ export function areEqualGasStrategies(a?: GasStrategy, b?: GasStrategy): boolean
     return false
   }
 
-  const optionalFieldMatch = <T>(fieldA: T | undefined | null, fieldB: T | undefined | null): boolean => {
+  const optionalFieldMatch = <T>(
+    fieldA: T | undefined | null,
+    fieldB: T | undefined | null,
+  ): boolean => {
     return fieldA == null || fieldB == null || fieldA === fieldB
   }
 
@@ -30,7 +33,10 @@ export function areEqualGasStrategies(a?: GasStrategy, b?: GasStrategy): boolean
 
   // Optional fields can be undefined on either side or equal if both defined
   const optionalFieldsMatch =
-    optionalFieldMatch(a.thresholdToInflateLastBlockBaseFee, b.thresholdToInflateLastBlockBaseFee) &&
+    optionalFieldMatch(
+      a.thresholdToInflateLastBlockBaseFee,
+      b.thresholdToInflateLastBlockBaseFee,
+    ) &&
     optionalFieldMatch(a.baseFeeMultiplier, b.baseFeeMultiplier) &&
     optionalFieldMatch(a.baseFeeHistoryWindow, b.baseFeeHistoryWindow) &&
     optionalFieldMatch(a.minPriorityFeeRatioOfBaseFee, b.minPriorityFeeRatioOfBaseFee) &&

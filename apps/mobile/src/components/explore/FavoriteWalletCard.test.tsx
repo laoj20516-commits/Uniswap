@@ -1,6 +1,8 @@
 import configureMockStore from 'redux-mock-store'
 import { thunk } from 'redux-thunk'
-import FavoriteWalletCard, { FavoriteWalletCardProps } from 'src/components/explore/FavoriteWalletCard'
+import FavoriteWalletCard, {
+  FavoriteWalletCardProps,
+} from 'src/components/explore/FavoriteWalletCard'
 import { preloadedMobileState } from 'src/test/fixtures'
 import { fireEvent, render, waitFor } from 'src/test/test-utils'
 import * as ensHooks from 'uniswap/src/features/ens/api'
@@ -19,7 +21,6 @@ jest.mock('@react-navigation/native', () => {
   const actualNav = jest.requireActual('@react-navigation/native')
   return {
     ...actualNav,
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     useNavigation: () => mockedNavigation,
   }
 })

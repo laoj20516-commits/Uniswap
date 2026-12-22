@@ -11,9 +11,13 @@ export interface SignTypedDataStepFields {
 
 export interface Permit2SignatureStep extends SignTypedDataStepFields {
   type: TransactionStepType.Permit2Signature
-  token: Currency // Check if this needs to handle multiple tokens for LPing
+  /** Display currency for the step UI; PermitBatch may cover multiple tokens via typedData.values.details. */
+  token: Currency
 }
 
-export function createPermit2SignatureStep(permitData: ValidatedPermit, token: Currency): Permit2SignatureStep {
+export function createPermit2SignatureStep(
+  permitData: ValidatedPermit,
+  token: Currency,
+): Permit2SignatureStep {
   return { type: TransactionStepType.Permit2Signature, token, ...permitData }
 }

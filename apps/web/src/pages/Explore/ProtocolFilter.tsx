@@ -3,9 +3,9 @@ import { DropdownSelector, InternalMenuItem } from 'components/DropdownSelector'
 import { getProtocolVersionLabel } from 'components/Liquidity/utils'
 import { atom, useAtom } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
-import { Check } from 'react-feather'
 import { useTranslation } from 'react-i18next'
-import { Flex, Text, useMedia, useSporeColors } from 'ui/src'
+import { Check } from 'ui/src/components/icons/Check'
+import { Flex, Text, useMedia } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 
@@ -19,7 +19,6 @@ const PROTOCOL_VERSIONS = [
 
 function ProtocolFilter() {
   const { t } = useTranslation()
-  const colors = useSporeColors()
   const [open, setOpen] = useState(false)
   const [selectedProtocol, setSelectedProtocol] = useAtom(exploreProtocolVersionFilterAtom)
   const media = useMedia()
@@ -39,10 +38,10 @@ function ProtocolFilter() {
         onPress={() => onVersionChange(option)}
       >
         {option === ProtocolVersion.UNSPECIFIED ? t('common.all') : getProtocolVersionLabel(option)}
-        {selectedProtocol === option && <Check size={16} color={colors.accent1.val} />}
+        {selectedProtocol === option && <Check size={16} color="$accent1" />}
       </InternalMenuItem>
     ))
-  }, [selectedProtocol, onVersionChange, colors, t])
+  }, [selectedProtocol, onVersionChange, t])
 
   return (
     <Flex>

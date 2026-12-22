@@ -1,10 +1,19 @@
 /* eslint-disable max-lines */
-import { ApolloQueryResult, NetworkStatus, OperationVariables, QueryHookOptions, Reference, useApolloClient, WatchQueryFetchPolicy } from '@apollo/client'
-import { Address } from 'viem'
+import {
+  ApolloClient,
+  ApolloQueryResult,
+  NetworkStatus,
+  OperationVariables,
+  QueryHookOptions,
+  Reference,
+  useApolloClient,
+  WatchQueryFetchPolicy,
+} from '@apollo/client'
 import isEqual from 'lodash/isEqual'
 import { useCallback, useMemo } from 'react'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import {
+  Chain,
   ContractInput,
   IAmount,
   PortfolioBalancesDocument,
@@ -27,7 +36,10 @@ import {
   sortByName,
   usePersistedError,
 } from 'uniswap/src/features/dataApi/utils'
-import { useHideSmallBalancesSetting, useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
+import {
+  useHideSmallBalancesSetting,
+  useHideSpamTokensSetting,
+} from 'uniswap/src/features/settings/hooks'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { useCurrencyIdToVisibility } from 'uniswap/src/features/transactions/selectors'
 import { CurrencyId } from 'uniswap/src/types/currency'
@@ -40,6 +52,16 @@ export type SortedPortfolioBalances = {
   hiddenBalances: PortfolioBalance[]
 }
 
+/** Runtime contract of {@link useSortedPortfolioBalances}: `data` is always present (empty arrays while loading). */
+export type UseSortedPortfolioBalancesResult = {
+  data: SortedPortfolioBalances
+  loading: boolean
+  networkStatus: NetworkStatus
+  refetch: (
+    variables?: Partial<OperationVariables>,
+  ) => Promise<ApolloQueryResult<SortedPortfolioBalances>>
+}
+
 export type PortfolioTotalValue = {
   balanceUSD: number | undefined
   percentChange: number | undefined
@@ -47,6 +69,183 @@ export type PortfolioTotalValue = {
 }
 
 export type PortfolioCacheUpdater = (hidden: boolean, portfolioBalance?: PortfolioBalance) => void
+
+export function buildPortfolioBalancesQueryVariables({
+  address,
+  valueModifiers,
+  gqlChains,
+}: {
+  address: Address
+  valueModifiers?: PortfolioValueModifier[]
+  gqlChains: Chain[]
+}): PortfolioBalancesQueryVariables {
+  return {
+    ownerAddress: address,
+    valueModifiers,
+    chains: gqlChains,
+  }
+}
+
+export function readPortfolioTotalValueFromCache(
+  client: ApolloClient<unknown>,
+  variables: PortfolioBalancesQueryVariables | undefined,
+): PortfolioTotalValue | undefined {
+  if (!variables) {
+    return undefined
+  }
+  const portfolio = client.readQuery<PortfolioBalancesQuery>({
+    query: PortfolioBalancesDocument,
+    variables,
+  })?.portfolios?.[0]
+  if (!portfolio) {
+    return undefined
+  }
+  return {
+    balanceUSD: portfolio.tokensTotalDenominatedValue?.value,
+    percentChange: portfolio.tokensTotalDenominatedValueChange?.percentage?.value,
+    absoluteChangeUSD: portfolio.tokensTotalDenominatedValueChange?.absolute?.value,
+  }
+}
+
+const PORTFOLIO_BALANCE_CACHE = new Map<string, PortfolioBalance>()
+
+function buildPortfolioBalance(args: PortfolioBalance): PortfolioBalance {
+  const cachedPortfolioBalance = PORTFOLIO_BALANCE_CACHE.get(args.cacheId)
+
+  if (cachedPortfolioBalance && isEqual(cachedPortfolioBalance, args)) {
+    // This allows us to better memoize components that use a `portfolioBalance` as a dependency.
+    return cachedPortfolioBalance
+  }
+
+  PORTFOLIO_BALANCE_CACHE.set(args.cacheId, args)
+  return args
+}
+
+type PortfolioTokenBalanceRow = NonNullable<
+  NonNullable<NonNullable<PortfolioBalancesQuery['portfolios']>[number]>['tokenBalances']
+>[number]
+
+/** Formats GraphQL tokenBalances into the app `PortfolioBalance` map (shared by hooks + Adaptive web path). */
+export function portfolioBalancesByIdFromTokenBalances(
+  balancesForAddress: PortfolioTokenBalanceRow[] | null | undefined,
+): Record<CurrencyId, PortfolioBalance> | undefined {
+  if (!balancesForAddress) {
+    return undefined
+  }
+
+  const byId: Record<CurrencyId, PortfolioBalance> = {}
+  balancesForAddress.forEach((balance) => {
+    if (!balance) {
+      return
+    }
+
+    const {
+      __typename: tokenBalanceType,
+      id: tokenBalanceId,
+      denominatedValue,
+      token,
+      tokenProjectMarket,
+      quantity,
+      isHidden,
+    } = balance
+
+    // require all of these fields to be defined
+    if (!quantity || !token) {
+      return
+    }
+
+    const {
+      name,
+      address: tokenAddress,
+      chain,
+      decimals,
+      symbol,
+      project,
+      feeData,
+      protectionInfo,
+    } = token
+    const logoUrl = project?.logo?.url
+    const { isSpam, safetyLevel, spamCode } = project || {}
+    const chainId = fromGraphQLChain(chain)
+
+    const currency = buildCurrency({
+      chainId,
+      address: tokenAddress,
+      decimals,
+      symbol,
+      name,
+      buyFeeBps: feeData?.buyFeeBps,
+      sellFeeBps: feeData?.sellFeeBps,
+    })
+
+    if (!currency) {
+      return
+    }
+
+    const id = currencyId(currency)
+
+    const currencyInfo = buildCurrencyInfo({
+      currency,
+      currencyId: id,
+      logoUrl,
+      isSpam,
+      safetyInfo: getCurrencySafetyInfo(safetyLevel, protectionInfo),
+      spamCode,
+    })
+
+    const portfolioBalance = buildPortfolioBalance({
+      id: tokenBalanceId,
+      cacheId: `${tokenBalanceType}:${tokenBalanceId}`,
+      quantity,
+      balanceUSD: denominatedValue?.value,
+      currencyInfo,
+      relativeChange24: tokenProjectMarket?.relativeChange24?.value,
+      isHidden,
+    })
+
+    byId[id] = portfolioBalance
+  })
+
+  return byId
+}
+
+/**
+ * Builds sorted visible/hidden balances from a PortfolioBalances query payload
+ * (e.g. AdaptiveTokenBalancesProvider / useTokenBalancesQuery on web).
+ */
+export function buildSortedPortfolioBalancesFromQueryData(
+  data: PortfolioBalancesQuery | undefined,
+  isTestnetModeEnabled: boolean,
+): SortedPortfolioBalances {
+  const balancesById = portfolioBalancesByIdFromTokenBalances(data?.portfolios?.[0]?.tokenBalances)
+  if (!balancesById) {
+    return { balances: [], hiddenBalances: [] }
+  }
+
+  const { shown, hidden } = Object.values(balancesById).reduce<{
+    shown: PortfolioBalance[]
+    hidden: PortfolioBalance[]
+  }>(
+    (acc, balance) => {
+      const isTokenHidden = isTestnetModeEnabled
+        ? (balance.currencyInfo.spamCode || SpamCode.LOW) >= SpamCode.HIGH
+        : balance.isHidden
+
+      if (isTokenHidden) {
+        acc.hidden.push(balance)
+      } else {
+        acc.shown.push(balance)
+      }
+      return acc
+    },
+    { shown: [], hidden: [] },
+  )
+
+  return {
+    balances: sortPortfolioBalances({ balances: shown, isTestnetModeEnabled }),
+    hiddenBalances: sortPortfolioBalances({ balances: hidden, isTestnetModeEnabled }),
+  }
+}
 
 /**
  * Returns all balances indexed by checksummed currencyId for a given address
@@ -68,10 +267,11 @@ export function usePortfolioBalances({
 } & QueryHookOptions<PortfolioBalancesQuery, PortfolioBalancesQueryVariables>): GqlResult<
   Record<CurrencyId, PortfolioBalance>
 > & { networkStatus: NetworkStatus } {
-  const { fetchPolicy: internalFetchPolicy, pollInterval: internalPollInterval } = usePlatformBasedFetchPolicy({
-    fetchPolicy: queryOptions?.fetchPolicy,
-    pollInterval: queryOptions?.pollInterval,
-  })
+  const { fetchPolicy: internalFetchPolicy, pollInterval: internalPollInterval } =
+    usePlatformBasedFetchPolicy({
+      fetchPolicy: queryOptions?.fetchPolicy,
+      pollInterval: queryOptions?.pollInterval,
+    })
 
   const valueModifiers = usePortfolioValueModifiers(address)
   const { gqlChains } = useEnabledChains()
@@ -96,80 +296,22 @@ export function usePortfolioBalances({
   const persistedError = usePersistedError(loading, error)
   const balancesForAddress = balancesData?.portfolios?.[0]?.tokenBalances
 
-  const formattedData = useMemo(() => {
-    if (!balancesForAddress) {
-      return undefined
-    }
-
-    const byId: Record<CurrencyId, PortfolioBalance> = {}
-    balancesForAddress.forEach((balance) => {
-      if (!balance) {
-        return
-      }
-
-      const {
-        __typename: tokenBalanceType,
-        id: tokenBalanceId,
-        denominatedValue,
-        token,
-        tokenProjectMarket,
-        quantity,
-        isHidden,
-      } = balance
-
-      // require all of these fields to be defined
-      if (!quantity || !token) {
-        return
-      }
-
-      const { name, address: tokenAddress, chain, decimals, symbol, project, feeData, protectionInfo } = token
-      const logoUrl = project?.logo?.url
-      const { isSpam, safetyLevel, spamCode } = project || {}
-      const chainId = fromGraphQLChain(chain)
-
-      const currency = buildCurrency({
-        chainId,
-        address: tokenAddress,
-        decimals,
-        symbol,
-        name,
-        buyFeeBps: feeData?.buyFeeBps,
-        sellFeeBps: feeData?.sellFeeBps,
-      })
-
-      if (!currency) {
-        return
-      }
-
-      const id = currencyId(currency)
-
-      const currencyInfo = buildCurrencyInfo({
-        currency,
-        currencyId: id,
-        logoUrl,
-        isSpam,
-        safetyInfo: getCurrencySafetyInfo(safetyLevel, protectionInfo),
-        spamCode,
-      })
-
-      const portfolioBalance = buildPortfolioBalance({
-        id: tokenBalanceId,
-        cacheId: `${tokenBalanceType}:${tokenBalanceId}`,
-        quantity,
-        balanceUSD: denominatedValue?.value,
-        currencyInfo,
-        relativeChange24: tokenProjectMarket?.relativeChange24?.value,
-        isHidden,
-      })
-
-      byId[id] = portfolioBalance
-    })
-
-    return byId
-  }, [balancesForAddress])
+  const formattedData = useMemo(
+    () => portfolioBalancesByIdFromTokenBalances(balancesForAddress),
+    [balancesForAddress],
+  )
 
   const retry = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<Record<CurrencyId, PortfolioBalance>>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<Record<CurrencyId, PortfolioBalance>>> => {
+      if (!address) {
+        return {
+          data: formattedData || {},
+          loading: false,
+          networkStatus: NetworkStatus.ready,
+        } as ApolloQueryResult<Record<CurrencyId, PortfolioBalance>>
+      }
       await refetch({ ownerAddress: address, valueModifiers })
       // Return a result that matches the expected type
       return {
@@ -190,20 +332,6 @@ export function usePortfolioBalances({
   }
 }
 
-const PORTFOLIO_BALANCE_CACHE = new Map<string, PortfolioBalance>()
-
-function buildPortfolioBalance(args: PortfolioBalance): PortfolioBalance {
-  const cachedPortfolioBalance = PORTFOLIO_BALANCE_CACHE.get(args.cacheId)
-
-  if (cachedPortfolioBalance && isEqual(cachedPortfolioBalance, args)) {
-    // This allows us to better memoize components that use a `portfolioBalance` as a dependency.
-    return cachedPortfolioBalance
-  }
-
-  PORTFOLIO_BALANCE_CACHE.set(args.cacheId, args)
-  return args
-}
-
 export function usePortfolioTotalValue({
   address,
   pollInterval,
@@ -215,10 +343,11 @@ export function usePortfolioTotalValue({
   onCompleted?: () => void
   fetchPolicy?: WatchQueryFetchPolicy
 }): GqlResult<PortfolioTotalValue> & { networkStatus: NetworkStatus } {
-  const { fetchPolicy: internalFetchPolicy, pollInterval: internalPollInterval } = usePlatformBasedFetchPolicy({
-    fetchPolicy,
-    pollInterval,
-  })
+  const { fetchPolicy: internalFetchPolicy, pollInterval: internalPollInterval } =
+    usePlatformBasedFetchPolicy({
+      fetchPolicy,
+      pollInterval,
+    })
 
   const valueModifiers = usePortfolioValueModifiers(address)
   const { gqlChains } = useEnabledChains()
@@ -256,11 +385,28 @@ export function usePortfolioTotalValue({
   }, [portfolioForAddress])
 
   const retry = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<PortfolioTotalValue>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<PortfolioTotalValue>> => {
+      if (!address) {
+        return {
+          data: formattedData || {
+            balanceUSD: undefined,
+            percentChange: undefined,
+            absoluteChangeUSD: undefined,
+          },
+          loading: false,
+          networkStatus: NetworkStatus.ready,
+        } as ApolloQueryResult<PortfolioTotalValue>
+      }
       await refetch({ ownerAddress: address, valueModifiers })
       // Return a result that matches the expected type
       return {
-        data: formattedData || { balanceUSD: undefined, percentChange: undefined, absoluteChangeUSD: undefined },
+        data: formattedData || {
+          balanceUSD: undefined,
+          percentChange: undefined,
+          absoluteChangeUSD: undefined,
+        },
         loading: false,
         networkStatus: 7, // ready
       } as ApolloQueryResult<PortfolioTotalValue>
@@ -277,12 +423,32 @@ export function usePortfolioTotalValue({
   }
 }
 
+/**
+ * Reads cached portfolio total USD for analytics without triggering network fetches.
+ * Portfolio screens / updaters own refresh; swap telemetry should reuse cache only
+ * (aligned with apps/web `useTotalBalancesUsdForAnalytics` and wallet telemetry hooks).
+ */
+export function useTotalBalancesUsdForAnalytics(address?: Address): number | undefined {
+  const valueModifiers = usePortfolioValueModifiers(address)
+  const { gqlChains } = useEnabledChains()
+
+  const { data } = usePortfolioBalancesQuery({
+    fetchPolicy: 'cache-only',
+    variables: address ? { ownerAddress: address, valueModifiers, chains: gqlChains } : undefined,
+    skip: !address,
+  })
+
+  return data?.portfolios?.[0]?.tokensTotalDenominatedValue?.value
+}
+
 interface TokenOverrides {
   tokenIncludeOverrides: ContractInput[]
   tokenExcludeOverrides: ContractInput[]
 }
 
-export function usePortfolioValueModifiers(addresses?: Address | Address[]): PortfolioValueModifier[] | undefined {
+export function usePortfolioValueModifiers(
+  addresses?: Address | Address[],
+): PortfolioValueModifier[] | undefined {
   // Memoize array creation if passed a string to avoid recomputing at every render
   const addressArray = useMemo(
     () => (!addresses ? [] : Array.isArray(addresses) ? addresses : [addresses]),
@@ -294,7 +460,9 @@ export function usePortfolioValueModifiers(addresses?: Address | Address[]): Por
   const hideSmallBalances = useHideSmallBalancesSetting()
 
   const modifiers = useMemo<PortfolioValueModifier[]>(() => {
-    const { tokenIncludeOverrides, tokenExcludeOverrides } = Object.entries(currencyIdToTokenVisibility).reduce(
+    const { tokenIncludeOverrides, tokenExcludeOverrides } = Object.entries(
+      currencyIdToTokenVisibility,
+    ).reduce(
       (acc: TokenOverrides, [key, tokenVisibility]) => {
         const contractInput = currencyIdToContractInput(key)
         if (tokenVisibility.isVisible) {
@@ -331,12 +499,16 @@ export function usePortfolioValueModifiers(addresses?: Address | Address[]): Por
  *          (or defaultChainId if no chainId is provided) when no highest balance is found
  *
  */
-export function useHighestBalanceNativeCurrencyId(address: Address, chainId?: UniverseChainId): CurrencyId {
+export function useHighestBalanceNativeCurrencyId(
+  address: Address,
+  chainId?: UniverseChainId,
+): CurrencyId {
   const { data } = useSortedPortfolioBalances({ address })
   const { defaultChainId } = useEnabledChains()
-  const highestBalance = data?.balances.find(
+  const highestBalance = data.balances.find(
     (balance) =>
-      balance.currencyInfo.currency.isNative && (!chainId || balance.currencyInfo.currency.chainId === chainId),
+      balance.currencyInfo.currency.isNative &&
+      (!chainId || balance.currencyInfo.currency.chainId === chainId),
   )?.currencyInfo.currencyId
 
   if (highestBalance) {
@@ -409,16 +581,23 @@ export function useTokenBalancesGroupedByVisibility({
  *    If undefined, query will run only once.
  * @param onCompleted callback
  * @returns SortedPortfolioBalances object with `balances` and `hiddenBalances`
+ *   (always defined; both arrays are empty while the first fetch is in flight)
  */
 export function useSortedPortfolioBalances({
   address,
   pollInterval,
   onCompleted,
+  fetchPolicy,
 }: {
   address?: Address
   pollInterval?: PollingInterval
   onCompleted?: () => void
-}): GqlResult<SortedPortfolioBalances> & { networkStatus: NetworkStatus } {
+  /**
+   * Web Mini Portfolio Tokens tab uses `cache-only` after AdaptiveTokenBalancesProvider hover prefetch
+   * so opening the drawer does not issue a duplicate PortfolioBalances network request.
+   */
+  fetchPolicy?: WatchQueryFetchPolicy
+}): UseSortedPortfolioBalancesResult {
   const { isTestnetModeEnabled } = useEnabledChains()
 
   // Fetch all balances including small balances and spam tokens because we want to return those in separate arrays
@@ -431,32 +610,36 @@ export function useSortedPortfolioBalances({
     address,
     pollInterval,
     onCompleted,
-    fetchPolicy: 'cache-and-network',
+    fetchPolicy,
   })
 
   const { shownTokens, hiddenTokens } = useTokenBalancesGroupedByVisibility({ balancesById })
 
+  // Memoize so consumers (TokensTab virtual list, etc.) keep stable array identities across renders.
+  const data = useMemo<SortedPortfolioBalances>(
+    () => ({
+      balances: sortPortfolioBalances({ balances: shownTokens ?? [], isTestnetModeEnabled }),
+      hiddenBalances: sortPortfolioBalances({ balances: hiddenTokens ?? [], isTestnetModeEnabled }),
+    }),
+    [shownTokens, hiddenTokens, isTestnetModeEnabled],
+  )
+
   const retry = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<SortedPortfolioBalances>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<SortedPortfolioBalances>> => {
       await refetch?.(_variables)
-      // Return a result that matches the expected type
       return {
-        data: {
-          balances: sortPortfolioBalances({ balances: shownTokens || [], isTestnetModeEnabled }),
-          hiddenBalances: sortPortfolioBalances({ balances: hiddenTokens || [], isTestnetModeEnabled }),
-        },
+        data,
         loading: false,
-        networkStatus: 7, // ready
+        networkStatus: NetworkStatus.ready,
       } as ApolloQueryResult<SortedPortfolioBalances>
     },
-    [refetch, shownTokens, hiddenTokens, isTestnetModeEnabled],
+    [refetch, data],
   )
 
   return {
-    data: {
-      balances: sortPortfolioBalances({ balances: shownTokens || [], isTestnetModeEnabled }),
-      hiddenBalances: sortPortfolioBalances({ balances: hiddenTokens || [], isTestnetModeEnabled }),
-    },
+    data,
     loading,
     networkStatus,
     refetch: retry,
@@ -474,18 +657,22 @@ export function sortPortfolioBalances({
   balances: PortfolioBalance[]
   isTestnetModeEnabled: boolean
 }): PortfolioBalance[] {
+  const sortableBalances = balances.filter((balance) => Number.isFinite(balance.quantity))
+
   if (isTestnetModeEnabled) {
-    const sortedNativeBalances = balances
+    const sortedNativeBalances = sortableBalances
       .filter((b) => b.currencyInfo.currency.isNative)
       .sort((a, b) => b.quantity - a.quantity)
 
-    const sortedNonNativeBalances = sortByName(balances.filter((b) => !b.currencyInfo.currency.isNative))
+    const sortedNonNativeBalances = sortByName(
+      sortableBalances.filter((b) => !b.currencyInfo.currency.isNative),
+    )
 
     return [...sortedNativeBalances, ...sortedNonNativeBalances]
   }
 
-  const balancesWithUSDValue = balances.filter((b) => b.balanceUSD)
-  const balancesWithoutUSDValue = balances.filter((b) => !b.balanceUSD)
+  const balancesWithUSDValue = sortableBalances.filter((b) => b.balanceUSD)
+  const balancesWithoutUSDValue = sortableBalances.filter((b) => !b.balanceUSD)
 
   return [
     ...balancesWithUSDValue.sort((a, b) => {
@@ -548,15 +735,18 @@ export function usePortfolioCacheUpdater(address: string): PortfolioCacheUpdater
           tokensTotalDenominatedValue(amount: Reference | IAmount, { isReference }) {
             if (isReference(amount)) {
               // I don't think this should ever happen, but this is required to keep TS happy after upgrading to @apollo/client > 3.8.
-              getLogger().error(new Error('Unable to modify cache for `tokensTotalDenominatedValue`'), {
-                tags: {
-                  file: 'balances.ts',
-                  function: 'usePortfolioCacheUpdater',
+              getLogger().error(
+                new Error('Unable to modify cache for `tokensTotalDenominatedValue`'),
+                {
+                  tags: {
+                    file: 'balances.ts',
+                    function: 'usePortfolioCacheUpdater',
+                  },
+                  extra: {
+                    portfolioId: apolloClient.cache.identify(cachedPortfolio),
+                  },
                 },
-                extra: {
-                  portfolioId: apolloClient.cache.identify(cachedPortfolio),
-                },
-              })
+              )
               return amount
             }
 

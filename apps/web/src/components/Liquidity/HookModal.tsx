@@ -4,7 +4,7 @@ import {
   getFlagsFromContractAddress,
 } from 'components/Liquidity/utils'
 import { GetHelpHeader } from 'components/Modal/GetHelpHeader'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyHelper } from 'theme/components/CopyHelper'
 import { Button, Checkbox, Flex, HeightAnimator, Separator, Text, TouchableArea } from 'ui/src'
@@ -14,12 +14,13 @@ import { DocumentList } from 'ui/src/components/icons/DocumentList'
 import { Page } from 'ui/src/components/icons/Page'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { Modal } from 'uniswap/src/components/modals/Modal'
+import { TOKEN_SELECTOR_WEB_MAX_WIDTH } from 'uniswap/src/components/TokenSelector/TokenSelector'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
-import { Address } from 'viem'
 
 function HookWarnings({ flags, hasDangerous }: { flags: FlagWarning[]; hasDangerous: boolean }) {
   const { t } = useTranslation()
@@ -85,7 +86,7 @@ export function HookModal({
   onContinue,
   address,
 }: {
-  address: Address
+  address?: Address
   isOpen: boolean
   onClose: () => void
   onClearHook: () => void
@@ -93,6 +94,10 @@ export function HookModal({
 }) {
   const { t } = useTranslation()
   const [disclaimerChecked, setDisclaimerChecked] = useState(false)
+
+  useEffect(() => {
+    setDisclaimerChecked(false)
+  }, [isOpen])
 
   const handleClearHook = () => {
     onClearHook()
@@ -149,6 +154,7 @@ export function HookModal({
       name={ModalName.Hook}
       onClose={onClose}
       isModalOpen={isOpen}
+      maxWidth={TOKEN_SELECTOR_WEB_MAX_WIDTH}
       analyticsProperties={{ hook_address: address, hasDangerous }}
     >
       <HeightAnimator animation="fast">
@@ -225,6 +231,7 @@ export function HookModal({
                 isDisabled={!canContinue}
                 size="small"
                 variant="branded"
+                testID={TestID.HookModalContinueButton}
                 onPress={handleContinue}
               >
                 {t('common.button.continue')}

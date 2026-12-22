@@ -17,7 +17,6 @@ import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 import { Chain } from '../../../types/chain.js'
 import { ChainId, SafetyLevel } from '../../../types/tradingApi.js'
 import type { LocalTokenDataSource } from '../../../types/dataSource.types.js'
-import type { Image } from '../../../types/dataSource.types.js'
 import type {
   GetSwappableTokensResponse,
   SwappableToken,
@@ -28,11 +27,16 @@ import {
   getNativeTokenInfoForSwappableTokens,
   getWrappedAddressForSwappableTokens,
   ETHEREUM_MAINNET_CHAIN_ID,
-  ETH_CHAIN_DISPLAY_ORDER,
-  BNB_CHAIN_ID,
-  BNB_BRIDGED_WETH_ADDRESS,
   BRIDGING_CHAIN_IDS_FROM_LOCAL_MAPPINGS,
+  getMainnetNativeBridgingDisplayChainOrder,
+  getChainOrderForBridgedToken,
+  OFFICIAL_CROSS_CHAIN_ETH_DISPLAY_CHAIN_IDS,
 } from '../config/swappableTokensConfig.js'
+import {
+  resolveCrossChainBridgingLookupAddress,
+  resolveCrossChainBridgingResponse,
+  type CrossChainBridgingResponse,
+} from '../config/officialCrossChainEthBridging.js'
 import { validateSwappableTokensConfig } from '../config/swappableTokensConfig.js'
 import { getCached, setCached } from '../../../graphql/utils/graphQLcache.js'
 import { getSwappableTokensTTLMs } from '../../../services/routeCacheTTL.js'
@@ -41,7 +45,6 @@ import { AddressValidator } from '../../../graphql/utils/validation.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../../../graphql/utils/currencyResolver.js'
 import { getLocalTokenFromService, getTokenProject } from '../../../utils/getTokenProject.js'
 import { getCurrentTimestamp } from '../../../services/time-helpers/index.js'
-import { getBridgeTokenAddressesFlat } from '../../../services/chainInfoService.js'
 import {
   getChainAddressInfo,
   getChainFromChainId,
@@ -58,9 +61,12 @@ import {
 } from '../../../constants/chainAddresses.js'
 import { getTokenInfoFromRpcFile } from '../../../services/tokenInfoFromRpcLoader.js'
 import { getTokensFromTokenListForChain } from './chainifiedTokenList.js'
-import { createSwappableToken } from '../utils/createSwappableToken.js'
-import { getBridgeInfo, getBridgedVariantsFromBridgeInfo } from '../../../utils/bridgeInfo.js'
-import { getChainOrderForBridgedToken } from '../config/swappableTokensConfig.js'
+import { createSwappableToken, type CreateSwappableTokenProject } from '../utils/createSwappableToken.js'
+import {
+  mapLocalTokenProjectToSwappableProject,
+  mapTokenProjectToSwappableProject,
+} from '../utils/mapSwappableTokenProject.js'
+import { getBridgedVariantsFromBridgeInfo } from '../../../utils/bridgeInfo.js'
 
 /** 与前端一致：前端不传 limit，服务端固定返回条数上限 */
 const SWAPPABLE_TOKENS_RESPONSE_LIMIT = 100
@@ -68,6 +74,53 @@ const SWAPPABLE_TOKENS_RESPONSE_LIMIT = 100
 const SWAPPABLE_TOKENS_CACHE_ENABLED = true
 
 const BATCH_SIZE_SAME_CHAIN = 30
+
+type BridgingTokenProject = CreateSwappableTokenProject
+
+/**
+ * Official cross-network row chains (e.g. Linea 59144) may appear in the UI list before
+ * CHAIN_ID_TO_CHAIN / GraphQL enum support; use display metadata instead of skipping.
+ */
+async function resolveBridgingTokenRowMetadata(
+  chainId: number,
+  lookupAddress: string,
+  display: CrossChainBridgingResponse | null,
+  isMainnetNativeIn: boolean,
+): Promise<{
+  decimals: number
+  symbol: string
+  name: string
+  project: BridgingTokenProject
+}> {
+  const chainSupported = AddressValidator.validateChainFromChainIdSafe(chainId, 'chainId') != null
+  if (
+    isMainnetNativeIn &&
+    display &&
+    OFFICIAL_CROSS_CHAIN_ETH_DISPLAY_CHAIN_IDS.includes(chainId)
+  ) {
+    return {
+      decimals: 18,
+      symbol: display.symbol,
+      name: display.name,
+      project: {
+        logo: null,
+        safetyLevel: SafetyLevel.VERIFIED,
+        isSpam: false,
+      },
+    }
+  }
+  if (chainSupported) {
+    const tokenInfo = await getTokenInfo(lookupAddress, chainId)
+    const project = await getTokenProject(chainId, lookupAddress)
+    return {
+      decimals: tokenInfo?.decimals ?? 18,
+      symbol: display?.symbol ?? tokenInfo?.symbol ?? UNKNOWN_TOKEN_SYMBOL,
+      name: display?.name ?? tokenInfo?.name ?? 'Unknown Token',
+      project: mapTokenProjectToSwappableProject(project),
+    }
+  }
+  throw new Error(`Unsupported chain for bridging metadata: ${chainId}`)
+}
 
 /**
  * Extract numeric 24h volume from local token market (for same-chain sort by volume).
@@ -139,9 +192,6 @@ async function getSameChainSwappableTokens(
         backendChainId,
         wrappedAddress || NATIVE_ADDRESS_FOR_TRADING_API
       )
-      const nativeLogo = nativeProject?.logo?.url?.trim()
-        ? { url: nativeProject.logo.url.trim() }
-        : null
       result.push(
         createSwappableToken(
           NATIVE_ADDRESS_FOR_TRADING_API,
@@ -149,11 +199,7 @@ async function getSameChainSwappableTokens(
           nativeTokenInfo.decimals,
           nativeTokenInfo.symbol,
           nativeTokenInfo.name,
-          {
-            logo: nativeLogo as unknown as Image,
-            safetyLevel: (nativeProject?.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
-            isSpam: nativeProject?.isSpam ?? false,
-          }
+          mapTokenProjectToSwappableProject(nativeProject),
         )
       )
       seenAddresses.add(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())
@@ -238,25 +284,9 @@ async function getSameChainSwappableTokens(
             name = tokenInfo.name
           }
           const project = token.project
-            ? {
-                logo: token.project.logo?.url?.trim() ? { url: token.project.logo.url.trim() } : null,
-                safetyLevel: (token.project.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
-                isSpam: token.project.isSpam ?? false,
-              }
-            : await getTokenProject(backendChainId, tokenAddr).then((p) =>
-                p
-                  ? {
-                      logo: p.logo?.url?.trim() ? { url: p.logo.url.trim() } : null,
-                      safetyLevel: (p.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
-                      isSpam: p.isSpam ?? false,
-                    }
-                  : { logo: null, safetyLevel: SafetyLevel.VERIFIED as SafetyLevel, isSpam: false }
-              )
-          return createSwappableToken(tokenAddr, backendChainId, decimals, symbol, name, {
-            logo: project.logo as unknown as Image,
-            safetyLevel: project.safetyLevel,
-            isSpam: project.isSpam,
-          })
+            ? mapLocalTokenProjectToSwappableProject(token.project)
+            : mapTokenProjectToSwappableProject(await getTokenProject(backendChainId, tokenAddr))
+          return createSwappableToken(tokenAddr, backendChainId, decimals, symbol, name, project)
         } catch {
           return null
         }
@@ -288,115 +318,50 @@ export async function getSwappableTokensFromBridgeInfo(
   if (variants.length === 0) {return []}
 
   const config = loadSwappableTokensConfig()
+  const isMainnetNativeIn =
+    sourceChainId === ETHEREUM_MAINNET_CHAIN_ID &&
+    tokenAddress.toLowerCase() === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
   const configuredIds = options?.configuredChainIds ?? config.configuredSubgraphChainIds
-  const order = await getChainOrderForBridgedToken(tokenAddress, sourceChainId, configuredIds)
+  const order = isMainnetNativeIn
+    ? [...getMainnetNativeBridgingDisplayChainOrder()]
+    : await getChainOrderForBridgedToken(tokenAddress, sourceChainId, configuredIds)
   const limit = options?.limit ?? SWAPPABLE_TOKENS_RESPONSE_LIMIT
 
   const result: SwappableToken[] = []
   const byChainId = new Map(variants.map((v) => [v.chainId, v.address]))
-  const { getTokenProject } = await import('../../../utils/getTokenProject.js')
   for (const chainId of order) {
-    const address = byChainId.get(chainId)
-    if (!address) {continue}
+    const bridgeAddress = byChainId.get(chainId)
+    if (!isMainnetNativeIn && !bridgeAddress) {continue}
+    const display = isMainnetNativeIn
+      ? resolveCrossChainBridgingResponse(chainId)
+      : null
+    const lookupAddress = isMainnetNativeIn
+      ? resolveCrossChainBridgingLookupAddress(chainId, bridgeAddress ?? null)
+      : bridgeAddress!
+    const responseAddress = display?.address ?? bridgeAddress!
     try {
-      const tokenInfo = await getTokenInfo(address, chainId)
-      const project = await getTokenProject(chainId, address)
-      const safetyLevel: SafetyLevel =
-        (project?.safetyLevel as unknown as SafetyLevel | undefined) ?? SafetyLevel.VERIFIED
+      const { decimals, symbol, name, project } = await resolveBridgingTokenRowMetadata(
+        chainId,
+        lookupAddress,
+        display,
+        isMainnetNativeIn,
+      )
       result.push(
         createSwappableToken(
-          address,
-          chainId as unknown as ChainId,
-          tokenInfo?.decimals ?? 18,
-          tokenInfo?.symbol ?? UNKNOWN_TOKEN_SYMBOL,
-          tokenInfo?.name ?? 'Unknown Token',
-          {
-            logo: project?.logo ?? null,
-            safetyLevel,
-            isSpam: project?.isSpam ?? false,
-          }
+          responseAddress,
+          chainId,
+          decimals,
+          symbol,
+          name,
+          project,
         )
       )
       if (result.length >= limit) {break}
     } catch (err) {
-      getLogger().debug('getSwappableTokensFromBridgeInfo: skip token', { chainId, address, error: err })
+      getLogger().debug('getSwappableTokensFromBridgeInfo: skip token', { chainId, address: responseAddress, error: err })
     }
   }
   return result
-}
-
-
-/**
- * Get bridged token actual address.
- * Schema (from token-list-bridge-utils verify.ts): extensions.bridgeInfo[destChainId].tokenAddress
- * Data: getBridgeInfo (bridgeInfo.ts) 必须只从 tokenlist.json（chainified list）
- * from packages/token-list-bridge-utils/output/tokenlist-with-bridgeinfo.json (chainify) is preferred when present.
- *
- * Step 1) get bridgeInfo; Step 2) use first key as destChainId; Step 3) bridgeInfo[destChainId].tokenAddress
- *
- * @param chainId - Chain ID (token on source chain)
- * @param tokenAddress - Token address on source chain
- * @returns { actualAddress, actualChainId } or null
- */
-async function getBridgedTokenActualAddress(chainId: number, tokenAddress: string): Promise<{ actualAddress: string; actualChainId: number } | null> {
-  try {
-    // Step 1: Get bridgeInfo (extensions.bridgeInfo: Record<chainId, { tokenAddress }>)
-    const bridgeInfo = await getBridgeInfo(tokenAddress, chainId)
-    if (!bridgeInfo || typeof bridgeInfo !== 'object') {
-      getLogger().debug('getBridgedTokenActualAddress: No bridgeInfo found', { chainId, tokenAddress })
-      return null
-    }
-
-    // Step 2: Use first key in bridgeInfo as destChainId
-    const firstKey = Object.keys(bridgeInfo)[0]
-    if (!firstKey) {
-      getLogger().error('getBridgedTokenActualAddress: bridgeInfo empty', { chainId, tokenAddress })
-      return null
-    }
-    const destChainId = parseInt(firstKey, 10)
-    if (Number.isNaN(destChainId)) {
-      getLogger().error('getBridgedTokenActualAddress: Invalid destChainId', { chainId, firstKey })
-      return null
-    }
-
-    // Step 3: bridgeInfo[destChainId].tokenAddress (schema from verify.ts)
-    const bridgeInfoEntry = bridgeInfo[String(destChainId)]
-    const tokenAddressFromBridgeInfo = bridgeInfoEntry?.tokenAddress
-    if (!tokenAddressFromBridgeInfo) {
-      getLogger().debug('getBridgedTokenActualAddress: No bridgeInfo[destChainId].tokenAddress', {
-        chainId,
-        tokenAddress,
-        destChainId,
-      })
-      return null
-    }
-
-    const actualAddress = tokenAddressFromBridgeInfo.trim().toLowerCase()
-    const actualChainId = destChainId
-
-    const knownAddresses = getBridgeTokenAddressesFlat()
-    const bridgeAddress = knownAddresses.find((addr) => addr.toLowerCase() === actualAddress)
-    const resolvedAddress = bridgeAddress ?? actualAddress
-
-    if (!bridgeAddress) {
-      getLogger().error('getBridgedTokenActualAddress: Address not in bridge token list', {
-        chainId,
-        tokenAddress,
-        actualChainId,
-        actualAddress: resolvedAddress,
-      })
-    }
-
-    return { actualAddress: resolvedAddress.toLowerCase(), actualChainId }
-  } catch (error) {
-    getLogger().error('getBridgedTokenActualAddress: Error getting bridged token address', {
-      chainId,
-      tokenAddress,
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    })
-    return null
-  }
 }
 
 
@@ -470,7 +435,11 @@ async function getTokenFromLocalTokenService(
   tokenAddress: string,
 ): Promise<{ status: 'fulfilled'; value: LocalTokenDataSource | null; } | { status: 'rejected'; reason: string; }> {
   try {
-    const token = await getLocalTokenFromService(mapGraphqlChainToTradingApiChainId(chain) as  number, tokenAddress)
+    const tradingApiChainId = mapGraphqlChainToTradingApiChainId(chain)
+    if (tradingApiChainId == null) {
+      return { status: 'rejected', reason: `Unsupported chain for localTokenService: ${chain}` }
+    }
+    const token = await getLocalTokenFromService(tradingApiChainId, tokenAddress)
     if (token) {
       return { status: 'fulfilled', value: token }
     } else {
@@ -478,7 +447,7 @@ async function getTokenFromLocalTokenService(
     }
   } catch (error) {
     getLogger().error('Error in getTokenFromLocalTokenService', {
-      chain: chain as unknown as string,
+      chain,
       tokenAddress: tokenAddress.toLowerCase(),
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
@@ -644,43 +613,9 @@ export async function getSwappableTokensService(
     stablecoinSymbol,
   })
 
-  // ✅ 特殊处理：chainId 143 (Wormhole 桥接代币虚拟链)
-  // 如果查询的是 chainId 143 上的代币，需要获取实际桥接地址
-  let actualTokenAddress = normalizedTokenIn
-  let actualChainId = backendChainId
-  let actualChain = chainName
-  if (backendChainId === ChainId._143 && !isNativeToken) {
-    const bridgedInfo = await getBridgedTokenActualAddress(backendChainId, normalizedTokenIn)
-    if (bridgedInfo) {
-      actualTokenAddress = bridgedInfo.actualAddress
-      actualChainId = bridgedInfo.actualChainId
-      // 将实际 chainId 转换为 Chain 枚举
-      try {
-        actualChain = AddressValidator.validateChainFromChainId(actualChainId, 'actualChainId')
-        getLogger().info('Using bridged token actual address', {
-          virtualChainId: backendChainId,
-          virtualAddress: normalizedTokenIn,
-          actualChainId,
-          actualAddress: actualTokenAddress,
-          actualChain,
-        })
-      } catch (error) {
-        getLogger().warn('Failed to validate actual chainId for bridged token', {
-          virtualChainId: backendChainId,
-          virtualAddress: normalizedTokenIn,
-          actualChainId,
-          error: error instanceof Error ? error.message : String(error),
-        })
-        // 如果验证失败，使用原始值
-        actualChain = chainName
-      }
-    } else {
-      getLogger().debug('No bridgeInfo found for chainId 143 token, using original address', {
-        chainId: backendChainId,
-        tokenAddress: normalizedTokenIn,
-      })
-    }
-  }
+  const actualTokenAddress = normalizedTokenIn
+  const actualChainId = backendChainId
+  const actualChain = chainName
 
   // ✅ 当 tokenIn 为原生时：返回「请求链」的同链可兑换代币列表（同链主网列表）。以以太坊主网 L1 为依赖网络：
   //    chainify 从 L1 列表生成多链 tokenlist.json，同链主网列表 = 本服务从 chainifiedTokenList 取「请求链」上的代币并构建 SwappableToken。
@@ -709,104 +644,40 @@ export async function getSwappableTokensService(
       tokenIn: NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase(),
       tokenInChainId: backendChainId,
     })
-    let sameChainTokens: SwappableToken[]
-    let fromCache = false
 
     if (SWAPPABLE_TOKENS_CACHE_ENABLED) {
-      const cached = getCached<SwappableToken[]>(cacheKey)
-      if (cached && Array.isArray(cached)) {
-        sameChainTokens = cached
-        fromCache = true
-        getLogger().debug('swappable_tokens: Cache HIT (native tokenIn, same-chain)', { chainName, cacheKey, tokenCount: sameChainTokens.length })
-      } else {
-        sameChainTokens = await getSameChainSwappableTokens(backendChainId, chainName)
-        const effectiveTTL = getSwappableTokensTTLMs()
-        setCached(cacheKey, sameChainTokens, effectiveTTL)
+      const cachedResponse = getCached<GetSwappableTokensResponse>(cacheKey)
+      if (cachedResponse?.tokens) {
+        getLogger().debug('swappable_tokens: Cache HIT', {
+          chainName,
+          backendChainId,
+          cacheKey,
+          tokenCount: cachedResponse.tokens.length,
+        })
+        return cachedResponse
       }
-    } else {
-      sameChainTokens = await getSameChainSwappableTokens(backendChainId, chainName)
     }
+
+    const sameChainTokens = await getSameChainSwappableTokens(backendChainId, chainName)
 
     // 用主网原生 ETH 查询可桥接链：tokenInChainId === ETHEREUM_MAINNET_CHAIN_ID（1）= 前端 ChainId._1
     // 返回：1）「用 ETH 结算的网络」L2 的原生代币；2）BNB (56) 的桥接 WETH（Binance-Peg WETH 0x2170...），与 token-list-bridge-utils ChainId.BNB / local_mappings/bnb.json 一致
     let tokens: SwappableToken[]
     if (backendChainId === ETHEREUM_MAINNET_CHAIN_ID) {
-      const nativeAddrLower = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
-      const configuredChainIds = finalConfig.configuredSubgraphChainIds as readonly number[]
-      const ethChainSet = new Set(
-        (ETH_CHAIN_DISPLAY_ORDER as readonly number[]).filter((cid) => cid !== ETHEREUM_MAINNET_CHAIN_ID)
-      )
-      // Iterate in config order (not ETH_CHAIN_DISPLAY_ORDER) so ordering validation passes
-      const chainIdsForBridging = configuredChainIds.filter(
-        (cid) => Number(cid) !== ETHEREUM_MAINNET_CHAIN_ID
-      )
-      const configuredChainNatives: SwappableToken[] = []
-      for (const cid of chainIdsForBridging) {
-        const cidNum = Number(cid)
-        // BNB (56): add bridged WETH (Binance-Peg WETH)
-        if (cidNum === BNB_CHAIN_ID) {
-          try {
-            const project = await getTokenProject(BNB_CHAIN_ID, BNB_BRIDGED_WETH_ADDRESS)
-            configuredChainNatives.push(
-              createSwappableToken(
-                BNB_BRIDGED_WETH_ADDRESS.toLowerCase(),
-                BNB_CHAIN_ID as unknown as ChainId,
-                18,
-                'WETH',
-                'Wrapped Ether',
-                {
-                  logo: (project?.logo as { url: string } | null) ?? null,
-                  safetyLevel: (project?.safetyLevel as unknown as SafetyLevel) ?? SafetyLevel.VERIFIED,
-                  isSpam: project?.isSpam ?? false,
-                }
-              )
-            )
-          } catch (err) {
-            getLogger().debug('swappable_tokens: skip BNB bridged WETH', { chainId: BNB_CHAIN_ID, error: err instanceof Error ? err.message : String(err) })
-          }
-          continue
-        }
-        // ETH chains: add native token
-        if (!ethChainSet.has(cidNum)) {continue}
-        const native = getNativeTokenForChain(cidNum)
-        const chainForCid = getChainFromChainId(cidNum)
-        if (!native || !chainForCid) {continue}
-        try {
-          const wrapped = getWrappedNativeAddressByChain(chainForCid)
-          const project = await getTokenProject(cidNum, wrapped)
-          const logo = project?.logo ?? null
-          configuredChainNatives.push(
-            createSwappableToken(
-              native.address,
-              cidNum,
-              native.decimals,
-              native.symbol,
-              native.name,
-              {
-                logo: logo as { url: string } | null,
-                safetyLevel: (project?.safetyLevel as unknown as SafetyLevel) ?? SafetyLevel.VERIFIED,
-                isSpam: project?.isSpam ?? false,
-              }
-            )
-          )
-        } catch (err) {
-          getLogger().debug('swappable_tokens: skip configured chain native', { chainId: cidNum, error: err instanceof Error ? err.message : String(err) })
-        }
-      }
-      const sameChainWithoutMainnetNative = sameChainTokens.filter(
-        (t) => !(t.address.toLowerCase() === nativeAddrLower && t.chainId === ETHEREUM_MAINNET_CHAIN_ID)
-      )
-      // 满足注释与前端 bridging 需求：先返回主网原生 + 各 L2/桥接链原生（供 useNumBridgingChains / useBridgingSupportedChainIds 识别多链），再返回主网同链 ERC20；否则 slice(0, limit) 会先填满同链导致其他链被截断。
       const mainnetNative = getNativeTokenForChain(ETHEREUM_MAINNET_CHAIN_ID)
       const chain1Tokens: SwappableToken[] = []
       if (mainnetNative) {
         const chainForMainnet = getChainFromChainId(ETHEREUM_MAINNET_CHAIN_ID)
-        let project = { logo: null as { url: string } | null, safetyLevel: SafetyLevel.VERIFIED, isSpam: false }
+        let project: CreateSwappableTokenProject = {
+          logo: null,
+          safetyLevel: SafetyLevel.VERIFIED,
+          isSpam: false,
+        }
         if (chainForMainnet) {
           try {
             const wrapped = getWrappedNativeAddressByChain(chainForMainnet)
             const p = await getTokenProject(ETHEREUM_MAINNET_CHAIN_ID, wrapped)
-            if (p) {project = { logo: p.logo as { url: string } | null, safetyLevel: (p.safetyLevel as unknown as SafetyLevel) ?? SafetyLevel.VERIFIED, isSpam: p.isSpam ?? false }}
+            project = mapTokenProjectToSwappableProject(p)
           } catch {
             // 使用默认 project
           }
@@ -814,37 +685,36 @@ export async function getSwappableTokensService(
         chain1Tokens.push(
           createSwappableToken(
             mainnetNative.address,
-            ETHEREUM_MAINNET_CHAIN_ID as unknown as ChainId,
+            ETHEREUM_MAINNET_CHAIN_ID,
             mainnetNative.decimals,
             mainnetNative.symbol,
             mainnetNative.name,
-            project
+            project,
           )
         )
       }
-      // 先放其他链原生（桥接用），再放同链 ERC20，保证 slice(0, limit) 后前端仍能拿到多 chainId
-      tokens = [...chain1Tokens, ...configuredChainNatives, ...sameChainWithoutMainnetNative].slice(0, limit)
+      const bridgingTokens = await getSwappableTokensFromBridgeInfo(
+        NATIVE_ADDRESS_FOR_TRADING_API,
+        ETHEREUM_MAINNET_CHAIN_ID,
+        { limit: SWAPPABLE_TOKENS_RESPONSE_LIMIT },
+      )
+      tokens = [...chain1Tokens, ...bridgingTokens].slice(0, limit)
     } else {
       tokens = sameChainTokens.slice(0, limit)
     }
     const duration = getCurrentTimestamp() - startTime
-    // 数据来源：token-list-bridge-utils chainify 输出的 tokenlist.json，经本服务按链过滤+本地合并后取前 limit 条
-    if (fromCache) {
-      getLogger().debug(
-        `Returned same-chain swappable tokens (native as tokenIn, from cache; source: chainified list), ${tokens.length} items (limit=${limit}) in ${duration}ms`,
-        { chainName, backendChainId, totalAvailable: sameChainTokens.length, tokenCount: tokens.length, fromCache: true, source: 'chainified token list (token-list-bridge-utils)' }
-      )
-    } else {
-      getLogger().info(
-        `Fetched same-chain swappable tokens (native as tokenIn; source: chainified list), returning ${tokens.length} items (limit=${limit}) in ${duration}ms`,
-        { chainName, backendChainId, totalAvailable: sameChainTokens.length, tokenCount: tokens.length, fromCache: false, source: 'chainified token list (token-list-bridge-utils)' }
-      )
-    }
+    getLogger().info(
+      `Fetched same-chain swappable tokens (native as tokenIn; source: chainified list), returning ${tokens.length} items (limit=${limit}) in ${duration}ms`,
+      { chainName, backendChainId, totalAvailable: sameChainTokens.length, tokenCount: tokens.length, fromCache: false, source: 'chainified token list (token-list-bridge-utils)' }
+    )
 
     const requestId = `req_${getCurrentTimestamp()}_${Math.random().toString(36).slice(2, 11)}`
     const response: GetSwappableTokensResponse = {
       requestId,
       tokens,
+    }
+    if (SWAPPABLE_TOKENS_CACHE_ENABLED) {
+      setCached(cacheKey, response, getSwappableTokensTTLMs())
     }
     return response
   }
@@ -863,7 +733,7 @@ export async function getSwappableTokensService(
     }
   }
 
-  // ✅ 对于 chainId 143 的桥接代币，使用实际地址和实际 chainId 查询
+  // On-chain token metadata for the requested (chainId, address)
   // 转换格式以匹配前端期望
   // 过滤垃圾代币（内部默认行为）
   // ✅ getTokenInfo 永远不会返回 null，它总是返回一个对象（即使失败也会返回默认值）
@@ -920,7 +790,7 @@ export async function getSwappableTokensService(
   // ✅ 获取代币项目信息（logo, safetyLevel, isSpam）
   // 前端类型定义：TokenProject = { logo: TokenProjectLogo | null; safetyLevel: SafetyLevel; isSpam: isSpam; }
   // TokenProjectLogo = { url: string }
-  let tokenProject: { logo: { url: string } | null; safetyLevel: SafetyLevel; isSpam: boolean } = {
+  let tokenProject: CreateSwappableTokenProject = {
     logo: null,
     safetyLevel: SafetyLevel.VERIFIED,
     isSpam: false,
@@ -931,40 +801,9 @@ export async function getSwappableTokensService(
     const actualChainFromId = AddressValidator.validateChainFromChainIdSafe(actualChainId, 'actualChainId')
     if (actualChainFromId) {
       const localToken = await getTokenFromLocalTokenService(actualChainFromId, actualTokenAddress)
-      if (localToken) {
-        const { getTokenProject } = await import('../../../utils/getTokenProject.js')
-        // getTokenProject 接受 chainId (number) 和 address
-        const chainIdForProject = actualChainId
-        const project = await getTokenProject(chainIdForProject, actualTokenAddress)
-        if (project) {
-          // ✅ 转换 logo 格式：前端期望 TokenProjectLogo = { url: string } | null
-          // 前端类型定义：TokenProjectLogo = { url: string }
-          // 不要包含 id 和 __typename，只保留 url
-          const logo: { url: string } | null = project.logo && project.logo.url && project.logo.url.trim() !== ''
-            ? { url: project.logo.url.trim() }
-            : null
-
-          // ✅ 转换 SafetyLevel（从 GraphQL SafetyLevel 到 Trading API SafetyLevel）
-          // 前端 SafetyLevel 枚举包含：BLOCKED, MEDIUM_WARNING, STRONG_WARNING, VERIFIED
-          // 直接映射，不需要转换 BLOCKED
-          let safetyLevel: SafetyLevel = SafetyLevel.VERIFIED
-          if (project.safetyLevel === 'VERIFIED') {
-            safetyLevel = SafetyLevel.VERIFIED
-          } else if (project.safetyLevel === 'MEDIUM_WARNING') {
-            safetyLevel = SafetyLevel.MEDIUM_WARNING
-          } else if (project.safetyLevel === 'STRONG_WARNING') {
-            safetyLevel = SafetyLevel.STRONG_WARNING
-          } else if (project.safetyLevel === 'BLOCKED') {
-            // ✅ 前端 SafetyLevel 枚举包含 BLOCKED，直接使用
-            safetyLevel = SafetyLevel.BLOCKED
-          }
-
-          tokenProject = {
-            logo,  // { url: string } | null
-            safetyLevel,  // SafetyLevel enum
-            isSpam: project.isSpam,  // boolean
-          }
-        }
+      if (localToken.status === 'fulfilled' && localToken.value) {
+        const project = await getTokenProject(actualChainId, actualTokenAddress)
+        tokenProject = mapTokenProjectToSwappableProject(project)
       }
     }
   } catch (error) {

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { clearCsrfToken, getCsrfToken } from 'utils/csrf'
+import {
+  getCsrfToken,
+  refreshToken as refreshCsrfTokenFromServer,
+} from 'utils/csrf'
 
 export function useCsrfToken() {
   const [token, setToken] = useState<string | null>(null)
@@ -12,6 +15,7 @@ export function useCsrfToken() {
     const fetchToken = async () => {
       try {
         setIsLoading(true)
+        // Join in-flight / cookie — never clear here (avoids racing Permit2 refreshToken).
         const newToken = await getCsrfToken()
         if (mounted) {
           setToken(newToken)
@@ -40,8 +44,8 @@ export function useCsrfToken() {
   const refreshToken = async (): Promise<string | null> => {
     try {
       setIsLoading(true)
-      clearCsrfToken()
-      const newToken = await getCsrfToken()
+      // Shared util joins in-flight then force-fetches — do not clearCsrfToken here.
+      const newToken = await refreshCsrfTokenFromServer()
       setToken(newToken)
       setError(null)
       return newToken

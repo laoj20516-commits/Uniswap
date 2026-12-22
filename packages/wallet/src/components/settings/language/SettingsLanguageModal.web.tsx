@@ -14,7 +14,11 @@ export function SettingsLanguageModal({ onClose }: SettingsLanguageModalProps): 
     <Modal name={ModalName.LanguageSelector} onClose={onClose}>
       <Flex p="$spacing4" pt="$spacing8">
         <Flex centered>
-          <Flex backgroundColor={opacify(10, DEP_accentColors.blue300)} borderRadius="$rounded12" p="$spacing12">
+          <Flex
+            backgroundColor={opacify(10, DEP_accentColors.blue300)}
+            borderRadius="$rounded12"
+            p="$spacing12"
+          >
             <Language color={DEP_accentColors.blue300} size="$icon.24" strokeWidth={1.5} />
           </Flex>
         </Flex>

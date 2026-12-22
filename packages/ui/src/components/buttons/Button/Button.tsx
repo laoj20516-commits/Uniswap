@@ -3,16 +3,21 @@ import { withStaticProperties, type GetProps, type TamaguiElement } from 'tamagu
 import { useLayoutAnimationOnChange } from 'ui/src/animations'
 import { CustomButtonFrame } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/CustomButtonFrame'
 import { CustomButtonText } from 'ui/src/components/buttons/Button/components/CustomButtonText/CustomButtonText'
-import { ThemedIcon, ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
 import {
-  ThemedSpinningLoaderFromLabelStyle,
-} from 'ui/src/components/buttons/Button/components/ThemedSpinnerLoader'
+  ThemedIcon,
+  ThemedIconFromLabelStyle,
+} from 'ui/src/components/buttons/Button/components/ThemedIcon'
+import { ThemedSpinningLoaderFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedSpinnerLoader'
 import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'
 import { useIsStringOrTransTag } from 'ui/src/components/buttons/Button/hooks/useIsStringOrTransTag'
 import type { ButtonProps } from 'ui/src/components/buttons/Button/types'
 import { getIconPosition } from 'ui/src/components/buttons/Button/utils/getIconPosition'
 import { getIsButtonDisabled } from 'ui/src/components/buttons/Button/utils/getIsButtonDisabled'
-import { resolveHostTestableButtonFrameProps } from 'ui/src/utils/resolveHostTestableFrameAnimation'
+import {
+  getButtonFrameAnimationProps,
+  HostTestableButtonShell,
+  resolveHostTestableButtonFrameProps,
+} from 'ui/src/utils/resolveHostTestableFrameAnimation'
 
 const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
   {
@@ -37,7 +42,11 @@ const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
 
   // This is responsible for the disabled UI state of the button
   // If `onDisabledPress` is provided, though, the button will be interactive even when disabled
-  const buttonDisabled = getIsButtonDisabled({ disabled: propDisabled, isDisabled: legacyIsDisabled, loading })
+  const buttonDisabled = getIsButtonDisabled({
+    disabled: propDisabled,
+    isDisabled: legacyIsDisabled,
+    loading,
+  })
   const handleOnPress = buttonDisabled && props.onPressIn ? props.onPressIn : onPress
   const iconPosition = getIconPosition(propIconPosition)
 
@@ -52,36 +61,47 @@ const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
     'custom-background-color': customBackgroundColor,
   })
 
-  const { frameProps, animationForFrame } = resolveHostTestableButtonFrameProps(props)
+  const { frameProps, hostTestId, animationForFrame } = resolveHostTestableButtonFrameProps(props)
   const framePropsForHost = frameProps as Omit<GetProps<typeof CustomButtonFrame>, 'animation'>
 
+  // Keep host interactive when disabled-but-pressable (onDisabledPress / onPressIn bridge).
+  const hostDisabled = Boolean(buttonDisabled && !props.onDisabledPress && !props.onPressIn)
+
   return (
-    <CustomButtonFrame
-      ref={ref}
-      fill={fill}
-      focusScaling={focusScaling}
-      emphasis={emphasis}
-      variant={variant}
-      size={size}
-      iconPosition={iconPosition}
-      custom-background-color={customBackgroundColor}
-      dd-action-name={props['dd-action-name'] ?? (typeof children === 'string' ? children : undefined)}
-      {...framePropsForHost}
-      {...(animationForFrame !== undefined ? { animation: animationForFrame } : {})}
-      disabled={buttonDisabled}
-      onPress={handleOnPress}
-    >
-      <ThemedIconFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="button">
-        {loading ? undefined : icon}
-      </ThemedIconFromLabelStyle>
+    <HostTestableButtonShell hostTestId={hostTestId} fill={fill} disabled={hostDisabled}>
+      <CustomButtonFrame
+        ref={ref}
+        fill={fill}
+        focusScaling={focusScaling}
+        emphasis={emphasis}
+        variant={variant}
+        size={size}
+        iconPosition={iconPosition}
+        custom-background-color={customBackgroundColor}
+        dd-action-name={
+          props['dd-action-name'] ?? (typeof children === 'string' ? children : undefined)
+        }
+        {...framePropsForHost}
+        {...getButtonFrameAnimationProps(animationForFrame)}
+        disabled={buttonDisabled}
+        onPress={handleOnPress}
+      >
+        <ThemedIconFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="button">
+          {loading ? undefined : icon}
+        </ThemedIconFromLabelStyle>
 
-      {/* `iconPosition` takes care of setting flexDirection: 'row' | 'row-reverse', so we don't need to worry about it here */}
-      {loading ? (
-        <ThemedSpinningLoaderFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="button" />
-      ) : null}
+        {/* `iconPosition` takes care of setting flexDirection: 'row' | 'row-reverse', so we don't need to worry about it here */}
+        {loading ? (
+          <ThemedSpinningLoaderFromLabelStyle
+            labelStyle={labelStyle}
+            size={size}
+            typeOfButton="button"
+          />
+        ) : null}
 
-      {isStringOrTransTag ? <CustomButtonText>{children}</CustomButtonText> : children}
-    </CustomButtonFrame>
+        {isStringOrTransTag ? <CustomButtonText>{children}</CustomButtonText> : children}
+      </CustomButtonFrame>
+    </HostTestableButtonShell>
   )
 })
 

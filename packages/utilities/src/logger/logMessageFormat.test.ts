@@ -23,8 +23,12 @@ describe('logMessageFormat', () => {
     })
 
     it('should format warn and debug levels consistently', () => {
-      expect(formatWebLogPrefix('warn', 'a.ts', 'fn', 'x', fixed)).toBe('[08:09:10.011] [WARN] a.ts#fn: x')
-      expect(formatWebLogPrefix('debug', 'b.ts', 'fn', 'y', fixed)).toBe('[08:09:10.011] [DEBUG] b.ts#fn: y')
+      expect(formatWebLogPrefix('warn', 'a.ts', 'fn', 'x', fixed)).toBe(
+        '[08:09:10.011] [WARN] a.ts#fn: x',
+      )
+      expect(formatWebLogPrefix('debug', 'b.ts', 'fn', 'y', fixed)).toBe(
+        '[08:09:10.011] [DEBUG] b.ts#fn: y',
+      )
     })
   })
 

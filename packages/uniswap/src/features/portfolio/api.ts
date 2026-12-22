@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Currency, CurrencyAmount, NativeCurrency as NativeCurrencyClass } from '@uniswap/sdk-core'
 import { Contract } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
@@ -10,7 +10,7 @@ import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { currencyAddress as getCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
-import { Address } from 'viem'
+import { reactQueryGcTimeMs } from 'utilities/src/time/time'
 
 export type BalanceLookupParams = {
   currencyAddress?: Address
@@ -20,7 +20,9 @@ export type BalanceLookupParams = {
 }
 
 /** Custom fetcher that uses an ethers provider to fetch. */
-export async function getOnChainBalancesFetch(params: BalanceLookupParams): Promise<{ balance?: string }> {
+export async function getOnChainBalancesFetch(
+  params: BalanceLookupParams,
+): Promise<{ balance?: string }> {
   const { currencyAddress, chainId, currencyIsNative, accountAddress } = params
   if (!currencyAddress || !chainId || !accountAddress) {
     throw new Error(`currencyAddress, chainId, or accountAddress is not defined`)
@@ -48,31 +50,38 @@ export function useOnChainCurrencyBalance(
   accountAddress?: Address,
 ): { balance: CurrencyAmount<Currency> | undefined; isLoading: boolean; error: unknown } {
   const refetchInterval = getPollingIntervalByBlocktime(currency?.chainId)
+  const enabled = Boolean(currency && accountAddress)
 
-  const { data, error } = useQuery<{ balance?: string }>({
+  const { data, error, isLoading } = useQuery<{ balance?: string }>({
     queryKey: [ReactQueryCacheKey.OnchainBalances, accountAddress, currency],
-    queryFn:
-      currency && accountAddress
-        ? async (): Promise<{ balance?: string }> =>
-            await getOnChainBalancesFetch({
-              currencyAddress: getCurrencyAddress(currency) as Address,
-              chainId: currency.chainId,
-              currencyIsNative: currency.isNative,
-              accountAddress,
-            })
-        : skipToken,
+    queryFn: async (): Promise<{ balance?: string }> => {
+      if (!currency || !accountAddress) {
+        throw new Error('useOnChainCurrencyBalance queryFn requires currency and accountAddress')
+      }
+      return await getOnChainBalancesFetch({
+        currencyAddress: getCurrencyAddress(currency) as Address,
+        chainId: currency.chainId,
+        currencyIsNative: currency.isNative,
+        accountAddress,
+      })
+    },
+    enabled,
     staleTime: refetchInterval,
     refetchInterval,
-    gcTime: refetchInterval * 2,
+    gcTime: reactQueryGcTimeMs(refetchInterval * 2),
   })
 
   return useMemo(
     () => ({
-      balance: getCurrencyAmount({ value: data?.balance, valueType: ValueType.Raw, currency }) ?? undefined,
-      isLoading: !data?.balance,
+      balance:
+        getCurrencyAmount({ value: data?.balance, valueType: ValueType.Raw, currency }) ??
+        undefined,
+      // Only report loading when a fetch was requested. Disabled queries can be `isPending`
+      // without data; product `isLoading` must stay false when `accountAddress` is omitted.
+      isLoading: enabled && isLoading,
       error,
     }),
-    [data?.balance, currency, error],
+    [data?.balance, currency, error, enabled, isLoading],
   )
 }
 

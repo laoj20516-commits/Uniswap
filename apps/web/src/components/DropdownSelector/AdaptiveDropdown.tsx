@@ -5,7 +5,6 @@ import {
   AnimatePresence,
   Flex,
   FlexProps,
-  Text,
   VisuallyHidden,
   WebBottomSheet,
   styled,
@@ -15,9 +14,7 @@ import {
 } from 'ui/src'
 import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
 
-const DropdownContent = styled(Text, {
-  display: 'flex',
-  flexDirection: 'column',
+const DropdownContent = styled(Flex, {
   minWidth: 150,
   backgroundColor: '$surface1',
   borderWidth: 0.5,
@@ -25,7 +22,6 @@ const DropdownContent = styled(Text, {
   borderColor: '$surface3',
   borderRadius: '$rounded12',
   p: '$spacing8',
-  fontSize: 16,
   zIndex: zIndexes.dropdown,
   animation: 'fastHeavy',
   '$platform-web': { overflow: 'auto' },
@@ -57,13 +53,12 @@ const DropdownContent = styled(Text, {
   },
 })
 
-const DropdownContainer = styled(Text, {
+const DropdownContainer = styled(Flex, {
   display: 'inline-flex',
   justifyContent: 'center',
   alignItems: 'center',
   position: 'relative',
   borderWidth: '$none',
-  textAlign: 'left',
   width: '100%',
 })
 
@@ -99,8 +94,8 @@ export function AdaptiveDropdown({
   positionFixed,
   children,
 }: AdaptiveDropdownProps) {
-  const node = useRef<HTMLDivElement | null>(null)
-  const dropdownNode = useRef<HTMLDivElement | null>(null)
+  const node = useRef<HTMLElement | null>(null)
+  const dropdownNode = useRef<HTMLElement | null>(null)
   useOnClickOutside(node, () => isOpen && toggleOpen(false))
   const scrollbarStyles = useScrollbarStyles()
   const shadowProps = useShadowPropsMedium()
@@ -126,9 +121,9 @@ export function AdaptiveDropdown({
   return (
     <>
       {!isSheet && (
-        <VisuallyHidden>
+        <VisuallyHidden aria-hidden>
           <Flex ref={dropdownNode}>
-            {/* hidden node cannot be position absolute or else height will register as 0 */}
+            {/* Hidden copy for dropdown height measurement only (see Uniswap/interface AdaptiveDropdown). */}
             <DropdownContent
               animation="fastHeavy"
               {...dropdownStyle}
@@ -142,8 +137,7 @@ export function AdaptiveDropdown({
           </Flex>
         </VisuallyHidden>
       )}
-      {/* eslint-disable-next-line react/forbid-elements */}
-      <div ref={node} style={{ width: '100%', ...containerStyle }}>
+      <Flex ref={node} width="100%" style={containerStyle}>
         <DropdownContainer>
           <MouseoverTooltip
             disabled={!tooltipText || isOpen}
@@ -171,7 +165,7 @@ export function AdaptiveDropdown({
             )}
           </AnimatePresence>
         </DropdownContainer>
-      </div>
+      </Flex>
       {isSheet && (
         <WebBottomSheet
           isOpen={isOpen}

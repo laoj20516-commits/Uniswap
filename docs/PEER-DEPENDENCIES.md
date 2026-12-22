@@ -63,16 +63,19 @@ yarn explain peer-requirements 2>&1 | Select-String "workspace:"
 
 ## 其他常见问题
 
-### cpu-features 构建失败 (YN0009)
+### canvas / cpu-features 构建失败 (YN0009)
 
-`cpu-features@npm:0.0.10` 是原生 C++ 插件，构建时需要系统有 C++ 编译环境。在 Windows 上若出现：
+依赖图与官方 install 路径：
 
-```text
-Error: Unable to detect compiler type
-```
+- **canvas** ← `backend`（OG；官方 `prebuild-install -r napi || node-gyp rebuild`）
+- **cpu-features** ← `ssh2` ← `@datadog/datadog-ci`（optional；`node-gyp rebuild`）
 
-- **处理**：安装 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)（勾选「使用 C++ 的桌面开发」），或已安装完整 Visual Studio 即可。
-- **影响**：若未安装编译环境，`yarn install` 会以 **warnings** 完成，该原生依赖不可用，但多数功能不受影响；仅依赖该包的功能可能异常。
+**canvas（GitHub timeout → cairo.h）：** Yarn patch `canvas@3.1.2`：prebuild + mirror；Windows 跳过无效 GTK gyp；`yarn ensure:native-deps` 装官方 napi 资产。
+
+**cpu-features / MSBuild `undefined`（MSB1009）：**  
+根 `resolutions.glob=8.1.0` 覆盖了 `node-gyp@10` 所需的 `glob@^10.3.10`。Yarn patch `node-gyp@10.0.1` 在非数组结果时 `fs.readdir` 回退。
+
+详见 [TROUBLESHOOTING.md](./TROUBLESHOOTING.md)。
 
 ### uniswap postinstall：OpenAPI codegen 报错 "api.json is not a valid JSON Schema"
 

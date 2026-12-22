@@ -1,17 +1,10 @@
-import { fireEvent } from '@testing-library/react-native'
 import BottomSheet, { BottomSheetModalProvider, BottomSheetView } from '@gorhom/bottom-sheet'
+import { fireEvent } from '@testing-library/react-native'
 import { PropsWithChildren } from 'react'
-import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
-import { getNativeAddress } from 'uniswap/src/constants/addresses'
-import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
-import { SearchModalList } from 'uniswap/src/features/search/SearchModal/SearchModalList'
-import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
-import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { flushAsyncQueryUpdates } from 'uniswap/src/test/flushAsyncQueryUpdates'
-import { renderWithProviders } from 'uniswap/src/test/render'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import {
   OnchainItemListOptionType,
   type ENSAddressOption,
@@ -22,6 +15,15 @@ import {
   type UnitagOption,
   type WalletByAddressOption,
 } from 'uniswap/src/components/lists/items/types'
+import { getNativeAddress } from 'uniswap/src/constants/addresses'
+import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
+import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { SearchModalList } from 'uniswap/src/features/search/SearchModal/SearchModalList'
+import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
+import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
+import { TestID, tokenOptionTestId } from 'uniswap/src/test/fixtures/testIDs'
+import { renderWithProviders } from 'uniswap/src/test/render'
 
 function buildSearchFilters(): {
   query: string
@@ -189,12 +191,11 @@ function renderList(
 }
 
 describe('SearchModalList', () => {
-  afterEach(async () => {
-    await flushAsyncQueryUpdates()
-  })
-
   beforeAll(() => {
-    if (typeof (Object.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect !== 'function') {
+    if (
+      typeof (Object.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect !==
+      'function'
+    ) {
       // eslint-disable-next-line no-extend-native -- Jest/RN: BottomSheet reads layout from ancestors; test-only stub.
       Object.defineProperty(Object.prototype, 'getBoundingClientRect', {
         value: () => ({ x: 0, y: 0, width: 0, height: 0, left: 0, right: 0, top: 0, bottom: 0 }),
@@ -206,10 +207,7 @@ describe('SearchModalList', () => {
   it('navigates to token details and stores token history on token press', async () => {
     const token = createTokenOption()
     const view = renderList(buildSection(token))
-    await flushAsyncQueryUpdates()
-
-    fireEvent.press(view.getByTestId(`token-option-${UniverseChainId.Mainnet}-TOKA`))
-    await flushAsyncQueryUpdates()
+    fireEvent.press(view.getByTestId(tokenOptionTestId(UniverseChainId.Mainnet, 'TOKA')))
 
     expect(view.navigateToTokenDetails).toHaveBeenCalledWith(token.currencyInfo.currencyId)
     expect(view.onSelect).toHaveBeenCalledTimes(1)
@@ -223,12 +221,12 @@ describe('SearchModalList', () => {
   it('navigates to pool details and stores pool history on pool press', async () => {
     const pool = createPoolOption()
     const view = renderList(buildSection(pool))
-    await flushAsyncQueryUpdates()
-
     fireEvent.press(view.getByText('USDC/WETH'))
-    await flushAsyncQueryUpdates()
 
-    expect(view.navigateToPoolDetails).toHaveBeenCalledWith({ chainId: pool.chainId, poolId: pool.poolId })
+    expect(view.navigateToPoolDetails).toHaveBeenCalledWith({
+      chainId: pool.chainId,
+      poolId: pool.poolId,
+    })
     expect(view.onSelect).toHaveBeenCalledTimes(1)
     expect(view.store.getState().searchHistory.results[0]).toMatchObject({
       type: SearchResultType.Pool,
@@ -243,21 +241,32 @@ describe('SearchModalList', () => {
     const ens = createENSOption()
     const unitag = createUnitagOption()
     const sections = [
-      { sectionKey: OnchainItemSectionName.SearchResults, data: [wallet, ens, unitag] as SearchModalOption[] },
+      {
+        sectionKey: OnchainItemSectionName.SearchResults,
+        data: [wallet, ens, unitag] as SearchModalOption[],
+      },
     ]
     const view = renderList(sections)
-    await flushAsyncQueryUpdates()
 
-    fireEvent.press(view.getByTestId(`wallet-item-${OnchainItemListOptionType.WalletByAddress}-${wallet.address}`))
-    fireEvent.press(view.getByTestId(`wallet-item-${OnchainItemListOptionType.ENSAddress}-${ens.address}`))
-    fireEvent.press(view.getByTestId(`wallet-item-${OnchainItemListOptionType.Unitag}-${unitag.address}`))
-    await flushAsyncQueryUpdates()
+    fireEvent.press(
+      view.getByTestId(
+        `wallet-item-${OnchainItemListOptionType.WalletByAddress}-${wallet.address}`,
+      ),
+    )
+    fireEvent.press(
+      view.getByTestId(`wallet-item-${OnchainItemListOptionType.ENSAddress}-${ens.address}`),
+    )
+    fireEvent.press(
+      view.getByTestId(`wallet-item-${OnchainItemListOptionType.Unitag}-${unitag.address}`),
+    )
 
     expect(view.navigateToExternalProfile).toHaveBeenNthCalledWith(1, { address: wallet.address })
     expect(view.navigateToExternalProfile).toHaveBeenNthCalledWith(2, { address: ens.address })
     expect(view.navigateToExternalProfile).toHaveBeenNthCalledWith(3, { address: unitag.address })
     expect(view.onSelect).toHaveBeenCalledTimes(3)
-    expect(view.store.getState().searchHistory.results.map((r: { type: SearchResultType }) => r.type)).toEqual(
+    expect(
+      view.store.getState().searchHistory.results.map((r: { type: SearchResultType }) => r.type),
+    ).toEqual(
       expect.arrayContaining([
         SearchResultType.WalletByAddress,
         SearchResultType.ENSAddress,
@@ -269,10 +278,8 @@ describe('SearchModalList', () => {
   it('navigates to nft collection and stores nft history on nft press', async () => {
     const nft = createNftCollectionOption()
     const view = renderList(buildSection(nft))
-    await flushAsyncQueryUpdates()
 
     fireEvent.press(view.getByTestId(TestID.SearchNFTCollectionItem))
-    await flushAsyncQueryUpdates()
 
     expect(view.navigateToNftCollection).toHaveBeenCalledWith({
       collectionAddress: nft.address,

@@ -25,12 +25,17 @@ export function useSwapNetworkChangeEffect({
       hasInputChanged: boolean
       hasOutputChanged: boolean
     }) => {
-      const { inputChainId: currentInputChainId, outputChainId: currentOutputChainId } = currentChains
+      const { inputChainId: currentInputChainId, outputChainId: currentOutputChainId } =
+        currentChains
       const { inputChainId: lastInputChainId, outputChainId: lastOutputChainId } = prevChains
       const prevChainId = lastInputChainId ?? lastOutputChainId
 
       // Determine notification type and trigger
-      if (currentInputChainId && currentOutputChainId && currentInputChainId !== currentOutputChainId) {
+      if (
+        currentInputChainId &&
+        currentOutputChainId &&
+        currentInputChainId !== currentOutputChainId
+      ) {
         onSwapChainsChanged({ chainId: currentInputChainId, outputChainId: currentOutputChainId }) // Bridging notification
       } else if (currentInputChainId || (currentOutputChainId && prevChainId)) {
         const chainId = currentInputChainId ?? currentOutputChainId

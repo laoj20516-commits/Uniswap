@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { FeePoolSelectAction, LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { MAX_FEE_TIER_DECIMALS, useAllFeeTierPoolData } from 'components/Liquidity/hooks'
-import { calculateTickSpacingFromFeeAmount, isDynamicFeeTier } from 'components/Liquidity/utils'
+import { isDynamicFeeTier, resolveTickSpacingFromFeeAmount } from 'components/Liquidity/utils'
 import { LpIncentivesAprDisplay } from 'components/LpIncentives/LpIncentivesAprDisplay'
 import { StyledPercentInput } from 'components/PercentInput'
 import { ZERO_ADDRESS } from 'constants/misc'
@@ -298,7 +298,7 @@ export function FeeTierSearchModal() {
                     ...prevState,
                     fee: {
                       feeAmount: feeHundredthsOfBips,
-                      tickSpacing: calculateTickSpacingFromFeeAmount(feeHundredthsOfBips),
+                      tickSpacing: resolveTickSpacingFromFeeAmount(feeHundredthsOfBips),
                     },
                   }))
                   sendAnalyticsEvent(LiquidityEventName.SELECT_LIQUIDITY_POOL_FEE_TIER, {

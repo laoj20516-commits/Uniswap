@@ -12,7 +12,11 @@ const conversionProxyTransport = createConnectTransportWithDefaults({
   baseUrl: getConversionProxyApiBaseUrl(),
 })
 
-export function useConversionProxy(): UseMutationResult<ProxyResponse, ConnectError, PartialMessage<ProxyRequest>> {
+export function useConversionProxy(): UseMutationResult<
+  ProxyResponse,
+  ConnectError,
+  PartialMessage<ProxyRequest>
+> {
   return useMutation(proxy, {
     transport: conversionProxyTransport,
     callOptions: { timeoutMs: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS },

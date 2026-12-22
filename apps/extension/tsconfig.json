@@ -6,7 +6,8 @@
     "**/*.ts",
     "**/*.tsx",
     "**/*.json",
-    "../../declarations.d.ts"
+    "../../declarations.d.ts",
+    "../../packages/uniswap/src/react-native-dotenv.d.ts"
   ],
   "exclude": [
     "node_modules"
@@ -23,10 +24,14 @@
     },
     {
       "path": "../../packages/wallet"
+    },
+    {
+      "path": "../../packages/universal-router"
     }
   ],
   "compilerOptions": {
     "baseUrl": "./",
+    "moduleResolution": "bundler",
     "types": [
       "@testing-library/jest-dom",
       "chrome",

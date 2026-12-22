@@ -1,7 +1,7 @@
 import { PositionStatus, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Percent, Price, Token } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
-import { FeeAmount, Pool as V3Pool, Position as V3Position } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool as V3Pool, Position as V3Position } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool, Position as V4Position } from '@uniswap/v4-sdk'
 import { FeeData } from 'pages/Pool/Positions/create/types'
 import { Dispatch, ReactNode, SetStateAction } from 'react'

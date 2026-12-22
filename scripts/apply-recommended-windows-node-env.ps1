@@ -72,3 +72,5 @@ Remove-Item Env:\npm_config_python -ErrorAction SilentlyContinue
 
 Write-Host 'Done. Registry is updated; this session had stale npm_config_* cleared.'
 Write-Host 'Cursor/VS Code: open a NEW integrated terminal so .vscode/settings.json can unset npm_config_* (null).'
+Write-Host 'Native addons (canvas / cpu-features): after yarn install, root postinstall runs yarn ensure:native-deps.'
+Write-Host 'Manual: yarn ensure:native-deps   Docs: docs/TROUBLESHOOTING.md'

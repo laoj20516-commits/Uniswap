@@ -3,22 +3,6 @@ import { ApolloError } from '@apollo/client'
 import { TransactionRequest as EthersTransactionRequest } from '@ethersproject/providers'
 import { SerializedError } from '@reduxjs/toolkit'
 import { FetchBaseQueryError } from '@reduxjs/toolkit/dist/query'
-import {
-  AppDownloadPlatform,
-  FeePoolSelectAction,
-  InterfaceEventName,
-  InterfacePageName,
-  LiquidityEventName,
-  MoonpayEventName,
-  NFTEventName,
-  NFTFilterTypes,
-  NavBarSearchTypes,
-  SharedEventName,
-  SwapEventName,
-  SwapPriceImpactUserResponse,
-  SwapPriceUpdateUserResponse,
-  WalletConnectionResult,
-} from 'uniswap/src/features/telemetry/events'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, TradeType } from '@uniswap/sdk-core'
 import { PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
@@ -30,19 +14,35 @@ import {
   TransactionFailureReason,
 } from 'uniswap/src/data/tradingApi/__generated__'
 import type { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/constants/onboardingCardLoggingName'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
+import type { ExtensionPasskeySignInDenialReason } from 'uniswap/src/features/passkey/extensionPasskeySignInDenialReason'
+import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/constants/onboardingCardLoggingName'
+import type { InterfacePageNameType } from 'uniswap/src/features/telemetry/constants/trace'
 import {
+  AppDownloadPlatform,
   ExtensionEventName,
+  FeePoolSelectAction,
   FiatOffRampEventName,
   FiatOnRampEventName,
   InstitutionTransferEventName,
+  InterfaceEventName,
   InterfaceEventNameLocal,
+  InterfacePageName,
+  LiquidityEventName,
   MobileAppsFlyerEvents,
   MobileEventName,
+  MoonpayEventName,
+  NFTEventName,
+  NFTFilterTypes,
+  NavBarSearchTypes,
+  SharedEventName,
+  SwapEventName,
+  SwapPriceImpactUserResponse,
+  SwapPriceUpdateUserResponse,
   UniswapEventName,
   UnitagEventName,
+  WalletConnectionResult,
   WalletEventName,
 } from 'uniswap/src/features/telemetry/events'
 import { TokenProtectionWarning } from 'uniswap/src/features/tokens/safetyUtils'
@@ -58,7 +58,6 @@ import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { UwULinkMethod, WCEventType, WCRequestOutcome } from 'uniswap/src/types/walletConnect'
 import { WidgetEvent, WidgetType } from 'uniswap/src/types/widgets'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
-import { Address } from 'viem'
 
 type Maybe<T> = T | null | undefined
 
@@ -316,7 +315,10 @@ export enum DappRequestAction {
 
 export { OnboardingCardLoggingName }
 
-export type CardLoggingName = OnboardingCardLoggingName | DappRequestCardLoggingName | ConnectionCardLoggingName
+export type CardLoggingName =
+  | OnboardingCardLoggingName
+  | DappRequestCardLoggingName
+  | ConnectionCardLoggingName
 
 export enum DappRequestCardLoggingName {
   BridgingBanner = 'dapp_request_bridging_banner',
@@ -419,7 +421,10 @@ export type UniverseEventProperties = {
   [ExtensionEventName.DappConnectRequest]: DappContextProperties
   [ExtensionEventName.DappDisconnect]: DappContextProperties
   [ExtensionEventName.DappDisconnectAll]: Pick<DappContextProperties, 'activeConnectedAddress'>
-  [ExtensionEventName.DappRequest]: DappContextProperties & { action: DappRequestAction; requestType: string } // TODO: requestType should be of the type DappRequestType
+  [ExtensionEventName.DappRequest]: DappContextProperties & {
+    action: DappRequestAction
+    requestType: string
+  } // TODO: requestType should be of the type DappRequestType
   [ExtensionEventName.DappChangeChain]: Omit<DappContextProperties, 'connectedAddresses'>
   [ExtensionEventName.DappTroubleConnecting]: Pick<DappContextProperties, 'dappUrl'>
   [ExtensionEventName.PasswordChanged]: undefined
@@ -603,6 +608,10 @@ export type UniverseEventProperties = {
   [InterfaceEventNameLocal.RecoverableGraphqlWsInterruptionSuppressed]: {
     telemetryTag: string
     surface: 'apollo' | 'global_guard' | 'permit_hook'
+  }
+  [InterfaceEventNameLocal.ExtensionPasskeySignInReferrerDenied]: {
+    denialReason: ExtensionPasskeySignInDenialReason
+    page: InterfacePageNameType
   }
   [LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED]: LiquidityAnalyticsProperties
   [LiquidityEventName.SELECT_LIQUIDITY_POOL_FEE_TIER]: {

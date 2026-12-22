@@ -19,7 +19,7 @@
 import fs from 'fs'
 import path from 'path'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
-import { getBackendSrcDir, getBackendWebDir } from '../utils/runtimePaths.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // ---------------------------------------------------------------------------
 // FOR API chain names (cryptoCurrencyChain) - use FOR/MoonPay convention
@@ -184,7 +184,6 @@ function writeJson(outputPath: string, tokens: ForSupportedToken[]): void {
 }
 
 async function main(): Promise<void> {
-  const serverSrc = getBackendSrcDir()
   const webDir = getBackendWebDir()
 
   const inputPath = process.env.INPUT_PATH || path.join(webDir, 'tokenlist.json')

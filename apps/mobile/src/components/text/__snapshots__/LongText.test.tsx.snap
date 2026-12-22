@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`LongText renders without error 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "column",
@@ -9,10 +9,14 @@ exports[`LongText renders without error 1`] = `
     }
   }
 >
-  <Text
-    allowFontScaling={true}
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
     onTextLayout={[Function]}
+    selectionColor={null}
     style={
       {
         "color": "#131313",
@@ -22,9 +26,8 @@ exports[`LongText renders without error 1`] = `
         "lineHeight": 22.1,
       }
     }
-    suppressHighlighting={true}
   >
     Some very long text
-  </Text>
-</View>
+  </RCTText>
+</RCTView>
 `;

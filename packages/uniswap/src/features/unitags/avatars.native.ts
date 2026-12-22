@@ -1,8 +1,13 @@
 import { Platform } from 'react-native'
-import { Address } from 'viem'
-import { getUnitagAvatarUploadUrl, updateUnitagMetadata } from 'uniswap/src/data/apiClients/unitagsApi/UnitagsApiClient'
+import {
+  getUnitagAvatarUploadUrl,
+  updateUnitagMetadata,
+} from 'uniswap/src/data/apiClients/unitagsApi/UnitagsApiClient'
 import { SignMessageFunc } from 'uniswap/src/data/utils'
-import { UnitagAvatarUploadCredentials, UnitagGetAvatarUploadUrlResponse } from 'uniswap/src/features/unitags/types'
+import {
+  UnitagAvatarUploadCredentials,
+  UnitagGetAvatarUploadUrlResponse,
+} from 'uniswap/src/features/unitags/types'
 import { getLogger } from 'utilities/src/logger/logger'
 
 export function isLocalFileUri(imageUri: string): boolean {
@@ -144,7 +149,9 @@ export const tryUploadAvatar = async ({
 }): Promise<{ success: boolean; skipped: boolean }> => {
   const needsAvatarUpload = !!avatarImageUri && isLocalFileUri(avatarImageUri)
   const isPreSignedUrlReady =
-    !avatarUploadUrlLoading && !!avatarUploadUrlResponse?.preSignedUrl && !!avatarUploadUrlResponse?.s3UploadFields
+    !avatarUploadUrlLoading &&
+    !!avatarUploadUrlResponse?.preSignedUrl &&
+    !!avatarUploadUrlResponse?.s3UploadFields
   const shouldTryAvatarUpload = needsAvatarUpload && isPreSignedUrlReady
 
   if (!shouldTryAvatarUpload) {

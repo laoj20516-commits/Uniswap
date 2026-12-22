@@ -16,25 +16,23 @@ export function SwapFormScreenDetails(): JSX.Element {
   const { tokenColor, isBridge, showFooter } = useSwapFormScreenState()
 
   return (
-    <Accordion collapsible type="single" overflow="hidden">
-      <Accordion.Item value="a1" className="gas-container">
-        {/* <Accordion.HeightAnimator> attaches an absolutely positioned element that cannot be targeted without the below style */}
-        <style>{`
+    <Flex>
+      <SwapFormWarningStateProvider>
+        <SwapFormButton tokenColor={tokenColor} />
+        <SwapFormWarningModals />
+      </SwapFormWarningStateProvider>
+      <Accordion collapsible defaultValue="a1" type="single" overflow="hidden">
+        <Accordion.Item value="a1" className="gas-container">
+          {/* <Accordion.HeightAnimator> attaches an absolutely positioned element that cannot be targeted without the below style */}
+          <style>{`
               .gas-container > div > div {
                 width: 100%;
               }
             `}</style>
-        <Flex>
-          <Flex>
-            <SwapFormWarningStateProvider>
-              <SwapFormButton tokenColor={tokenColor} />
-              <SwapFormWarningModals />
-            </SwapFormWarningStateProvider>
-          </Flex>
           <SwapFormScreenFooter />
-        </Flex>
-        {showFooter ? <ExpandableRows isBridge={isBridge} /> : null}
-      </Accordion.Item>
-    </Accordion>
+          {showFooter ? <ExpandableRows isBridge={isBridge} /> : null}
+        </Accordion.Item>
+      </Accordion>
+    </Flex>
   )
 }

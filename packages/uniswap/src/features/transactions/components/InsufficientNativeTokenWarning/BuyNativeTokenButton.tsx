@@ -22,7 +22,9 @@ export function BuyNativeTokenButton({
 }): JSX.Element | null {
   const { t } = useTranslation()
   const { defaultChainId } = useEnabledChains()
-  const { foreground, background } = useNetworkColors(nativeCurrencyInfo.currency?.chainId ?? defaultChainId)
+  const { foreground, background } = useNetworkColors(
+    nativeCurrencyInfo.currency?.chainId ?? defaultChainId,
+  )
   const textColorFromChain = validColor(foreground)
   const backgroundColorFromChain = validColor(background)
 
@@ -56,7 +58,9 @@ export function BuyNativeTokenButton({
           <Button.Text color={usesStaticTheme ? undefined : textColorFromChain}>
             {usesStaticText
               ? t('swap.warning.insufficientGas.button.buyWithCard')
-              : t('swap.warning.insufficientGas.button.buy', { tokenSymbol: nativeCurrencyInfo.currency.symbol ?? '' })}
+              : t('swap.warning.insufficientGas.button.buy', {
+                  tokenSymbol: nativeCurrencyInfo.currency.symbol ?? '',
+                })}
           </Button.Text>
         </Button>
       </Flex>

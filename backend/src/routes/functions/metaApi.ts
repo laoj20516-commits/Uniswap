@@ -12,8 +12,8 @@ import { queryTokenWeb } from './utils/tokenWeb.js'
 import { queryPoolWeb } from './utils/poolWeb.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../utils/validateRequestBody.js'
 import { getLogger } from '../../utils/logger.js'
-import { Chain } from '../../types/chain.js'
 import type { Data } from './types.js'
+import { isInvalidMetaRequest, type MetaPathKind } from './utils/metaRequestValidation.js'
 
 /** 序列化为与 apps/web/functions/utils/cache.ts `Data` 同形的 JSON（仅列出的键）。 */
 function toFrontendData(data: Data): Record<string, unknown> {
@@ -39,13 +39,7 @@ const PurgeSchema = z
   })
   .refine((v) => Boolean(v.url || v.prefix), { message: 'url or prefix is required' })
 
-type PathKind = 'token' | 'pool' | null
-
-const VALID_CHAINS = new Set<string>(Object.values(Chain))
-const ETH_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/
-const INVALID_ADDRESSES = new Set(['', '0x0', '0x0000000000000000000000000000000000000000'])
-
-function parseMetaUrl(url: string): { kind: PathKind; chain: string; address: string } | null {
+function parseMetaUrl(url: string): { kind: MetaPathKind; chain: string; address: string } | null {
   try {
     const u = new URL(url)
     const path = u.pathname.replace(/\/+$/, '')
@@ -68,24 +62,6 @@ function parseMetaUrl(url: string): { kind: PathKind; chain: string; address: st
   } catch {
     return null
   }
-}
-
-/** 前端约定：无效地址/链时返回 404，前端不注入 og meta。 */
-function isInvalidMetaRequest(
-  kind: PathKind,
-  chain: string,
-  address: string
-): boolean {
-  const addr = (address ?? '').trim()
-  const chainUpper = (chain ?? '').toUpperCase()
-  if (!VALID_CHAINS.has(chainUpper)) {return true}
-  if (INVALID_ADDRESSES.has(addr)) {return true}
-  if (kind === 'pool') {return !ETH_ADDRESS_REGEX.test(addr)}
-  if (kind === 'token') {
-    if (addr === 'NATIVE' || addr === 'native') {return false}
-    return !ETH_ADDRESS_REGEX.test(addr)
-  }
-  return false
 }
 
 router.get('/api/meta', async (req, res) => {

@@ -130,7 +130,7 @@ function resolveTaskkillPath() {
 }
 
 function killPidWin(pid) {
-  execFileSync(resolveTaskkillPath(), ['/PID', String(pid), '/F'], {
+  execFileSync(resolveTaskkillPath(), ['/PID', String(pid), '/T', '/F'], {
     stdio: 'inherit',
     windowsHide: true,
   })

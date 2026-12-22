@@ -179,16 +179,30 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
     const independentToken =
       exactField === PositionField.TOKEN0 ? IndependentToken.TOKEN_0 : IndependentToken.TOKEN_1
 
+    // V2 uses `pair`; V3/V4 use SDK `pool` with live sqrtRatioX96 + tickCurrent (Trading API parity).
+    const poolSqrtRatioX96 =
+      positionInfo.version === ProtocolVersion.V3 || positionInfo.version === ProtocolVersion.V4
+        ? positionInfo.pool?.sqrtRatioX96?.toString()
+        : undefined
+    const poolCurrentTick =
+      positionInfo.version === ProtocolVersion.V3 || positionInfo.version === ProtocolVersion.V4
+        ? positionInfo.pool?.tickCurrent
+        : undefined
+
     return {
       simulateTransaction: !approvalsNeeded,
       protocol: apiProtocolItems,
       tokenId: positionInfo.tokenId ? Number(positionInfo.tokenId) : undefined,
       walletAddress: account.address,
       chainId: positionInfo.currency0Amount.currency.chainId,
+      amount0,
+      amount1,
       independentAmount,
       independentToken,
       defaultDependentAmount:
         positionInfo.version === ProtocolVersion.V2 ? dependentAmount : undefined,
+      sqrtRatioX96: poolSqrtRatioX96,
+      currentTick: poolCurrentTick,
       position: {
         tickLower: positionInfo.tickLower ? Number(positionInfo.tickLower) : undefined,
         tickUpper: positionInfo.tickUpper ? Number(positionInfo.tickUpper) : undefined,

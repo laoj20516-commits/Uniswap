@@ -7,7 +7,6 @@ import { iconSizes } from 'ui/src/theme'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
-import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isMobileApp } from 'utilities/src/platform'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
@@ -81,7 +80,14 @@ function WalletItem({
     if (isUnavailable) {
       return <CloudSlash size="$icon.20" color="$neutral3" />
     }
-    return <RotatableChevron color="$neutral3" direction="right" height={iconSizes.icon20} width={iconSizes.icon20} />
+    return (
+      <RotatableChevron
+        color="$neutral3"
+        direction="right"
+        height={iconSizes.icon20}
+        width={iconSizes.icon20}
+      />
+    )
   }, [isInactive, isUnavailable, handleEnableSmartWallet, wallet, t])
 
   const { avatar } = useAvatar(wallet.address)
@@ -215,7 +221,10 @@ export function SmartWalletSettings({
           onClose={() => setSelectedWallet(undefined)}
           onConfirm={handleDisableConfirm}
         />
-        <SmartWalletEnabledModal isOpen={showSmartWalletEnabledModal} onClose={setHideSmartWalletEnabledModal} />
+        <SmartWalletEnabledModal
+          isOpen={showSmartWalletEnabledModal}
+          onClose={setHideSmartWalletEnabledModal}
+        />
       </Flex>
     ),
     [

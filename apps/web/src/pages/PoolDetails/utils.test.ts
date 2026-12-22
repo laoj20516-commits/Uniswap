@@ -1,6 +1,6 @@
 import { PoolData } from 'graphql/data/pools/usePoolData'
 import { getPoolDetailPageTitle } from 'pages/PoolDetails/utils'
-import { validPoolDataResponse } from 'test-utils/pools/fixtures'
+import { createMockUsdcWethPoolData } from 'test-utils/poolDataTestDoubles'
 import i18n from 'uniswap/src/i18n'
 
 describe('getPoolDetailPageTitle', () => {
@@ -19,7 +19,7 @@ describe('getPoolDetailPageTitle', () => {
   })
 
   it('should return the correct title when token symbols are defined', () => {
-    const poolData: PoolData = validPoolDataResponse.data
+    const poolData = createMockUsdcWethPoolData()
     const result = getPoolDetailPageTitle(i18n.t, poolData)
     expect(result).toBe('USDC/WETH: Buy and sell on Uniswap')
   })

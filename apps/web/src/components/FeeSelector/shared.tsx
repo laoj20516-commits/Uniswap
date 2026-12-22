@@ -1,7 +1,21 @@
-import { FeeAmount } from '@uniswap/v3-sdk'
+import { FeeAmount } from '@laotl5342/v3-sdk'
 import type { ReactNode } from 'react'
 import { Trans } from 'react-i18next'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
+
+export const FEE_SELECTOR_FEE_TIERS = [
+  FeeAmount.LOWEST,
+  FeeAmount.LOW_200,
+  FeeAmount.LOW_300,
+  FeeAmount.LOW_400,
+  FeeAmount.LOW,
+  FeeAmount.MEDIUM,
+  FeeAmount.HIGH,
+] as const
+
+export function isFeeTierSupportedOnChain(fee: FeeAmount, chainId: UniverseChainId): boolean {
+  return FEE_AMOUNT_DETAIL[fee].supportedChains.includes(chainId)
+}
 
 export const FEE_AMOUNT_DETAIL: Record<
   FeeAmount,

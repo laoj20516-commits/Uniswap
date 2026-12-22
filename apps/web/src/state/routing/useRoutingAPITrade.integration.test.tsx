@@ -9,10 +9,10 @@
  * 若仍报 state=INVALID，可用 curl 探活：curl -X POST http://localhost:4000/api/quote -H "Content-Type: application/json" -d "{\"tokenInChainId\":1,\"tokenIn\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"tokenOutChainId\":1,\"tokenOut\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"amount\":\"10000\",\"type\":\"EXACT_INPUT\",\"intent\":\"quote\",\"configs\":[{\"routingType\":\"CLASSIC\"}]}"
  */
 import { configureStore } from '@reduxjs/toolkit'
-import { renderHook as renderHookBase, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, type RenderHookUnitOptions } from 'test-utils/renderHookUnit'
 import { CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
-import React, { PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
 import { Provider } from 'react-redux'
 import { routingApi } from 'state/routing/slice'
 import { RouterPreference, TradeState } from 'state/routing/types'
@@ -40,9 +40,9 @@ function createRoutingStore() {
 
 async function renderHookWithFlush<Result, Props>(
   hook: (initialProps: Props) => Result,
-  options?: Parameters<typeof renderHookBase<Result, Props>>[1],
+  options?: RenderHookUnitOptions<Props>,
 ) {
-  const result = renderHookBase(hook, options)
+  const result = renderHook(hook, options)
   await flushProviderAsyncState()
   return result
 }

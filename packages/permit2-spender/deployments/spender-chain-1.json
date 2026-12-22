@@ -1,0 +1,9 @@
+{
+  "contract": "Spender",
+  "address": "0xDda8187E31Fb73112B650aF9261a956aFc822B51",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "chainId": 1,
+  "deployedAt": "2026-05-16T09:16:05.131Z",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+}

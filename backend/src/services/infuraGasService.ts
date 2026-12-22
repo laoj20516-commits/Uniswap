@@ -36,6 +36,22 @@ const backoffUntil = new Map<number, number>()
 const inFlight = new Map<number, Promise<BigNumber | null>>()
 
 /** Infura suggestedGasFees 响应中某一档位（如 low/medium/high） */
+export interface InfuraSuggestedFeeTier {
+  suggestedMaxPriorityFeePerGas?: string | number
+  suggestedMaxFeePerGas?: string | number
+  minWaitTimeEstimate?: number
+  maxWaitTimeEstimate?: number
+}
+
+/** 常见响应结构：按档位区分 */
+export interface InfuraSuggestedGasFees {
+  low?: InfuraSuggestedFeeTier
+  medium?: InfuraSuggestedFeeTier
+  high?: InfuraSuggestedFeeTier
+  /** 部分实现用 standard 代替 medium */
+  standard?: InfuraSuggestedFeeTier
+}
+
 interface SuggestedFeeTier {
   suggestedMaxPriorityFeePerGas?: string
   suggestedMaxFeePerGas?: string
@@ -43,12 +59,10 @@ interface SuggestedFeeTier {
   maxWaitTimeEstimate?: number
 }
 
-/** 常见响应结构：按档位区分 */
 interface SuggestedGasFeesResponse {
   low?: SuggestedFeeTier
   medium?: SuggestedFeeTier
   high?: SuggestedFeeTier
-  /** 部分实现用 standard 代替 medium */
   standard?: SuggestedFeeTier
 }
 
@@ -145,6 +159,63 @@ export function clearInfuraGasCacheForTesting(): void {
   cache.clear()
   backoffUntil.clear()
   inFlight.clear()
+}
+
+/**
+ * Parse Infura Gas API fee fields: values may be gwei (small numbers) or wei (>= 1e15).
+ */
+export function parseGasApiNumberToWei(raw: string | number | null | undefined): BigNumber | null {
+  if (raw === undefined || raw === null) {
+    return null
+  }
+  const str = String(raw).trim()
+  if (!str) {
+    return null
+  }
+  const num = typeof raw === 'number' ? raw : parseFloat(str)
+  if (!Number.isFinite(num) || num < 0) {
+    return null
+  }
+  const wei = num >= 1e9 ? BigNumber.from(Math.round(num)) : BigNumber.from(Math.round(num * 1e9))
+  return wei.gt(0) ? wei : null
+}
+
+/** Full suggestedGasFees payload (all tiers) for gas estimate builders. */
+export async function getSuggestedGasFeesFromInfuraGasApi(
+  chainId: number,
+): Promise<InfuraSuggestedGasFees | null> {
+  if (!INFURA_GAS_API_SUPPORTED_CHAIN_IDS.has(chainId)) {
+    return null
+  }
+  const baseUrl = process.env.INFURA_GAS_API_URL?.trim()
+  if (!baseUrl) {
+    return null
+  }
+  const url = `${baseUrl.replace(/\/$/, '')}/networks/${chainId}/suggestedGasFees`
+  try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS)
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+    clearTimeout(timeout)
+    if (!res.ok) {
+      return null
+    }
+    const data = (await res.json()) as SuggestedGasFeesResponse | Record<string, unknown>
+    const obj = data as Record<string, unknown>
+    const fees = (obj.suggestedGasFees && typeof obj.suggestedGasFees === 'object'
+      ? obj.suggestedGasFees
+      : obj) as InfuraSuggestedGasFees
+    if (!fees || typeof fees !== 'object') {
+      return null
+    }
+    return fees
+  } catch {
+    return null
+  }
 }
 
 /**

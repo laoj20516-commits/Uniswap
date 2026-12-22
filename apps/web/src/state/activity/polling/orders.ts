@@ -25,7 +25,9 @@ export const QUICK_POLL_MAX_INTERVAL = ms('30s')
 export const QUICK_POLL_INITIAL_PHASE = ms('10s')
 export const QUICK_POLL_MEDIUM_PHASE = ms('200s')
 
-const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
+function uniswapGatewayDnsUrl(): string {
+  return getUniswapGatewayDnsUrl()
+}
 
 export function getQuickPollingInterval(orderStartTime: number) {
   const elapsedTime = Date.now() - orderStartTime
@@ -48,7 +50,7 @@ async function fetchStatuses(
   }
 
   const result = await global.fetch(
-    `${UNISWAP_GATEWAY_DNS_URL}/${endpoint}?swapper=${swapper}&orderHashes=${hashes}`,
+    `${uniswapGatewayDnsUrl()}/${endpoint}?swapper=${swapper}&orderHashes=${hashes}`,
   )
   const statuses = (await result.json()) as OrderQueryResponse
   return statuses.orders

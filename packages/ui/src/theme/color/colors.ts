@@ -1,3 +1,7 @@
+import {
+  buildInterfaceWebLegacyColors,
+  buildInterfaceWebLegacyGraysDark,
+} from 'ui/src/theme/color/interfaceWebLegacyColors.build'
 import { oneOffColorsDark, oneOffColorsLight } from 'ui/src/theme/color/oneOffColors'
 
 const accentColors = {
@@ -330,12 +334,12 @@ export const colorsLight = {
   chain_324: networkColors.zksync.light,
   chain_480: networkColors.worldchain.light,
   chain_1868: networkColors.soneium.light,
+  chain_143: networkColors.monad.light,
 
   // Testnets
   chain_11155111: networkColors.ethereum.light,
   chain_1301: networkColors.unichain.light,
   chain_101: networkColors.solana.light,
-  chain_10143: networkColors.monad.light,
 
   pinkThemed: colors.pinkLight,
 }
@@ -418,12 +422,12 @@ export const colorsDark = {
   chain_324: networkColors.zksync.dark,
   chain_480: networkColors.worldchain.dark,
   chain_1868: networkColors.soneium.dark,
+  chain_143: networkColors.monad.dark,
 
   // Testnets
   chain_11155111: networkColors.ethereum.dark,
   chain_1301: networkColors.unichain.dark,
   chain_101: networkColors.solana.dark,
-  chain_10143: networkColors.monad.dark,
 
   pinkThemed: colors.pinkDark,
 }
@@ -436,7 +440,10 @@ export const logolessColorSchemes = {
   },
   ORANGE: {
     light: { foreground: accentColors.orangeLogolessFg, background: accentColors.redLight },
-    dark: { foreground: accentColors.orangeLogolessFg, background: accentColors.orangeLogolessDarkBg },
+    dark: {
+      foreground: accentColors.orangeLogolessFg,
+      background: accentColors.orangeLogolessDarkBg,
+    },
   },
   YELLOW: {
     light: { foreground: accentColors.yellowBase, background: accentColors.yellowLogolessLightBg },
@@ -463,3 +470,30 @@ export const logolessColorSchemes = {
     dark: { foreground: accentColors.purpleBase, background: accentColors.purpleDark },
   },
 } as const
+
+/** Web legacy flat palette (Spore-derived); consumed by `apps/web` and build tests. */
+export const interfaceWebLegacyColors = buildInterfaceWebLegacyColors({
+  accent: { ...accentColors, white: colors.white, black: colors.black },
+  networkColors,
+  spore: {
+    surface1: sporeLight.surface1,
+    neutral1: sporeLight.neutral1,
+    neutral2: sporeLight.neutral2,
+    neutral3: sporeLight.neutral3,
+    surface2: sporeLight.surface2,
+    surface3Solid: sporeLight.surface3Solid,
+    accent3: sporeLight.accent3,
+  },
+})
+
+/** Dark-theme legacy gray ladder for web consumers. */
+export const interfaceWebLegacyGraysDark = buildInterfaceWebLegacyGraysDark({
+  surface1: sporeDark.surface1,
+  neutral1: sporeDark.neutral1,
+  neutral2: sporeDark.neutral2,
+  neutral3: sporeDark.neutral3,
+  surface2: sporeDark.surface2,
+  surface3Solid: sporeDark.surface3Solid,
+  accent3: sporeDark.accent3,
+  white: sporeDark.white,
+})

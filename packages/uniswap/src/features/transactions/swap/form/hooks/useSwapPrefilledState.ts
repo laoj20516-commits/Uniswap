@@ -8,7 +8,9 @@ import { TransactionState } from 'uniswap/src/features/transactions/types/transa
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 
-export function useSwapPrefilledState(initialState: TransactionState | undefined): SwapFormState | undefined {
+export function useSwapPrefilledState(
+  initialState: TransactionState | undefined,
+): SwapFormState | undefined {
   const swapPrefilledState = useMemo((): SwapFormState | undefined => {
     if (!initialState) {
       return undefined
@@ -97,7 +99,9 @@ export function getSwapPrefilledState({
     type: AssetType.Currency,
   }
 
-  const opposedToken = areAddressesEqual(nativeTokenAddress as Address, currencyAddress) ? null : nativeToken
+  const opposedToken = areAddressesEqual(nativeTokenAddress as Address, currencyAddress)
+    ? null
+    : nativeToken
 
   const swapFormState: TransactionState = {
     exactCurrencyField: currencyField,

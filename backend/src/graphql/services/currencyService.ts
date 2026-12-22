@@ -8,23 +8,48 @@
  * Falls back to CoinGecko API if local data is unavailable
  */
 
-import axios from 'axios'
-import { getLogger } from '../../utils/logger.js'
+import axios, { type AxiosRequestConfig } from 'axios'
+import {
+  getChainId,
+  getWrappedNativeAddressByChain,
+  STABLECOIN_ADDRESSES,
+} from '../../constants/chainAddresses.js'
+import {
+  getCoinGeckoNativeTokenId,
+  getCoinGeckoNativeTokenIds,
+} from '../../constants/coingeckoChains.js'
+import {
+  CurrencyServiceConfig,
+  loadCurrencyServiceConfig,
+} from '../../services/config/currencyServiceConfig.js'
 import { formatRawAmountToDisplay } from '../../services/quoteService.calculations.js'
-import { retryWithBackoff } from '../utils/retry.js'
+import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
+import { Chain as ChainEnum } from '../../types/chain.js'
 import { Currency } from '../../types/graphql.js'
+import { getNativeSymbolForChainId } from '../../types/tradingApi.js'
+import { getLogger } from '../../utils/logger.js'
+import { applyOutboundProxyToAxiosConfig } from '../../utils/outboundHttpProxy.js'
 import { CacheKeys, CURRENCY_ETH_BUNDLE_KEY } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync } from '../utils/CacheTTL.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { CurrencyServiceConfig, loadCurrencyServiceConfig } from '../../services/config/currencyServiceConfig.js'
-import { Chain as ChainEnum } from '../../types/chain.js'
-import { getChainId, getWrappedNativeAddressByChain, STABLECOIN_ADDRESSES } from '../../constants/chainAddresses.js'
-import { getNativeSymbolForChainId } from '../../types/tradingApi.js'
+import { retryWithBackoff } from '../utils/retry.js'
 import { AddressValidator } from '../utils/validation.js'
-import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 
 // Load configuration（与 currencyServiceConfig 统一，硬编码已替换为 config）
 const config = loadCurrencyServiceConfig()
+
+function buildCoinGeckoAxiosConfig(
+  url: string,
+  effectiveConfig: CurrencyServiceConfig,
+): AxiosRequestConfig {
+  return applyOutboundProxyToAxiosConfig(url, {
+    timeout: effectiveConfig.apiTimeout,
+    headers: {
+      'User-Agent': 'Uniswap-Interface/1.0',
+      Accept: 'application/json',
+    },
+  })
+}
 
 /**
  * 默认法币兑 USD 汇率（1 单位法币 = X USD），用于无缓存/API 时 convert 与预热。
@@ -69,13 +94,325 @@ interface CoinGeckoSimplePriceResponse {
 /**
  * Extract USD price from a local token; returns null if missing or invalid
  */
-function extractPriceFromLocalToken(token: { market?: { price?: { value?: unknown } }; price?: unknown } | null): number | null {
-  if (!token) {return null}
+function extractPriceFromLocalToken(
+  token: { market?: { price?: { value?: unknown } }; price?: unknown } | null,
+): number | null {
+  if (!token) {
+    return null
+  }
   const priceValue = token.market?.price?.value ?? token.price
-  if (priceValue === null || priceValue === undefined) {return null}
+  if (priceValue === null || priceValue === undefined) {
+    return null
+  }
   const price = typeof priceValue === 'number' ? priceValue : parseFloat(String(priceValue))
-  if (isNaN(price) || !isFinite(price) || price <= 0) {return null}
+  if (isNaN(price) || !isFinite(price) || price <= 0) {
+    return null
+  }
   return price
+}
+
+function parsePositivePoolPrice(value: unknown): number | null {
+  if (value === null || value === undefined) {
+    return null
+  }
+  const price = typeof value === 'number' ? value : parseFloat(String(value))
+  if (!Number.isFinite(price) || price <= 0) {
+    return null
+  }
+  return price
+}
+
+function deriveStablePerWrappedNativeFromPool(
+  pool: {
+    token0?: { address?: string; decimals?: number | string }
+    token1?: { address?: string; decimals?: number | string }
+    sqrtPrice?: string | number
+    token0Price?: string | number
+    token1Price?: string | number
+  },
+  wrappedAddress: string,
+  stableAddress: string,
+): number | null {
+  const token0Address = pool.token0?.address?.toLowerCase()
+  const token1Address = pool.token1?.address?.toLowerCase()
+  if (!token0Address || !token1Address) {
+    return null
+  }
+
+  if (token0Address === wrappedAddress && token1Address === stableAddress) {
+    const fromToken1Price = parsePositivePoolPrice(pool.token1Price)
+    if (fromToken1Price != null) {
+      return fromToken1Price
+    }
+
+    const sqrtRaw = pool.sqrtPrice
+    if (sqrtRaw != null && sqrtRaw !== '') {
+      const decimals0 =
+        typeof pool.token0?.decimals === 'number'
+          ? pool.token0.decimals
+          : parseInt(String(pool.token0?.decimals ?? 18), 10)
+      const decimals1 =
+        typeof pool.token1?.decimals === 'number'
+          ? pool.token1.decimals
+          : parseInt(String(pool.token1?.decimals ?? 6), 10)
+      try {
+        const sqrt = BigInt(String(sqrtRaw))
+        const ratio = Number(sqrt * sqrt) / Number(2n ** 192n)
+        const priceToken1PerToken0 = ratio * 10 ** (decimals0 - decimals1)
+        if (Number.isFinite(priceToken1PerToken0) && priceToken1PerToken0 > 0) {
+          return priceToken1PerToken0
+        }
+      } catch {
+        // ignore invalid sqrt
+      }
+    }
+  }
+
+  if (token1Address === wrappedAddress && token0Address === stableAddress) {
+    const fromToken0Price = parsePositivePoolPrice(pool.token0Price)
+    if (fromToken0Price != null) {
+      return fromToken0Price
+    }
+  }
+
+  return null
+}
+
+function extractPoolTvlUsd(pool: { totalValueLockedUSD?: unknown; tvlUSD?: unknown }): number {
+  const raw = pool.totalValueLockedUSD ?? pool.tvlUSD
+  if (raw && typeof raw === 'object' && raw !== null && 'value' in raw) {
+    const v = (raw as { value?: unknown }).value
+    const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''))
+    return Number.isFinite(n) ? n : 0
+  }
+  const n = typeof raw === 'number' ? raw : parseFloat(String(raw ?? ''))
+  return Number.isFinite(n) ? n : 0
+}
+
+function getStablecoinAddressSet(chain: ChainEnum): Set<string> {
+  const addrs = STABLECOIN_ADDRESSES[chain]
+  if (!addrs) {
+    return new Set()
+  }
+  return new Set(
+    Object.values(addrs)
+      .filter((a): a is string => typeof a === 'string' && a.length > 0)
+      .map((a) => a.toLowerCase()),
+  )
+}
+
+function getWethAddressOnChain(chain: ChainEnum): string | null {
+  const addrs = STABLECOIN_ADDRESSES[chain]
+  if (!addrs) {
+    return null
+  }
+  for (const [key, addr] of Object.entries(addrs)) {
+    if (key.includes('WETH') && typeof addr === 'string' && addr.length > 0) {
+      return addr.toLowerCase()
+    }
+  }
+  return null
+}
+
+const NATIVE_PRICE_USD_MAX = 100_000
+const STABLECOIN_PRICE_USD_MIN = 0.5
+const STABLECOIN_PRICE_USD_MAX = 2
+
+function nativePriceUsdMinForChain(chain?: ChainEnum): number {
+  if (chain === ChainEnum.Polygon) {
+    return 0.001
+  }
+  return 1
+}
+
+function nativePriceUsdMaxForChain(chain?: ChainEnum): number {
+  if (chain === ChainEnum.Polygon) {
+    return 20
+  }
+  return NATIVE_PRICE_USD_MAX
+}
+
+function isNativePriceInReasonableRange(price: number, chain?: ChainEnum): boolean {
+  return (
+    Number.isFinite(price) &&
+    price >= nativePriceUsdMinForChain(chain) &&
+    price <= nativePriceUsdMaxForChain(chain)
+  )
+}
+
+function isStablecoinPriceInReasonableRange(price: number): boolean {
+  return (
+    Number.isFinite(price) && price >= STABLECOIN_PRICE_USD_MIN && price <= STABLECOIN_PRICE_USD_MAX
+  )
+}
+
+function isNativeCryptoCurrency(currency: Currency): currency is Currency.Eth | Currency.Matic {
+  return currency === Currency.Eth || currency === Currency.Matic
+}
+
+function nativeChainForCryptoCurrency(currency: Currency.Eth | Currency.Matic): ChainEnum {
+  return currency === Currency.Matic ? ChainEnum.Polygon : ChainEnum.Ethereum
+}
+
+/**
+ * Derive wrapped-native USD price from local pool token0Price/token1Price (Uniswap subgraph semantics).
+ * Prefer stablecoin pairs; fall back to WETH pairs using bundle ETH/USD.
+ */
+async function getNativeUsdPriceFromLocalPools(chain: ChainEnum): Promise<number | null> {
+  try {
+    const chainId = getChainId(chain)
+    if (chainId == null) {
+      return null
+    }
+
+    const wrappedAddress = getWrappedNativeAddressByChain(chain).toLowerCase()
+    if (!wrappedAddress) {
+      return null
+    }
+
+    const stablecoins = getStablecoinAddressSet(chain)
+    const { getLocalPools } = await import('./localDataService.js')
+    const pools = getLocalPools()
+
+    let bestStablePrice: number | null = null
+    let bestStableTvl = 0
+
+    for (const pool of pools) {
+      if (pool.chainId !== chainId) {
+        continue
+      }
+
+      for (const stableAddress of stablecoins) {
+        const usdPerNative = deriveStablePerWrappedNativeFromPool(
+          pool,
+          wrappedAddress,
+          stableAddress,
+        )
+        if (usdPerNative == null || !isNativePriceInReasonableRange(usdPerNative, chain)) {
+          continue
+        }
+        const tvl = extractPoolTvlUsd(pool)
+        if (tvl >= bestStableTvl) {
+          bestStableTvl = tvl
+          bestStablePrice = usdPerNative
+        }
+      }
+    }
+
+    if (bestStablePrice != null) {
+      getLogger().debug(
+        `Currency: Fetched native USD price ${bestStablePrice} from local stablecoin pool`,
+        { chain },
+      )
+      return bestStablePrice
+    }
+
+    const cachedBundle = getCached<{ ethPriceUSD: string }>(CURRENCY_ETH_BUNDLE_KEY)
+    const ethUsd =
+      cachedBundle?.ethPriceUSD != null ? parseFloat(String(cachedBundle.ethPriceUSD)) : NaN
+    if (!Number.isFinite(ethUsd) || ethUsd <= 0) {
+      return null
+    }
+
+    const wethOnChain = getWethAddressOnChain(chain)
+    if (!wethOnChain) {
+      return null
+    }
+
+    for (const pool of pools) {
+      if (pool.chainId !== chainId) {
+        continue
+      }
+
+      const token0Address = pool.token0?.address?.toLowerCase()
+      const token1Address = pool.token1?.address?.toLowerCase()
+      if (!token0Address || !token1Address) {
+        continue
+      }
+
+      if (token0Address === wrappedAddress && token1Address === wethOnChain) {
+        const wethPerNative = parsePositivePoolPrice(pool.token1Price)
+        if (wethPerNative != null) {
+          const usdPerNative = wethPerNative * ethUsd
+          if (isNativePriceInReasonableRange(usdPerNative, chain)) {
+            getLogger().debug(
+              `Currency: Fetched native USD price ${usdPerNative} from local WETH pool`,
+              { chain },
+            )
+            return usdPerNative
+          }
+        }
+      }
+
+      if (token1Address === wrappedAddress && token0Address === wethOnChain) {
+        const wethPerNative = parsePositivePoolPrice(pool.token0Price)
+        if (wethPerNative != null) {
+          const usdPerNative = wethPerNative * ethUsd
+          if (isNativePriceInReasonableRange(usdPerNative, chain)) {
+            getLogger().debug(
+              `Currency: Fetched native USD price ${usdPerNative} from local WETH pool`,
+              { chain },
+            )
+            return usdPerNative
+          }
+        }
+      }
+    }
+
+    return null
+  } catch (error) {
+    getLogger().debug(`Currency: Error deriving native USD price from local pools`, {
+      chain,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
+async function fetchCoinGeckoSimpleUsdPrice(
+  coinIds: string[],
+  effectiveConfig: CurrencyServiceConfig,
+): Promise<number | null> {
+  const uniqueIds = [...new Set(coinIds.filter(Boolean))]
+  if (uniqueIds.length === 0) {
+    return null
+  }
+
+  if (effectiveConfig.enableRateLimitProtection) {
+    const now = getCurrentTimestamp()
+    const timeSinceLastCall = now - lastApiCallTimeMs
+    if (timeSinceLastCall < effectiveConfig.minApiCallInterval) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, effectiveConfig.minApiCallInterval - timeSinceLastCall),
+      )
+    }
+    lastApiCallTimeMs = getCurrentTimestamp()
+  }
+
+  const apiKey = effectiveConfig.apiKey || process.env.COINGECKO_API_KEY
+  const apiKeyParam = apiKey ? `&x_cg_demo_api_key=${apiKey}` : ''
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${uniqueIds.join(
+    ',',
+  )}&vs_currencies=usd${apiKeyParam}`
+
+  const response = await retryWithBackoff(
+    () =>
+      axios.get<CoinGeckoSimplePriceResponse>(url, buildCoinGeckoAxiosConfig(url, effectiveConfig)),
+    {
+      maxAttempts: effectiveConfig.maxRetryAttempts,
+      initialDelay: effectiveConfig.retryInitialDelay,
+      maxDelay: effectiveConfig.retryMaxDelay,
+    },
+  )
+
+  const data = response.data
+  for (const coinId of uniqueIds) {
+    const price = data?.[coinId]?.usd
+    if (price != null && Number.isFinite(price) && price > 0) {
+      return price
+    }
+  }
+  return null
 }
 
 /**
@@ -92,16 +429,31 @@ async function getCryptoPriceFromLocalData(currency: Currency): Promise<number |
   try {
     // 确定对应的链（ETH 对应 Ethereum 主链，MATIC 对应 Polygon）
     let chain: ChainEnum | null = null
-    if (currency === Currency.Eth) {chain = ChainEnum.Ethereum}
-    else if (currency === Currency.Matic) {chain = ChainEnum.Polygon}
-    else {return null}
-    if (!chain) {return null}
+    if (currency === Currency.Eth) {
+      chain = ChainEnum.Ethereum
+    } else if (currency === Currency.Matic) {
+      chain = ChainEnum.Polygon
+    } else {
+      return null
+    }
+    if (!chain) {
+      return null
+    }
 
     const { getLocalToken, getLocalHistoricalPrice } = await import('./localDataService.js')
     // 仅 chain：按链查原生币价，不传 address
     // 1) Try native token (market.price.value)
     const localToken = getLocalToken(chain)
     let price = extractPriceFromLocalToken(localToken)
+    if (price != null && !isNativePriceInReasonableRange(price, chain)) {
+      getLogger().debug(
+        `Currency: Rejecting local native token price (out of range) for ${currency} on ${chain}`,
+        {
+          price,
+        },
+      )
+      price = null
+    }
 
     // 2) Fallback: try wrapped native (WPOL etc.) when native has no/zero price
     if (price == null && !AddressValidator.isSolana(chain)) {
@@ -109,28 +461,57 @@ async function getCryptoPriceFromLocalData(currency: Currency): Promise<number |
       if (wrappedAddress) {
         const wrappedToken = getLocalToken(chain, wrappedAddress)
         price = extractPriceFromLocalToken(wrappedToken)
+        if (price != null && !isNativePriceInReasonableRange(price, chain)) {
+          price = null
+        }
         if (price != null) {
-          getLogger().debug(`Currency: Fetched ${currency} price ${price} USD from wrapped token (${chain})`)
+          getLogger().debug(
+            `Currency: Fetched ${currency} price ${price} USD from wrapped token (${chain})`,
+          )
           return price
         }
       }
     }
 
-    // 3) Fallback: use latest from historicalPrice.json (native or wrapped)
-    if (price == null) {
-      let historicalData = getLocalHistoricalPrice(chain)
-      if (!historicalData?.length && !AddressValidator.isSolana(chain)) {
-        const wrappedAddr = getWrappedNativeAddressByChain(chain)?.toLowerCase()
-        if (wrappedAddr) {historicalData = getLocalHistoricalPrice(chain, wrappedAddr)}
-      }
-      if (historicalData && historicalData.length > 0) {
+    // 3) Fallback: use latest from historicalPrice.json (native or wrapped addresses)
+    if (price == null && !AddressValidator.isSolana(chain)) {
+      const wrappedAddr = getWrappedNativeAddressByChain(chain)?.toLowerCase()
+      const nativeVariants = AddressValidator.getNativeVariants(chain)
+        .filter((a): a is string => typeof a === 'string' && a.trim().length > 0)
+        .map((a) => a.toLowerCase())
+      const historicalAddresses = [...new Set([wrappedAddr, ...nativeVariants].filter(Boolean))]
+
+      for (const addr of historicalAddresses) {
+        const historicalData = getLocalHistoricalPrice(chain, addr)
+        if (!historicalData?.length) {
+          continue
+        }
         const sorted = [...historicalData].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
         const latest = sorted[0]
-        const latestPrice = typeof latest.price === 'number' ? latest.price : parseFloat(String(latest.price ?? ''))
-        if (!isNaN(latestPrice) && isFinite(latestPrice) && latestPrice > 0) {
-          getLogger().debug(`Currency: Fetched ${currency} price ${latestPrice} USD from historicalPrice.json`)
+        const latestPrice =
+          typeof latest.price === 'number' ? latest.price : parseFloat(String(latest.price ?? ''))
+        if (
+          !isNaN(latestPrice) &&
+          isFinite(latestPrice) &&
+          latestPrice > 0 &&
+          isNativePriceInReasonableRange(latestPrice, chain)
+        ) {
+          getLogger().debug(
+            `Currency: Fetched ${currency} price ${latestPrice} USD from historicalPrice.json (${addr})`,
+          )
           return latestPrice
         }
+      }
+    }
+
+    // 4) Fallback: derive from local pool stablecoin / WETH pairs (POL/WPOL often have price 0 in token list)
+    if (price == null) {
+      const poolPrice = await getNativeUsdPriceFromLocalPools(chain)
+      if (poolPrice != null && isNativePriceInReasonableRange(poolPrice, chain)) {
+        getLogger().debug(
+          `Currency: Fetched ${currency} price ${poolPrice} USD from local pools (${chain})`,
+        )
+        return poolPrice
       }
     }
 
@@ -180,30 +561,21 @@ export async function getBundle(): Promise<{ ethPriceUSD: string } | null> {
  * @param address - Optional; undefined / '' / 0x0000... 均视为该链原生货币
  * @returns Price in USD per unit, or null if not found (non-native with no price)
  */
-const NATIVE_PRICE_USD_MIN = 1
-const NATIVE_PRICE_USD_MAX = 100_000
-const STABLECOIN_PRICE_USD_MIN = 0.5
-const STABLECOIN_PRICE_USD_MAX = 2
-
-function isNativePriceInReasonableRange(price: number): boolean {
-  return Number.isFinite(price) && price >= NATIVE_PRICE_USD_MIN && price <= NATIVE_PRICE_USD_MAX
-}
-
-function isStablecoinPriceInReasonableRange(price: number): boolean {
-  return Number.isFinite(price) && price >= STABLECOIN_PRICE_USD_MIN && price <= STABLECOIN_PRICE_USD_MAX
-}
-
 function isStablecoinAddress(chain: ChainEnum, address: string | undefined | null): boolean {
-  if (!address || typeof address !== 'string') {return false}
+  if (!address || typeof address !== 'string') {
+    return false
+  }
   const addrs = STABLECOIN_ADDRESSES[chain]
-  if (!addrs) {return false}
+  if (!addrs) {
+    return false
+  }
   const lower = address.toLowerCase()
   return Object.values(addrs).some((a) => a?.toLowerCase() === lower)
 }
 
 export async function getPriceInUsdFromChainAndAddress(
   chain: ChainEnum,
-  address?: string | null
+  address?: string | null,
 ): Promise<number | null> {
   try {
     const { getLocalTokenForLookup } = await import('./localDataService.js')
@@ -217,26 +589,32 @@ export async function getPriceInUsdFromChainAndAddress(
         if (Number.isFinite(price) && price > 0) {
           // ✅ 原生币：本地价格若明显不合理（如 ETH 被写成 306 而非 3060），不采用，回退到外部 API
           if (AddressValidator.isChainOnlyForLookup(address)) {
-            if (!isNativePriceInReasonableRange(price)) {
-              getLogger().debug(`Currency: Rejecting local native price (out of range), will try fallback`, {
-                chain,
-                price,
-              })
+            if (!isNativePriceInReasonableRange(price, chain)) {
+              getLogger().debug(
+                `Currency: Rejecting local native price (out of range), will try fallback`,
+                {
+                  chain,
+                  price,
+                },
+              )
               // 不 return，继续走下方 getExchangeRate 回退
             } else {
               return price
             }
           } else if (isStablecoinAddress(chain, address ?? undefined)) {
-            // ✅ 稳定币：超出 0.5–2 USD 视为错误数据，不使用
+            // ✅ 稳定币：超出 0.5–2 USD 视为错误数据，不使用本地值，回退到 $1 锚定（与 USD spot / convert 一致）
             if (!isStablecoinPriceInReasonableRange(price)) {
-              getLogger().debug(`Currency: Rejecting local stablecoin price (out of range)`, {
-                chain,
-                address: address ?? '',
-                price,
-              })
-              return null
+              getLogger().debug(
+                `Currency: Rejecting local stablecoin price (out of range), will try peg fallback`,
+                {
+                  chain,
+                  address: address ?? '',
+                  price,
+                },
+              )
+            } else {
+              return price
             }
-            return price
           } else {
             return price
           }
@@ -246,7 +624,9 @@ export async function getPriceInUsdFromChainAndAddress(
       // 按实际查询参数记录：只传 chain 时为 undefined，不写成 null
       const addressLabel =
         address === undefined ? '(not provided)' : address === null ? 'null' : String(address)
-      getLogger().debug(`Currency: Local token not found for chain=${chain} address=${addressLabel}`)
+      getLogger().debug(
+        `Currency: Local token not found for chain=${chain} address=${addressLabel}`,
+      )
     }
 
     // ✅ 市场环境自动回退：当请求为原生币且本地无价格（或本地价格被拒）时，使用 getExchangeRate（CoinGecko）实时市场价
@@ -255,23 +635,43 @@ export async function getPriceInUsdFromChainAndAddress(
       let currency: Currency | null = null
       try {
         const chainId = getChainId(chain)
-        const nativeSymbol = getNativeSymbolForChainId(chainId as Parameters<typeof getNativeSymbolForChainId>[0])
-        if (nativeSymbol === 'ETH') {currency = Currency.Eth}
-        else if (nativeSymbol === 'POL') {currency = Currency.Matic}
+        const nativeSymbol = getNativeSymbolForChainId(
+          chainId as Parameters<typeof getNativeSymbolForChainId>[0],
+        )
+        if (nativeSymbol === 'ETH') {
+          currency = Currency.Eth
+        } else if (nativeSymbol === 'POL') {
+          currency = Currency.Matic
+        }
       } catch {
-        if (chain === ChainEnum.Ethereum) {currency = Currency.Eth}
-        else if (chain === ChainEnum.Polygon) {currency = Currency.Matic}
+        if (chain === ChainEnum.Ethereum) {
+          currency = Currency.Eth
+        } else if (chain === ChainEnum.Polygon) {
+          currency = Currency.Matic
+        }
       }
       if (currency) {
-        const priceUsd = await getExchangeRate(currency, Currency.Usd, undefined, true)
+        const priceUsd = await getExchangeRate(currency, Currency.Usd, undefined, false)
         if (priceUsd != null && Number.isFinite(priceUsd) && priceUsd > 0) {
-          getLogger().debug(`Currency: Using market price for ${currency} from fallback (e.g. CoinGecko)`, {
-            chain,
-            priceUsd,
-          })
+          getLogger().debug(
+            `Currency: Using market price for ${currency} from fallback (e.g. CoinGecko)`,
+            {
+              chain,
+              priceUsd,
+            },
+          )
           return priceUsd
         }
       }
+    }
+
+    // ✅ 已知稳定币（USDC/USDT/DAI 等）：无本地价或价被拒时按 $1 锚定，供 USD spot quote / convert derivedETH 闭环
+    if (address && isStablecoinAddress(chain, address)) {
+      getLogger().debug(`Currency: Using $1 peg for stablecoin (USD spot / convert)`, {
+        chain,
+        address,
+      })
+      return 1
     }
 
     return null
@@ -299,7 +699,7 @@ export async function getPriceInUsdFromChainAndAddress(
 async function getFiatToUsdRate(
   fiatCurrency: Currency,
   useRecursiveCall: boolean = false,
-  serviceConfig?: Partial<CurrencyServiceConfig>
+  serviceConfig?: Partial<CurrencyServiceConfig>,
 ): Promise<number | null> {
   // 检查缓存
   // Check cache
@@ -310,7 +710,9 @@ async function getFiatToUsdRate(
   const cachedRate = getCached<number>(cacheKey)
 
   if (cachedRate !== null && cachedRate !== undefined && cachedRate > 0) {
-    getLogger().debug(`Currency: Fiat to USD rate from cache: ${fiatCurrency} -> USD = ${cachedRate}`)
+    getLogger().debug(
+      `Currency: Fiat to USD rate from cache: ${fiatCurrency} -> USD = ${cachedRate}`,
+    )
     return cachedRate
   }
 
@@ -327,7 +729,9 @@ async function getFiatToUsdRate(
       // 如果 1 USD = X fiatCurrency，那么 1 fiatCurrency = 1/X USD
       // If 1 USD = X fiatCurrency, then 1 fiatCurrency = 1/X USD
       const rate = 1 / reverseCachedRate
-      getLogger().debug(`Currency: Fiat to USD rate calculated from reverse cache: ${fiatCurrency} -> USD = ${rate} (1 / ${reverseCachedRate})`)
+      getLogger().debug(
+        `Currency: Fiat to USD rate calculated from reverse cache: ${fiatCurrency} -> USD = ${rate} (1 / ${reverseCachedRate})`,
+      )
       return rate
     }
   }
@@ -335,7 +739,9 @@ async function getFiatToUsdRate(
   // 优先使用默认法币汇率，避免无谓的 CoinGecko 调用与 "falling back to API" 日志（convert/预热走本地）
   const defaultRate = DEFAULT_FIAT_TO_USD[fiatCurrency]
   if (defaultRate != null && defaultRate > 0) {
-    getLogger().debug(`Currency: Using default fiat-to-USD rate for ${fiatCurrency} = ${defaultRate}`)
+    getLogger().debug(
+      `Currency: Using default fiat-to-USD rate for ${fiatCurrency} = ${defaultRate}`,
+    )
     return defaultRate
   }
 
@@ -361,8 +767,12 @@ async function getFiatToUsdRate(
  * USD 返回 1；ETH/MATIC 返回 null（由调用方走 derivedETH 路径）；其余法币优先缓存/API，否则用 DEFAULT_FIAT_TO_USD。
  */
 export async function getFiatUsdPerUnit(currency: Currency): Promise<number | null> {
-  if (currency === Currency.Usd) {return 1}
-  if (currency === Currency.Eth || currency === Currency.Matic) {return null}
+  if (currency === Currency.Usd) {
+    return 1
+  }
+  if (currency === Currency.Eth || currency === Currency.Matic) {
+    return null
+  }
   return getFiatToUsdRate(currency, true, config)
 }
 
@@ -372,15 +782,21 @@ export async function getFiatUsdPerUnit(currency: Currency): Promise<number | nu
  * 供需要「任意货币兑 USD 实际汇率」的调用方使用（如 NFT 换算、bundle 等）。
  */
 export async function getRateToUsd(currency: Currency): Promise<number | null> {
-  if (currency === Currency.Usd) {return 1}
+  if (currency === Currency.Usd) {
+    return 1
+  }
   if (currency === Currency.Eth) {
     const fromLocal = await getCryptoPriceFromLocalData(Currency.Eth)
-    if (fromLocal != null && fromLocal > 0) {return fromLocal}
+    if (fromLocal != null && fromLocal > 0) {
+      return fromLocal
+    }
     return getPriceInUsdFromChainAndAddress(ChainEnum.Ethereum)
   }
   if (currency === Currency.Matic) {
     const fromLocal = await getCryptoPriceFromLocalData(Currency.Matic)
-    if (fromLocal != null && fromLocal > 0) {return fromLocal}
+    if (fromLocal != null && fromLocal > 0) {
+      return fromLocal
+    }
     return getPriceInUsdFromChainAndAddress(ChainEnum.Polygon)
   }
   return getFiatToUsdRate(currency, true, config)
@@ -421,16 +837,19 @@ async function getExchangeRateFromLocalData(
   fromCurrency: Currency,
   toCurrency: Currency,
   allowRecursiveCall: boolean = false,
-  serviceConfig?: Partial<CurrencyServiceConfig>
+  serviceConfig?: Partial<CurrencyServiceConfig>,
 ): Promise<number | null> {
   // ✅ 相同货币，直接返回 1
   // Same currency, return 1 directly
   if (fromCurrency === toCurrency) {
-    getLogger().debug(`Currency: Same currency conversion ${fromCurrency} -> ${toCurrency}, rate = 1`)
+    getLogger().debug(
+      `Currency: Same currency conversion ${fromCurrency} -> ${toCurrency}, rate = 1`,
+    )
     return 1
   }
 
-  const supportedCrypto = (serviceConfig?.supportedCryptoCurrencies ?? config.supportedCryptoCurrencies) ?? []
+  const supportedCrypto =
+    serviceConfig?.supportedCryptoCurrencies ?? config.supportedCryptoCurrencies ?? []
   const isCryptoCurrency = (currency: Currency): boolean =>
     (currency === Currency.Eth && supportedCrypto.includes('ETH')) ||
     (currency === Currency.Matic && supportedCrypto.includes('MATIC'))
@@ -448,7 +867,9 @@ async function getExchangeRateFromLocalData(
     const cryptoPrice = await getCryptoPriceFromLocalData(fromCurrency)
     if (cryptoPrice !== null) {
       // 1 crypto = cryptoPrice USD, so rate = cryptoPrice
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${cryptoPrice} (direct from local data)`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${cryptoPrice} (direct from local data)`,
+      )
       return cryptoPrice
     }
   }
@@ -463,10 +884,14 @@ async function getExchangeRateFromLocalData(
       // 验证计算结果有效
       // Validate calculation result
       if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-        getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (cryptoPrice: ${cryptoPrice})`)
+        getLogger().debug(
+          `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (cryptoPrice: ${cryptoPrice})`,
+        )
         return null
       }
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (1 / ${cryptoPrice} from local data)`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (1 / ${cryptoPrice} from local data)`,
+      )
       return rate
     }
   }
@@ -485,10 +910,14 @@ async function getExchangeRateFromLocalData(
       // 验证计算结果有效
       // Validate calculation result
       if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-        getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromPrice: ${fromPrice}, toPrice: ${toPrice})`)
+        getLogger().debug(
+          `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromPrice: ${fromPrice}, toPrice: ${toPrice})`,
+        )
         return null
       }
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromPrice} / ${toPrice})`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromPrice} / ${toPrice})`,
+      )
       return rate
     }
   }
@@ -498,7 +927,9 @@ async function getExchangeRateFromLocalData(
   if (fromIsFiat && toCurrency === Currency.Usd) {
     const fiatToUsdRate = await getFiatToUsdRate(fromCurrency, allowRecursiveCall, serviceConfig)
     if (fiatToUsdRate !== null) {
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${fiatToUsdRate} (fiat to USD, from cache or recursive)`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${fiatToUsdRate} (fiat to USD, from cache or recursive)`,
+      )
       return fiatToUsdRate
     }
   }
@@ -515,7 +946,9 @@ async function getExchangeRateFromLocalData(
     const usdToFiatRate = getCached<number>(usdToFiatCacheKey)
 
     if (usdToFiatRate !== null && usdToFiatRate !== undefined && usdToFiatRate > 0) {
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${usdToFiatRate} (USD to fiat, from cache)`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${usdToFiatRate} (USD to fiat, from cache)`,
+      )
       return usdToFiatRate
     }
 
@@ -530,10 +963,14 @@ async function getExchangeRateFromLocalData(
         // 验证计算结果有效
         // Validate calculation result
         if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-          getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fiatToUsdRate: ${fiatToUsdRate})`)
+          getLogger().debug(
+            `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fiatToUsdRate: ${fiatToUsdRate})`,
+          )
           return null
         }
-        getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (USD to fiat, calculated from fiat-to-USD: 1 / ${fiatToUsdRate})`)
+        getLogger().debug(
+          `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (USD to fiat, calculated from fiat-to-USD: 1 / ${fiatToUsdRate})`,
+        )
         return rate
       }
     }
@@ -556,10 +993,14 @@ async function getExchangeRateFromLocalData(
         // 验证计算结果有效
         // Validate calculation result
         if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-          getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (cryptoPrice: ${cryptoPrice}, fiatToUsdRate: ${fiatToUsdRate})`)
+          getLogger().debug(
+            `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (cryptoPrice: ${cryptoPrice}, fiatToUsdRate: ${fiatToUsdRate})`,
+          )
           return null
         }
-        getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${cryptoPrice} / ${fiatToUsdRate}, automatic)`)
+        getLogger().debug(
+          `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${cryptoPrice} / ${fiatToUsdRate}, automatic)`,
+        )
         return rate
       }
     }
@@ -582,10 +1023,14 @@ async function getExchangeRateFromLocalData(
         // 验证计算结果有效
         // Validate calculation result
         if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-          getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fiatToUsdRate: ${fiatToUsdRate}, cryptoPrice: ${cryptoPrice})`)
+          getLogger().debug(
+            `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fiatToUsdRate: ${fiatToUsdRate}, cryptoPrice: ${cryptoPrice})`,
+          )
           return null
         }
-        getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fiatToUsdRate} / ${cryptoPrice}, automatic)`)
+        getLogger().debug(
+          `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fiatToUsdRate} / ${cryptoPrice}, automatic)`,
+        )
         return rate
       }
     }
@@ -609,10 +1054,14 @@ async function getExchangeRateFromLocalData(
       // 验证计算结果有效
       // Validate calculation result
       if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-        getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromToUsdRate: ${fromToUsdRate}, toToUsdRate: ${toToUsdRate})`)
+        getLogger().debug(
+          `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromToUsdRate: ${fromToUsdRate}, toToUsdRate: ${toToUsdRate})`,
+        )
         return null
       }
-      getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromToUsdRate} / ${toToUsdRate}, automatic)`)
+      getLogger().debug(
+        `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromToUsdRate} / ${toToUsdRate}, automatic)`,
+      )
       return rate
     }
 
@@ -633,10 +1082,14 @@ async function getExchangeRateFromLocalData(
         // 验证计算结果有效
         // Validate calculation result
         if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-          getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromToUsdRate: ${fromToUsdRate}, usdToToRate: ${usdToToRate})`)
+          getLogger().debug(
+            `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (fromToUsdRate: ${fromToUsdRate}, usdToToRate: ${usdToToRate})`,
+          )
           return null
         }
-        getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromToUsdRate} * ${usdToToRate}, from cache)`)
+        getLogger().debug(
+          `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD: ${fromToUsdRate} * ${usdToToRate}, from cache)`,
+        )
         return rate
       }
     }
@@ -658,17 +1111,23 @@ async function getExchangeRateFromLocalData(
         // Therefore: 1 fromCurrency = 1 / (toToUsdRate * usdToFromRate) toCurrency
         const denominator = toToUsdRate * usdToFromRate
         if (denominator <= 0 || !isFinite(denominator) || isNaN(denominator)) {
-          getLogger().debug(`Currency: Invalid denominator for ${fromCurrency} -> ${toCurrency}: ${denominator} (toToUsdRate: ${toToUsdRate}, usdToFromRate: ${usdToFromRate})`)
+          getLogger().debug(
+            `Currency: Invalid denominator for ${fromCurrency} -> ${toCurrency}: ${denominator} (toToUsdRate: ${toToUsdRate}, usdToFromRate: ${usdToFromRate})`,
+          )
           return null
         }
         const rate = 1 / denominator
         // 验证计算结果有效
         // Validate calculation result
         if (isNaN(rate) || !isFinite(rate) || rate <= 0) {
-          getLogger().debug(`Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (denominator: ${denominator})`)
+          getLogger().debug(
+            `Currency: Invalid rate calculated for ${fromCurrency} -> ${toCurrency}: ${rate} (denominator: ${denominator})`,
+          )
           return null
         }
-        getLogger().debug(`Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD reverse: 1 / (${toToUsdRate} * ${usdToFromRate}), from cache)`)
+        getLogger().debug(
+          `Currency: Local calculation ${fromCurrency} -> ${toCurrency}: ${rate} (via USD reverse: 1 / (${toToUsdRate} * ${usdToFromRate}), from cache)`,
+        )
         return rate
       }
     }
@@ -676,7 +1135,9 @@ async function getExchangeRateFromLocalData(
 
   // ✅ 对于其他情况，本地数据源不可用，返回 null 以回退到 CoinGecko API
   // For other cases, local data source is not available, return null to fallback to CoinGecko API
-  getLogger().debug(`Currency: Local data not available for ${fromCurrency} -> ${toCurrency}, will fallback to API`)
+  getLogger().debug(
+    `Currency: Local data not available for ${fromCurrency} -> ${toCurrency}, will fallback to API`,
+  )
   return null
 }
 
@@ -697,7 +1158,7 @@ async function getExchangeRate(
   fromCurrency: Currency,
   toCurrency: Currency,
   serviceConfig?: Partial<CurrencyServiceConfig>,
-  skipLocalData: boolean = false
+  skipLocalData: boolean = false,
 ): Promise<number | null> {
   // Use provided config or default config
   const effectiveConfig = serviceConfig ? { ...config, ...serviceConfig } : config
@@ -739,24 +1200,34 @@ async function getExchangeRate(
     // Note: If skipLocalData is true, skip local data calculation and use API directly (avoid infinite recursion)
     let localRate: number | null = null
     if (!skipLocalData) {
-      localRate = await getExchangeRateFromLocalData(fromCurrency, toCurrency, true, effectiveConfig)
-    }
-    if (localRate !== null) {
-      getLogger().debug(`Currency: ✅ Using local data source (automatic calculation) for ${fromCurrency} to ${toCurrency}`, {
+      localRate = await getExchangeRateFromLocalData(
         fromCurrency,
         toCurrency,
-        rate: localRate,
-        cacheKey,
-        source: 'local_data',
-        calculation: 'automatic',
-      })
+        true,
+        effectiveConfig,
+      )
+    }
+    if (localRate !== null) {
+      getLogger().debug(
+        `Currency: ✅ Using local data source (automatic calculation) for ${fromCurrency} to ${toCurrency}`,
+        {
+          fromCurrency,
+          toCurrency,
+          rate: localRate,
+          cacheKey,
+          source: 'local_data',
+          calculation: 'automatic',
+        },
+      )
 
       // 缓存结果（使用统一的缓存系统）
       // Cache result (using unified cache system)
       if (effectiveConfig.enableCache) {
         const ttl = getTTLByKeySync(cacheKey)
         setCached(cacheKey, localRate, ttl)
-        getLogger().debug(`Currency: Cached local calculation result for ${cacheKey} (TTL: ${ttl}ms)`)
+        getLogger().debug(
+          `Currency: Cached local calculation result for ${cacheKey} (TTL: ${ttl}ms)`,
+        )
       }
 
       return localRate
@@ -764,19 +1235,24 @@ async function getExchangeRate(
 
     // ✅ 优先级 2: 如果本地数据不可用，回退到 CoinGecko API
     // Priority 2: If local data unavailable, fallback to CoinGecko API
-    getLogger().debug(`Currency: ⚠️ Local data not available for ${fromCurrency} to ${toCurrency}, falling back to CoinGecko API`, {
-      fromCurrency,
-      toCurrency,
-      cacheKey,
-      source: 'coingecko_api',
-      reason: 'local_data_unavailable',
-    })
+    getLogger().debug(
+      `Currency: ⚠️ Local data not available for ${fromCurrency} to ${toCurrency}, falling back to CoinGecko API`,
+      {
+        fromCurrency,
+        toCurrency,
+        cacheKey,
+        source: 'coingecko_api',
+        reason: 'local_data_unavailable',
+      },
+    )
     // Rate limiting protection（使用 config.minApiCallInterval，并在等待后更新 lastApiCallTimeMs）
     if (effectiveConfig.enableRateLimitProtection) {
       const now = getCurrentTimestamp()
       const timeSinceLastCall = now - lastApiCallTimeMs
       if (timeSinceLastCall < effectiveConfig.minApiCallInterval) {
-        await new Promise((resolve) => setTimeout(resolve, effectiveConfig.minApiCallInterval - timeSinceLastCall))
+        await new Promise((resolve) =>
+          setTimeout(resolve, effectiveConfig.minApiCallInterval - timeSinceLastCall),
+        )
       }
       lastApiCallTimeMs = getCurrentTimestamp()
     }
@@ -797,7 +1273,7 @@ async function getExchangeRate(
       [Currency.Inr]: 'inr',
       [Currency.Jpy]: 'jpy',
       [Currency.Krw]: 'krw',
-      [Currency.Matic]: 'matic-network',
+      [Currency.Matic]: getCoinGeckoNativeTokenId(ChainEnum.Polygon) ?? 'polygon-ecosystem-token',
       [Currency.Mxn]: 'mxn',
       [Currency.Ngn]: 'ngn',
       [Currency.Nzd]: 'nzd',
@@ -826,32 +1302,33 @@ async function getExchangeRate(
       // Get ETH price in the target fiat currency
       const apiKey = effectiveConfig.apiKey || process.env.COINGECKO_API_KEY
       const apiKeyParam = apiKey ? `?x_cg_demo_api_key=${apiKey}` : ''
-      const targetCurrency = fromCurrency === Currency.Eth ? toCurrency.toLowerCase() : fromCurrency.toLowerCase()
+      const targetCurrency =
+        fromCurrency === Currency.Eth ? toCurrency.toLowerCase() : fromCurrency.toLowerCase()
       const url = `https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=${targetCurrency}${apiKeyParam}`
 
       const response = await retryWithBackoff(
         () =>
-          axios.get<CoinGeckoSimplePriceResponse>(url, {
-            timeout: effectiveConfig.apiTimeout,
-            headers: {
-              'User-Agent': 'Uniswap-Interface/1.0',
-              'Accept': 'application/json',
-            },
-          }),
+          axios.get<CoinGeckoSimplePriceResponse>(
+            url,
+            buildCoinGeckoAxiosConfig(url, effectiveConfig),
+          ),
         {
           maxAttempts: effectiveConfig.maxRetryAttempts,
           initialDelay: effectiveConfig.retryInitialDelay,
           maxDelay: effectiveConfig.retryMaxDelay,
           onRetry: (attempt, error) => {
             if (effectiveConfig.enableDetailedLogging) {
-              getLogger().debug(`Currency: Retrying exchange rate fetch (attempt ${attempt}/${effectiveConfig.maxRetryAttempts})`, {
-                fromCurrency,
-                toCurrency,
-                error: error instanceof Error ? error.message : String(error),
-              })
+              getLogger().debug(
+                `Currency: Retrying exchange rate fetch (attempt ${attempt}/${effectiveConfig.maxRetryAttempts})`,
+                {
+                  fromCurrency,
+                  toCurrency,
+                  error: error instanceof Error ? error.message : String(error),
+                },
+              )
             }
           },
-        }
+        },
       )
 
       const data = response.data
@@ -859,7 +1336,9 @@ async function getExchangeRate(
 
       if (!ethPrice) {
         if (effectiveConfig.enableDetailedLogging) {
-          getLogger().warn(`Currency: No exchange rate found for ${Currency.Eth} to ${targetCurrency}`)
+          getLogger().warn(
+            `Currency: No exchange rate found for ${Currency.Eth} to ${targetCurrency}`,
+          )
         }
         return null
       }
@@ -889,10 +1368,13 @@ async function getExchangeRate(
 
       if (fromToUsd === null || usdToTo === null) {
         if (effectiveConfig.enableDetailedLogging) {
-          getLogger().warn(`Currency: Failed to get exchange rate for fiat-to-fiat conversion ${fromCurrency} to ${toCurrency}`, {
-            hasFromToUsd: fromToUsd !== null,
-            hasUsdToTo: usdToTo !== null,
-          })
+          getLogger().warn(
+            `Currency: Failed to get exchange rate for fiat-to-fiat conversion ${fromCurrency} to ${toCurrency}`,
+            {
+              hasFromToUsd: fromToUsd !== null,
+              hasUsdToTo: usdToTo !== null,
+            },
+          )
         }
         return null
       }
@@ -901,24 +1383,30 @@ async function getExchangeRate(
 
       // Validate rate is reasonable
       if (rate <= 0 || !isFinite(rate) || isNaN(rate)) {
-        getLogger().warn(`Currency: Invalid exchange rate calculated for fiat-to-fiat ${fromCurrency} to ${toCurrency}`, {
-          rate,
-          fromToUsd,
-          usdToTo,
-        })
+        getLogger().warn(
+          `Currency: Invalid exchange rate calculated for fiat-to-fiat ${fromCurrency} to ${toCurrency}`,
+          {
+            rate,
+            fromToUsd,
+            usdToTo,
+          },
+        )
         return null
       }
 
       // Log calculation details for debugging
       if (effectiveConfig.enableDetailedLogging) {
-        getLogger().debug(`Currency: Fiat-to-fiat exchange rate calculated for ${fromCurrency} to ${toCurrency}`, {
-          fromCurrency,
-          toCurrency,
-          fromToUsd,
-          usdToTo,
-          calculatedRate: rate,
-          formula: `${fromToUsd} * ${usdToTo} = ${rate}`,
-        })
+        getLogger().debug(
+          `Currency: Fiat-to-fiat exchange rate calculated for ${fromCurrency} to ${toCurrency}`,
+          {
+            fromCurrency,
+            toCurrency,
+            fromToUsd,
+            usdToTo,
+            calculatedRate: rate,
+            formula: `${fromToUsd} * ${usdToTo} = ${rate}`,
+          },
+        )
       }
 
       // Cache the result if enabled (using unified cache system)
@@ -933,54 +1421,28 @@ async function getExchangeRate(
     // For USD conversions with fiat currencies, use CoinGecko's exchange rates API
     // For fiat-to-fiat (non-USD), we already handled above
     // For crypto-to-USD or USD-to-crypto, use simple price API
-    const isCryptoCurrency = (currency: Currency): boolean => {
-      return currency === Currency.Eth || currency === Currency.Matic
-    }
-
-    const fromIsCrypto = isCryptoCurrency(fromCurrency)
-    const toIsCrypto = isCryptoCurrency(toCurrency)
+    const fromIsNativeCrypto = isNativeCryptoCurrency(fromCurrency)
+    const toIsNativeCrypto = isNativeCryptoCurrency(toCurrency)
 
     // Handle crypto <-> USD conversions
-    if ((fromCurrency === Currency.Usd && toIsCrypto) || (fromIsCrypto && toCurrency === Currency.Usd)) {
+    if (
+      (fromCurrency === Currency.Usd && toIsNativeCrypto) ||
+      (fromIsNativeCrypto && toCurrency === Currency.Usd)
+    ) {
       const cryptoCurrency = fromCurrency === Currency.Usd ? toCurrency : fromCurrency
-      const coinId = cryptoCurrency === Currency.Matic ? 'matic-network' : cryptoCurrency.toLowerCase()
-      const vsCurrency = 'usd'
-
-      const apiKey = effectiveConfig.apiKey || process.env.COINGECKO_API_KEY
-      const apiKeyParam = apiKey ? `&x_cg_demo_api_key=${apiKey}` : ''
-      const url = `https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=${vsCurrency}${apiKeyParam}`
-
-      const response = await retryWithBackoff(
-        () =>
-          axios.get<CoinGeckoSimplePriceResponse>(url, {
-            timeout: effectiveConfig.apiTimeout,
-            headers: {
-              'User-Agent': 'Uniswap-Interface/1.0',
-              'Accept': 'application/json',
-            },
-          }),
-        {
-          maxAttempts: effectiveConfig.maxRetryAttempts,
-          initialDelay: effectiveConfig.retryInitialDelay,
-          maxDelay: effectiveConfig.retryMaxDelay,
-          onRetry: (attempt, error) => {
-            if (effectiveConfig.enableDetailedLogging) {
-              getLogger().debug(`Currency: Retrying exchange rate fetch (attempt ${attempt}/${effectiveConfig.maxRetryAttempts})`, {
-                fromCurrency,
-                toCurrency,
-                error: error instanceof Error ? error.message : String(error),
-              })
-            }
-          },
-        }
-      )
-
-      const data = response.data
-      const price = data?.[coinId]?.[vsCurrency]
-
-      if (!price) {
+      if (!isNativeCryptoCurrency(cryptoCurrency)) {
         if (effectiveConfig.enableDetailedLogging) {
-          getLogger().warn(`Currency: No exchange rate found for ${fromCurrency} to ${toCurrency}`)
+          getLogger().warn(`Currency: Unsupported crypto currency for CoinGecko ${cryptoCurrency}`)
+        }
+        return null
+      }
+      const coinIds = getCoinGeckoNativeTokenIds(nativeChainForCryptoCurrency(cryptoCurrency))
+
+      const price = await fetchCoinGeckoSimpleUsdPrice(coinIds, effectiveConfig)
+
+      if (price == null) {
+        if (effectiveConfig.enableDetailedLogging) {
+          getLogger().warn(`Currency: No exchange rate found for ${cryptoCurrency} to usd`)
         }
         return null
       }
@@ -999,7 +1461,10 @@ async function getExchangeRate(
 
     // For fiat-to-fiat with USD, use CoinGecko's exchange rates API
     // This handles cases like EUR -> USD, GBP -> USD, etc.
-    if ((fromCurrency === Currency.Usd && !toIsCrypto) || (!fromIsCrypto && toCurrency === Currency.Usd)) {
+    if (
+      (fromCurrency === Currency.Usd && !toIsNativeCrypto) ||
+      (!fromIsNativeCrypto && toCurrency === Currency.Usd)
+    ) {
       // Use CoinGecko's exchange rates endpoint for fiat currencies
       const fiatCurrency = fromCurrency === Currency.Usd ? toCurrency : fromCurrency
       const apiKey = effectiveConfig.apiKey || process.env.COINGECKO_API_KEY
@@ -1022,27 +1487,27 @@ async function getExchangeRate(
 
       const response = await retryWithBackoff(
         () =>
-          axios.get<CoinGeckoExchangeRatesResponse>(url, {
-            timeout: effectiveConfig.apiTimeout,
-            headers: {
-              'User-Agent': 'Uniswap-Interface/1.0',
-              'Accept': 'application/json',
-            },
-          }),
+          axios.get<CoinGeckoExchangeRatesResponse>(
+            url,
+            buildCoinGeckoAxiosConfig(url, effectiveConfig),
+          ),
         {
           maxAttempts: effectiveConfig.maxRetryAttempts,
           initialDelay: effectiveConfig.retryInitialDelay,
           maxDelay: effectiveConfig.retryMaxDelay,
           onRetry: (attempt, error) => {
             if (effectiveConfig.enableDetailedLogging) {
-              getLogger().debug(`Currency: Retrying exchange rate fetch (attempt ${attempt}/${effectiveConfig.maxRetryAttempts})`, {
-                fromCurrency,
-                toCurrency,
-                error: error instanceof Error ? error.message : String(error),
-              })
+              getLogger().debug(
+                `Currency: Retrying exchange rate fetch (attempt ${attempt}/${effectiveConfig.maxRetryAttempts})`,
+                {
+                  fromCurrency,
+                  toCurrency,
+                  error: error instanceof Error ? error.message : String(error),
+                },
+              )
             }
           },
-        }
+        },
       )
 
       const rates = response.data?.rates
@@ -1057,8 +1522,8 @@ async function getExchangeRate(
       // CoinGecko exchange_rates API returns rates relative to BTC
       // USD rate = 1 BTC in USD, EUR rate = 1 BTC in EUR
       // To convert USD to EUR: (EUR rate) / (USD rate) = (1 BTC / EUR) / (1 BTC / USD) = USD / EUR
-      const usdRate = rates.usd?.value  // 1 BTC = X USD
-      const fiatRate = rates[fiatCurrency.toLowerCase()]?.value  // 1 BTC = Y EUR (or other fiat)
+      const usdRate = rates.usd?.value // 1 BTC = X USD
+      const fiatRate = rates[fiatCurrency.toLowerCase()]?.value // 1 BTC = Y EUR (or other fiat)
 
       if (!usdRate || !fiatRate) {
         // Always log this warning to help debug issues
@@ -1086,14 +1551,17 @@ async function getExchangeRate(
 
       // Validate rate is reasonable (should be between 0.01 and 100 for most fiat pairs)
       if (rate <= 0 || !isFinite(rate) || isNaN(rate)) {
-        getLogger().warn(`Currency: Invalid exchange rate calculated for ${fromCurrency} to ${toCurrency}`, {
-          rate,
-          usdRate,
-          fiatRate,
-          fromCurrency,
-          toCurrency,
-          fiatCurrency,
-        })
+        getLogger().warn(
+          `Currency: Invalid exchange rate calculated for ${fromCurrency} to ${toCurrency}`,
+          {
+            rate,
+            usdRate,
+            fiatRate,
+            fromCurrency,
+            toCurrency,
+            fiatCurrency,
+          },
+        )
         return null
       }
 
@@ -1105,9 +1573,10 @@ async function getExchangeRate(
         usdRate,
         fiatRate,
         calculatedRate: rate,
-        formula: fromCurrency === Currency.Usd
-          ? `${fiatRate} / ${usdRate} = ${rate}`
-          : `${usdRate} / ${fiatRate} = ${rate}`,
+        formula:
+          fromCurrency === Currency.Usd
+            ? `${fiatRate} / ${usdRate} = ${rate}`
+            : `${usdRate} / ${fiatRate} = ${rate}`,
       })
 
       // Cache the result if enabled (using unified cache system)
@@ -1127,20 +1596,30 @@ async function getExchangeRate(
   } catch (error) {
     if (effectiveConfig.enableDetailedLogging) {
       if (axios.isAxiosError(error)) {
-        getLogger().debug(`Currency: CoinGecko API error for ${fromCurrency} to ${toCurrency}, trying expired cache as fallback:`, {
-          status: error.response?.status,
-          message: error.message,
-        })
+        getLogger().debug(
+          `Currency: CoinGecko API error for ${fromCurrency} to ${toCurrency}, trying expired cache as fallback:`,
+          {
+            status: error.response?.status,
+            message: error.message,
+          },
+        )
       } else {
-        getLogger().debug(`Currency: Error fetching exchange rate for ${fromCurrency} to ${toCurrency}, trying expired cache as fallback:`, {
-          error: error instanceof Error ? error.message : String(error),
-        })
+        getLogger().debug(
+          `Currency: Error fetching exchange rate for ${fromCurrency} to ${toCurrency}, trying expired cache as fallback:`,
+          {
+            error: error instanceof Error ? error.message : String(error),
+          },
+        )
       }
     }
 
     // Fallback: Use expired cache data if available and enabled
     // Note: Unified cache system handles expiration, but we can still use expired data as fallback
-    if (effectiveConfig.useExpiredCacheFallback && expiredCached !== null && expiredCached !== undefined) {
+    if (
+      effectiveConfig.useExpiredCacheFallback &&
+      expiredCached !== null &&
+      expiredCached !== undefined
+    ) {
       if (effectiveConfig.enableDetailedLogging) {
         getLogger().debug(`Currency: Using expired cache as fallback for ${cacheKey}`, {
           fromCurrency,
@@ -1162,7 +1641,7 @@ async function getExchangeRate(
 export async function convertCurrency(
   fromAmount: { currency: Currency; value: number },
   toCurrency: Currency,
-  serviceConfig?: Partial<CurrencyServiceConfig>
+  serviceConfig?: Partial<CurrencyServiceConfig>,
 ): Promise<{ value: number; currency: Currency } | null> {
   const effectiveConfig = serviceConfig ? { ...config, ...serviceConfig } : config
 
@@ -1178,18 +1657,23 @@ export async function convertCurrency(
 
     if (rate === null) {
       // Always log failures to help debug
-      getLogger().warn(`Currency: Failed to get exchange rate for ${fromAmount.currency} to ${toCurrency}`)
+      getLogger().warn(
+        `Currency: Failed to get exchange rate for ${fromAmount.currency} to ${toCurrency}`,
+      )
       return null
     }
 
     // Always log conversion details to help debug
-    getLogger().debug(`Currency: Converting ${fromAmount.value} ${fromAmount.currency} to ${toCurrency}`, {
-      fromAmount: fromAmount.value,
-      fromCurrency: fromAmount.currency,
-      toCurrency,
-      rate,
-      convertedValue: fromAmount.value * rate,
-    })
+    getLogger().debug(
+      `Currency: Converting ${fromAmount.value} ${fromAmount.currency} to ${toCurrency}`,
+      {
+        fromAmount: fromAmount.value,
+        fromCurrency: fromAmount.currency,
+        toCurrency,
+        rate,
+        convertedValue: fromAmount.value * rate,
+      },
+    )
 
     const convertedValue = fromAmount.value * rate
 
@@ -1229,7 +1713,9 @@ export function clearCurrencyCache(): void {
 // 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 export async function initializeCurrencyCleanup(): Promise<void> {
-  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {return}
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {
+    return
+  }
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
     const { cacheCleanupManager } = await import('../utils/CacheCleanupManager.js')
 
@@ -1238,7 +1724,9 @@ export async function initializeCurrencyCleanup(): Promise<void> {
     cacheCleanupManager.registerStrategy('currency', {
       interval: cleanupIntervalMs,
       cleanupFn: cleanupCurrencyCache,
-      description: `Currency 缓存清理（间隔 ${cleanupIntervalMs / 60_000} 分钟，TTL=${config.cacheTTL / 60_000} 分钟）`,
+      description: `Currency 缓存清理（间隔 ${cleanupIntervalMs / 60_000} 分钟，TTL=${
+        config.cacheTTL / 60_000
+      } 分钟）`,
     })
 
     cleanupManagerInitialized = true
@@ -1246,7 +1734,11 @@ export async function initializeCurrencyCleanup(): Promise<void> {
 }
 
 // 延迟初始化（使用 config.cleanupInitialDelayMs）；测试环境不调度，避免 Jest 无法退出
-if (typeof setInterval !== 'undefined' && typeof process !== 'undefined' && process.env.NODE_ENV !== 'test') {
+if (
+  typeof setInterval !== 'undefined' &&
+  typeof process !== 'undefined' &&
+  process.env.NODE_ENV !== 'test'
+) {
   setTimeout(initializeCurrencyCleanup, config.cleanupInitialDelayMs)
 }
 
@@ -1258,4 +1750,3 @@ if (typeof setInterval !== 'undefined' && typeof process !== 'undefined' && proc
 export function normalizeTokenAmountForDisplay(rawAmount: string, decimals: number): string {
   return formatRawAmountToDisplay(rawAmount, decimals)
 }
-

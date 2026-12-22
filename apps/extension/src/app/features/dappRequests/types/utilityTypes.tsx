@@ -1,7 +1,10 @@
-import { isAddress, type Address } from 'viem'
+import { isAddress } from 'viem'
 import { z } from 'zod'
 
-/** Parsed EIP-1193 / internal messages use `Address` (`0x${string}`) for type-safe comparisons. */
+/**
+ * Runtime-validated EVM address. Output type is the repo-global `Address` (`string` in index.d.ts),
+ * not viem's branded `0x${string}`, so it stays assignable to `Account.address` and wallet hooks.
+ */
 export const EvmAddressSchema = z.custom<Address>(
   (val): val is Address => typeof val === 'string' && isAddress(val),
   { message: 'Invalid Ethereum address' },

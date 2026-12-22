@@ -1,15 +1,22 @@
 import type { DelegationService } from 'uniswap/src/features/smartWallet/delegation/delegation'
 import type { Logger } from 'utilities/src/logger/logger'
-import { Address } from 'viem'
 
 interface MismatchCtx {
   delegationService: DelegationService
   getIsAtomicBatchingSupported: (input: { chainId: number }) => Promise<boolean>
-  onMismatchDetected?: (payload: { chainId: number; isDelegated: boolean; delegatedAddress: Address }) => void
+  onMismatchDetected?: (payload: {
+    chainId: number
+    isDelegated: boolean
+    delegatedAddress: Address
+  }) => void
+  /** When set, a detected mismatch is only surfaced for delegates this accepts (`onMismatchDetected` still fires for all). */
+  shouldTreatAsMismatch?: (delegatedAddress: Address) => boolean
   logger?: Logger
 }
 
-export type HasMismatchUtil = (input: { address: Address; chainId: number }) => Promise<boolean>
+export type HasMismatchInput = { address: Address; chainIds: number[] }
+export type HasMismatchResult = Record<string, boolean>
+export type HasMismatchUtil = (input: HasMismatchInput) => Promise<HasMismatchResult>
 
 export function createHasMismatchUtil(ctx: MismatchCtx): HasMismatchUtil {
   const withPerformanceLogger = createWithPerformanceLogger({
@@ -18,29 +25,47 @@ export function createHasMismatchUtil(ctx: MismatchCtx): HasMismatchUtil {
     filename: 'mismatch.ts',
   })
   /**
-   * Returns true when the account has EIP-7702 delegation code (`0xef0100 || delegate`) on this chain
-   * (see `isDelegatedEOA`) but the wallet does not report EIP-5792 atomic batching as supported
-   * for this chainId — i.e. delegated smart-account code without the batching capability the product expects.
+   * Uses the bulk delegation repository (`check_delegation` on web) and compares each chain with
+   * wallet_getCapabilities. Web must not fan out browser-side eth_getCode calls.
+   * When `shouldTreatAsMismatch` is set (Permit2-rejecting delegates), only those delegates surface UX.
    */
-  return withPerformanceLogger(async function hasMismatch(input: {
-    address: Address
-    chainId: number
-  }): Promise<boolean> {
-    const [delegatedResult, isAtomicBatchingSupported] = await Promise.all([
-      ctx.delegationService.getIsAddressDelegated(input),
-      ctx.getIsAtomicBatchingSupported({
-        chainId: input.chainId,
-      }),
+  return withPerformanceLogger(async function hasMismatch(
+    input: HasMismatchInput,
+  ): Promise<HasMismatchResult> {
+    const [delegationResults, batchingSupportResults] = await Promise.all([
+      ctx.delegationService.getAddressDelegations(input),
+      Promise.all(
+        input.chainIds.map(async (chainId) => ({
+          chainId,
+          supported: await ctx.getIsAtomicBatchingSupported({ chainId }),
+        })),
+      ),
     ])
-    const isMismatch = !isAtomicBatchingSupported && delegatedResult.isDelegated
-    if (isMismatch && delegatedResult.delegatedAddress) {
-      ctx.onMismatchDetected?.({
-        chainId: input.chainId,
-        isDelegated: delegatedResult.isDelegated,
-        delegatedAddress: delegatedResult.delegatedAddress,
-      })
+    const batchingSupport = Object.fromEntries(
+      batchingSupportResults.map(({ chainId, supported }) => [String(chainId), supported]),
+    )
+    const results: HasMismatchResult = {}
+    for (const chainId of input.chainIds) {
+      const chainIdString = String(chainId)
+      const delegatedResult = delegationResults[chainIdString]
+      let isMismatch =
+        !(batchingSupport[chainIdString] ?? false) && Boolean(delegatedResult?.isDelegated)
+      if (isMismatch && delegatedResult?.delegatedAddress) {
+        ctx.onMismatchDetected?.({
+          chainId,
+          isDelegated: true,
+          delegatedAddress: delegatedResult.delegatedAddress,
+        })
+      }
+      if (isMismatch && ctx.shouldTreatAsMismatch) {
+        // fail closed: an unresolved delegate address is not treated as a strict mismatch
+        isMismatch = delegatedResult?.delegatedAddress
+          ? ctx.shouldTreatAsMismatch(delegatedResult.delegatedAddress)
+          : false
+      }
+      results[chainIdString] = isMismatch
     }
-    return isMismatch
+    return results
   })
 }
 
@@ -67,7 +92,9 @@ function createWithPerformanceLogger(ctx?: {
   logger?: Logger
   name: string
   filename: string
-}): <Args extends unknown[], T>(fn: (...args: Args) => Promise<T>) => (...args: Args) => Promise<T> {
+}): <Args extends unknown[], T>(
+  fn: (...args: Args) => Promise<T>,
+) => (...args: Args) => Promise<T> {
   return <Args extends unknown[], T>(fn: (...args: Args) => Promise<T>) => {
     return async (...args: Args): Promise<T> => {
       if (!ctx?.logger || !ctx.filename || !ctx.name) {

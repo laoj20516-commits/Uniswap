@@ -24,7 +24,6 @@ jest.mock('@react-navigation/native', () => {
   const actualNav = jest.requireActual('@react-navigation/native')
   return {
     ...actualNav,
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     useNavigation: () => mockedNavigation,
   }
 })
@@ -107,7 +106,9 @@ describe('FavoriteTokenCard', () => {
         }),
       })
 
-      const { queryByText } = render(<FavoriteTokenCard {...defaultProps} />, { resolvers: modifiedResolvers })
+      const { queryByText } = render(<FavoriteTokenCard {...defaultProps} />, {
+        resolvers: modifiedResolvers,
+      })
 
       await waitFor(() => {
         expect(queryByText('$12,345.67')).toBeTruthy()
@@ -156,7 +157,10 @@ describe('FavoriteTokenCard', () => {
     it('dispatches removeFavoriteToken action when remove button is pressed', async () => {
       const store = mockStore({
         favorites: { tokens: [] },
-        userSettings: { currentCurrency: FiatCurrency.UnitedStatesDollar, currentLanguage: Language.English },
+        userSettings: {
+          currentCurrency: FiatCurrency.UnitedStatesDollar,
+          currentLanguage: Language.English,
+        },
       })
       const { findByTestId } = render(<FavoriteTokenCard {...defaultProps} isEditing />, {
         resolvers,

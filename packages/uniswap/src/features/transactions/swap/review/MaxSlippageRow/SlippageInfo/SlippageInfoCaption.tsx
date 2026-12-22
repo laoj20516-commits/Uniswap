@@ -64,18 +64,28 @@ export function SlippageInfoCaption({
 }: Omit<SlippageInfoProps, 'children' | 'trade'> & { trade: TradeWithSlippage }): JSX.Element {
   const { t } = useTranslation()
   const { slippageTolerance, tradeType } = trade
-  const showSlippageWarning = Boolean(autoSlippageTolerance && slippageTolerance > autoSlippageTolerance)
+  const showSlippageWarning = Boolean(
+    autoSlippageTolerance && slippageTolerance > autoSlippageTolerance,
+  )
   const formattedSlippageAmount = useFormatSlippageAmount(trade)
 
   return (
     <Flex gap="$spacing12" width="100%">
-      <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={isWeb ? 'body4' : 'body2'}>
+      <Text
+        color="$neutral2"
+        textAlign={isWeb ? 'left' : 'center'}
+        variant={isWeb ? 'body4' : 'body2'}
+      >
         {tradeType === TradeType.EXACT_INPUT
           ? t('swap.settings.slippage.input.message')
           : t('swap.settings.slippage.output.message')}{' '}
         {isWeb && (
           <Flex display="inline-flex">
-            <LearnMoreLink url={uniswapUrls.helpArticleUrls.swapSlippage} textVariant="body4" textColor="white" />
+            <LearnMoreLink
+              url={uniswapUrls.helpArticleUrls.swapSlippage}
+              textVariant="body4"
+              textColor="white"
+            />
           </Flex>
         )}
       </Text>
@@ -98,8 +108,18 @@ export function SlippageInfoCaption({
           />
         )}
 
-        <Flex row alignItems="center" gap={isWeb ? '$spacing8' : '$spacing12'} justifyContent="space-between">
-          <Text color="$neutral2" flexShrink={1} numberOfLines={3} variant={isWeb ? 'body4' : 'body2'}>
+        <Flex
+          row
+          alignItems="center"
+          gap={isWeb ? '$spacing8' : '$spacing12'}
+          justifyContent="space-between"
+        >
+          <Text
+            color="$neutral2"
+            flexShrink={1}
+            numberOfLines={3}
+            variant={isWeb ? 'body4' : 'body2'}
+          >
             {tradeType === TradeType.EXACT_INPUT
               ? t('swap.settings.slippage.input.receive.title')
               : t('swap.settings.slippage.output.spend.title')}

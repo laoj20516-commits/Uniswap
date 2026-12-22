@@ -1,5 +1,5 @@
 import type { Currency } from '@uniswap/sdk-core'
-import { tickToDecimalStringLikeNftDescriptor } from '@uniswap/v3-sdk'
+import { tickToDecimalStringLikeNftDescriptor } from '@laotl5342/v3-sdk'
 
 /** Mirrors `TokenRatioSortOrder` in `v3-periphery/contracts/libraries/TokenRatioSortOrder.sol`. */
 export const TokenRatioSortOrder = {

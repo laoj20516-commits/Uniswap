@@ -67,6 +67,12 @@ export interface ClassicSwapTxAndGasInfo extends BaseSwapTxAndGasInfo {
   */
   unsigned: boolean
   txRequests: PopulatedTransactionRequestArray | undefined
+  /**
+   * When true, instructions came from `/v1/swap_5792` — always use `wallet_sendCalls`
+   * even if `txRequests.length === 1` (Permit2 already approved).
+   * Always set by classic builders (`getClassicSwapTxAndGasInfo` / fallback) via `Boolean(...)`.
+   */
+  atomicBatch: boolean
 }
 
 export interface UniswapXSwapTxAndGasInfo extends BaseSwapTxAndGasInfo {

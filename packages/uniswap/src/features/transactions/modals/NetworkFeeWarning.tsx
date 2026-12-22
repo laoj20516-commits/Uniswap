@@ -46,11 +46,16 @@ export function NetworkFeeWarning({
         priceUxEnabled ? null : uniswapXGasFeeInfo ? (
           <UniswapXFeeContent uniswapXGasFeeInfo={uniswapXGasFeeInfo} />
         ) : (
-          <LearnMoreLink textVariant={isWeb ? 'body4' : undefined} url={uniswapUrls.helpArticleUrls.networkFeeInfo} />
+          <LearnMoreLink
+            textVariant={isWeb ? 'body4' : undefined}
+            url={uniswapUrls.helpArticleUrls.networkFeeInfo}
+          />
         )
       }
       modalProps={{
-        backgroundIconColor: showHighGasFeeUI ? colors.statusCritical2?.get() : colors.surface2?.get(),
+        backgroundIconColor: showHighGasFeeUI
+          ? colors.statusCritical2?.get()
+          : colors.surface2?.get(),
         captionComponent: (
           <NetworkFeeText
             showHighGasFeeUI={showHighGasFeeUI}
@@ -66,7 +71,9 @@ export function NetworkFeeWarning({
         ),
         modalName: ModalName.NetworkFeeInfo,
         severity: WarningSeverity.None,
-        title: showHighGasFeeUI ? t('transaction.networkCost.veryHigh.label') : t('transaction.networkCost.label'),
+        title: showHighGasFeeUI
+          ? t('transaction.networkCost.veryHigh.label')
+          : t('transaction.networkCost.label'),
         zIndex: zIndexes.popover,
       }}
       tooltipProps={{
@@ -118,7 +125,10 @@ function NetworkFeeText({
       <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={variant}>
         {/* TODO(WALL-5311): Investigate Trans component vertical alignment on android */}
         {chainId === UniverseChainId.Unichain ? (
-          <Trans components={components} i18nKey="swap.warning.networkFee.message.uniswapX.unichain" />
+          <Trans
+            components={components}
+            i18nKey="swap.warning.networkFee.message.uniswapX.unichain"
+          />
         ) : (
           <Trans components={components} i18nKey="swap.warning.networkFee.message.uniswapX" />
         )}
@@ -133,20 +143,28 @@ function NetworkFeeText({
           ? t('swap.warning.networkFee.highRelativeToValue.unichain')
           : t('swap.warning.networkFee.highRelativeToValue')
         : chainId === UniverseChainId.Unichain
-          ? t('swap.warning.networkFee.message.unichain')
-          : t('swap.warning.networkFee.message')}
+        ? t('swap.warning.networkFee.message.unichain')
+        : t('swap.warning.networkFee.message')}
     </Text>
   )
 }
 
-function UniswapXFeeContent({ uniswapXGasFeeInfo }: { uniswapXGasFeeInfo: FormattedUniswapXGasFeeInfo }): JSX.Element {
-  const { approvalFeeFormatted, wrapFeeFormatted, swapFeeFormatted, inputTokenSymbol } = uniswapXGasFeeInfo
+function UniswapXFeeContent({
+  uniswapXGasFeeInfo,
+}: {
+  uniswapXGasFeeInfo: FormattedUniswapXGasFeeInfo
+}): JSX.Element {
+  const { approvalFeeFormatted, wrapFeeFormatted, swapFeeFormatted, inputTokenSymbol } =
+    uniswapXGasFeeInfo
   const { t } = useTranslation()
 
   return (
     <Flex gap="$spacing12">
       <Flex row centered={isMobileApp} width="100%">
-        <LearnMoreLink textVariant={isWeb ? 'body4' : undefined} url={uniswapUrls.helpArticleUrls.uniswapXInfo} />
+        <LearnMoreLink
+          textVariant={isWeb ? 'body4' : undefined}
+          url={uniswapUrls.helpArticleUrls.uniswapXInfo}
+        />
       </Flex>
       <Separator />
       {wrapFeeFormatted && (

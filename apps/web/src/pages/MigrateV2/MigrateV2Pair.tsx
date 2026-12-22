@@ -10,7 +10,7 @@ import {
   V2_FACTORY_ADDRESSES,
   type Currency,
 } from '@uniswap/sdk-core'
-import { FeeAmount, Pool, Position, TickMath, priceToClosestTick } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool, Position, TickMath, priceToClosestTick } from '@laotl5342/v3-sdk'
 import { BlueCard, DarkGrayCard, LightCard, YellowCard } from 'components/Card/cards'
 import FeeSelector from 'components/FeeSelector'
 import FormattedCurrencyAmount from 'components/FormattedCurrencyAmount'

@@ -3,8 +3,7 @@
  * without requiring full mock setup. Covers GET /v1/chains, GET /v1/bridging/chains,
  * quote/check_approval validation (400), and swappable_tokens validation.
  *
- * GET /v1/chains：只桩 `localDataService.getLocalTokens` → []（不跑大 JSON 合并），其余走**真实**
- * `chainInfoService.getAllSupportedChainsInfo`：与生产一致在「本地 token 列表为空」时走 `GQL_MAINNET_CHAINS` 回退。
+ * GET /v1/chains：生产路径按 `GQL_MAINNET_CHAINS` 同步返回；smoke 仍 mock `getLocalTokens` 以隔离其它 Trading API 路径的大 JSON 合并。
  * `requireActual` 保留 `clearCaches` 等导出，避免误伤 CacheCleanupManager。preset `resetMocks: true` 下在 `beforeEach` 恢复 `mockReturnValue`。
  * 全量 JSON 合并见 `tradingApi.chains.localMerge.integration.test.ts` / `yarn test:trading-chains-local-merge`。
  */

@@ -1,5 +1,5 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { FeeAmount, TICK_SPACINGS, Pool as V3Pool } from '@uniswap/v3-sdk'
+import { FeeAmount, TICK_SPACINGS, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import userEvent from '@testing-library/user-event'
 import { GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS } from 'graphql/poolChartQueryConstants'
 import {
@@ -71,23 +71,45 @@ const defaultCreatePositionContextValue = {
   setDynamicFeeTierSpeedbumpData: noop,
   currentTransactionStep: undefined,
   setCurrentTransactionStep: noop,
+  hookSearchModalOpen: false,
+  setHookSearchModalOpen: noop,
+  selectedHookEntry: undefined,
+  setSelectedHookEntry: noop,
 }
 
 function SelectPriceRangeStepHarness({
   initialPriceRangeState,
+  creatingPoolOrPair = false,
 }: {
   initialPriceRangeState: PriceRangeState
+  creatingPoolOrPair?: boolean
 }) {
   const [priceRangeState, setPriceRangeState] = useState<PriceRangeState>(initialPriceRangeState)
+
+  const derivedPositionInfo = useMemo(
+    () => ({
+      ...baseDerivedPositionInfo,
+      creatingPoolOrPair,
+    }),
+    [creatingPoolOrPair],
+  )
 
   const derivedPriceRangeInfo = useMemo(
     () =>
       getV3PriceRangeInfo({
         state: priceRangeState,
         positionState: basePositionState,
-        derivedPositionInfo: baseDerivedPositionInfo,
+        derivedPositionInfo,
       }),
-    [priceRangeState],
+    [priceRangeState, derivedPositionInfo],
+  )
+
+  const createPositionContextValue = useMemo(
+    () => ({
+      ...defaultCreatePositionContextValue,
+      derivedPositionInfo,
+    }),
+    [derivedPositionInfo],
   )
 
   const priceRangeContextValue = useMemo(
@@ -101,7 +123,7 @@ function SelectPriceRangeStepHarness({
   )
 
   return (
-    <CreatePositionContext.Provider value={defaultCreatePositionContextValue}>
+    <CreatePositionContext.Provider value={createPositionContextValue}>
       <PriceRangeContext.Provider value={priceRangeContextValue}>
         <SelectPriceRangeStep />
       </PriceRangeContext.Provider>
@@ -133,6 +155,8 @@ describe('DisplayCurrentPrice', () => {
 })
 
 describe('SelectPriceRangeStep', () => {
+  jest.setTimeout(30_000)
+
   it('should render range step title and full-range copy for a real V3 pool', async () => {
     await renderAndFlush(
       <SelectPriceRangeStepHarness
@@ -148,6 +172,36 @@ describe('SelectPriceRangeStep', () => {
     expect(
       screen.getByText(
         'Providing full range liquidity ensures continuous market participation across all possible prices, offering simplicity but with potential for higher impermanent loss.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should show custom range description when creating a pool and custom is selected', async () => {
+    const user = userEvent.setup()
+    await renderAndFlush(
+      <SelectPriceRangeStepHarness
+        creatingPoolOrPair
+        initialPriceRangeState={{
+          priceInverted: false,
+          fullRange: true,
+          minPrice: '',
+          maxPrice: '',
+          initialPrice: '',
+        }}
+      />,
+    )
+
+    expect(
+      screen.getByText(
+        'Setting full range liquidity when creating a pool ensures continuous market participation across all possible prices, offering simplicity but with potential for higher impermanent loss.',
+      ),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByText('Custom range'))
+
+    expect(
+      await screen.findByText(
+        'Custom range allows you to concentrate your liquidity within specific price bounds, enhancing capital efficiency and fee earnings but requiring more active management.',
       ),
     ).toBeInTheDocument()
   })

@@ -12,10 +12,10 @@ import styled, { css, useTheme } from 'lib/styled-components'
 import { ReactNode, useMemo } from 'react'
 import { Trans } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Text } from 'rebass'
+import { Text as RebassText } from 'rebass'
 import { ThemedText } from 'theme/components'
 import { ClickableStyle } from 'theme/components/styles'
-import { Flex, styled as tamaguiStyled, useMedia } from 'ui/src'
+import { Flex, Text, styled as tamaguiStyled, useMedia } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -23,8 +23,9 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
-const HeaderText = styled(Text)`
+const HeaderText = styled(RebassText)`
   font-weight: 485;
   font-size: 24px;
   line-height: 36px;
@@ -151,10 +152,12 @@ const PoolBalanceTokenNames = ({
     <PoolBalanceTokenNamesContainer>
       <Flex row alignItems="center" gap="$spacing4">
         {!isLargeScreen && <CurrencyLogo currency={currency} size={20} />}
-        {formatNumber({
-          input: token.tvl,
-          type: NumberType.TokenQuantityStats,
-        })}
+        <Text fontSize="inherit" fontWeight="inherit" lineHeight="inherit">
+          {formatNumber({
+            input: token.tvl,
+            type: NumberType.TokenQuantityStats,
+          })}
+        </Text>
         <StyledLink
           to={getTokenDetailsURL({
             address: unwrappedToken.address,
@@ -189,38 +192,38 @@ export function PoolDetailsStats({
   const currency1 = useCurrency(poolData?.token1?.address, chainId)
 
   const [token0, token1] = useMemo(() => {
+    // Use != null so tvl/price of 0 is valid; missing Token.market USD must not block all Stats.
     if (
       poolData &&
-      poolData.tvlToken0 &&
-      poolData.token0Price &&
-      poolData.tvlToken1 &&
-      poolData.token1Price
+      poolData.tvlToken0 != null &&
+      poolData.token0Price != null &&
+      poolData.tvlToken1 != null &&
+      poolData.token1Price != null
     ) {
       const fullWidth =
-        poolData?.tvlToken0 * poolData?.token0Price + poolData?.tvlToken1 * poolData?.token1Price
+        poolData.tvlToken0 * poolData.token0Price + poolData.tvlToken1 * poolData.token1Price
       const token0FullData: TokenFullData = {
-        ...poolData?.token0,
-        price: poolData?.token0Price,
-        tvl: poolData?.tvlToken0,
-        percent: (poolData?.tvlToken0 * poolData?.token0Price) / fullWidth,
+        ...poolData.token0,
+        price: poolData.token0Price,
+        tvl: poolData.tvlToken0,
+        percent: fullWidth > 0 ? (poolData.tvlToken0 * poolData.token0Price) / fullWidth : 0,
         currency: currency0,
       }
       const token1FullData: TokenFullData = {
-        ...poolData?.token1,
-        price: poolData?.token1Price,
-        tvl: poolData?.tvlToken1,
-        percent: (poolData?.tvlToken1 * poolData?.token1Price) / fullWidth,
+        ...poolData.token1,
+        price: poolData.token1Price,
+        tvl: poolData.tvlToken1,
+        percent: fullWidth > 0 ? (poolData.tvlToken1 * poolData.token1Price) / fullWidth : 0,
         currency: currency1,
       }
       return isReversed ? [token1FullData, token0FullData] : [token0FullData, token1FullData]
-    } else {
-      return [undefined, undefined]
     }
+    return [undefined, undefined]
   }, [currency0, currency1, isReversed, poolData])
 
-  if (loading || !token0 || !token1 || !poolData) {
+  if (loading || !poolData) {
     return (
-      <StatsWrapper>
+      <StatsWrapper data-testid={TestID.PoolDetailsStats}>
         <HeaderText>
           <StatHeaderBubble />
         </HeaderText>
@@ -235,7 +238,7 @@ export function PoolDetailsStats({
   }
 
   return (
-    <StatsWrapper loaded>
+    <StatsWrapper loaded data-testid={TestID.PoolDetailsStats}>
       <HeaderText>
         <Trans i18nKey="common.stats" />
       </HeaderText>
@@ -243,32 +246,38 @@ export function PoolDetailsStats({
         <ThemedText.BodySecondary>
           <Trans i18nKey="pool.balances" />
         </ThemedText.BodySecondary>
-        <PoolBalanceSymbols>
-          <PoolBalanceTokenNames token={token0} chainId={chainId} />
-          <PoolBalanceTokenNames token={token1} chainId={chainId} />
-        </PoolBalanceSymbols>
-        {isLargeScreen && (
-          <Flex row alignItems="center" data-testid="pool-balance-chart">
-            <BalanceChartSide percent={token0.percent} $color={theme.token0} isLeft={true} />
-            <BalanceChartSide percent={token1.percent} $color={theme.token1} isLeft={false} />
-          </Flex>
+        {token0 && token1 ? (
+          <>
+            <PoolBalanceSymbols>
+              <PoolBalanceTokenNames token={token0} chainId={chainId} />
+              <PoolBalanceTokenNames token={token1} chainId={chainId} />
+            </PoolBalanceSymbols>
+            {isLargeScreen && (
+              <Flex row alignItems="center" data-testid={TestID.PoolBalanceChart}>
+                <BalanceChartSide percent={token0.percent} $color={theme.token0} isLeft={true} />
+                <BalanceChartSide percent={token1.percent} $color={theme.token1} isLeft={false} />
+              </Flex>
+            )}
+          </>
+        ) : (
+          <ThemedText.BodyPrimary>—</ThemedText.BodyPrimary>
         )}
       </StatItemColumn>
-      {poolData?.tvlUSD && (
+      {poolData.tvlUSD != null && poolData.tvlUSD !== 0 && (
         <StatItem
           title={<Trans i18nKey="common.totalValueLocked" />}
           value={poolData.tvlUSD}
           delta={poolData.tvlUSDChange}
         />
       )}
-      {poolData?.volumeUSD24H !== undefined && (
+      {poolData.volumeUSD24H !== undefined && (
         <StatItem
           title={<Trans i18nKey="stats.24volume" />}
           value={poolData.volumeUSD24H}
           delta={poolData.volumeUSD24HChange}
         />
       )}
-      {poolData?.volumeUSD24H !== undefined && poolData?.feeTier !== undefined && (
+      {poolData.volumeUSD24H !== undefined && poolData.feeTier !== undefined && (
         <StatItem
           title={<Trans i18nKey="stats.24fees" />}
           value={poolData.volumeUSD24H * (poolData.feeTier / 1000000)}
@@ -292,7 +301,7 @@ const StatsTextContainer = styled.div`
   }
 `
 
-const StatItemText = styled(Text)`
+const StatItemText = styled(RebassText)`
   color: ${({ theme }) => theme.neutral1};
   font-size: 36px;
   font-weight: 485;

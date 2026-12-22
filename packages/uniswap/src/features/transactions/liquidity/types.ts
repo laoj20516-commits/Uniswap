@@ -158,7 +158,8 @@ function validateLiquidityTxContext(
   if (liquidityTxContext.action) {
     const { action, txRequest, permit } = liquidityTxContext
     const unsigned =
-      (liquidityTxContext.type === 'increase' || liquidityTxContext.type === 'create') && liquidityTxContext.unsigned
+      (liquidityTxContext.type === 'increase' || liquidityTxContext.type === 'create') &&
+      liquidityTxContext.unsigned
     if (unsigned) {
       if (!permit || permit.method !== PermitMethod.TypedData) {
         return undefined

@@ -108,7 +108,7 @@ function getFieldRequired(parentType: string, fieldName: string, schemaMap: Sche
 
 function inferNestedTypeName(parentType: string, fieldName: string, schemaMap: SchemaFieldMap): string {
   const t = schemaMap.get(`${parentType}.${fieldName}`)?.type ?? ''
-  return t.replace(/[!\[\]]/g, '') || 'Unknown'
+  return t.replace(/[[!\]]/g, '') || 'Unknown'
 }
 
 function inferTypeFromPath(
@@ -450,7 +450,7 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
   /** 对称化 token0/token1：确保两者拥有相同路径集合，便于接口去重 */
   function symmetrizeTokenPairPaths(map: Map<string, FieldPath>) {
     const toAdd: Array<{ key: string; fp: FieldPath }> = []
-    for (const [key, fp] of map) {
+    for (const [, fp] of map) {
       const i0 = fp.path.indexOf('token0')
       const i1 = fp.path.indexOf('token1')
       if (i0 >= 0) {

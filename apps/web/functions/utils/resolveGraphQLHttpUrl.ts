@@ -1,66 +1,135 @@
+import { getGraphqlHttpMountPathFromEnv } from 'utilities/src/format/graphqlHttpMountPath'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
-/**
- * Cloudflare Pages / Worker 内解析 GraphQL HTTP(S) 绝对 URL（供 `fetch` / Apollo `HttpLink` 使用）。
- *
- * 优先级：`GRAPHQL_URL_OVERRIDE` → `REACT_APP_GRAPHQL_URL` → `REACT_APP_AWS_API_ENDPOINT` →
- * `REACT_APP_UNISWAP_BASE_API_URL` + GraphQL 挂载路径 → 相对路径 + `origin`（路径见 `graphqlPathSuffix`）。
- *
- * 不再隐式回退 `http://localhost:4000`：缺少配置且无法从 `origin` 拼出绝对 URL 时返回 `null`，避免 Worker 误连本机。
- *
- * @param origin 当前请求的 origin（如 `https://app.uniswap.org`）；相对 `REACT_APP_GRAPHQL_URL` 或默认路径拼绝对 URL 时需要。
- * @returns 无法解析时 `null`（例如相对路径但未提供 `origin`，或无任何相关 env）
- */
-const DEFAULT_GRAPHQL_PATH = '/v1/graphql'
+const DEFAULT_BACKEND_GRAPHQL_HTTP_PATH = '/v1/graphql'
 
-function graphqlPathSuffix(): string {
-  const raw = readReactAppEnvVar('REACT_APP_BACKEND_GRAPHQL_PATH') ?? process.env.BACKEND_GRAPHQL_PATH
-  if (raw === undefined || String(raw).trim() === '') {
-    return DEFAULT_GRAPHQL_PATH
+function trimEnv(value: string | undefined): string {
+  return value?.trim() || ''
+}
+
+function readReactAppEnvTrimmed(key: string): string {
+  return trimEnv(readReactAppEnvVar(key))
+}
+
+function normalizeBackendGraphqlMountPath(raw: string | undefined): string {
+  if (raw === undefined) {
+    return DEFAULT_BACKEND_GRAPHQL_HTTP_PATH
   }
-  let p = String(raw).trim()
+  let p = raw.trim()
+  if (p === '') {
+    return DEFAULT_BACKEND_GRAPHQL_HTTP_PATH
+  }
   if (!p.startsWith('/')) {
     p = `/${p}`
   }
   p = p.replace(/\/+$/, '')
   if (p === '' || p === '/') {
-    return DEFAULT_GRAPHQL_PATH
+    return DEFAULT_BACKEND_GRAPHQL_HTTP_PATH
   }
   return p
 }
 
-export function resolveGraphQLHttpUrl(origin?: string): string | null {
-  const trim = (v: string | undefined) => v?.trim() || ''
-  const gqlPath = graphqlPathSuffix()
+function getBackendGraphQLHttpPath(): string {
+  return normalizeBackendGraphqlMountPath(
+    trimEnv(process.env.BACKEND_GRAPHQL_PATH) || readReactAppEnvTrimmed('REACT_APP_BACKEND_GRAPHQL_PATH') || undefined,
+  )
+}
 
-  const override = trim(process.env.GRAPHQL_URL_OVERRIDE)
+function resolveBackendPort(defaultPort = 4000): number {
+  const raw = trimEnv(process.env.BACKEND_PORT)
+  if (!raw) {
+    return defaultPort
+  }
+  const n = Number.parseInt(raw, 10)
+  return Number.isFinite(n) ? n : defaultPort
+}
+
+function resolveAbsoluteGraphqlUrl(candidate: string, origin?: string): string | null {
+  if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
+    return candidate
+  }
+  if (candidate.startsWith('/') && origin) {
+    try {
+      return new URL(candidate, origin).toString()
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+function appendGraphqlMountPath(baseUrl: string, mountPath: string): string {
+  const base = baseUrl.replace(/\/+$/, '')
+  const path = mountPath.startsWith('/') ? mountPath : `/${mountPath}`
+  if (base.endsWith(path)) {
+    return base
+  }
+  return `${base}${path}`
+}
+
+/** True when `origin` targets the Node backend directly (not CRA / Pages proxy on :3000). */
+export function isDirectBackendGraphqlOrigin(origin: string, backendPort = resolveBackendPort()): boolean {
+  try {
+    const url = new URL(origin)
+    if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
+      return false
+    }
+    const port = url.port ? Number.parseInt(url.port, 10) : backendPort
+    return Number.isFinite(port) && port === backendPort
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Resolve GraphQL HTTP URL for Apollo / diagnostics (Pages Functions + Jest).
+ * Worker-safe: no Node backend `config/env` or logger imports.
+ */
+export function resolveGraphQLHttpUrl(origin?: string): string | null {
+  if (origin && isDirectBackendGraphqlOrigin(origin)) {
+    return `${origin.replace(/\/$/, '')}${getBackendGraphQLHttpPath()}`
+  }
+
+  const gqlPath = getGraphqlHttpMountPathFromEnv(process.env)
+
+  const reactOverride = readReactAppEnvTrimmed('REACT_APP_GRAPHQL_URL_OVERRIDE')
+  if (reactOverride) {
+    const resolved = resolveAbsoluteGraphqlUrl(reactOverride, origin)
+    if (resolved) {
+      return resolved
+    }
+  }
+
+  const override = trimEnv(process.env.GRAPHQL_URL_OVERRIDE)
   if (override) {
+    const resolved = resolveAbsoluteGraphqlUrl(override, origin)
+    if (resolved) {
+      return resolved
+    }
     return override
   }
 
-  const reactGraphql = trim(readReactAppEnvVar('REACT_APP_GRAPHQL_URL'))
+  const reactGraphql = readReactAppEnvTrimmed('REACT_APP_GRAPHQL_URL')
   if (reactGraphql) {
-    if (reactGraphql.startsWith('http://') || reactGraphql.startsWith('https://')) {
-      return reactGraphql
-    }
-    if (reactGraphql.startsWith('/') && origin) {
-      try {
-        return new URL(reactGraphql, origin).toString()
-      } catch {
-        return null
-      }
-    }
-    return null
+    return resolveAbsoluteGraphqlUrl(reactGraphql, origin)
   }
 
-  const aws = trim(readReactAppEnvVar('REACT_APP_AWS_API_ENDPOINT'))
+  const aws = readReactAppEnvTrimmed('REACT_APP_AWS_API_ENDPOINT')
   if (aws) {
     return aws
   }
 
-  const base = trim(readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL'))
-  if (base) {
-    return `${base.replace(/\/$/, '')}${gqlPath}`
+  const uniswapBase = readReactAppEnvTrimmed('REACT_APP_UNISWAP_BASE_API_URL')
+  if (uniswapBase) {
+    return appendGraphqlMountPath(uniswapBase, gqlPath)
+  }
+
+  const backendBase =
+    readReactAppEnvTrimmed('REACT_APP_BACKEND_BASE_URL') ||
+    trimEnv(process.env.BACKEND_BASE_URL) ||
+    trimEnv(process.env.BACKEND_ORIGIN)
+  if (backendBase) {
+    return appendGraphqlMountPath(backendBase, gqlPath)
   }
 
   if (origin) {
@@ -71,5 +140,6 @@ export function resolveGraphQLHttpUrl(origin?: string): string | null {
     }
   }
 
-  return null
+  const port = resolveBackendPort()
+  return `http://127.0.0.1:${port}${getBackendGraphQLHttpPath()}`
 }

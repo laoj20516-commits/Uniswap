@@ -6,7 +6,9 @@ import { FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { getOptionalServiceProviderLogo } from 'uniswap/src/features/fiatOnRamp/utils'
 
 function LogoLoader(): JSX.Element {
-  return <Loader.Box borderRadius="$roundedFull" height={iconSizes.icon40} width={iconSizes.icon40} />
+  return (
+    <Loader.Box borderRadius="$roundedFull" height={iconSizes.icon40} width={iconSizes.icon40} />
+  )
 }
 
 export function FORQuoteItem({
@@ -31,7 +33,9 @@ export function FORQuoteItem({
 
   const paymentMethods =
     serviceProvider.paymentMethods.length > 4
-      ? t('fiatOnRamp.quote.type.list', { optionsList: serviceProvider.paymentMethods.slice(0, 3).join(', ') })
+      ? t('fiatOnRamp.quote.type.list', {
+          optionsList: serviceProvider.paymentMethods.slice(0, 3).join(', '),
+        })
       : serviceProvider.paymentMethods.join(', ')
 
   return (

@@ -1,8 +1,14 @@
 import { Currency } from '@uniswap/sdk-core'
 import { useMemo } from 'react'
 import { useTradingApiIndicativeQuoteQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiIndicativeQuoteQuery'
-import { IndicativeQuoteRequest, QuoteRequest } from 'uniswap/src/data/tradingApi/__generated__/index'
-import { IndicativeTrade, validateIndicativeQuoteResponse } from 'uniswap/src/features/transactions/swap/types/trade'
+import {
+  IndicativeQuoteRequest,
+  QuoteRequest,
+} from 'uniswap/src/data/tradingApi/__generated__/index'
+import {
+  IndicativeTrade,
+  validateIndicativeQuoteResponse,
+} from 'uniswap/src/features/transactions/swap/types/trade'
 import { getLogger } from 'utilities/src/logger/logger'
 
 interface UseIndicativeTradeParams {
@@ -12,7 +18,12 @@ interface UseIndicativeTradeParams {
   skip?: boolean
 }
 
-export function useIndicativeTrade({ quoteRequestArgs, currencyIn, currencyOut, skip }: UseIndicativeTradeParams): {
+export function useIndicativeTrade({
+  quoteRequestArgs,
+  currencyIn,
+  currencyOut,
+  skip,
+}: UseIndicativeTradeParams): {
   trade: IndicativeTrade | undefined
   isLoading: boolean
 } {

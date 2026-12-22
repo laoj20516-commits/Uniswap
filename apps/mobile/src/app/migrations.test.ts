@@ -110,7 +110,10 @@ import { initialUserSettingsState } from 'uniswap/src/features/settings/slice'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { initialTokensState } from 'uniswap/src/features/tokens/slice/slice'
 import { initialTransactionsState } from 'uniswap/src/features/transactions/slice'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { initialVisibilityState } from 'uniswap/src/features/visibility/slice'
 import { transactionDetails } from 'uniswap/src/test/fixtures'
 import { getAllKeysOfNestedObject } from 'utilities/src/primitives/objects'
@@ -126,9 +129,9 @@ import { HAYDEN_ETH_ADDRESS } from 'wallet/src/state/walletMigrations'
 import {
   testActivatePendingAccounts,
   testAddBatchedTransactions,
-  testBackfillBatchedTransactionAtomic,
   testAddCreatedOnboardingRedesignAccount,
   testAddedHapticSetting,
+  testBackfillBatchedTransactionAtomic,
   testDeleteWelcomeWalletCard,
   testMovedCurrencySetting,
   testMovedLanguageSetting,
@@ -140,7 +143,10 @@ import {
   testUnchecksumDismissedTokenWarningKeys,
   testUpdateExploreOrderByType,
 } from 'wallet/src/state/walletMigrationsTests'
+import { bindWalletMigrationRunner } from 'wallet/src/state/walletMigrationTestUtils'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
+
+const runMigration = bindWalletMigrationRunner(migrations)
 
 expect.extend({ toIncludeSameMembers })
 
@@ -325,21 +331,25 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const newSchema = migrations[0](initialSchemaStub)
+    const newSchema = runMigration[0](initialSchemaStub)
     expect(newSchema.transactions[UniverseChainId.Mainnet]).toBeUndefined()
     expect(newSchema.transactions.lastTxHistoryUpdate).toBeUndefined()
 
-    expect(newSchema.transactions['0xShadowySuperCoder'][UniverseChainId.Mainnet]['0'].status).toEqual(
-      TransactionStatus.Pending,
-    )
+    expect(
+      newSchema.transactions['0xShadowySuperCoder'][UniverseChainId.Mainnet]['0'].status,
+    ).toEqual(TransactionStatus.Pending)
     expect(newSchema.transactions['0xKingHodler'][UniverseChainId.Mainnet]).toBeUndefined()
     expect(newSchema.transactions['0xKingHodler'][UniverseChainId.Optimism]['0']).toBeUndefined()
-    expect(newSchema.transactions['0xKingHodler'][UniverseChainId.Optimism]['1'].from).toEqual('0xKingHodler')
+    expect(newSchema.transactions['0xKingHodler'][UniverseChainId.Optimism]['1'].from).toEqual(
+      '0xKingHodler',
+    )
 
     expect(newSchema.notifications.lastTxNotificationUpdate).toBeDefined()
-    expect(newSchema.notifications.lastTxNotificationUpdate['0xShadowySuperCoder'][UniverseChainId.Mainnet]).toEqual(
-      12345678912345,
-    )
+    expect(
+      newSchema.notifications.lastTxNotificationUpdate['0xShadowySuperCoder'][
+        UniverseChainId.Mainnet
+      ],
+    ).toEqual(12345678912345)
   })
 
   it('migrates from v0 to v1', () => {
@@ -351,8 +361,8 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v0 = migrations[0](initialSchemaStub)
-    const v1 = migrations[1](v0)
+    const v0 = runMigration[0](initialSchemaStub)
+    const v1 = runMigration[1](v0)
     expect(v1.walletConnect.modalState).toEqual(undefined)
   })
 
@@ -367,14 +377,14 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v2 = migrations[2](v1SchemaStub)
+    const v2 = runMigration[2](v1SchemaStub)
 
     expect(v2.favorites.watchedAddresses).toEqual(TEST_ADDRESSES)
     expect(v2.favorites.followedAddresses).toBeUndefined()
   })
 
   it('migrates from v2 to v3', () => {
-    const v3 = migrations[3](v2Schema)
+    const v3 = runMigration[3](v2Schema)
     expect(v3.searchHistory.results).toEqual([])
   })
 
@@ -417,13 +427,13 @@ describe('Redux state migrations', () => {
 
     mockdate.set(TEST_IMPORT_TIME_MS)
 
-    const v4 = migrations[4](v3SchemaStub)
+    const v4 = runMigration[4](v3SchemaStub)
     expect(v4.wallet.accounts[0].timeImportedMs).toEqual(TEST_IMPORT_TIME_MS)
     expect(v4.wallet.accounts[2].derivationIndex).toBeDefined()
   })
 
   it('migrates from v4 to v5', () => {
-    const v5 = migrations[5](v4Schema)
+    const v5 = runMigration[5](v4Schema)
 
     expect(v4Schema.balances).toBeDefined()
     expect(v5.balances).toBeUndefined()
@@ -433,7 +443,7 @@ describe('Redux state migrations', () => {
   })
 
   it('migrates from v5 to v6', () => {
-    const v6 = migrations[6](v5Schema)
+    const v6 = runMigration[6](v5Schema)
 
     expect(v6.walletConnect.pendingSession).toBe(null)
 
@@ -444,7 +454,12 @@ describe('Redux state migrations', () => {
   })
 
   it('migrates from v6 to v7', () => {
-    const TEST_ADDRESSES: [string, string, string, string] = ['0xTest', '0xTest2', '0xTest3', '0xTest4']
+    const TEST_ADDRESSES: [string, string, string, string] = [
+      '0xTest',
+      '0xTest2',
+      '0xTest3',
+      '0xTest4',
+    ]
     const TEST_IMPORT_TIME_MS = 12345678912345
 
     const v6SchemaStub = {
@@ -489,7 +504,7 @@ describe('Redux state migrations', () => {
     }
 
     expect(Object.values(v6SchemaStub.wallet.accounts)).toHaveLength(4)
-    const v7 = migrations[7](v6SchemaStub)
+    const v7 = runMigration[7](v6SchemaStub)
 
     const accounts = Object.values(v7.wallet.accounts) as SignerMnemonicAccount[]
     expect(accounts).toHaveLength(1)
@@ -497,12 +512,17 @@ describe('Redux state migrations', () => {
   })
 
   it('migrates from v7 to v8', () => {
-    const v8 = migrations[8](v7Schema)
+    const v8 = runMigration[8](v7Schema)
     expect(v8.cloudBackup.backupsFound).toEqual([])
   })
 
   it('migrates from v8 to v9', () => {
-    const TEST_ADDRESSES: [string, string, string, string] = ['0xTest', '0xTest2', '0xTest3', '0xTest4']
+    const TEST_ADDRESSES: [string, string, string, string] = [
+      '0xTest',
+      '0xTest2',
+      '0xTest3',
+      '0xTest4',
+    ]
     const TEST_IMPORT_TIME_MS = 12345678912345
 
     const v8SchemaStub = {
@@ -530,7 +550,7 @@ describe('Redux state migrations', () => {
     }
 
     expect(Object.values(v8SchemaStub.wallet.accounts)).toHaveLength(2)
-    const v9 = migrations[9](v8SchemaStub)
+    const v9 = runMigration[9](v8SchemaStub)
     expect(Object.values(v9.wallet.accounts)).toHaveLength(1)
   })
 
@@ -538,18 +558,15 @@ describe('Redux state migrations', () => {
     const TEST_ADDRESSES = ['0xTest', OLD_DEMO_ACCOUNT_ADDRESS, '0xTest2', '0xTest3']
     const TEST_IMPORT_TIME_MS = 12345678912345
 
-    const accounts = TEST_ADDRESSES.reduce(
-      (acc, address) => {
-        acc[address] = {
-          address,
-          timeImportedMs: TEST_IMPORT_TIME_MS,
-          type: 'native',
-        } as unknown as Account
+    const accounts = TEST_ADDRESSES.reduce((acc, address) => {
+      acc[address] = {
+        address,
+        timeImportedMs: TEST_IMPORT_TIME_MS,
+        type: 'native',
+      } as unknown as Account
 
-        return acc
-      },
-      {} as { [address: string]: Account },
-    )
+      return acc
+    }, {} as { [address: string]: Account })
 
     const v9SchemaStub = {
       ...v9Schema,
@@ -562,13 +579,13 @@ describe('Redux state migrations', () => {
     expect(Object.values(v9SchemaStub.wallet.accounts)).toHaveLength(4)
     expect(Object.keys(v9SchemaStub.wallet.accounts)).toContain(OLD_DEMO_ACCOUNT_ADDRESS)
 
-    const migratedSchema = migrations[10](v9SchemaStub)
+    const migratedSchema = runMigration[10](v9SchemaStub)
     expect(Object.values(migratedSchema.wallet.accounts)).toHaveLength(3)
     expect(Object.keys(migratedSchema.wallet.accounts)).not.toContain(OLD_DEMO_ACCOUNT_ADDRESS)
   })
 
   it('migrates from v10 to v11', () => {
-    const v11 = migrations[11](v10Schema)
+    const v11 = runMigration[11](v10Schema)
 
     expect(v11.biometricSettings).toBeDefined()
     expect(v11.biometricSettings.requiredForAppAccess).toBeDefined()
@@ -595,7 +612,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v12 = migrations[12](v11Stub)
+    const v12 = runMigration[12](v11Stub)
 
     expect(v12.wallet.accounts[TEST_ADDRESS].pushNotificationsEnabled).toEqual(false)
     expect(v12.wallet.accounts[TEST_ADDRESS].type).toEqual('native')
@@ -604,7 +621,7 @@ describe('Redux state migrations', () => {
   })
 
   it('migrates from v12 to v13', () => {
-    const v13 = migrations[13](v12Schema)
+    const v13 = runMigration[13](v12Schema)
     expect(v13.ens.ensForAddress).toEqual({})
   })
 
@@ -621,7 +638,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v14 = migrations[14](v13Stub)
+    const v14 = runMigration[14](v13Stub)
     expect(v14.biometricSettings.requiredForAppAccess).toEqual(true)
     expect(v14.biometricSettings.requiredForTransactions).toEqual(true)
   })
@@ -646,7 +663,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v15 = migrations[15](v14Stub)
+    const v15 = runMigration[15](v14Stub)
     const accounts = Object.values(v15.wallet.accounts)
     expect((accounts[0] as Account)?.type).toEqual(AccountType.SignerMnemonic)
   })
@@ -657,7 +674,7 @@ describe('Redux state migrations', () => {
       dataApi: {},
     }
 
-    const v16 = migrations[16](v15Stub)
+    const v16 = runMigration[16](v15Stub)
 
     expect(v16.dataApi).toBeUndefined()
   })
@@ -683,7 +700,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v17 = migrations[17](v16Stub)
+    const v17 = runMigration[17](v16Stub)
 
     expect(v17.wallet.accounts[TEST_ADDRESS].pushNotificationsEnabled).toEqual(false)
     expect(v17.wallet.accounts[TEST_ADDRESS].type).toEqual('native')
@@ -696,7 +713,7 @@ describe('Redux state migrations', () => {
       ...v17Schema,
       ens: {},
     }
-    const v18 = migrations[18](v17Stub)
+    const v18 = runMigration[18](v17Stub)
     expect(v18.ens).toBeUndefined()
   })
 
@@ -834,7 +851,7 @@ describe('Redux state migrations', () => {
       chains,
     }
 
-    const v19 = migrations[19](v18Stub)
+    const v19 = runMigration[19](v18Stub)
 
     expect(v19.transactions[TEST_ADDRESS][UniverseChainId.Mainnet]).toBeDefined()
     expect(v19.transactions[TEST_ADDRESS][UniverseChainId.Base]).toBeDefined()
@@ -877,7 +894,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v20 = migrations[20](v19Stub)
+    const v20 = runMigration[20](v19Stub)
     expect(v20.notifications.lastTxNotificationUpdate).toEqual({})
   })
 
@@ -886,7 +903,7 @@ describe('Redux state migrations', () => {
       ...v20Schema,
     }
 
-    const v21 = migrations[21](v20Stub)
+    const v21 = runMigration[21](v20Stub)
     expect(v21.experiments).toBeDefined()
   })
 
@@ -895,7 +912,7 @@ describe('Redux state migrations', () => {
       ...v21Schema,
       coingeckoApi: {},
     }
-    const v22 = migrations[22](v21Stub)
+    const v22 = runMigration[22](v21Stub)
     expect(v22.coingeckoApi).toBeUndefined()
     expect(v22.tokens.watchedTokens).toBeUndefined()
     expect(v22.tokens.tokenPairs).toBeUndefined()
@@ -905,7 +922,7 @@ describe('Redux state migrations', () => {
     const v22Stub = {
       ...v22Schema,
     }
-    const v23 = migrations[23](v22Stub)
+    const v23 = runMigration[23](v22Stub)
     expect(v23.wallet.settings.tokensOrderBy).toBeUndefined()
     expect(v23.wallet.settings.tokensMetadataDisplayType).toBeUndefined()
   })
@@ -921,7 +938,7 @@ describe('Redux state migrations', () => {
         notificationCount: { [dummyAddress1]: 5, [dummyAddress2]: 0, [dummyAddress3]: undefined },
       },
     }
-    const v24 = migrations[24](v23Stub)
+    const v24 = runMigration[24](v23Stub)
     expect(v24.notifications.notificationCount).toBeUndefined()
     expect(v24.notifications.notificationStatus[dummyAddress1]).toBe(true)
     expect(v24.notifications.notificationStatus[dummyAddress2]).toBe(false)
@@ -932,7 +949,7 @@ describe('Redux state migrations', () => {
     const v24Stub = {
       ...v24Schema,
     }
-    const v25 = migrations[25](v24Stub)
+    const v25 = runMigration[25](v24Stub)
     expect(v25.passwordLockout.passwordAttempts).toBe(0)
   })
 
@@ -940,7 +957,7 @@ describe('Redux state migrations', () => {
     const v25Stub = {
       ...v25Schema,
     }
-    const v26 = migrations[26](v25Stub)
+    const v26 = runMigration[26](v25Stub)
     expect(v26.wallet.settings.showSmallBalances).toBeUndefined()
   })
 
@@ -948,7 +965,7 @@ describe('Redux state migrations', () => {
     const v26Stub = {
       ...v26Schema,
     }
-    const v27 = migrations[27](v26Stub)
+    const v27 = runMigration[27](v26Stub)
     expect(v27.wallet.settings.tokensOrderBy).toBeUndefined()
   })
 
@@ -956,7 +973,7 @@ describe('Redux state migrations', () => {
     const v27Stub = {
       ...v27Schema,
     }
-    const v28 = migrations[28](v27Stub)
+    const v28 = runMigration[28](v27Stub)
     expect(v28.wallet.settings.tokensMetadataDisplayType).toBeUndefined()
   })
 
@@ -964,7 +981,7 @@ describe('Redux state migrations', () => {
     const v28Stub = {
       ...v28Schema,
     }
-    const v29 = migrations[29](v28Stub)
+    const v29 = runMigration[29](v28Stub)
     expect(v29.tokenLists).toBeUndefined()
     expect(v29.tokens.customTokens).toBeUndefined()
   })
@@ -1038,27 +1055,41 @@ describe('Redux state migrations', () => {
     }
     const v29Stub = { ...v29Schema, transactions }
 
-    const v30 = migrations[30](v29Stub)
+    const v30 = runMigration[30](v29Stub)
 
     // expect fiat onramp txdetails to change
-    expect(v30.transactions[account.address][UniverseChainId.Mainnet]['0'].typeInfo).toEqual(expectedTypeInfo)
+    expect(v30.transactions[account.address][UniverseChainId.Mainnet]['0'].typeInfo).toEqual(
+      expectedTypeInfo,
+    )
     expect(v30.transactions[account.address][UniverseChainId.Base]['0']).toBeUndefined()
     expect(v30.transactions[account.address][UniverseChainId.ArbitrumOne]).toBeUndefined() // does not create an object for chain
-    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.ArbitrumOne]['0'].typeInfo).toEqual(expectedTypeInfo)
-    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['0'].typeInfo).toEqual(expectedTypeInfo)
-    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['1'].typeInfo).toEqual(expectedTypeInfo)
+    expect(
+      v30.transactions['0xshadowySuperCoder'][UniverseChainId.ArbitrumOne]['0'].typeInfo,
+    ).toEqual(expectedTypeInfo)
+    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['0'].typeInfo).toEqual(
+      expectedTypeInfo,
+    )
+    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['1'].typeInfo).toEqual(
+      expectedTypeInfo,
+    )
     expect(v30.transactions['0xdeleteMe']).toBe(undefined)
     // expect non-for txDetails to not change
-    expect(v30.transactions[account.address][UniverseChainId.Mainnet]['1']).toEqual(txDetailsConfirmed)
+    expect(v30.transactions[account.address][UniverseChainId.Mainnet]['1']).toEqual(
+      txDetailsConfirmed,
+    )
     expect(v30.transactions[account.address][UniverseChainId.Base]['1']).toEqual(txDetailsConfirmed)
-    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.ArbitrumOne]['1']).toEqual(txDetailsConfirmed)
-    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['2']).toEqual(txDetailsConfirmed)
+    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.ArbitrumOne]['1']).toEqual(
+      txDetailsConfirmed,
+    )
+    expect(v30.transactions['0xshadowySuperCoder'][UniverseChainId.Optimism]['2']).toEqual(
+      txDetailsConfirmed,
+    )
   })
 
   it('migrates from v31 to 32', () => {
     const v31Stub = { ...v31Schema, ENS: 'defined' }
 
-    const v32 = migrations[32](v31Stub)
+    const v32 = runMigration[32](v31Stub)
 
     expect(v32.ENS).toBe(undefined)
   })
@@ -1066,7 +1097,7 @@ describe('Redux state migrations', () => {
   it('migrates from v32 to 33', () => {
     const v32Stub = { ...v32Schema }
 
-    const v33 = migrations[33](v32Stub)
+    const v33 = runMigration[33](v32Stub)
 
     expect(v33.wallet.replaceAccountOptions.isReplacingAccount).toBe(false)
     expect(v33.wallet.replaceAccountOptions.skipToSeedPhrase).toBe(false)
@@ -1075,7 +1106,7 @@ describe('Redux state migrations', () => {
   it('migrates from v33 to 34', () => {
     const v33Stub = { ...v33Schema }
 
-    const v34 = migrations[34](v33Stub)
+    const v34 = runMigration[34](v33Stub)
 
     expect(v34.telemetry.lastBalancesReport).toBe(0)
   })
@@ -1083,7 +1114,7 @@ describe('Redux state migrations', () => {
   it('migrates from v34 to 35', () => {
     const v34Stub = { ...v34Schema }
 
-    const v35 = migrations[35](v34Stub)
+    const v35 = runMigration[35](v34Stub)
 
     expect(v35.appearanceSettings.selectedAppearanceSettings).toBe('system')
   })
@@ -1091,7 +1122,7 @@ describe('Redux state migrations', () => {
   it('migrates from v35 to 36', () => {
     const v35Stub = { ...v35Schema }
 
-    const v36 = migrations[36](v35Stub)
+    const v36 = runMigration[36](v35Stub)
 
     expect(v36.favorites.hiddenNfts).toEqual({})
   })
@@ -1125,35 +1156,43 @@ describe('Redux state migrations', () => {
 
     const v36Stub = { ...v36Schema, transactions }
 
-    expect(v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id1].typeInfo.id).toBeUndefined()
-    expect(v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id2].typeInfo.id).toBeUndefined()
+    expect(
+      v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id1].typeInfo.id,
+    ).toBeUndefined()
+    expect(
+      v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id2].typeInfo.id,
+    ).toBeUndefined()
 
-    const v37 = migrations[37](v36Stub)
+    const v37 = runMigration[37](v36Stub)
 
     expect(v37.transactions[account.address]?.[UniverseChainId.Mainnet][id1].typeInfo.id).toEqual(
       fiatOnRampTxDetailsFailed.typeInfo.id,
     )
-    expect(v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id2].typeInfo.id).toBeUndefined()
-    expect(v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id3]).toEqual(txDetailsConfirmed)
+    expect(
+      v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id2].typeInfo.id,
+    ).toBeUndefined()
+    expect(v36Stub.transactions[account.address]?.[UniverseChainId.Mainnet][id3]).toEqual(
+      txDetailsConfirmed,
+    )
   })
 
   it('migrates from v37 to 38', () => {
     const v37Stub = { ...v37Schema }
-    const v38 = migrations[38](v37Stub)
+    const v38 = runMigration[38](v37Stub)
     expect(v38.wallet.replaceAccountOptions).toBeUndefined()
   })
 
   it('migrates from v38 to 39', () => {
     const v38Stub = { ...v38Schema }
     expect(v38Stub.experiments).toBeDefined()
-    const v39 = migrations[39](v38Stub)
+    const v39 = runMigration[39](v38Stub)
     expect(v39.experiments).toBeUndefined()
   })
 
   it('migrates from v39 to 40', () => {
     const v39Stub = { ...v39Schema }
 
-    const v40 = migrations[40](v39Stub)
+    const v40 = runMigration[40](v39Stub)
 
     // walletConnect slice still exists but should not be persisted
     expect(v40.walletConnect).toBeUndefined()
@@ -1162,7 +1201,7 @@ describe('Redux state migrations', () => {
   it('migrates from v40 to 41', () => {
     const v40Stub = { ...v40Schema }
 
-    const v41 = migrations[41](v40Stub)
+    const v41 = runMigration[41](v40Stub)
 
     expect(v41.telemetry.lastBalancesReportValue).toBe(0)
   })
@@ -1170,7 +1209,7 @@ describe('Redux state migrations', () => {
   it('migrates from v41 to 42', () => {
     const v41Stub = { ...v41Schema }
 
-    const v42 = migrations[42](v41Stub)
+    const v42 = runMigration[42](v41Stub)
 
     expect(v42.wallet.flashbotsenabled).toBeUndefined()
   })
@@ -1187,7 +1226,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v43 = migrations[43](v42Stub)
+    const v43 = runMigration[43](v42Stub)
 
     // expect(v43.favorites.hiddenNfts).toEqual(undefined)
     // all checksummed keys should be converted to not checksummed ones and duplicates should be removed
@@ -1205,7 +1244,7 @@ describe('Redux state migrations', () => {
 
     v43Stub.providers = { isInitialized: true }
 
-    const v44 = migrations[44](v43Stub)
+    const v44 = runMigration[44](v43Stub)
 
     expect(v44.providers).toBeUndefined()
   })
@@ -1213,14 +1252,14 @@ describe('Redux state migrations', () => {
   it('migrates from v44 to 45', () => {
     const v44Stub = { ...v44Schema }
 
-    const v45 = migrations[45](v44Stub)
+    const v45 = runMigration[45](v44Stub)
 
     expect(v45.favorites.tokensVisibility).toEqual({})
   })
 
   it('migrates from v45 to 46', () => {
     const v45Stub = { ...v45Schema }
-    const v46 = migrations[46](v45Stub)
+    const v46 = runMigration[46](v45Stub)
 
     expect(v46.ENS).toBeUndefined()
     expect(v46.ens).toBeUndefined()
@@ -1232,7 +1271,7 @@ describe('Redux state migrations', () => {
 
   it('migrates from v46 to 47', () => {
     const v46Stub = { ...v46Schema }
-    const v47 = migrations[47](v46Stub)
+    const v47 = runMigration[47](v46Stub)
 
     expect(v47.chains.byChainId).toStrictEqual({
       '1': { isActive: true },
@@ -1246,63 +1285,63 @@ describe('Redux state migrations', () => {
 
   it('migrates from v47 to 48', () => {
     const v47Stub = { ...v47Schema }
-    const v48 = migrations[48](v47Stub)
+    const v48 = runMigration[48](v47Stub)
 
     expect(v48.tweaks).toEqual({})
   })
 
   it('migrates from v48 to 49', () => {
     const v48Stub = { ...v48Schema }
-    const v49 = migrations[49](v48Stub)
+    const v49 = runMigration[49](v48Stub)
 
     expect(v49.wallet.settings.swapProtection).toEqual(SwapProtectionSetting.On)
   })
 
   it('migrates from v49 to 50', () => {
     const v449Stub = { ...v49Schema }
-    const v50 = migrations[50](v449Stub)
+    const v50 = runMigration[50](v449Stub)
 
     expect(v50.chains).toBeUndefined()
   })
 
   it('migrates from v50 to 51', () => {
     const v50Stub = { ...v50Schema }
-    const v51 = migrations[51](v50Stub)
+    const v51 = runMigration[51](v50Stub)
 
     expect(v51.languageSettings).not.toBeUndefined()
   })
 
   it('migrates from v51 to 52', () => {
     const v51Stub = { ...v51Schema }
-    const v52 = migrations[52](v51Stub)
+    const v52 = runMigration[52](v51Stub)
 
     expect(v52.fiatCurrencySettings).not.toBeUndefined()
   })
 
   it('migrates from v52 to 53', () => {
     const v52Stub = { ...v52Schema }
-    const v53 = migrations[53](v52Stub)
+    const v53 = runMigration[53](v52Stub)
 
     expect(v53.languageSettings).not.toBeUndefined()
   })
 
   it('migrates from v53 to 54', () => {
     const v53Stub = { ...v53Schema }
-    const v54 = migrations[54](v53Stub)
+    const v54 = runMigration[54](v53Stub)
 
     expect(v54.telemetry.walletIsFunded).toBe(false)
   })
 
   it('migrates from v54 to 55', () => {
     const v54Stub = { ...v54Schema }
-    const v55 = migrations[55](v54Stub)
+    const v55 = runMigration[55](v54Stub)
 
     expect(v55.behaviorHistory.hasViewedReviewScreen).toBe(false)
   })
 
   it('migrates from v55 to 56', () => {
     const v55Stub = { ...v55Schema }
-    const v56 = migrations[56](v55Stub)
+    const v56 = runMigration[56](v55Stub)
 
     expect(v56.telemetry.allowAnalytics).toBe(true)
     expect(v56.telemetry.lastHeartbeat).toBe(0)
@@ -1324,7 +1363,7 @@ describe('Redux state migrations', () => {
         ],
       },
     }
-    const v57 = migrations[57](v56Stub)
+    const v57 = runMigration[57](v56Stub)
     expect(v57.wallet.settings.hideSmallBalances).toBe(true)
     expect(v57.wallet.settings.hideSpamTokens).toBe(true)
     expect(v57.wallet.accounts[0].showSpamTokens).toBeUndefined()
@@ -1333,21 +1372,21 @@ describe('Redux state migrations', () => {
 
   it('migrates from v57 to 58', () => {
     const v57Stub = { ...v57Schema }
-    const v58 = migrations[58](v57Stub)
+    const v58 = runMigration[58](v57Stub)
 
     expect(v58.behaviorHistory.hasSkippedUnitagPrompt).toBe(false)
   })
 
   it('migrates from v58 to 59', () => {
     const v58Stub = { ...v58Schema }
-    const v59 = migrations[59](v58Stub)
+    const v59 = runMigration[59](v58Stub)
 
     expect(v59.behaviorHistory.hasCompletedUnitagsIntroModal).toBe(false)
   })
 
   it('migrates from v59 to 60', () => {
     const v59Stub = { ...v59Schema }
-    const v60 = migrations[60](v59Stub)
+    const v60 = runMigration[60](v59Stub)
 
     expect(v60.behaviorHistory.hasViewedUniconV2IntroModal).toBe(false)
   })
@@ -1381,7 +1420,7 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const v61 = migrations[61](v60Stub)
+    const v61 = runMigration[61](v60Stub)
 
     expect(v61.favorites.nftsData).toBeUndefined()
     expect(v61.favorites.tokensVisibility).toMatchObject({
@@ -1399,7 +1438,7 @@ describe('Redux state migrations', () => {
 
   it('migrates from v61 to 62', () => {
     const v61Stub = { ...v61Schema }
-    const v62 = migrations[62](v61Stub)
+    const v62 = runMigration[62](v61Stub)
 
     // Removed in schema 69
     expect(v62.behaviorHistory.extensionOnboardingState).toBe('Undefined')
@@ -1407,14 +1446,14 @@ describe('Redux state migrations', () => {
 
   it('migrates from v62 to 63', () => {
     const v62Stub = { ...v62Schema }
-    const v63 = migrations[63](v62Stub)
+    const v63 = runMigration[63](v62Stub)
 
     expect(v63.wallet.isUnlocked).toBe(undefined)
   })
 
   it('migrates from v63 to 64', () => {
     const v63Stub = { ...v63Schema }
-    const v64 = migrations[64](v63Stub)
+    const v64 = runMigration[64](v63Stub)
 
     expect(v64.behaviorHistory.hasViewedUniconV2IntroModal).toBe(undefined)
   })
@@ -1464,7 +1503,7 @@ describe('Redux state migrations', () => {
 
     const v64Stub = { ...v64Schema, transactions }
 
-    const v65 = migrations[65](v64Stub)
+    const v65 = runMigration[65](v64Stub)
 
     expect(v65.transactions[TEST_ADDRESS][UniverseChainId.Mainnet]['0'].routing).toBe('CLASSIC')
     expect(v65.transactions[TEST_ADDRESS][UniverseChainId.Optimism]['1'].routing).toBe('CLASSIC')
@@ -1476,7 +1515,7 @@ describe('Redux state migrations', () => {
 
   it('migrates from v66 to v67', () => {
     const v66Stub = { ...v66Schema }
-    const v67 = migrations[67](v66Stub)
+    const v67 = runMigration[67](v66Stub)
 
     // Removed in migration 69
     expect(v67.behaviorHistory.extensionOnboardingState).toBe('Undefined')
@@ -1484,21 +1523,21 @@ describe('Redux state migrations', () => {
 
   it('migrates from v67 to v68', () => {
     const v67Stub = { ...v67Schema }
-    const v68 = migrations[68](v67Stub)
+    const v68 = runMigration[68](v67Stub)
 
     expect(v68.behaviorHistory.extensionBetaFeedbackState).toBe(undefined)
   })
 
   it('migrates from v68 to v69', async () => {
     const v68Stub = { ...v68Schema }
-    const v69 = await migrations[69](v68Stub)
+    const v69 = await runMigration[69](v68Stub)
     expect(v69.behaviorHistory.extensionBetaFeedbackState).toBe(undefined)
   })
 
   it('migrates from v69 to v70', async () => {
     const v69Stub = { ...v69Schema }
     v69Stub.favorites.watchedAddresses = [HAYDEN_ETH_ADDRESS] as never
-    const v70 = await migrations[70](v69Stub)
+    const v70 = await runMigration[70](v69Stub)
     expect(v70.favorites.watchedAddresses).toEqual([])
   })
 
@@ -1508,7 +1547,7 @@ describe('Redux state migrations', () => {
 
   it('migrates from v71 to v72', () => {
     const v71Stub = { ...v71Schema }
-    const v72 = migrations[72](v71Stub)
+    const v72 = runMigration[72](v71Stub)
 
     expect(v72.behaviorHistory.hasViewedWelcomeWalletCard).toBe(false)
     expect(v72.behaviorHistory.hasUsedExplore).toBe(false)
@@ -1564,10 +1603,12 @@ describe('Redux state migrations', () => {
     }
     const v73Stub = { ...v73Schema, transactions }
 
-    const v74 = migrations[74](v73Stub)
+    const v74 = runMigration[74](v73Stub)
 
     expect(v74.transactions[account.address][UniverseChainId.Mainnet]['0']).toBe(undefined)
-    expect(v74.transactions[account.address][UniverseChainId.Mainnet]['1']).toEqual(txDetailsConfirmed)
+    expect(v74.transactions[account.address][UniverseChainId.Mainnet]['1']).toEqual(
+      txDetailsConfirmed,
+    )
 
     expect(v74.transactions[account.address][UniverseChainId.Optimism]['0']).toBe(undefined)
     expect(v74.transactions[account.address][UniverseChainId.Optimism]['1'].typeInfo).toEqual({
@@ -1578,7 +1619,9 @@ describe('Redux state migrations', () => {
       ...oldFiatOnRampTxDetails.typeInfo,
       type: TransactionType.Receive,
     })
-    expect(v74.transactions[account.address][UniverseChainId.Optimism]['3']).toEqual(txDetailsConfirmed)
+    expect(v74.transactions[account.address][UniverseChainId.Optimism]['3']).toEqual(
+      txDetailsConfirmed,
+    )
   })
 
   it('migrates from v74 to v75', () => {
@@ -1616,7 +1659,7 @@ describe('Redux state migrations', () => {
   it('migrates from v82 to v83', () => {
     // v82 didn't have a new schema
     const v82Stub = { ...v82Schema }
-    const v83 = migrations[83](v82Stub)
+    const v83 = runMigration[83](v82Stub)
 
     expect(v83.pushNotifications.generalUpdatesEnabled).toBe(false)
     expect(v83.pushNotifications.priceAlertsEnabled).toBe(false)

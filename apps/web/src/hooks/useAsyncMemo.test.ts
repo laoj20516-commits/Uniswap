@@ -1,6 +1,6 @@
 import { act, waitFor } from '@testing-library/react'
 import { useAsyncMemo } from 'hooks/useAsyncMemo'
-import { renderHook } from 'test-utils/render'
+import { renderHook } from 'test-utils/renderHookUnit'
 
 describe('useAsyncMemo', () => {
   it('should not run factory when enabled is false', () => {
@@ -74,13 +74,14 @@ describe('useAsyncMemo', () => {
       { initialProps: { token: 'a' } },
     )
 
-    expect(onCancel).not.toHaveBeenCalled()
+    // StrictMode remount runs effect cleanup once before the intentional dep change.
+    expect(onCancel).toHaveBeenCalledTimes(1)
 
     await act(async () => {
       rerender({ token: 'b' })
     })
 
-    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onCancel).toHaveBeenCalledTimes(2)
   })
 
   it('should ignore stale resolved value when a newer factory run wins', async () => {
@@ -93,7 +94,7 @@ describe('useAsyncMemo', () => {
     const { result, rerender } = renderHook(
       ({ factory }: { factory: () => Promise<string> }) =>
         useAsyncMemo(factory, [factory], null),
-      { initialProps: { factory: slowFactory } },
+      { initialProps: { factory: slowFactory }, strictMode: false },
     )
 
     expect(slowFactory).toHaveBeenCalledTimes(1)

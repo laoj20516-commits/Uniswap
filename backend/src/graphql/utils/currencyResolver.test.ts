@@ -9,13 +9,13 @@ declare const expect: (value: unknown) => {
   }
 }
 
-import { Chain } from '../../types/chain.js'
 import { NATIVE_ADDRESS_FOR_TRADING_API, getNativeAddress } from '../../constants/chainAddresses.js'
+import { Chain } from '../../types/chain.js'
 import {
-  getChainId,
-  isNativeCurrency,
-  isNativeByChainAndAddress,
   currencyFromChainIdAndAddress,
+  getChainId,
+  isNativeByChainAndAddress,
+  isNativeCurrency,
 } from './currencyResolver.js'
 
 function expectNativeConsistency(address: string | null | undefined): void {
@@ -46,9 +46,11 @@ describe('currencyResolver native consistency', () => {
     expectNativeConsistency(getNativeAddress(Chain.Ethereum))
   })
 
-  it('Solana: empty address is native by chain+address but sdk path may return null (Token.standard must not default to ERC20)', () => {
+  it('Solana: empty address is native and resolves to Ether when WETH9 exists for chainId', () => {
     const chainId = getChainId(Chain.Solana)
     expect(isNativeByChainAndAddress(chainId, '')).toBe(true)
-    expect(currencyFromChainIdAndAddress(chainId, '')).toBeNull()
+    const currency = currencyFromChainIdAndAddress(chainId, '')
+    expect(currency).not.toBeNull()
+    expect(currency && isNativeCurrency(currency)).toBe(true)
   })
 })

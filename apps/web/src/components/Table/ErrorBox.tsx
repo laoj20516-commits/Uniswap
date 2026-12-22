@@ -2,6 +2,7 @@ import { MissingDataIcon } from 'components/Table/icons'
 import styled from 'lib/styled-components'
 import { ThemedText } from 'theme/components'
 import { Flex } from 'ui/src'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const ErrorModalContainer = styled.div`
   display: flex;
@@ -32,7 +33,7 @@ export const ErrorModal = ({
   header: React.ReactNode
   subtitle: React.ReactNode
 }) => (
-  <ErrorModalContainer data-testid="table-error-modal">
+  <ErrorModalContainer data-testid={TestID.TableErrorModal}>
     <Flex>
       <MissingDataIcon />
     </Flex>

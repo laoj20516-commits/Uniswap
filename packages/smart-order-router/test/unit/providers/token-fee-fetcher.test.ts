@@ -1,4 +1,4 @@
-import { JsonRpcProvider } from '@ethersproject/providers'
+﻿import { JsonRpcProvider } from '@ethersproject/providers'
 import { describe, expect, it, jest } from '@jest/globals'
 import { ChainId, Token, WETH9 } from '@uniswap/sdk-core'
 import each from 'jest-each'
@@ -9,8 +9,6 @@ import { OnChainTokenFeeFetcher } from '../../../src/providers/token-fee-fetcher
 import { BFB, BITBOY, BOYS, BUFF, BULLET, DFNDR, DGW } from '../../test-util/mock-data'
 
 jest.unmock('../../../src/types/other/factories/TokenFeeDetector__factory')
-
-require('../../../scripts/load-monorepo-env.cjs')()
 
 describe('TokenFeeFetcher (requires live JSON-RPC)', () => {
   each([

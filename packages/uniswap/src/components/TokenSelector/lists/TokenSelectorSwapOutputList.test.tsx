@@ -1,11 +1,11 @@
 import { Currency } from '@uniswap/sdk-core'
-import { initialFavoritesState } from 'uniswap/src/features/favorites/slice'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { DAI, USDC } from 'uniswap/src/constants/tokens'
-import { OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
 import { OnchainItemListOptionType, TokenOption } from 'uniswap/src/components/lists/items/types'
+import { OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenSelectorSwapOutputList } from 'uniswap/src/components/TokenSelector/lists/TokenSelectorSwapOutputList'
+import { DAI, USDC } from 'uniswap/src/constants/tokens'
 import type { TradeableAsset } from 'uniswap/src/entities/assets'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { initialFavoritesState } from 'uniswap/src/features/favorites/slice'
 import { render } from 'uniswap/src/test/test-utils'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 
@@ -37,7 +37,8 @@ jest.mock('uniswap/src/components/TokenSelector/hooks/useFavoriteTokensOptions',
   useFavoriteTokensOptions: (...args: unknown[]): unknown => mockUseFavoriteTokensOptions(...args),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useCommonTokensOptionsWithFallback', () => ({
-  useCommonTokensOptionsWithFallback: (...args: unknown[]): unknown => mockUseCommonTokensOptionsWithFallback(...args),
+  useCommonTokensOptionsWithFallback: (...args: unknown[]): unknown =>
+    mockUseCommonTokensOptionsWithFallback(...args),
 }))
 jest.mock('uniswap/src/features/bridging/hooks/tokens', () => ({
   useBridgingTokensOptions: (...args: unknown[]): unknown => mockUseBridgingTokensOptions(...args),
@@ -46,7 +47,8 @@ jest.mock('uniswap/src/features/chains/hooks/useEnabledChains', () => ({
   useEnabledChains: (...args: unknown[]): unknown => mockUseEnabledChains(...args),
 }))
 jest.mock('uniswap/src/features/bridging/utils/swappableTokensError', () => ({
-  getSwappableTokensErrorText: (error: unknown): string | undefined => (error ? 'bridging-friendly-error' : undefined),
+  getSwappableTokensErrorText: (error: unknown): string | undefined =>
+    error ? 'bridging-friendly-error' : undefined,
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useRecentlySearchedTokens', () => ({
   useRecentlySearchedTokens: (): TokenOption[] => mockRecentlySearchedTokens,
@@ -73,7 +75,8 @@ function tokenOption(currency: Currency): TokenOption {
 
 function sectionKeys(): OnchainItemSectionName[] {
   const lastCall = mockTokenSelectorList.mock.calls[mockTokenSelectorList.mock.calls.length - 1]
-  const props = (lastCall?.[0] as unknown as { sections?: { sectionKey: OnchainItemSectionName }[] }) ?? {}
+  const props =
+    (lastCall?.[0] as unknown as { sections?: { sectionKey: OnchainItemSectionName }[] }) ?? {}
   return props.sections?.map((s) => s.sectionKey) ?? []
 }
 
@@ -293,7 +296,10 @@ describe('TokenSelectorSwapOutputList', () => {
       />,
     )
 
-    expect(sectionKeys()).toEqual([OnchainItemSectionName.SuggestedTokens, OnchainItemSectionName.YourTokens])
+    expect(sectionKeys()).toEqual([
+      OnchainItemSectionName.SuggestedTokens,
+      OnchainItemSectionName.YourTokens,
+    ])
   })
 
   it('maps bridging query error into explicit error text', () => {
@@ -313,7 +319,9 @@ describe('TokenSelectorSwapOutputList', () => {
       />,
     )
     const lastCall = mockTokenSelectorList.mock.calls[mockTokenSelectorList.mock.calls.length - 1]
-    const props = (lastCall?.[0] as unknown as { hasError: boolean; errorText?: string }) ?? { hasError: false }
+    const props = (lastCall?.[0] as unknown as { hasError: boolean; errorText?: string }) ?? {
+      hasError: false,
+    }
 
     expect(props.hasError).toBe(true)
     expect(props.errorText).toBe('bridging-friendly-error')

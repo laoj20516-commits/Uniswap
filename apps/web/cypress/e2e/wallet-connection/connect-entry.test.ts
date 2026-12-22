@@ -1,15 +1,19 @@
-import { getTestSelector } from '../../utils'
+import { getTestSelector, TestID } from '../../utils'
 
 /**
- * Browser E2E for the real connect affordance. Complements Jest unit tests on `useConnect` / wagmi mocks.
- * When Cypress runs with an injected wallet (e.g. hardhat), the app may already be connected — we branch on that.
+ * @deprecated Migrated to Playwright: `src/pages/App/WalletConnection.entry.e2e.test.ts`
+ * and `WalletConnection.connect.e2e.test.ts` (`eagerlyConnect=false` + Connect → WalletModal).
+ *
+ * Historical issue: this suite visited `/` without disabling eager connect, so Hardhat’s
+ * injected provider often auto-connected. Specs then branched on “already connected” and
+ * never exercised the production Connect click path.
  */
-describe('wallet connect entry', () => {
+describe.skip('wallet connect entry (migrated → src/pages/App/WalletConnection.entry.e2e.test.ts)', () => {
   it('shows either Connect or an already-connected wallet control', () => {
     cy.visit('/')
     cy.get('body').then(($body) => {
-      const hasConnect = $body.find(getTestSelector('navbar-connect-wallet')).length > 0
-      const hasConnected = $body.find(getTestSelector('web3-status-connected')).length > 0
+      const hasConnect = $body.find(getTestSelector(TestID.NavbarConnectWallet)).length > 0
+      const hasConnected = $body.find(getTestSelector(TestID.Web3StatusConnected)).length > 0
       expect(hasConnect || hasConnected, 'navbar should expose wallet UI').to.eq(true)
     })
   })
@@ -17,12 +21,12 @@ describe('wallet connect entry', () => {
   it('opens the wallet modal when Connect is visible and clicked', () => {
     cy.visit('/')
     cy.get('body').then(($body) => {
-      if ($body.find(getTestSelector('navbar-connect-wallet')).length === 0) {
-        cy.get(getTestSelector('web3-status-connected')).should('exist')
+      if ($body.find(getTestSelector(TestID.NavbarConnectWallet)).length === 0) {
+        cy.get(getTestSelector(TestID.Web3StatusConnected)).should('exist')
         return
       }
-      cy.get(getTestSelector('navbar-connect-wallet')).click({ force: true })
-      cy.get(getTestSelector('wallet-modal')).should('be.visible')
+      cy.get(getTestSelector(TestID.NavbarConnectWallet)).click({ force: true })
+      cy.get(getTestSelector(TestID.WalletModal)).should('be.visible')
     })
   })
 })

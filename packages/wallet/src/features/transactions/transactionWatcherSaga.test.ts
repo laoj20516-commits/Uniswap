@@ -1,8 +1,7 @@
 import { faker } from '@faker-js/faker'
-import { providers } from 'ethers'
-import { call, delay } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
+import { call, delay } from 'redux-saga/effects'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import { SwapStatus } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -15,7 +14,10 @@ import {
   transactionActions,
   updateTransaction,
 } from 'uniswap/src/features/transactions/slice'
-import { TransactionDetails, TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionStatus,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import {
   approveTransactionInfo,
   fiatPurchaseTransactionInfo,
@@ -39,7 +41,6 @@ import {
 } from 'wallet/src/features/transactions/transactionWatcherSaga'
 import { getProvider, getProviderManager } from 'wallet/src/features/wallet/context'
 import { selectActiveAccountAddress } from 'wallet/src/features/wallet/selectors'
-import { getTxProvidersMocks } from 'wallet/src/test/mocks'
 import {
   DEFAULT_EXPECT_SAGA_TIMEOUT_MS,
   finishExpectSaga as finishExpectSagaBase,
@@ -47,6 +48,7 @@ import {
   finishExpectSagaSilentNonTerminating,
   TRANSACTION_WATCHER_EXPECT_SAGA_TIMEOUT_MS,
 } from 'wallet/src/test/expectSagaTest'
+import { createTxInvalidationTestProvider, getTxProvidersMocks } from 'wallet/src/test/mocks'
 
 /** Default long bound for mocked `sleep(1000)` etc. */
 const finishExpectSagaSilent = (
@@ -362,15 +364,14 @@ describe(watchFiatOnRampTransaction, () => {
 })
 
 describe(checkIfTransactionInvalidated, () => {
-  const mockProvider = {
-    getTransaction: jest.fn(),
-    getTransactionCount: jest.fn(),
-  }
-  const provider = mockProvider as unknown as providers.Provider
+  const { provider, getTransaction, getTransactionCount } = createTxInvalidationTestProvider()
   const tx = {
     ...txDetailsPending,
     hash: '0x123',
-    options: { ...txDetailsPending.options, request: { ...txDetailsPending.options.request, nonce: 5 } },
+    options: {
+      ...txDetailsPending.options,
+      request: { ...txDetailsPending.options.request, nonce: 5 },
+    },
   }
   const requestNonce = 5
 
@@ -379,7 +380,10 @@ describe(checkIfTransactionInvalidated, () => {
   })
 
   it('returns false if transaction has no nonce', () => {
-    const txWithoutNonce = { ...tx, options: { ...tx.options, request: { ...tx.options.request, nonce: undefined } } }
+    const txWithoutNonce = {
+      ...tx,
+      options: { ...tx.options, request: { ...tx.options.request, nonce: undefined } },
+    }
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, txWithoutNonce, provider).returns(false),
     )
@@ -393,7 +397,7 @@ describe(checkIfTransactionInvalidated, () => {
   })
 
   it('returns false if provider finds the transaction', () => {
-    mockProvider.getTransaction.mockResolvedValueOnce({ hash: tx.hash }) // Mock a valid transaction object
+    getTransaction.mockResolvedValueOnce({ hash: tx.hash })
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, tx, provider)
         .provide([[call([provider, provider.getTransaction], tx.hash), { hash: tx.hash }]])
@@ -403,7 +407,7 @@ describe(checkIfTransactionInvalidated, () => {
 
   it('returns true if provider does not find transaction and it was not submitted via private rpc', () => {
     const txPublic = { ...tx, options: { ...tx.options, submitViaPrivateRpc: false } }
-    mockProvider.getTransaction.mockResolvedValueOnce(null)
+    getTransaction.mockResolvedValueOnce(null)
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, txPublic, provider)
         .provide([[call([provider, provider.getTransaction], tx.hash), null]])
@@ -414,8 +418,8 @@ describe(checkIfTransactionInvalidated, () => {
   it('returns true if provider does not find transaction, submitted via private rpc, and nextNonce > requestNonce', () => {
     const txPrivate = { ...tx, options: { ...tx.options, submitViaPrivateRpc: true } }
     const nextNonce = requestNonce + 1
-    mockProvider.getTransaction.mockResolvedValueOnce(null)
-    mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
+    getTransaction.mockResolvedValueOnce(null)
+    getTransactionCount.mockResolvedValueOnce(nextNonce)
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
         .provide([
@@ -429,8 +433,8 @@ describe(checkIfTransactionInvalidated, () => {
   it('returns false if provider does not find transaction, submitted via private rpc, and nextNonce <= requestNonce', () => {
     const txPrivate = { ...tx, options: { ...tx.options, submitViaPrivateRpc: true } }
     const nextNonce = requestNonce // Test with equal nonce
-    mockProvider.getTransaction.mockResolvedValueOnce(null)
-    mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
+    getTransaction.mockResolvedValueOnce(null)
+    getTransactionCount.mockResolvedValueOnce(nextNonce)
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
         .provide([
@@ -444,8 +448,8 @@ describe(checkIfTransactionInvalidated, () => {
   it('returns false if provider does not find transaction, submitted via private rpc, and nextNonce < requestNonce', () => {
     const txPrivate = { ...tx, options: { ...tx.options, submitViaPrivateRpc: true } }
     const nextNonce = requestNonce - 1 // Test with lower nonce
-    mockProvider.getTransaction.mockResolvedValueOnce(null)
-    mockProvider.getTransactionCount.mockResolvedValueOnce(nextNonce)
+    getTransaction.mockResolvedValueOnce(null)
+    getTransactionCount.mockResolvedValueOnce(nextNonce)
     return finishExpectSagaSilent(
       expectSaga(checkIfTransactionInvalidated, txPrivate, provider)
         .provide([

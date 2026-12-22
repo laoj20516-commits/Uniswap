@@ -48,6 +48,8 @@ export enum ChainId {
   TEMPO = 4217,
   /** UniverseChainId.Solana；无 EVM CHAIN_TO_ADDRESSES_MAP 条目 */
   SOLANA = 101,
+  /** MegaETH 主网 */
+  MEGAETH = 4326,
 }
 
 /**
@@ -92,6 +94,7 @@ export const EXTENSION_CHAINS_WITH_ADDRESSES = [
   ChainId.LINEA,
   ChainId.XLAYER,
   ChainId.TEMPO,
+  ChainId.MEGAETH,
 ] as const
 
 export type ExtendedSupportedChainsType = SupportedChainsType | (typeof EXTENSION_CHAINS_WITH_ADDRESSES)[number]
@@ -115,6 +118,7 @@ export const SUPPORTED_MAINNET_CHAIN_IDS_ORDER: readonly number[] = [
   ChainId.SONEIUM,
   ChainId.ZORA,
   ChainId.ZKSYNC,
+  ChainId.MONAD,
   ChainId.SOLANA,
 ]
 
@@ -128,4 +132,6 @@ export enum NativeCurrencyName {
   BNB = 'BNB',
   AVAX = 'AVAX',
   ROOTSTOCK = 'RBTC',
+  /** Fork / Uniswap sdks extension */
+  MONAD = 'MON',
 }

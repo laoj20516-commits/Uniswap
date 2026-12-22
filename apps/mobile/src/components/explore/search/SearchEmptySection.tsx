@@ -18,7 +18,11 @@ import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNati
 
 const TrendUpIcon = <TrendUp color="$neutral2" size="$icon.24" />
 
-export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseChainId | null }): JSX.Element {
+export function SearchEmptySection({
+  selectedChain,
+}: {
+  selectedChain: UniverseChainId | null
+}): JSX.Element {
   const { t } = useTranslation()
   const colors = useSporeColors()
   const dispatch = useDispatch()
@@ -55,7 +59,10 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
                   mb="$spacing4"
                   pr="$spacing20"
                 >
-                  <SectionHeaderText icon={<Clock size="$icon.20" />} title={t('explore.search.section.recent')} />
+                  <SectionHeaderText
+                    icon={<Clock size="$icon.20" />}
+                    title={t('explore.search.section.recent')}
+                  />
                   <TouchableArea onPress={onPressClearSearchHistory}>
                     <Text color="$accent1" variant="buttonLabel2">
                       {t('explore.search.action.clear')}
@@ -87,7 +94,7 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
         )}
       </Flex>
       <WarningModal
-        backgroundIconColor={colors.surface3!.get()}
+        backgroundIconColor={colors.surface3.get()}
         caption={t('explore.search.section.popularTokenInfo')}
         rejectText={t('common.button.close')}
         icon={<Star color="$neutral1" size="$icon.24" />}

@@ -18,6 +18,7 @@ import { Flex, HeightAnimator, TouchableArea, styled } from 'ui/src'
 import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const MenuFlyout = styled(Flex, {
   minWidth: '20.125rem',
@@ -87,7 +88,7 @@ export default function MigrateV2SettingsTab({
         <Portal>
           <Flex
             row
-            data-testid="mobile-settings-menu"
+            data-testid={TestID.MobileWebSettingsMenu}
             ref={menuNode}
             $platform-web={{
               position: 'fixed',
@@ -121,7 +122,7 @@ export default function MigrateV2SettingsTab({
               zIndex={zIndexes.modal}
             >
               <Flex row pt={8} pb={4} mb={16}>
-                <TouchableArea data-testid="mobile-settings-close" onPress={closeMenu}>
+                <TouchableArea data-testid={TestID.MobileWebSettingsClose} onPress={closeMenu}>
                   <X size={24} />
                 </TouchableArea>
                 <Flex row width="100%" pr={24} justifyContent="center">

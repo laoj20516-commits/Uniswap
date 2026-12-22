@@ -1,0 +1,15 @@
+{
+  "name": "config-toolchain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unified static checks (ESLint) for monorepo config/** tooling",
+  "scripts": {
+    "lint": "node ./run-eslint.cjs",
+    "lint:fix": "node ./run-eslint.cjs --fix"
+  },
+  "devDependencies": {
+    "@uniswap/eslint-config": "workspace:*",
+    "eslint": "8.57.1"
+  },
+  "license": "MIT"
+}

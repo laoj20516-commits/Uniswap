@@ -38,7 +38,7 @@ router.get('/default', (req: Request, res: Response) => {
     clearChainifiedTokenListCache()
     getLogger().debug('lists: tokenlist caches cleared (reload=1)')
   }
-  const list = getList('default')
+  const list = getList()
   if (!list) {
     return res.status(404).json({ error: 'Token list not found', id: 'default' })
   }

@@ -7,8 +7,8 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { SagaGenerator, select } from 'typed-redux-saga'
 import { selectTransactions } from 'uniswap/src/features/transactions/selectors'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { resolveBatchedTransactionAtomic } from 'wallet/src/features/batchedTransactions/slice'
 import { selectBatchedTransactionById } from 'wallet/src/features/batchedTransactions/selectors'
+import { resolveBatchedTransactionAtomic } from 'wallet/src/features/batchedTransactions/slice'
 import {
   GetCallsStatusResult,
   GetCallsStatusResultSchema,

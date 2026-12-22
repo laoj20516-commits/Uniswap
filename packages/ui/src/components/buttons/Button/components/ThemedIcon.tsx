@@ -14,7 +14,10 @@ export type ThemedIconProps = ButtonVariantProps & {
   children?: JSX.Element
 }
 
-export type ThemedIconFromLabelStyleProps = Pick<ThemedIconProps, 'size' | 'typeOfButton' | 'children'> & {
+export type ThemedIconFromLabelStyleProps = Pick<
+  ThemedIconProps,
+  'size' | 'typeOfButton' | 'children'
+> & {
   labelStyle: ButtonTextLabelStyle
 }
 

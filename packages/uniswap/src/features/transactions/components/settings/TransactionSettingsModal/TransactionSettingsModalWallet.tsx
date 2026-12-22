@@ -7,7 +7,10 @@ import {
   TransactionSettingsContext,
   useTransactionSettingsContext,
 } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
-import { SwapFormContext, useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
+import {
+  SwapFormContext,
+  useSwapFormContext,
+} from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { isExtension } from 'utilities/src/platform'
 
 export function TransactionSettingsModalWallet({

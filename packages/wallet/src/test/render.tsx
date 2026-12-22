@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { InMemoryCache } from '@apollo/client'
 import type { EnhancedStore, PreloadedState } from '@reduxjs/toolkit'
 import { configureStore } from '@reduxjs/toolkit'
@@ -12,8 +12,12 @@ import {
 } from '@testing-library/react-native'
 import React, { PropsWithChildren } from 'react'
 import { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { flushAsyncQueryUpdates } from 'uniswap/src/test/flushAsyncQueryUpdates'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
-import { WalletNavigationContextState, WalletNavigationProvider } from 'wallet/src/contexts/WalletNavigationContext'
+import {
+  WalletNavigationContextState,
+  WalletNavigationProvider,
+} from 'wallet/src/contexts/WalletNavigationContext'
 import { SharedWalletProvider } from 'wallet/src/providers/SharedWalletProvider'
 import { WalletStateReducersOnly, walletRootReducer } from 'wallet/src/state/walletReducer'
 
@@ -77,7 +81,9 @@ export function renderWithProviders(
         resolvers={resolvers}
       >
         <SharedWalletProvider reduxStore={store}>
-          <WalletNavigationProvider {...mockNavigationFunctions}>{children}</WalletNavigationProvider>
+          <WalletNavigationProvider {...mockNavigationFunctions}>
+            {children}
+          </WalletNavigationProvider>
         </SharedWalletProvider>
       </AutoMockedApolloProvider>
     )
@@ -85,6 +91,15 @@ export function renderWithProviders(
 
   // Return an object with the store and all of RTL's query functions
   return { store, ...RNRender(ui, { wrapper: Wrapper, ...renderOptions }) }
+}
+
+export async function renderWithProvidersAndFlush(
+  ui: React.ReactElement,
+  options?: ExtendedRenderOptions,
+): Promise<ReturnType<typeof renderWithProviders>> {
+  const result = renderWithProviders(ui, options)
+  await flushAsyncQueryUpdates()
+  return result
 }
 
 // This type extends the default options for render from RTL, as well
@@ -149,9 +164,7 @@ export function renderHookWithProviders<P extends any[], R>(
         cache={cache as Parameters<typeof AutoMockedApolloProvider>[0]['cache']}
         resolvers={resolvers}
       >
-        <SharedWalletProvider reduxStore={store}>
-          {children}
-        </SharedWalletProvider>
+        <SharedWalletProvider reduxStore={store}>{children}</SharedWalletProvider>
       </AutoMockedApolloProvider>
     )
   }

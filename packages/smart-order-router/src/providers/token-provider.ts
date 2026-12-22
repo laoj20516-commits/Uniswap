@@ -743,61 +743,141 @@ export const USDC_SONEIUM = new Token(
 export class TokenProvider implements ITokenProvider {
   constructor(private chainId: ChainId, protected multicall2Provider: IMulticallProvider) {}
 
+  /**
+   * Legacy ERC-20s (AVT, MKR, …) implement `symbol()` returning `bytes32` instead of `string`.
+   * Selector is identical; only return encoding differs — same pattern as Uniswap Interface
+   * `Erc20_bytes32` dual-ABI resolution.
+   */
+  private static readonly BYTES32_SYMBOL_INTERFACE = new Interface([
+    {
+      inputs: [],
+      name: 'symbol',
+      outputs: [
+        {
+          internalType: 'bytes32',
+          name: '',
+          type: 'bytes32',
+        },
+      ],
+      stateMutability: 'view',
+      type: 'function',
+    },
+  ])
+
+  /**
+   * Parse a raw multicall `returnData` as a bytes32 ERC-20 symbol.
+   * Returns undefined when the payload is not a null-terminated bytes32 symbol.
+   */
+  private static parseBytes32SymbolReturnData(returnData: string): string | undefined {
+    if (returnData.length <= 2) {
+      return undefined
+    }
+    try {
+      const decoded = TokenProvider.BYTES32_SYMBOL_INTERFACE.decodeFunctionResult('symbol', returnData)
+      const value = decoded[0]
+      if (typeof value !== 'string') {
+        return undefined
+      }
+      return parseBytes32String(value)
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * Resolve ERC-20 symbols with production per-token ABI handling (not whole-batch fallback).
+   *
+   * Bug this replaces: string multicall throw → retry *all* addresses as bytes32 →
+   * ABI-encoded string tokens (USDT offset word `0x…20`) fail `parseBytes32String`.
+   *
+   * Correct flow (aligned with Interface dual-ABI intent):
+   * 1. string ABI multicall for the batch
+   * 2. per failed address: re-decode the same `returnData` as bytes32 (selector/calldata identical)
+   * 3. only remaining unresolved addresses: second multicall with bytes32 ABI
+   */
   private async getTokenSymbol(
     addresses: string[],
     providerConfig?: ProviderConfig
   ): Promise<{
-    result: {
-      blockNumber: BigNumber
-      results: Result<[string]>[]
-    }
-    isBytes32: boolean
+    blockNumber: BigNumber
+    results: Result<[string]>[]
   }> {
-    let result
-    let isBytes32 = false
+    const stringBatch = await this.multicall2Provider.callSameFunctionOnMultipleContracts<undefined, [string]>({
+      addresses,
+      contractInterface: IERC20Metadata__factory.createInterface(),
+      functionName: 'symbol',
+      providerConfig,
+    })
 
-    try {
-      result = await this.multicall2Provider.callSameFunctionOnMultipleContracts<undefined, [string]>({
-        addresses,
-        contractInterface: IERC20Metadata__factory.createInterface(),
-        functionName: 'symbol',
-        providerConfig,
-      })
-    } catch (error) {
-      log.error({ addresses }, `TokenProvider.getTokenSymbol[string] failed with error ${error}. Trying with bytes32.`)
+    const results: Result<[string]>[] = new Array(addresses.length)
+    const needBytes32Rpc: number[] = []
 
-      const bytes32Interface = new Interface([
-        {
-          inputs: [],
-          name: 'symbol',
-          outputs: [
-            {
-              internalType: 'bytes32',
-              name: '',
-              type: 'bytes32',
-            },
-          ],
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ])
+    for (let i = 0; i < addresses.length; i++) {
+      const stringResult = stringBatch.results[i]!
+
+      if (stringResult.success) {
+        results[i] = stringResult
+        continue
+      }
+
+      const fromReturnData = TokenProvider.parseBytes32SymbolReturnData(stringResult.returnData)
+      if (fromReturnData !== undefined) {
+        results[i] = { success: true, result: [fromReturnData] }
+        continue
+      }
+
+      needBytes32Rpc.push(i)
+      results[i] = stringResult
+    }
+
+    if (needBytes32Rpc.length === 0) {
+      return { blockNumber: stringBatch.blockNumber, results }
+    }
+
+    const retryAddresses = needBytes32Rpc.map((i) => addresses[i]!)
+    log.info(
+      { addresses: retryAddresses },
+      `TokenProvider.getTokenSymbol: retrying ${retryAddresses.length} address(es) with bytes32 ABI`
+    )
+
+    const bytes32Batch = await this.multicall2Provider.callSameFunctionOnMultipleContracts<
+      undefined,
+      [string]
+    >({
+      addresses: retryAddresses,
+      contractInterface: TokenProvider.BYTES32_SYMBOL_INTERFACE,
+      functionName: 'symbol',
+      providerConfig,
+    })
+
+    for (let j = 0; j < needBytes32Rpc.length; j++) {
+      const i = needBytes32Rpc[j]!
+      const bytes32Result = bytes32Batch.results[j]!
+
+      if (!bytes32Result.success) {
+        results[i] = bytes32Result
+        continue
+      }
+
+      // bytes32 ABI decode yields a hex string in result[0]; parse to human symbol.
+      const hexSymbol = bytes32Result.result[0]
+      if (typeof hexSymbol !== 'string') {
+        results[i] = { success: false, returnData: '0x' }
+        continue
+      }
 
       try {
-        result = await this.multicall2Provider.callSameFunctionOnMultipleContracts<undefined, [string]>({
-          addresses,
-          contractInterface: bytes32Interface,
-          functionName: 'symbol',
-          providerConfig,
-        })
-        isBytes32 = true
+        results[i] = { success: true, result: [parseBytes32String(hexSymbol)] }
       } catch (error) {
-        log.fatal({ addresses }, `TokenProvider.getTokenSymbol[bytes32] failed with error ${error}.`)
-
-        throw new Error('[TokenProvider.getTokenSymbol] Impossible to fetch token symbol.')
+        log.error(
+          { error, address: addresses[i], hexSymbol },
+          `TokenProvider.getTokenSymbol: bytes32 parse failed`
+        )
+        results[i] = { success: false, returnData: hexSymbol }
       }
     }
 
-    return { result, isBytes32 }
+    return { blockNumber: stringBatch.blockNumber, results }
   }
 
   private async getTokenDecimals(addresses: string[], providerConfig?: ProviderConfig) {
@@ -824,8 +904,7 @@ export class TokenProvider implements ITokenProvider {
         this.getTokenDecimals(addresses, providerConfig),
       ])
 
-      const isBytes32 = symbolsResult.isBytes32
-      const { results: symbols } = symbolsResult.result
+      const { results: symbols } = symbolsResult
       const { results: decimals } = decimalsResult
 
       for (let i = 0; i < addresses.length; i++) {
@@ -845,24 +924,7 @@ export class TokenProvider implements ITokenProvider {
           continue
         }
 
-        let symbol
-
-        try {
-          symbol = isBytes32 ? parseBytes32String(symbolResult.result[0]!) : symbolResult.result[0]!
-        } catch (error) {
-          if (error instanceof Error && error.message.includes('invalid bytes32 string - no null terminator')) {
-            log.error(
-              {
-                symbolResult,
-                error,
-                address,
-              },
-              `invalid bytes32 string - no null terminator`
-            )
-          }
-
-          throw error
-        }
+        const symbol = symbolResult.result[0]!
         const decimal = decimalResult.result[0]!
 
         addressToToken[address.toLowerCase()] = new Token(this.chainId, address, decimal, symbol)

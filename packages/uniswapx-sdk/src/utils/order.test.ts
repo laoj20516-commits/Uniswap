@@ -142,7 +142,7 @@ describe("order utils", () => {
 
     cosignedV2DutchOrder = v2Builder
       .cosignature(
-        "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b"
+        "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b",
       )
       .build();
 
@@ -172,7 +172,7 @@ describe("order utils", () => {
         auctionTargetBlock: BigNumber.from(123),
       })
       .cosignature(
-        "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b"
+        "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b",
       )
       .build();
 
@@ -214,7 +214,7 @@ describe("order utils", () => {
         outputOverrides: [BigNumber.from(0)],
       })
       .cosignature(
-        "0x88a3d425308d71431b514826cbf9c74f713b57946b0a29f7d7e094ccf0ab562e270216a537b59210f1b5c87f5cc5662cd87dea5df7e699d92b061191bd2499c71b"
+        "0x88a3d425308d71431b514826cbf9c74f713b57946b0a29f7d7e094ccf0ab562e270216a537b59210f1b5c87f5cc5662cd87dea5df7e699d92b061191bd2499c71b",
       )
       .build();
   });
@@ -222,31 +222,22 @@ describe("order utils", () => {
   describe("parseOrder", () => {
     it("parses DutchOrder with single output", () => {
       const encodedOrder = dutchOrder.serialize();
-      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        dutchOrder
-      );
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(dutchOrder);
     });
 
     it("parses CosignedV2DutchOrder", () => {
       const encodedOrder = cosignedV2DutchOrder.serialize();
-      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        cosignedV2DutchOrder
-      );
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(cosignedV2DutchOrder);
     });
 
     it("parses CosignedV2DutchOrder 2", () => {
       const FROM_ADDRESS = "0xabCd111111111111111111111111111111111111";
-      const USDC_MAINNET_CHECKSUMMED_ADDRESS =
-        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+      const USDC_MAINNET_CHECKSUMMED_ADDRESS = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 
       const TIMESTAMP_SECONDS = 1660562791;
-      const WETH_MAINNET_CHECKSUMMED_ADDRESS =
-        "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
+      const WETH_MAINNET_CHECKSUMMED_ADDRESS = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
 
-      const ENCODED_DUTCH_V2_ORDER = new V2DutchOrderBuilder(
-        1,
-        "0x00000011F84B9aa48e5f8aA8B9897600006289Be"
-      )
+      const ENCODED_DUTCH_V2_ORDER = new V2DutchOrderBuilder(1, "0x00000011F84B9aa48e5f8aA8B9897600006289Be")
         .decayStartTime(TIMESTAMP_SECONDS)
         .decayEndTime(TIMESTAMP_SECONDS)
         .input({
@@ -268,7 +259,7 @@ describe("order utils", () => {
         .exclusivityOverrideBps(BigNumber.from(0))
         .cosigner("0x0000000000000000000000000000000000000000")
         .cosignature(
-          "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
         )
         .cosignerData({
           decayStartTime: TIMESTAMP_SECONDS,
@@ -283,7 +274,7 @@ describe("order utils", () => {
 
       //Missing configuration for reactor: 0xabcd111111111111111111111111111111111111 (swapper)
       expect(uniswapXOrderParser.parseOrder(ENCODED_DUTCH_V2_ORDER, 1)).toEqual(
-        CosignedV2DutchOrder.parse(ENCODED_DUTCH_V2_ORDER, 1)
+        CosignedV2DutchOrder.parse(ENCODED_DUTCH_V2_ORDER, 1),
       );
     });
 
@@ -295,189 +286,118 @@ describe("order utils", () => {
         recipient: "0x0000000000000000000000000000000000000123",
       });
       const encodedOrder = dutchOrder.serialize();
-      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        dutchOrder
-      );
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(dutchOrder);
     });
 
     it("parses RelayOrder", () => {
       const encodedOrder = relayOrder.serialize();
-      expect(relayOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        relayOrder
-      );
+      expect(relayOrderParser.parseOrder(encodedOrder, chainId)).toEqual(relayOrder);
     });
 
     it("parses RelayOrder with universalRouterCalldata", () => {
-      relayOrder.info.universalRouterCalldata =
-        "0x0000000000000000000000000000000000000123";
+      relayOrder.info.universalRouterCalldata = "0x0000000000000000000000000000000000000123";
       const encodedOrder = relayOrder.serialize();
-      expect(relayOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        relayOrder
-      );
+      expect(relayOrderParser.parseOrder(encodedOrder, chainId)).toEqual(relayOrder);
     });
 
     it("parses CosignedV2DutchOrder", () => {
       const encodedOrder = cosignedV2DutchOrder.serialize();
-      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(
-        cosignedV2DutchOrder
-      );
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toEqual(cosignedV2DutchOrder);
     });
 
     it("parses UnsignedV2DutchOrder", () => {
       const encodedOrder = unsignedV2DutchOrder.serialize();
-      expect(
-        uniswapXOrderParser.parseOrder(encodedOrder, chainId)
-      ).toMatchObject(unsignedV2DutchOrder);
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, chainId)).toMatchObject(unsignedV2DutchOrder);
     });
 
     it("parses CosignedPriorityOrder", () => {
       const encodedOrder = cosignedPriorityOrder.serialize();
-      expect(
-        uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)
-      ).toEqual(cosignedPriorityOrder);
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)).toEqual(cosignedPriorityOrder);
     });
 
     it("parses UnsignedPriorityOrder", () => {
       const encodedOrder = unsignedPriorityOrder.serialize();
-      expect(
-        uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)
-      ).toMatchObject(unsignedPriorityOrder);
+      expect(uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)).toMatchObject(unsignedPriorityOrder);
     });
   });
 
   describe("getOrderType", () => {
     it("parses DutchOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(dutchOrder)).toEqual(
-        OrderType.Dutch
-      );
+      expect(uniswapXOrderParser.getOrderType(dutchOrder)).toEqual(OrderType.Dutch);
     });
     it("parses DutchOrder exact out type", () => {
-      expect(uniswapXOrderParser.getOrderType(dutchOrderExactOut)).toEqual(
-        OrderType.Dutch
-      );
+      expect(uniswapXOrderParser.getOrderType(dutchOrderExactOut)).toEqual(OrderType.Dutch);
     });
     it("parses LimitOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(limitOrder)).toEqual(
-        OrderType.Limit
-      );
+      expect(uniswapXOrderParser.getOrderType(limitOrder)).toEqual(OrderType.Limit);
     });
     it("parses RelayOrder type", () => {
-      expect(relayOrderParser.getOrderType(relayOrder)).toEqual(
-        OrderType.Relay
-      );
+      expect(relayOrderParser.getOrderType(relayOrder)).toEqual(OrderType.Relay);
     });
     it("parses CosignedV2DutchOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(cosignedV2DutchOrder)).toEqual(
-        OrderType.Dutch_V2
-      );
+      expect(uniswapXOrderParser.getOrderType(cosignedV2DutchOrder)).toEqual(OrderType.Dutch_V2);
     });
     it("parses UnsignedV2DutchOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(unsignedV2DutchOrder)).toEqual(
-        OrderType.Dutch_V2
-      );
+      expect(uniswapXOrderParser.getOrderType(unsignedV2DutchOrder)).toEqual(OrderType.Dutch_V2);
     });
     it("parses CosignedPriorityOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(cosignedPriorityOrder)).toEqual(
-        OrderType.Priority
-      );
+      expect(uniswapXOrderParser.getOrderType(cosignedPriorityOrder)).toEqual(OrderType.Priority);
     });
     it("parses UnsignedPriorityOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(unsignedPriorityOrder)).toEqual(
-        OrderType.Priority
-      );
+      expect(uniswapXOrderParser.getOrderType(unsignedPriorityOrder)).toEqual(OrderType.Priority);
     });
     it("parses UnsignedV3DutchOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(unsignedV3DutchOrder)).toEqual(
-        OrderType.Dutch_V3
-      );
+      expect(uniswapXOrderParser.getOrderType(unsignedV3DutchOrder)).toEqual(OrderType.Dutch_V3);
     });
     it("parses CosignedV3DutchOrder type", () => {
-      expect(uniswapXOrderParser.getOrderType(cosignedV3DutchOrder)).toEqual(
-        OrderType.Dutch_V3
-      );
+      expect(uniswapXOrderParser.getOrderType(cosignedV3DutchOrder)).toEqual(OrderType.Dutch_V3);
     });
   });
 
   describe("getOrderTypeFromEncoded", () => {
     it("parses DutchOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          dutchOrder.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Dutch);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(dutchOrder.serialize(), chainId)).toEqual(OrderType.Dutch);
     });
     it("parses DutchOrder exact out type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          dutchOrderExactOut.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Dutch);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(dutchOrderExactOut.serialize(), chainId)).toEqual(
+        OrderType.Dutch,
+      );
     });
     it("parses LimitOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          limitOrder.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Limit);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(limitOrder.serialize(), chainId)).toEqual(OrderType.Limit);
     });
     it("parses RelayOrder type", () => {
-      expect(
-        relayOrderParser.getOrderTypeFromEncoded(
-          relayOrder.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Relay);
+      expect(relayOrderParser.getOrderTypeFromEncoded(relayOrder.serialize(), chainId)).toEqual(OrderType.Relay);
     });
     it("parses UnsignedV2DutchOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          unsignedV2DutchOrder.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Dutch_V2);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(unsignedV2DutchOrder.serialize(), chainId)).toEqual(
+        OrderType.Dutch_V2,
+      );
     });
     it("parses CosignedV2DutchOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          cosignedV2DutchOrder.serialize(),
-          chainId
-        )
-      ).toEqual(OrderType.Dutch_V2);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(cosignedV2DutchOrder.serialize(), chainId)).toEqual(
+        OrderType.Dutch_V2,
+      );
     });
     it("parses UnsignedV3DutchOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          unsignedV3DutchOrder.serialize(),
-          blockBasedChainId
-        )
-      ).toEqual(OrderType.Dutch_V3);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(unsignedV3DutchOrder.serialize(), blockBasedChainId)).toEqual(
+        OrderType.Dutch_V3,
+      );
     });
     it("parses CosignedV3DutchOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          cosignedV3DutchOrder.serialize(),
-          blockBasedChainId
-        )
-      ).toEqual(OrderType.Dutch_V3);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(cosignedV3DutchOrder.serialize(), blockBasedChainId)).toEqual(
+        OrderType.Dutch_V3,
+      );
     });
     it("parses UnsignedPriorityOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          unsignedPriorityOrder.serialize(),
-          priorityChainId
-        )
-      ).toEqual(OrderType.Priority);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(unsignedPriorityOrder.serialize(), priorityChainId)).toEqual(
+        OrderType.Priority,
+      );
     });
     it("parses CosignedPriorityOrder type", () => {
-      expect(
-        uniswapXOrderParser.getOrderTypeFromEncoded(
-          cosignedPriorityOrder.serialize(),
-          priorityChainId
-        )
-      ).toEqual(OrderType.Priority);
+      expect(uniswapXOrderParser.getOrderTypeFromEncoded(cosignedPriorityOrder.serialize(), priorityChainId)).toEqual(
+        OrderType.Priority,
+      );
     });
   });
 });

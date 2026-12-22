@@ -99,7 +99,7 @@ function normalizePoolAddress(raw: string | undefined): string | null {
   return s ? s.toLowerCase() : null
 }
 
-function normalizeTokenRef(tokenId: string, chain: Chain, chainId: number): { address: string; standard: TokenStandard } | null {
+function normalizeTokenRef(tokenId: string, chain: Chain, _chainId: number): { address: string; standard: TokenStandard } | null {
   let addr = tokenId.includes(':') ? tokenId.split(':')[1]! : tokenId
   addr = addr.trim()
   if (!addr) {return null}

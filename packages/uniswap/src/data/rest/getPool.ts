@@ -7,8 +7,14 @@ import { GetPoolRequest, GetPoolResponse } from '@uniswap/client-pools/dist/pool
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { poolsFixtureBasenameGetPool } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
 import { fetchGetPoolFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
-import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+import {
+  requirePoolsFixtureBasename,
+  usePoolsRestFixtureBranch,
+} from 'uniswap/src/data/rest/restFixtureBranch'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * ConnectRPC GetPool: single V3/V4 pool by chainId, poolId, protocolVersion (proto enum number or JSON name).
@@ -24,17 +30,15 @@ export function useGetPoolQuery(
 ): UseQueryResult<GetPoolResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = poolsFixtureBasenameGetPool(input)
-  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
-    basename,
-    liveEnabled,
-  )
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } =
+    usePoolsRestFixtureBranch(basename, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'GetPool', basename],
     queryFn: () => fetchGetPoolFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
   })
 
@@ -53,8 +57,7 @@ export function useGetPoolQuery(
     retry: false,
   })
 
-  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
-    GetPoolResponse,
-    ConnectError
-  >
+  return (
+    useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery
+  ) as UseQueryResult<GetPoolResponse, ConnectError>
 }

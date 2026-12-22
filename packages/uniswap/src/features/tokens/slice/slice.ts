@@ -1,6 +1,10 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { BasicTokenInfo, SerializedToken, SerializedTokenMap } from 'uniswap/src/features/tokens/slice/types'
 import { getTokenWarningDismissalKey } from 'uniswap/src/features/tokens/slice/tokenWarningDismissalKey'
+import {
+  BasicTokenInfo,
+  SerializedToken,
+  SerializedTokenMap,
+} from 'uniswap/src/features/tokens/slice/types'
 
 export interface TokensState {
   dismissedTokenWarnings: SerializedTokenMap
@@ -14,7 +18,10 @@ const slice = createSlice({
   name: 'tokens',
   initialState: initialTokensState,
   reducers: {
-    dismissTokenWarning: (state, action: PayloadAction<{ token: SerializedToken | BasicTokenInfo }>) => {
+    dismissTokenWarning: (
+      state,
+      action: PayloadAction<{ token: SerializedToken | BasicTokenInfo }>,
+    ) => {
       const {
         token: { chainId, address },
       } = action.payload

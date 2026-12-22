@@ -28,7 +28,6 @@ import { tryUploadAvatar } from 'uniswap/src/features/unitags/avatars'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { ProfileMetadata } from 'uniswap/src/features/unitags/types'
 import { MobileScreens, UnitagScreens } from 'uniswap/src/types/screens/mobile'
-import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 import { getLogger } from 'utilities/src/logger/logger'
@@ -82,7 +81,10 @@ export function EditUnitagProfileContent({
 }: {
   address: string
   unitag: string
-  entryPoint: UnitagScreens.UnitagConfirmation | MobileScreens.SettingsWallet | UnitagScreens.EditProfile
+  entryPoint:
+    | UnitagScreens.UnitagConfirmation
+    | MobileScreens.SettingsWallet
+    | UnitagScreens.EditProfile
   onNavigate?: () => void
   onButtonClick?: () => void
 }): JSX.Element {
@@ -222,7 +224,9 @@ export function EditUnitagProfileContent({
       ? {
           ...updatedMetadata,
           // Add Date.now() to the end to ensure the resulting URL is not cached by devices
-          avatar: avatarUploadUrlResponse?.avatarUrl ? avatarUploadUrlResponse.avatarUrl + `?${Date.now()}` : undefined,
+          avatar: avatarUploadUrlResponse?.avatarUrl
+            ? avatarUploadUrlResponse.avatarUrl + `?${Date.now()}`
+            : undefined,
         }
       : updatedMetadata
 
@@ -325,7 +329,11 @@ export function EditUnitagProfileContent({
                     }}
                   />
                   {avatarImageUri && avatarColors?.primary ? (
-                    <HeaderRadial borderRadius={spacing.spacing20} color={avatarColors.primary} {...solidHeaderProps} />
+                    <HeaderRadial
+                      borderRadius={spacing.spacing20}
+                      color={avatarColors.primary}
+                      {...solidHeaderProps}
+                    />
                   ) : null}
                 </Flex>
               )}
@@ -337,7 +345,11 @@ export function EditUnitagProfileContent({
                 onPress={avatarSelectionHandler}
               >
                 <Flex backgroundColor="$surface1" borderRadius="$roundedFull">
-                  <UnitagProfilePicture address={address as Address} size={iconSizes.icon70} unitagAvatarUri={avatarImageUri} />
+                  <UnitagProfilePicture
+                    address={address as Address}
+                    size={iconSizes.icon70}
+                    unitagAvatarUri={avatarImageUri}
+                  />
                 </Flex>
                 <Flex
                   backgroundColor="$surface1"
@@ -347,7 +359,11 @@ export function EditUnitagProfileContent({
                   position="absolute"
                   right={-spacing.spacing2}
                 >
-                  <Flex backgroundColor={isDarkMode ? '$neutral3' : '$neutral2'} borderRadius="$roundedFull" p={6}>
+                  <Flex
+                    backgroundColor={isDarkMode ? '$neutral3' : '$neutral2'}
+                    borderRadius="$roundedFull"
+                    p={6}
+                  >
                     <Pen color={isDarkMode ? '$neutral1' : '$surface1'} size="$icon.16" />
                   </Flex>
                 </Flex>

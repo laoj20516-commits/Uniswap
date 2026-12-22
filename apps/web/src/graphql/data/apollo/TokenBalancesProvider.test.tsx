@@ -5,19 +5,21 @@ import {
 } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
 import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
+import { createMockApolloQueryLoading } from 'test-utils/apolloQueryTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { renderHookAndFlush, renderAndFlush } from 'test-utils/renderAndFlush'
 import { Flex } from 'ui/src'
+import type {
+  PortfolioBalancesQuery,
+  PortfolioBalancesQueryVariables,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 const mockLazyFetch = jest.fn()
 const mockBalanceQueryResponse = [
   mockLazyFetch,
-  {
-    data: undefined,
-    loading: true,
-  },
-]
+  createMockApolloQueryLoading<PortfolioBalancesQuery, PortfolioBalancesQueryVariables>(),
+] as const
 
 jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts', () => ({
   ...jest.requireActual(

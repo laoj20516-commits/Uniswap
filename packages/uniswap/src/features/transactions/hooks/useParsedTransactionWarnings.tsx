@@ -12,7 +12,9 @@ import {
 } from 'uniswap/src/components/modals/WarningModal/types'
 
 export function isPriceImpactWarning(warning: Warning): boolean {
-  return warning.type === WarningLabel.PriceImpactMedium || warning.type === WarningLabel.PriceImpactHigh
+  return (
+    warning.type === WarningLabel.PriceImpactMedium || warning.type === WarningLabel.PriceImpactHigh
+  )
 }
 
 export const getNetworkWarning = (t: AppTFunction): Warning => ({
@@ -28,11 +30,17 @@ export const getNetworkWarning = (t: AppTFunction): Warning => ({
 export function useFormattedWarnings(warnings: Warning[]): ParsedWarnings {
   return useMemo(() => {
     const blockingWarning = warnings.find(
-      (warning) => warning.action === WarningAction.DisableReview || warning.action === WarningAction.DisableSubmit,
+      (warning) =>
+        warning.action === WarningAction.DisableReview ||
+        warning.action === WarningAction.DisableSubmit,
     )
 
-    const insufficientBalanceWarning = warnings.find((warning) => warning.type === WarningLabel.InsufficientFunds)
-    const insufficientGasFundsWarning = warnings.find((warning) => warning.type === WarningLabel.InsufficientGasFunds)
+    const insufficientBalanceWarning = warnings.find(
+      (warning) => warning.type === WarningLabel.InsufficientFunds,
+    )
+    const insufficientGasFundsWarning = warnings.find(
+      (warning) => warning.type === WarningLabel.InsufficientGasFunds,
+    )
     const priceImpactWarning = warnings.find((warning) => isPriceImpactWarning(warning))
 
     return {
@@ -47,7 +55,9 @@ export function useFormattedWarnings(warnings: Warning[]): ParsedWarnings {
   }, [warnings])
 }
 
-function getReviewScreenWarning(warnings: Warning[]): ParsedWarnings['reviewScreenWarning'] | undefined {
+function getReviewScreenWarning(
+  warnings: Warning[],
+): ParsedWarnings['reviewScreenWarning'] | undefined {
   const reviewWarning = warnings.find((warning) => warning.severity >= WarningSeverity.Medium)
 
   if (!reviewWarning) {
@@ -58,8 +68,12 @@ function getReviewScreenWarning(warnings: Warning[]): ParsedWarnings['reviewScre
 }
 
 // This function decides which warning to show when there is more than one.
-function getFormScreenWarning(warnings: Warning[]): ParsedWarnings['reviewScreenWarning'] | undefined {
-  const insufficientBalanceWarning = warnings.find((warning) => warning.type === WarningLabel.InsufficientFunds)
+function getFormScreenWarning(
+  warnings: Warning[],
+): ParsedWarnings['reviewScreenWarning'] | undefined {
+  const insufficientBalanceWarning = warnings.find(
+    (warning) => warning.type === WarningLabel.InsufficientFunds,
+  )
 
   if (insufficientBalanceWarning) {
     return {

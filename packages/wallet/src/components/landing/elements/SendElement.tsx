@@ -13,7 +13,10 @@ export const SendElement = (): JSX.Element => {
       p="$spacing8"
       transform={[{ rotateZ: '-4deg' }]}
     >
-      <SendAction color={isDarkMode ? validColor(colors.greenVibrant) : validColor(colors.greenBase)} size="$icon.28" />
+      <SendAction
+        color={isDarkMode ? validColor(colors.greenVibrant) : validColor(colors.greenBase)}
+        size="$icon.28"
+      />
     </Flex>
   )
 }

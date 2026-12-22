@@ -1,18 +1,19 @@
-import { QueryResult } from '@apollo/client'
 import { Currency } from '@uniswap/sdk-core'
 import { TDPChartState } from 'components/Tokens/TokenDetails/ChartSection'
 import { PortfolioBalance } from 'graphql/data/portfolios'
 import { PropsWithChildren, createContext, useContext } from 'react'
 import {
   Chain,
-  Exact,
-  TokenWebQuery,
+  useTokenWebQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GqlChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export type MultiChainMap = {
   [chain in Chain]?: { address?: string; balance?: PortfolioBalance } | undefined
 }
+
+/** Same Apollo hook result shape as production `useTokenWebQuery` (avoids duplicate QueryResult generics). */
+export type TokenWebQueryResult = ReturnType<typeof useTokenWebQuery>
 
 type BaseTDPContext = {
   currencyChain: GqlChainId
@@ -25,7 +26,7 @@ type BaseTDPContext = {
   /** True if this token did not exist in GQL backend and was instead fetched from on-chain */
   currencyWasFetchedOnChain: boolean
 
-  tokenQuery: QueryResult<TokenWebQuery, Exact<{ chain: Chain; address?: string }>>
+  tokenQuery: TokenWebQueryResult
   chartState: TDPChartState
 
   multiChainMap: MultiChainMap

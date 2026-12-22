@@ -7,14 +7,29 @@ type WalletBaseOptionItemProps = {
   option: WalletOption
 } & OptionItemProps
 
-export function WalletBaseOptionItem({ option, ...optionItemProps }: WalletBaseOptionItemProps): JSX.Element {
-  const { value: isContextMenuOpen, setFalse: closeContextMenu, setTrue: openContextMenu } = useBooleanState(false)
+export function WalletBaseOptionItem({
+  option,
+  ...optionItemProps
+}: WalletBaseOptionItemProps): JSX.Element {
+  const {
+    value: isContextMenuOpen,
+    setFalse: closeContextMenu,
+    setTrue: openContextMenu,
+  } = useBooleanState(false)
 
   const { address, type } = option
 
   return (
-    <WalletOptionItemContextMenu address={address} isOpen={isContextMenuOpen} closeMenu={closeContextMenu}>
-      <OptionItem testID={`wallet-item-${type}-${address}`} onLongPress={openContextMenu} {...optionItemProps} />
+    <WalletOptionItemContextMenu
+      address={address}
+      isOpen={isContextMenuOpen}
+      closeMenu={closeContextMenu}
+    >
+      <OptionItem
+        testID={`wallet-item-${type}-${address}`}
+        onLongPress={openContextMenu}
+        {...optionItemProps}
+      />
     </WalletOptionItemContextMenu>
   )
 }

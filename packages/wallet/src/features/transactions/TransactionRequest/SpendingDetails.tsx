@@ -13,7 +13,13 @@ import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { isMobileApp } from 'utilities/src/platform'
 import { ContentRow } from 'wallet/src/features/transactions/TransactionRequest/ContentRow'
 
-export function SpendingEthDetails({ value, chainId }: { value: string; chainId: UniverseChainId }): JSX.Element {
+export function SpendingEthDetails({
+  value,
+  chainId,
+}: {
+  value: string
+  chainId: UniverseChainId
+}): JSX.Element {
   const variant = isMobileApp ? 'body3' : 'body4'
 
   const { t } = useTranslation()
@@ -62,7 +68,9 @@ export function SpendingDetails({
 
   const { t } = useTranslation()
   const labelCopy =
-    tokenCount > 1 ? t('walletConnect.request.details.label.tokens') : t('walletConnect.request.details.label.token')
+    tokenCount > 1
+      ? t('walletConnect.request.details.label.tokens')
+      : t('walletConnect.request.details.label.token')
 
   return (
     <ContentRow label={showLabel ? labelCopy : ''} variant={variant}>

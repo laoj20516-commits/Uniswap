@@ -13,7 +13,7 @@ export function useLockScreenOnBlur(isDisabled?: boolean): void {
 
   useEffect(() => {
     dispatch(setLockScreenOnBlur(isDisabled ? false : true))
-    return () => {
+    return (): void => {
       dispatch(setLockScreenOnBlur(false))
     }
   }, [isDisabled, dispatch])

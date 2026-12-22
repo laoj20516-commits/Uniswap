@@ -1,4 +1,5 @@
 import { getLogger } from 'utilities/src/logger/logger'
+import { isBrowserDomAvailable } from 'utilities/src/environment'
 
 // 为了类型安全，定义消息格式
 export interface Permit2Message {
@@ -21,7 +22,7 @@ export class SafeBroadcastChannel {
     this.tabId = Math.random().toString(36).slice(2, 15)
 
     try {
-      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      if (isBrowserDomAvailable() && 'BroadcastChannel' in globalThis) {
         this.channel = new BroadcastChannel(channelName)
       } else {
         this.fallbackStorage = true
@@ -169,8 +170,8 @@ export class SafeBroadcastChannel {
       this.channel.addEventListener('message', handleMessage as EventListener)
       return () => this.channel?.removeEventListener('message', handleMessage as EventListener)
     } else {
-      window.addEventListener('storage', handleMessage as EventListener)
-      return () => window.removeEventListener('storage', handleMessage as EventListener)
+      globalThis.addEventListener('storage', handleMessage as EventListener)
+      return () => globalThis.removeEventListener('storage', handleMessage as EventListener)
     }
   }
 
@@ -183,8 +184,8 @@ export class SafeBroadcastChannel {
         .slice(0, -CLEANUP_THRESHOLD)
       toRemove.forEach((key) => localStorage.removeItem(key))
     }
-    if (typeof requestIdleCallback !== 'undefined') {
-      requestIdleCallback(run)
+    if (isBrowserDomAvailable() && 'requestIdleCallback' in globalThis) {
+      globalThis.requestIdleCallback(run)
     } else {
       setTimeout(run, 0)
     }

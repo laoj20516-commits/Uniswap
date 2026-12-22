@@ -1,11 +1,12 @@
 import { useQueries } from '@tanstack/react-query'
+import type { PositionInfo } from 'components/Liquidity/types'
+import type { PositionDetails } from 'types/position'
 import { apolloClient } from 'graphql/data/apollo/client'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { apolloQueryOptions } from 'graphql/data/util'
 import { useAccount } from 'hooks/useAccount'
 import { useTokenContractsConstant } from 'hooks/useTokenContractsConstant'
 import { useMemo } from 'react'
-import { PositionDetails } from 'types/position'
 import {
   Token,
   TokenDocument,
@@ -29,18 +30,46 @@ function pickTokenSymbolForUrlCheck(
   return chainSymbol
 }
 
-function getUniqueAddressesFromPositions(positions: PositionDetails[]): string[] {
+type PositionTokenAddresses = {
+  token0: string
+  token1: string
+}
+
+type MaliciousFilterPosition = PositionDetails | PositionInfo
+
+function isPositionInfo(position: MaliciousFilterPosition): position is PositionInfo {
+  return 'currency0Amount' in position
+}
+
+export function getPositionTokenAddresses(position: MaliciousFilterPosition): PositionTokenAddresses {
+  if (isPositionInfo(position)) {
+    return {
+      token0: position.currency0Amount.currency.wrapped.address,
+      token1: position.currency1Amount.currency.wrapped.address,
+    }
+  }
+  return { token0: position.token0, token1: position.token1 }
+}
+
+function getUniqueAddressesFromPositions<T extends MaliciousFilterPosition>(positions: T[]): string[] {
   return Array.from(
     new Set(
       positions.reduce<string[]>(
-        (acc, position) => acc.concat(position.token0, position.token1),
+        (acc, position) => {
+          const { token0, token1 } = getPositionTokenAddresses(position)
+          return acc.concat(token0, token1)
+        },
         [],
       ),
     ),
   )
 }
 
-function getPositionCurrencyInfosQueryOptions(position: PositionDetails, chainId: UniverseChainId) {
+function getPositionCurrencyInfosQueryOptions<T extends MaliciousFilterPosition>(
+  position: T,
+  chainId: UniverseChainId,
+) {
+  const { token0, token1 } = getPositionTokenAddresses(position)
   return apolloQueryOptions({
     queryKey: [ReactQueryCacheKey.PositionCurrencyInfo, position],
     queryFn: async () => {
@@ -48,7 +77,7 @@ function getPositionCurrencyInfosQueryOptions(position: PositionDetails, chainId
         apolloClient.query<TokenQuery>({
           query: TokenDocument,
           variables: {
-            address: position.token0,
+            address: token0,
             chain: toGraphQLChain(chainId),
           },
           fetchPolicy: 'cache-first',
@@ -56,7 +85,7 @@ function getPositionCurrencyInfosQueryOptions(position: PositionDetails, chainId
         apolloClient.query<TokenQuery>({
           query: TokenDocument,
           variables: {
-            address: position.token1,
+            address: token1,
             chain: toGraphQLChain(chainId),
           },
           fetchPolicy: 'cache-first',
@@ -83,9 +112,9 @@ function getPositionCurrencyInfosQueryOptions(position: PositionDetails, chainId
  *
  * The hope is that this approach removes the cheapest version of the attack without punishing non-malicious url symbols
  */
-export function useFilterPossiblyMaliciousPositions(
-  positions: PositionDetails[],
-): PositionDetails[] {
+export function useFilterPossiblyMaliciousPositions<T extends MaliciousFilterPosition>(
+  positions: T[],
+): T[] {
   const { chainId } = useAccount()
   const { defaultChainId } = useEnabledChains()
   const nonListPositionTokenAddresses = useMemo(
@@ -121,6 +150,7 @@ export function useFilterPossiblyMaliciousPositions(
         }
 
         const { currency0Info, currency1Info, position } = result.data
+        const { token0, token1 } = getPositionTokenAddresses(position)
         let tokensInListCount = 0
         if (!currency0Info?.isSpam && currency0Info?.safetyInfo?.tokenList === TokenList.Default) {
           tokensInListCount++
@@ -139,14 +169,14 @@ export function useFilterPossiblyMaliciousPositions(
         let urlSymbolCount = 0
         if (
           hasURL(
-            pickTokenSymbolForUrlCheck(currency0Info?.currency?.symbol, addressesToSymbol[position.token0]),
+            pickTokenSymbolForUrlCheck(currency0Info?.currency?.symbol, addressesToSymbol[token0]),
           )
         ) {
           urlSymbolCount++
         }
         if (
           hasURL(
-            pickTokenSymbolForUrlCheck(currency1Info?.currency?.symbol, addressesToSymbol[position.token1]),
+            pickTokenSymbolForUrlCheck(currency1Info?.currency?.symbol, addressesToSymbol[token1]),
           )
         ) {
           urlSymbolCount++
@@ -159,6 +189,6 @@ export function useFilterPossiblyMaliciousPositions(
         // if neither token is in the list, then neither can have a url symbol
         return urlSymbolCount === 0 ? position : undefined
       })
-      .filter((position): position is PositionDetails => !!position)
+      .filter((position): position is T => !!position)
   }, [addressesToSymbol, positionCurrencyInfos])
 }

@@ -62,6 +62,10 @@ describe('getContract', () => {
     expect(mockProvider.getSigner).toHaveBeenCalledWith(mockAccount)
     expect(mockProvider.getSigner().connectUnchecked).toHaveBeenCalled()
 
-    expect(Contract).toHaveBeenCalledWith(mockAddress, mockABI, mockProvider.getSigner().connectUnchecked())
+    expect(Contract).toHaveBeenCalledWith(
+      mockAddress,
+      mockABI,
+      mockProvider.getSigner().connectUnchecked(),
+    )
   })
 })

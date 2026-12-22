@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { getConnectRestFixtureBaseUrl, isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
+import {
+  getConnectRestFixtureBaseUrl,
+  isConnectRestExploreFixtureActive,
+} from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
+import { REACT_QUERY_GC_TIME_FOREVER_MS } from 'utilities/src/time/time'
 
 const INDEX_NAME = '_fixture-index.json'
 
@@ -19,7 +23,9 @@ export function coerceConnectRestFixtureFileList(raw: unknown): string[] {
     return [...raw].filter((x): x is string => typeof x === 'string')
   }
   if (typeof raw === 'object') {
-    return Object.values(raw as Record<string, unknown>).filter((x): x is string => typeof x === 'string')
+    return Object.values(raw as Record<string, unknown>).filter(
+      (x): x is string => typeof x === 'string',
+    )
   }
   return []
 }
@@ -52,7 +58,7 @@ export function useConnectRestFixtureFileIndex(): {
     },
     enabled: active && base.length > 0,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
   })
 
   if (!active) {

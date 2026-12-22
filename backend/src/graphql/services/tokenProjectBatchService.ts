@@ -28,16 +28,24 @@
  * @see {@link ./localDataService.ts} 列表合并 = 元数据为主；行情走 tokenMarketService
  */
 
+import type { Chain } from '../../types/chain.js'
+import type { LocalTokenDataSource } from '../../types/dataSource.types.js'
+import { Currency, GraphQLTypename, type Maybe } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { getLogger } from '../../utils/logger.js'
-import { AddressValidator } from '../utils/validation.js'
-import { CACHE_TTL, getCached, setCached } from '../utils/graphQLcache.js'
+import { resolveClientLogoUrl } from '../../utils/logoUrl.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync } from '../utils/CacheTTL.js'
-import type { Chain } from '../../types/chain.js'
-import type { Currency, Maybe } from '../../types/graphql.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import type { LocalTokenDataSource } from '../../types/dataSource.types.js'
-import { GraphQLTypename } from '../../types/graphql.js'
+import { CACHE_TTL, getCached, setCached } from '../utils/graphQLcache.js'
+import { normalizeTokenProjectDataForGraphQL } from '../utils/resolverHelpers.js'
+import {
+  enrichTokenProjectWithResolvedLogo,
+  synthesizeTokenProjectWithResolvedLogo,
+} from '../utils/tokenProjectLogoFields.js'
+import { AddressValidator } from '../utils/validation.js'
+
+/** Coalesce concurrent project lookups for the same chain:address (Explore fan-out). */
+const singleProjectInflight = new Map<string, Promise<TokenProjectBatchResult>>()
 
 /**
  * Token 输入信息（用于批量查询）
@@ -96,6 +104,30 @@ export interface TokenProjectBatchResult {
   error?: string
 }
 
+/** 批量服务在 TokenProject 上附加的本地元数据（非 GraphQL schema 字段） */
+export interface TokenProjectLocalData {
+  id: string
+  address: string
+  currency: Currency
+}
+
+export type TokenProjectWithLocalData = ResolversParentTypes['TokenProject'] & {
+  _localData?: TokenProjectLocalData
+}
+
+function readTokenProjectLocalData(
+  project: ResolversParentTypes['TokenProject'],
+): TokenProjectLocalData | undefined {
+  return (project as TokenProjectWithLocalData)._localData
+}
+
+function attachTokenProjectLocalData(
+  project: ResolversParentTypes['TokenProject'],
+  localData: TokenProjectLocalData,
+): TokenProjectWithLocalData {
+  return { ...project, _localData: localData }
+}
+
 /**
  * 批量查询多个 Token 的 project 数据
  *
@@ -110,7 +142,7 @@ export interface TokenProjectBatchResult {
  */
 export async function batchQueryTokenProjects(
   tokens: TokenInput[],
-  options: TokenProjectBatchQueryOptions = {}
+  options: TokenProjectBatchQueryOptions = {},
 ): Promise<TokenProjectBatchResult[]> {
   const {
     enableCache = true,
@@ -136,8 +168,9 @@ export async function batchQueryTokenProjects(
       if (!token.address || (typeof token.address === 'string' && token.address.trim() === '')) {
         validatedAddress = ''
       } else {
-        const normalized = AddressValidator.normalizeToken(validatedChain, token.address) ||
-                          AddressValidator.normalizeNative(validatedChain, token.address)
+        const normalized =
+          AddressValidator.normalizeToken(validatedChain, token.address) ||
+          AddressValidator.normalizeNative(validatedChain, token.address)
         if (!normalized) {
           getLogger().debug('batchQueryTokenProjects: Invalid address, skipping', {
             ...context,
@@ -201,13 +234,16 @@ export async function batchQueryTokenProjects(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || uniqueTokens.length > 10) {
-    getLogger().debug('batchQueryTokenProjects: Processing queries with batching and concurrency control', {
-      ...context,
-      totalTokens: uniqueTokens.length,
-      batchSize,
-      concurrency,
-      totalBatches: batches.length,
-    })
+    getLogger().debug(
+      'batchQueryTokenProjects: Processing queries with batching and concurrency control',
+      {
+        ...context,
+        totalTokens: uniqueTokens.length,
+        batchSize,
+        concurrency,
+        totalBatches: batches.length,
+      },
+    )
   }
 
   // 2. 按并发数控制批次执行，保持结果顺序
@@ -250,7 +286,7 @@ export async function batchQueryTokenProjects(
               error: error instanceof Error ? error.message : String(error),
             } as TokenProjectBatchResult
           }
-        })
+        }),
       )
 
       // 转换 PromiseSettledResult 为 TokenProjectBatchResult
@@ -300,6 +336,107 @@ export async function batchQueryTokenProjects(
   })
 }
 
+function buildProjectFromLocalProjectObject(
+  token: TokenInput,
+  localProject: NonNullable<LocalTokenDataSource['project']>,
+  baseProjectId: string,
+  currency: Currency,
+): TokenProjectWithLocalData {
+  const { address, name } = token
+  const normalizedProjectId =
+    localProject?.id && localProject?.id?.includes(':') ? localProject.id : baseProjectId
+
+  const rawLogoUrl = localProject?.logoUrl || localProject?.logo?.url
+  const logoUrl = resolveClientLogoUrl(rawLogoUrl) ?? undefined
+  const logo: Maybe<ResolversParentTypes['Image']> = logoUrl
+    ? ({
+        url: logoUrl,
+        __typename: GraphQLTypename.Image,
+      } as ResolversParentTypes['Image'])
+    : undefined
+
+  const localMeta: TokenProjectLocalData = {
+    id: normalizedProjectId,
+    address,
+    currency,
+  }
+
+  const built = attachTokenProjectLocalData(
+    {
+      id: normalizedProjectId,
+      name: localProject?.name || name || undefined,
+      safetyLevel: (localProject?.safetyLevel ||
+        'VERIFIED') as ResolversParentTypes['TokenProject']['safetyLevel'],
+      isSpam: localProject?.isSpam || false,
+      spamCode: localProject?.spamCode ?? undefined,
+      description: localProject?.description ?? undefined,
+      descriptionTranslations: undefined,
+      homepageUrl: localProject?.homepageUrl ?? undefined,
+      twitterName: localProject?.twitterName ?? undefined,
+      logo: logo || undefined,
+      logoUrl: logoUrl || undefined,
+      smallLogo: undefined,
+      tokens: (localProject?.tokens ?? []) as ResolversParentTypes['TokenProject']['tokens'],
+      markets: undefined as ResolversParentTypes['TokenProject']['markets'],
+    },
+    localMeta,
+  )
+
+  return (enrichTokenProjectWithResolvedLogo(built, {
+    chain: token.chain,
+    address,
+    rawLogoUrl,
+  }) ?? built) as TokenProjectWithLocalData
+}
+
+async function resolveProjectFromLocalSources(
+  token: TokenInput,
+  baseProjectId: string,
+  currency: Currency,
+): Promise<Maybe<ResolversParentTypes['TokenProject']>> {
+  const { chain, address, localData, name } = token
+
+  if (localData?.project) {
+    return buildProjectFromLocalProjectObject(token, localData.project, baseProjectId, currency)
+  }
+
+  const { getLocalTokenForLookup } = await import('./localDataService.js')
+  const lookedUp =
+    localData ??
+    (AddressValidator.isChainOnlyForLookup(address)
+      ? getLocalTokenForLookup(chain)
+      : getLocalTokenForLookup(chain, address))
+  if (lookedUp?.project) {
+    return buildProjectFromLocalProjectObject(token, lookedUp.project, baseProjectId, currency)
+  }
+
+  const { getTokenProjectData } = await import('./tokenProjectService.js')
+  const projectData = await getTokenProjectData(chain, address)
+  if (projectData) {
+    const normalized = normalizeTokenProjectDataForGraphQL(
+      projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0],
+    )
+    return (
+      enrichTokenProjectWithResolvedLogo(normalized, {
+        chain,
+        address,
+        rawLogoUrl: lookedUp?.project?.logoUrl ?? lookedUp?.project?.logo?.url,
+      }) ?? normalized
+    )
+  }
+
+  return (
+    synthesizeTokenProjectWithResolvedLogo({
+      chain,
+      address,
+      baseProjectId,
+      name: name ?? token.name,
+      symbol: token.symbol,
+      rawLogoUrl: lookedUp?.project?.logoUrl ?? lookedUp?.project?.logo?.url,
+    }) ?? undefined
+  )
+}
+
 /**
  * 查询单个 Token 的 project 数据
  *
@@ -318,7 +455,28 @@ async function querySingleTokenProject(
     enableCache?: boolean
     cacheTTL?: number
     context?: Record<string, unknown>
+  },
+): Promise<TokenProjectBatchResult> {
+  const key = `${token.chain}:${String(token.address || '').toLowerCase()}`
+  const inflight = singleProjectInflight.get(key)
+  if (inflight) {
+    return inflight
   }
+
+  const promise = querySingleTokenProjectImpl(token, options).finally(() => {
+    singleProjectInflight.delete(key)
+  })
+  singleProjectInflight.set(key, promise)
+  return promise
+}
+
+async function querySingleTokenProjectImpl(
+  token: TokenInput,
+  options: {
+    enableCache?: boolean
+    cacheTTL?: number
+    context?: Record<string, unknown>
+  },
 ): Promise<TokenProjectBatchResult> {
   const { enableCache = true, cacheTTL = CACHE_TTL.TOKEN_PROJECT, context = {} } = options
   const { chain, address, parentProject, localData, currency, name } = token
@@ -354,83 +512,39 @@ async function querySingleTokenProject(
         cacheKey,
       })
       // ✅ 在返回的 TokenProject 对象中存储 currency、id 和 address 信息
-      const cachedLocalData = (cached as unknown as { _localData?: { id?: string; address?: string; currency?: Currency } })?._localData
-      const validatedCurrency = currency || 'USD'
+      const cachedLocalData = readTokenProjectLocalData(cached)
+      const validatedCurrency = currency ?? Currency.Usd
+      const localMeta: TokenProjectLocalData = {
+        id: cachedLocalData?.id || cached.id || baseProjectId,
+        address: cachedLocalData?.address || address,
+        currency: validatedCurrency,
+      }
       return {
-        project: {
-          ...cached,
-          _localData: {
-            id: cachedLocalData?.id || cached.id || baseProjectId,
-            address: cachedLocalData?.address || address,
-            currency: validatedCurrency,
-          } as { id: string; address: string; currency: Currency },
-        } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } },
+        project: attachTokenProjectLocalData(cached, localMeta),
         tokenInput: token,
         fromCache: true,
       }
     }
   }
 
-  // ✅ 优先级 2: 从 _localData 中获取 project（从本地数据源）
-  if (localData && localData.project) {
-    getLogger().debug('batchQueryTokenProjects: Using project data from localData', {
+  // ✅ 优先级 2: 本地 unified / localTokens / logo 管线（不访问官方 gateway）
+  const validatedCurrency = currency ?? Currency.Usd
+  const localProject = await resolveProjectFromLocalSources(token, baseProjectId, validatedCurrency)
+  if (localProject) {
+    getLogger().debug('batchQueryTokenProjects: Using local project data', {
       ...context,
       chain,
       address,
     })
-    const localProject = localData.project
-
-    // Normalize project ID format: "CHAIN:ADDRESS"
-    const normalizedProjectId = localProject?.id && localProject?.id?.includes(':')
-      ? localProject.id
-      : baseProjectId
-
-    // 构建 logo
-    let logo: Maybe<ResolversParentTypes['Image']> = undefined
-    let logoUrl: string | undefined = undefined
-
-    if (localProject?.logoUrl || localProject?.logo?.url) {
-      logoUrl = localProject.logoUrl || localProject.logo?.url
-      if (logoUrl) {
-        logo = {
-          url: logoUrl,
-          __typename: GraphQLTypename.Image,
-        } as ResolversParentTypes['Image']
-      }
-    }
-
-    const validatedCurrency = currency || 'USD'
-    // ✅ 确保所有字段与 schema 完全一致
-    // Schema: type TokenProject { id: ID!, name: String, tokens: [Token!]!, description: String, markets(currencies: ...), ... }
-    const projectResult = {
-      id: normalizedProjectId,
-      name: localProject?.name || name || undefined,
-      safetyLevel: (localProject?.safetyLevel || 'VERIFIED') as ResolversParentTypes['TokenProject']['safetyLevel'],
-      isSpam: localProject?.isSpam || false,
-      spamCode: localProject?.spamCode ?? undefined,
-      description: localProject?.description ?? undefined,
-      descriptionTranslations: undefined, // ✅ Schema: descriptionTranslations: DescriptionTranslations (可选字段，通常由 resolver 处理)
-      homepageUrl: localProject?.homepageUrl ?? undefined,
-      twitterName: localProject?.twitterName ?? undefined,
-      logo: logo || undefined,
-      logoUrl: logoUrl || undefined, // ✅ Schema: logoUrl: String @deprecated
-      smallLogo: undefined, // ✅ Schema: smallLogo: Image @deprecated (向后兼容，但通常不使用)
-      tokens: localProject?.tokens ?? [], // ✅ Schema: tokens: [Token!]! (必需字段)
-      // markets(currencies): 由 TokenProject.markets field resolver 按查询参数解析；此处不预填，与 resolverHelpers 一致
-      markets: undefined as ResolversParentTypes['TokenProject']['markets'],
-      _localData: {
-        id: normalizedProjectId,
-        address,
-        currency: validatedCurrency,
-      } as { id: string; address: string; currency: Currency },
-    } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }
-
-    // ✅ 缓存结果
+    const projectResult = attachTokenProjectLocalData(localProject, {
+      id: readTokenProjectLocalData(localProject)?.id || localProject.id || baseProjectId,
+      address,
+      currency: validatedCurrency,
+    })
     if (enableCache) {
       const cacheTTLValue = getTTLByKeySync(cacheKey)
       setCached(cacheKey, projectResult, cacheTTLValue)
     }
-
     return {
       project: projectResult,
       tokenInput: token,
@@ -438,9 +552,24 @@ async function querySingleTokenProject(
     }
   }
 
-  // ✅ 优先级 3: 从服务层获取 project 数据
-  // ✅ 复用 tokenProjectsService.queryTokenProjects 的逻辑，保持一致性
-  getLogger().debug('batchQueryTokenProjects: Fetching project data from service', {
+  // ✅ 优先级 3: 官方 gateway（仅生产 / 非 USE_LOCAL_ONLY；本地档已在 tier env 关闭）
+  const { shouldForwardTokenProjectsToOfficialGateway } = await import(
+    './upstreamTokenProjectsGateway.js'
+  )
+  if (!shouldForwardTokenProjectsToOfficialGateway()) {
+    getLogger().debug('batchQueryTokenProjects: Upstream disabled; no local project', {
+      ...context,
+      chain,
+      address,
+    })
+    return {
+      project: undefined,
+      tokenInput: token,
+      error: 'No local project data',
+    }
+  }
+
+  getLogger().debug('batchQueryTokenProjects: Fetching project data from upstream service', {
     ...context,
     chain,
     address,
@@ -451,16 +580,13 @@ async function querySingleTokenProject(
     // 注意：这里只查询单个 token，所以使用最小批次大小和并发数
     // Note: This only queries a single token, so use minimum batch size and concurrency
     const { queryTokenProjects } = await import('./tokenProjectsService.js')
-    const projects = await queryTokenProjects(
-      [{ chain, address }],
-      {
-        enableCache,
-        cacheTTL,
-        batchSize: 1, // 单个查询，使用最小批次大小
-        concurrency: 1, // 单个查询，使用最小并发数
-        context,
-      }
-    )
+    const projects = await queryTokenProjects([{ chain, address }], {
+      enableCache,
+      cacheTTL,
+      batchSize: 1, // 单个查询，使用最小批次大小
+      concurrency: 1, // 单个查询，使用最小并发数
+      context,
+    })
 
     const projectData = projects[0] // 获取第一个（也是唯一的）结果
 
@@ -469,7 +595,9 @@ async function querySingleTokenProject(
       // 检查数据源中是否有该 token 的 project 数据
       if (process.env.VERBOSE_LOGS === 'true' || process.env.NODE_ENV === 'development') {
         const { getLocalToken } = await import('./localDataService.js')
-        const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+        const localToken = AddressValidator.isChainOnlyForLookup(address)
+          ? getLocalToken(chain)
+          : getLocalToken(chain, address)
 
         getLogger().debug('batchQueryTokenProjects: No project data found', {
           ...context,
@@ -481,6 +609,33 @@ async function querySingleTokenProject(
           tokenAddress: localToken?.address,
         })
       }
+
+      const synthesized = synthesizeTokenProjectWithResolvedLogo({
+        chain,
+        address,
+        baseProjectId,
+        name: name ?? token.name,
+        symbol: token.symbol,
+        rawLogoUrl: localData?.project?.logoUrl ?? localData?.project?.logo?.url,
+      })
+      if (synthesized) {
+        getLogger().debug('batchQueryTokenProjects: Synthesized project from logo pipeline', {
+          ...context,
+          chain,
+          address,
+          logoUrl: synthesized.logoUrl,
+        })
+        if (enableCache) {
+          const cacheTTLValue = getTTLByKeySync(cacheKey)
+          setCached(cacheKey, synthesized, cacheTTLValue)
+        }
+        return {
+          project: synthesized,
+          tokenInput: token,
+          fromCache: false,
+        }
+      }
+
       return {
         project: undefined,
         tokenInput: token,
@@ -488,17 +643,18 @@ async function querySingleTokenProject(
       }
     }
 
-    const validatedCurrency = currency || 'USD'
-    // ✅ 确保所有字段与 schema 完全一致，并添加 _localData 信息
-    // Schema: type TokenProject { id: ID!, name: String, tokens: [Token!]!, description: String, ... }
-    const projectResult = {
-      ...projectData,
-      _localData: {
-        id: baseProjectId,
+    const validatedCurrency = currency ?? Currency.Usd
+    const enrichedProject =
+      enrichTokenProjectWithResolvedLogo(projectData, {
+        chain,
         address,
-        currency: validatedCurrency,
-      } as { id: string; address: string; currency: Currency },
-    } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }
+        rawLogoUrl: localData?.project?.logoUrl ?? localData?.project?.logo?.url,
+      }) ?? projectData
+    const projectResult = attachTokenProjectLocalData(enrichedProject, {
+      id: baseProjectId,
+      address,
+      currency: validatedCurrency,
+    })
 
     // ✅ 缓存结果（queryTokenProjects 已经缓存了，但这里确保缓存键一致）
     if (enableCache) {
@@ -536,9 +692,8 @@ async function querySingleTokenProject(
  */
 export async function batchQueryTokenProjectsSimple(
   tokens: TokenInput[],
-  options: TokenProjectBatchQueryOptions = {}
+  options: TokenProjectBatchQueryOptions = {},
 ): Promise<Array<Maybe<ResolversParentTypes['TokenProject']>>> {
   const results = await batchQueryTokenProjects(tokens, options)
   return results.map((result) => result.project)
 }
-

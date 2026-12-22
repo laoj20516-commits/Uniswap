@@ -1,7 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { BaseProvider } from '@ethersproject/providers'
-import { ChainId, Token } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
+import { ChainId, Token } from '@uniswap/sdk-core'
 import _ from 'lodash'
 
 import { ProviderConfig } from '../../../../providers/provider'

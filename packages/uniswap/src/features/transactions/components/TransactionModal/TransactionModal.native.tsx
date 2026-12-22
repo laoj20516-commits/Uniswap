@@ -7,7 +7,13 @@ import {
 } from '@gorhom/bottom-sheet'
 import { useMemo, useState } from 'react'
 import { StyleProp, TouchableWithoutFeedback, ViewStyle } from 'react-native'
-import { Extrapolate, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated'
+import {
+  Extrapolate,
+  interpolate,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from 'react-native-reanimated'
 import { Flex, FlexReanimated, LinearGradient, useSporeColors } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { borderRadii, opacify } from 'ui/src/theme'
@@ -120,7 +126,12 @@ export function TransactionModalInnerContainer({
         <Flex mt={fullscreen ? insets.top : '$spacing8'}>
           {fullscreen && <HandleBar backgroundColor="none" />}
 
-          <FlexReanimated grow row height={fullscreen ? '100%' : undefined} style={animatedPaddingBottom}>
+          <FlexReanimated
+            grow
+            row
+            height={fullscreen ? '100%' : undefined}
+            style={animatedPaddingBottom}
+          >
             <Flex px="$spacing16" width="100%">
               {children}
             </Flex>
@@ -131,7 +142,9 @@ export function TransactionModalInnerContainer({
   )
 }
 
-export function TransactionModalFooterContainer({ children }: TransactionModalFooterContainerProps): JSX.Element {
+export function TransactionModalFooterContainer({
+  children,
+}: TransactionModalFooterContainerProps): JSX.Element {
   const insets = useAppInsets()
   const colors = useSporeColors()
 

@@ -7,23 +7,35 @@
  */
 
 import { getLogger } from '../../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../../utils/shouldScheduleModuleCleanup.js'
+import { ResolverDeadlineError, withResolverDeadline } from '../utils/resolverDeadline.js'
+import { getLocalNftCollections } from './localDataService.js'
+import { readTokenMarketUpstreamEnv } from './tokenMarketUpstreamEnv.js'
 // Import types from frontend generated types for consistency
+import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { Chain, Chain as ChainEnum } from '../../types/chain.js'
+import type { NFTCollectionDataSourceStructure } from '../../types/dataSource.types.js'
 import { Currency, HistoryDuration } from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync, msToSeconds } from '../utils/CacheTTL.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import type { NFTCollectionDataSourceStructure } from '../../types/dataSource.types.js'
-import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { getNftFloorPricePercentChange } from './nftFloorPriceService.js'
 
 /** Normalize raw currency string from local data to schema Currency enum. */
 function normalizeNftCurrency(raw: string | null | undefined): Currency {
-  if (raw == null || typeof raw !== 'string') {return Currency.Eth}
+  if (raw == null || typeof raw !== 'string') {
+    return Currency.Eth
+  }
   const u = raw.trim().toUpperCase()
-  if (u === 'ETH') {return Currency.Eth}
-  if (u === 'USD') {return Currency.Usd}
-  if (u === 'MATIC') {return Currency.Matic}
+  if (u === 'ETH') {
+    return Currency.Eth
+  }
+  if (u === 'USD') {
+    return Currency.Usd
+  }
+  if (u === 'MATIC') {
+    return Currency.Matic
+  }
   return Currency.Eth
 }
 
@@ -37,7 +49,9 @@ function parseCollectionId(collectionId: string): { chain: Chain; address: strin
 }
 
 // Cache configuration
-const NFT_CACHE_TTL = msToSeconds(getTTLByKeySync(CacheKeys.nftCollections({ chain: ChainEnum.Ethereum }))) // 30 minutes (NFT data changes less frequently)
+const NFT_CACHE_TTL = msToSeconds(
+  getTTLByKeySync(CacheKeys.nftCollections({ chain: ChainEnum.Ethereum })),
+) // 30 minutes (NFT data changes less frequently)
 const nftCache = new Map<
   string,
   { data: ResolversParentTypes['NftCollection']; timestamp: number }
@@ -57,7 +71,7 @@ export type NftCollectionWithVolume = ResolversParentTypes['NftCollection'] & {
 
 function convertToNftCollection(
   dataSource: NFTCollectionDataSourceStructure,
-  chain: Chain
+  chain: Chain,
 ): NftCollectionWithVolume {
   // Extract and validate totalVolume for sorting purposes
   let totalVolumeValue: number | undefined = undefined
@@ -105,15 +119,20 @@ function convertToNftCollection(
 
           // 如果值是 NaN 或 Infinity，返回 undefined
           if (isNaN(value) || !isFinite(value) || value < 0) {
-            getLogger().warn('NFT: Invalid floorPrice.value (NaN/Infinity/negative), filtering out', {
-              collectionId: dataSource.id,
-              originalValue: rawValue,
-            })
+            getLogger().warn(
+              'NFT: Invalid floorPrice.value (NaN/Infinity/negative), filtering out',
+              {
+                collectionId: dataSource.id,
+                originalValue: rawValue,
+              },
+            )
             return undefined
           }
 
           return {
-            id: `floor_price_${dataSource.id}_${dataSource.floorPrice.currency}_${getCurrentTimestamp()}`,
+            id: `floor_price_${dataSource.id}_${
+              dataSource.floorPrice.currency
+            }_${getCurrentTimestamp()}`,
             timestamp: getCurrentTimestamp(),
             value, // Now guaranteed to be a valid number
             currency: (dataSource.floorPrice.currency as Currency) || Currency.Eth,
@@ -135,7 +154,7 @@ export async function getNftCollections(
   chain: Chain,
   filter?: { addresses?: string[]; nameQuery?: string },
   after?: string,
-  first?: number
+  first?: number,
 ): Promise<{
   pageInfo: {
     hasPreviousPage: boolean
@@ -150,7 +169,6 @@ export async function getNftCollections(
 }> {
   try {
     const limit = first ?? 20
-    const { getLocalNftCollections } = await import('./localDataService.js')
     const localCollections = getLocalNftCollections(chain)
 
     // Use local data if available
@@ -195,14 +213,37 @@ export async function getNftCollections(
       }
     }
 
-    // Fall back to Reservoir API when local is empty
+    // Fall back to Reservoir API when local is empty (bounded by resolver SLA)
     const { fetchReservoirCollections } = await import('./nftExternalApiService.js')
-    const reservoirResult = await fetchReservoirCollections(chain, {
-      limit: Math.min(limit, 100),
-      continuation: after && /^[a-zA-Z0-9_-]+$/.test(after) ? after : undefined,
-      addresses: filter?.addresses,
-      nameQuery: filter?.nameQuery,
-    })
+    const { resolverSlaMs } = readTokenMarketUpstreamEnv()
+    let reservoirResult: Awaited<ReturnType<typeof fetchReservoirCollections>>
+    try {
+      reservoirResult = await withResolverDeadline(
+        `nftCollections.reservoir:${chain}`,
+        resolverSlaMs,
+        () =>
+          fetchReservoirCollections(chain, {
+            limit: Math.min(limit, 100),
+            continuation: after && /^[a-zA-Z0-9_-]+$/.test(after) ? after : undefined,
+            addresses: filter?.addresses,
+            nameQuery: filter?.nameQuery,
+          }),
+      )
+    } catch (e) {
+      if (e instanceof ResolverDeadlineError) {
+        getLogger().debug('NFT: Reservoir fetch skipped (resolver SLA exceeded)', { chain, limit })
+        return {
+          pageInfo: {
+            hasPreviousPage: false,
+            hasNextPage: false,
+            startCursor: null,
+            endCursor: null,
+          },
+          edges: [],
+        }
+      }
+      throw e
+    }
 
     const collections = reservoirResult.collections
     if (collections.length === 0) {
@@ -238,7 +279,7 @@ export async function getNftCollections(
         const cursor =
           isLast && reservoirResult.continuation
             ? reservoirResult.continuation
-            : (c.collectionId ?? c.id ?? String(i))
+            : c.collectionId ?? c.id ?? String(i)
         return { cursor, node: c }
       }),
     }
@@ -262,26 +303,35 @@ export async function getNftCollections(
  */
 export async function getNftCollectionMarket(
   collectionId: string,
-  currencies: Currency[]
-): Promise<Array<{
-  id: string
-  nftContracts: Array<ResolversParentTypes['NftContract']>
-  floorPrice: ResolversParentTypes['TimestampedAmount'] | null
-  owners: number | null
-  totalVolume: ResolversParentTypes['TimestampedAmount'] | null
-  volume: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-  volumePercentChange: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-  floorPricePercentChange: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-  sales: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-  listings: ResolversParentTypes['TimestampedAmount'] | null
-  percentUniqueOwners: ResolversParentTypes['TimestampedAmount'] | null
-  percentListed: ResolversParentTypes['TimestampedAmount'] | null
-}>> {
+  currencies: Currency[],
+): Promise<
+  Array<{
+    id: string
+    nftContracts: Array<ResolversParentTypes['NftContract']>
+    floorPrice: ResolversParentTypes['TimestampedAmount'] | null
+    owners: number | null
+    totalVolume: ResolversParentTypes['TimestampedAmount'] | null
+    volume: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+    volumePercentChange: (
+      duration: HistoryDuration,
+    ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+    floorPricePercentChange: (
+      duration: HistoryDuration,
+    ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+    sales: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+    listings: ResolversParentTypes['TimestampedAmount'] | null
+    percentUniqueOwners: ResolversParentTypes['TimestampedAmount'] | null
+    percentListed: ResolversParentTypes['TimestampedAmount'] | null
+  }>
+> {
   try {
     const { chain, address } = parseCollectionId(collectionId)
 
     const { getLocalNftCollection } = await import('./localDataService.js')
-    const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(chain, address)
+    const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(
+      chain,
+      address,
+    )
 
     if (!localCollection) {
       getLogger().debug('NFT: Collection not found in local data source', {
@@ -300,8 +350,11 @@ export async function getNftCollectionMarket(
     // Build nftContracts from local collection data (address from collection or nftContracts or id)
     const collectionAddress =
       localCollection.address ||
-      (localCollection as { nftContracts?: Array<{ address?: string }> }).nftContracts?.[0]?.address ||
-      (typeof localCollection.id === 'string' && localCollection.id.startsWith('0x') ? localCollection.id : null)
+      (localCollection as { nftContracts?: Array<{ address?: string }> }).nftContracts?.[0]
+        ?.address ||
+      (typeof localCollection.id === 'string' && localCollection.id.startsWith('0x')
+        ? localCollection.id
+        : null)
     const nftContracts: Array<ResolversParentTypes['NftContract']> = []
     if (collectionAddress) {
       nftContracts.push({
@@ -318,26 +371,42 @@ export async function getNftCollectionMarket(
       floorPrice: ResolversParentTypes['TimestampedAmount'] | null
       owners: number | null
       totalVolume: ResolversParentTypes['TimestampedAmount'] | null
-      volume: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-      volumePercentChange: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-      floorPricePercentChange: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
-      sales: (duration: HistoryDuration) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+      volume: (
+        duration: HistoryDuration,
+      ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+      volumePercentChange: (
+        duration: HistoryDuration,
+      ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+      floorPricePercentChange: (
+        duration: HistoryDuration,
+      ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
+      sales: (
+        duration: HistoryDuration,
+      ) => Promise<ResolversParentTypes['TimestampedAmount'] | null>
       listings: ResolversParentTypes['TimestampedAmount'] | null
       percentUniqueOwners: ResolversParentTypes['TimestampedAmount'] | null
       percentListed: ResolversParentTypes['TimestampedAmount'] | null
     }> = []
 
     if (floorPriceValue <= 0 || !currencies.length) {
-      getLogger().debug('NFT: No floor price or no currencies requested', { collectionId, chain, address })
+      getLogger().debug('NFT: No floor price or no currencies requested', {
+        collectionId,
+        chain,
+        address,
+      })
       return []
     }
 
     const { getRateToUsd } = await import('./currencyService.js')
     const rateCache: Partial<Record<Currency, number>> = {}
     const getRate = async (c: Currency): Promise<number | null> => {
-      if (rateCache[c] != null && rateCache[c]! > 0) {return rateCache[c]!}
+      if (rateCache[c] != null && rateCache[c]! > 0) {
+        return rateCache[c]!
+      }
       const r = await getRateToUsd(c)
-      if (r != null && r > 0) {rateCache[c] = r}
+      if (r != null && r > 0) {
+        rateCache[c] = r
+      }
       return r
     }
 
@@ -350,7 +419,9 @@ export async function getNftCollectionMarket(
       } else {
         const rateRequested = await getRate(requestedCurrency)
         const rateFloor = await getRate(floorPriceCurrency)
-        if (rateRequested == null || rateRequested <= 0 || rateFloor == null || rateFloor <= 0) {continue}
+        if (rateRequested == null || rateRequested <= 0 || rateFloor == null || rateFloor <= 0) {
+          continue
+        }
         fpValue = (floorPriceValue * rateFloor) / rateRequested
         fpCurrency = requestedCurrency
       }
@@ -369,7 +440,9 @@ export async function getNftCollectionMarket(
         owners: localCollection.owners || null,
         totalVolume: localCollection.totalVolume
           ? ({
-              id: `total_volume_${localCollection.id || collectionId}_${localCollection.totalVolume.currency}_${now}`,
+              id: `total_volume_${localCollection.id || collectionId}_${
+                localCollection.totalVolume.currency
+              }_${now}`,
               timestamp: now,
               value: localCollection.totalVolume.value || 0,
               currency: normalizeNftCurrency(localCollection.totalVolume.currency) as Currency,
@@ -377,16 +450,19 @@ export async function getNftCollectionMarket(
           : null,
         volume: async (duration: HistoryDuration) =>
           getNftCollectionVolume(collectionId, duration, requestedCurrency),
-        volumePercentChange: async () => Promise.resolve<ResolversParentTypes['TimestampedAmount'] | null>(null),
+        volumePercentChange: async () =>
+          Promise.resolve<ResolversParentTypes['TimestampedAmount'] | null>(null),
         floorPricePercentChange: async (duration: HistoryDuration) => {
           const result = await getNftFloorPricePercentChange(
             chain as Chain,
             address,
             duration,
             fpCurrency,
-            localCollection
+            localCollection,
           )
-          if (!result) {return null}
+          if (!result) {
+            return null
+          }
           const ts = Math.floor(getCurrentTimestamp() / 1000)
           return {
             id: `floor_price_pct_${localCollection.id || collectionId}_${duration}_${ts}`,
@@ -423,13 +499,16 @@ export async function getNftCollectionMarket(
  */
 export async function getNftCollectionFloorPrice(
   collectionId: string,
-  currency: Currency = Currency.Usd
+  currency: Currency = Currency.Usd,
 ): Promise<{ timestamp: number; value: number; currency: Currency } | null> {
   try {
     const { chain, address } = parseCollectionId(collectionId)
 
     const { getLocalNftCollection } = await import('./localDataService.js')
-    const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(chain, address)
+    const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(
+      chain,
+      address,
+    )
 
     if (!localCollection) {
       getLogger().debug('NFT: Collection not found in local data source for floor price', {
@@ -494,7 +573,9 @@ export async function getNftCollectionFloorPrice(
 /**
  * Map GraphQL HistoryDuration to Reservoir volume key
  */
-function durationToReservoirVolumeKey(duration: HistoryDuration): '1day' | '7day' | '30day' | 'all' {
+function durationToReservoirVolumeKey(
+  duration: HistoryDuration,
+): '1day' | '7day' | '30day' | 'all' {
   switch (duration) {
     case 'DAY':
       return '1day'
@@ -519,7 +600,7 @@ function durationToReservoirVolumeKey(duration: HistoryDuration): '1day' | '7day
 export async function getNftCollectionVolume(
   collectionId: string,
   duration: HistoryDuration,
-  currency: Currency = Currency.Usd
+  currency: Currency = Currency.Usd,
 ): Promise<ResolversParentTypes['TimestampedAmount'] | null> {
   try {
     const { chain, address } = parseCollectionId(collectionId)
@@ -532,7 +613,10 @@ export async function getNftCollectionVolume(
       const rawValue = localCollection.totalVolume.value
       const value = typeof rawValue === 'number' ? rawValue : parseFloat(String(rawValue ?? 0))
       if (!isNaN(value) && isFinite(value) && value >= 0) {
-        const outCurrency = currency === Currency.Usd ? Currency.Usd : normalizeNftCurrency(localCollection.totalVolume?.currency)
+        const outCurrency =
+          currency === Currency.Usd
+            ? Currency.Usd
+            : normalizeNftCurrency(localCollection.totalVolume?.currency)
         if (currency !== Currency.Usd && outCurrency !== currency) {
           const { getRateToUsd } = await import('./currencyService.js')
           const rateReq = await getRateToUsd(currency)
@@ -560,7 +644,12 @@ export async function getNftCollectionVolume(
     const durationKey = durationToReservoirVolumeKey(duration)
     const reservoir = await fetchReservoirCollectionVolume(chain, address, durationKey)
     if (reservoir == null) {
-      getLogger().debug('NFT: No volume from Reservoir for collection', { collectionId, duration, chain, address })
+      getLogger().debug('NFT: No volume from Reservoir for collection', {
+        collectionId,
+        duration,
+        chain,
+        address,
+      })
       return null
     }
 
@@ -569,7 +658,9 @@ export async function getNftCollectionVolume(
     if (currency !== Currency.Usd && reservoir.currency.toUpperCase() === 'USD') {
       const { getRateToUsd } = await import('./currencyService.js')
       const rateReq = await getRateToUsd(currency)
-      if (rateReq != null && rateReq > 0) {value = reservoir.value / rateReq}
+      if (rateReq != null && rateReq > 0) {
+        value = reservoir.value / rateReq
+      }
       outCurrency = currency
     }
 
@@ -601,7 +692,9 @@ export function cleanupNftCache(): void {
 let cleanupManagerInitialized = false
 export async function initializeNftCleanup(): Promise<void> {
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
-    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import('../utils/CacheCleanupManager.js')
+    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import(
+      '../utils/CacheCleanupManager.js'
+    )
 
     // 注册 NFT 清理策略
     // TTL: 30分钟（NFT_COLLECTIONS），前端轮询: 1-5分钟
@@ -619,8 +712,9 @@ export async function initializeNftCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-setTimeout(async () => {
-  await initializeNftCleanup()
-}, 2000)
-
+// 延迟初始化（在模块加载后初始化）；Jest 内不调度
+if (shouldScheduleModuleCleanup()) {
+  setTimeout(async () => {
+    await initializeNftCleanup()
+  }, 2000)
+}

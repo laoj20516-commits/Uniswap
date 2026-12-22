@@ -65,10 +65,12 @@
     "build:polygon-mappings": "tsx src/buildPolygonMappings.ts",
     "deduplicate": "yarn-deduplicate --strategy=highest",
     "generate:tokenlist": "tsx src/generateTokenList.ts",
-    "lint": "eslint src",
+    "lint": "eslint src --ext .ts --max-warnings=0",
+    "lint:fix": "eslint src --ext .ts --fix",
     "normalize:polygon-tokenlist": "tsx src/normalizePolygonMappedTokenlist.ts",
     "sync:local-mappings": "tsx src/syncLocalMappings.ts",
     "test": "jest --config jest.config.cjs",
+    "typecheck": "yarn workspace @laotl5342/sdk-core run build && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "watch": "npx tsup --watch"
   },
   "type": "module",

@@ -1,5 +1,6 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import { ColorTokens, Flex, FlexProps, Popover } from 'ui/src'
+import { blurActiveElementBeforeOverlay } from 'ui/src/components/modal/blurActiveElementBeforeOverlay'
 import { IconSizeTokens } from 'ui/src/theme'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { AccountType } from 'uniswap/src/features/accounts/types'
@@ -33,6 +34,7 @@ interface SwapFormSettingsProps {
   iconSize?: IconSizeTokens
   defaultTitle?: string
   isBridgeTrade?: boolean
+  onSettingsVisibilityChange?: (visible: boolean) => void
 }
 
 function SwapFormSettingsInner({
@@ -44,6 +46,7 @@ function SwapFormSettingsInner({
   iconSize,
   defaultTitle,
   isBridgeTrade,
+  onSettingsVisibilityChange,
 }: SwapFormSettingsProps): JSX.Element {
   const account = useAccountMeta()
   const { customSlippageTolerance, slippageWarningModalSeen, updateTransactionSettings } =
@@ -62,13 +65,28 @@ function SwapFormSettingsInner({
     handleHideSlippageWarningModal,
   } = useSwapFormSettingsContext()
 
+  const slippageWarningTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
+
+  useEffect(() => {
+    return (): void => {
+      if (slippageWarningTimeoutRef.current !== undefined) {
+        clearTimeout(slippageWarningTimeoutRef.current)
+      }
+    }
+  }, [])
+
   const onCloseSettingsModal = useEvent((): void => {
+    onSettingsVisibilityChange?.(false)
     const shouldShowSlippageWarning =
       !slippageWarningModalSeen && customSlippageTolerance && customSlippageTolerance >= 20
 
     if (shouldShowSlippageWarning) {
+      if (slippageWarningTimeoutRef.current !== undefined) {
+        clearTimeout(slippageWarningTimeoutRef.current)
+      }
       // Delay showing the slippage warning modal to avoid conflict with popover dismissal for a smoother UX
-      setTimeout(() => {
+      slippageWarningTimeoutRef.current = setTimeout(() => {
+        slippageWarningTimeoutRef.current = undefined
         handleShowSlippageWarningModal()
         updateTransactionSettings({ slippageWarningModalSeen: true })
       }, 80)
@@ -86,7 +104,9 @@ function SwapFormSettingsInner({
     if (isTransactionSettingsModalVisible) {
       onCloseSettingsModal()
     } else {
+      blurActiveElementBeforeOverlay()
       handleShowTransactionSettingsModal()
+      onSettingsVisibilityChange?.(true)
     }
 
     dismissNativeKeyboard()
@@ -103,7 +123,8 @@ function SwapFormSettingsInner({
   const shouldShowCustomSlippage = customSlippageTolerance && !isBridgeTrade
 
   const meetsPlatformConditions = (isInterface || isExtension) && !isMobileWeb
-  const exceedsSlippageTolerance = !!customSlippageTolerance && customSlippageTolerance > autoSlippageTolerance
+  const exceedsSlippageTolerance =
+    !!customSlippageTolerance && customSlippageTolerance > autoSlippageTolerance
 
   const shouldShowSettingsIconTooltip =
     meetsPlatformConditions && exceedsSlippageTolerance && !isTransactionSettingsModalVisible
@@ -111,8 +132,18 @@ function SwapFormSettingsInner({
   return (
     <>
       <ViewOnlyModal isOpen={showViewOnlyModal} onDismiss={handleHideViewOnlyModal} />
-      <SlippageWarningModal isOpen={showSlippageWarningModal} onClose={handleHideSlippageWarningModal} />
-      <Flex row gap="$spacing4" position={position} top={topAlignment} right={rightAlignment} zIndex="$default">
+      <SlippageWarningModal
+        isOpen={showSlippageWarningModal}
+        onClose={handleHideSlippageWarningModal}
+      />
+      <Flex
+        row
+        gap="$spacing4"
+        position={position}
+        top={topAlignment}
+        right={rightAlignment}
+        zIndex="$default"
+      >
         {isViewOnlyWallet ? (
           <ViewOnlyButton onPress={handleShowViewOnlyModal} />
         ) : (

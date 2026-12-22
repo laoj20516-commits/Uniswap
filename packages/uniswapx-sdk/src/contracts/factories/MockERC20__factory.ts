@@ -10,7 +10,7 @@ import {
   Signer,
   utils,
 } from "ethers";
-import type { MockERC20, MockERC20Interface } from "../MockERC20.js";
+import type { MockERC20, MockERC20Interface } from "../MockERC20";
 
 const _abi = [
   {

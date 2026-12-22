@@ -1,9 +1,9 @@
 /**
  * 统一 Token Logo URL 解析逻辑
  *
- * ✅ 与前端完全一致：以 apps/web/src/utils/getInitialLogoURL.ts 为唯一标准
+ * ✅ 与前端完全一致：以 packages/uniswap/src/utils/getInitialLogoUrl.ts 为唯一标准
  * Backend MUST match frontend; frontend is source of truth:
- * - apps/web/src/utils/getInitialLogoURL.ts - getInitialLogoUrl(address, chainId, backupImg)
+ * - packages/uniswap/src/utils/getInitialLogoUrl.ts — getInitialLogoUrl(address, chainId, backupImg)
  *
  * 使用场景与地址格式区分：
  * | 场景 | 地址格式 | 说明 |
@@ -22,6 +22,8 @@
 import fs from 'fs'
 import path from 'path'
 import { getAddress } from 'viem'
+import { isLocalTokenLogosPreferred } from 'utilities/src/tokens/localTokenLogosEnv.js'
+import { resolveTokenLogoLookupAddress } from 'utilities/src/tokens/logoLookupAddress.js'
 import type { Maybe } from '../constants/chainAddresses.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency, isToken } from '../graphql/utils/currencyResolver.js'
@@ -29,6 +31,7 @@ import { AddressValidator } from '../graphql/utils/validation.js'
 import { getLocalLogoPath } from '../graphql/services/localDataService.js'
 import { getAbsoluteLogoUrl } from './logoUrl.js'
 import { getBackendWebDir } from './runtimePaths.js'
+import { resolveLogoUrlFromJson } from './tokenLogoResolver.js'
 
 const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
@@ -59,7 +62,8 @@ const CHAIN_ID_TO_ASSET_REPO_NETWORK: Record<number, string> = {
   421614: 'arbitrum',
   84532: 'base',
   196: 'ethereum',  // X Layer（XLAYER）；资产仓库暂无专用名时用 ethereum 占位
-  1301: 'ethereum', // Monad Testnet，assetRepoNetworkName 为 undefined
+  1301: 'ethereum', // Unichain Sepolia（assetRepoNetworkName 可能为空时占位）
+  143: 'monad',
 }
 
 function isCeloChain(chainId: number): boolean {
@@ -100,6 +104,7 @@ function getNativeLogoUrlForChain(chainId: number): string {
     84532: ETH_LOGO_URL,
     196: ETH_LOGO_URL,
     1301: ETH_LOGO_URL,
+    143: 'https://coin-images.coingecko.com/coins/images/38927/large/mon.png',
     101: 'https://assets.coingecko.com/coins/images/4128/large/solana.png',
   }
   return nativeLogos[chainId] ?? ETH_LOGO_URL
@@ -168,6 +173,22 @@ function toChecksummedOrLowerAddress(address: string): string {
   }
 }
 
+function isSparseWebTokenLogoBackup(url: string): boolean {
+  return /^\/web\/token-logos\/\d+_0x[a-f0-9]{40}\.png$/i.test(url.trim())
+}
+
+/** Valid backup only — rejects bare symbols like `ETH` (same rule as normalizeTokenLogoUrl). */
+function resolveBackupLogoUrl(backupLogoUrl: string): string | null {
+  return getAbsoluteLogoUrl(backupLogoUrl)
+}
+
+function buildUniswapAssetsLogoUrl(chainId: number, addressLower: string): string {
+  const networkName = CHAIN_ID_TO_ASSET_REPO_NETWORK[chainId] ?? 'ethereum'
+  const lookupAddress = resolveTokenLogoLookupAddress(addressLower)
+  const checksummedAddress = toChecksummedOrLowerAddress(lookupAddress)
+  return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${networkName}/assets/${checksummedAddress}/logo.png`
+}
+
 function getLocalLogoForNative(chainId: number): string | null {
   const chain = getChainFromChainId(chainId)
   if (!chain) {return null}
@@ -209,8 +230,11 @@ export function getLogoUrlForToken(
   // 2. 原生代币（Currency 为 Ether/NativeCurrency）
   if (currency && isNativeCurrency(currency)) {
     if (chainId) {
-      const localPath = getLocalLogoForNative(chainId)
-      if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
+      const preferLocal = isLocalTokenLogosPreferred()
+      if (preferLocal) {
+        const localPath = getLocalLogoForNative(chainId)
+        if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
+      }
       return getNativeLogoUrlForChain(chainId)
     }
     return ETH_LOGO_URL
@@ -219,23 +243,49 @@ export function getLogoUrlForToken(
   // 3. 非原生代币（Currency 为 Token，或未解析到时按 address 查）
   const lowerAddress = currency && isToken(currency) ? currency.address.toLowerCase() : (address ? address.toLowerCase() : '')
   if (chainId && lowerAddress) {
-    const mirrorPath = getMirrorAssetLogoWebPathIfExists(chainId, lowerAddress)
+    const preferLocal = isLocalTokenLogosPreferred()
+
+    if (!preferLocal) {
+      const fromJson = resolveLogoUrlFromJson(chainId, lowerAddress)
+      if (fromJson) {
+        return fromJson
+      }
+      const resolvedBackup = backupLogoUrl && !isSparseWebTokenLogoBackup(backupLogoUrl)
+        ? resolveBackupLogoUrl(backupLogoUrl)
+        : null
+      if (resolvedBackup) {
+        return resolvedBackup
+      }
+      return buildUniswapAssetsLogoUrl(chainId, lowerAddress)
+    }
+
+    const lookupAddress = resolveTokenLogoLookupAddress(lowerAddress)
+    const mirrorPath = getMirrorAssetLogoWebPathIfExists(chainId, lookupAddress)
     if (mirrorPath) {return getAbsoluteLogoUrl(mirrorPath) ?? mirrorPath}
 
     const localPath = getLocalLogoWebPath(chainId, lowerAddress)
     if (localPath) {return getAbsoluteLogoUrl(localPath) ?? localPath}
 
-    if (backupLogoUrl) {
-      return backupLogoUrl.startsWith('/') ? (getAbsoluteLogoUrl(backupLogoUrl) ?? backupLogoUrl) : backupLogoUrl
+    if (backupLogoUrl && !isSparseWebTokenLogoBackup(backupLogoUrl)) {
+      const resolvedBackup = resolveBackupLogoUrl(backupLogoUrl)
+      if (resolvedBackup) {
+        return resolvedBackup
+      }
     }
 
-    const networkName = CHAIN_ID_TO_ASSET_REPO_NETWORK[chainId] ?? 'ethereum'
-    const checksummedAddress = toChecksummedOrLowerAddress(lowerAddress)
-    return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${networkName}/assets/${checksummedAddress}/logo.png`
+    const fromJson = resolveLogoUrlFromJson(chainId, lowerAddress)
+    if (fromJson) {
+      return fromJson
+    }
+
+    return buildUniswapAssetsLogoUrl(chainId, lowerAddress)
   }
 
   if (backupLogoUrl) {
-    return backupLogoUrl.startsWith('/') ? (getAbsoluteLogoUrl(backupLogoUrl) ?? backupLogoUrl) : backupLogoUrl
+    const resolvedBackup = resolveBackupLogoUrl(backupLogoUrl)
+    if (resolvedBackup) {
+      return resolvedBackup
+    }
   }
 
   return null

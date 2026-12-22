@@ -1,6 +1,7 @@
 export declare enum ReactQueryCacheKey {
     CameraPermission = "CameraPermission",
     DensityChartData = "DensityChartData",
+    LiquidityBarData = "LiquidityBarData",
     LocalActivities = "localActivities",
     OnchainBalances = "OnchainBalances",
     OnchainENS = "OnchainENS",
@@ -12,6 +13,7 @@ export declare enum ReactQueryCacheKey {
     UniswapApi = "UniswapApi",
     UnitagsApi = "UnitagsApi",
     WalletGetCapabilities = "WalletGetCapabilities",
+    WalletSignAuthorizationProbe = "WalletSignAuthorizationProbe",
     MismatchAccount = "MismatchAccount",
     IsSmartContractAddress = "IsSmartContractAddress",
     TokenList = "TokenList"

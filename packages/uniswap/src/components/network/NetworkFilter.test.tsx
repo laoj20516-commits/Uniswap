@@ -19,11 +19,15 @@ describe(NetworkFilter, () => {
 
   it('renders a NetworkFilter', async () => {
     const tree = renderWithProviders(
-      <NetworkFilter chainIds={SUPPORTED_CHAIN_IDS} selectedChain={null} onPressChain={() => null} />,
+      <NetworkFilter
+        chainIds={SUPPORTED_CHAIN_IDS}
+        selectedChain={null}
+        onPressChain={() => null}
+      />,
     )
 
     await act(async () => {
-      jest.runAllTimers()
+      jest.runOnlyPendingTimers()
     })
 
     expect(tree).toMatchSnapshot()

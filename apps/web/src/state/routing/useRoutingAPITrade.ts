@@ -120,6 +120,7 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     currentData,
     isFetching: isRtkQuoteFetching,
     isLoading: isRtkQuoteLoading,
+    isUninitialized: isRtkQuoteUninitialized,
     status: quoteRequestStatus,
   } = useGetQuoteQueryState(queryArgs)
   useGetQuoteQuery(skipFetch || !isWindowVisible ? skipToken : queryArgs, {
@@ -163,7 +164,11 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     !skipFetch &&
     isWindowVisible &&
     !isError &&
-    (quoteRequestStatus === 'pending' || isRtkQuoteLoading || isRtkQuoteFetching)
+    (quoteRequestStatus === 'pending' ||
+      quoteRequestStatus === 'uninitialized' ||
+      isRtkQuoteUninitialized ||
+      isRtkQuoteLoading ||
+      isRtkQuoteFetching)
 
   return useMemo(() => {
     if (!tradeResult && !currentData) {
@@ -176,11 +181,14 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
           return { ...TRADE_LOADING }
         }
       }
-      getLogger().debug(
-        'useRoutingAPITrade',
-        'useMemo',
-        'No quote in RTK cache after request finished or while skipped; using TradeState.INVALID',
-      )
+      const isExpectedIdleState = queryArgs === skipToken || skipFetch || !isWindowVisible
+      if (!isExpectedIdleState) {
+        getLogger().debug(
+          'useRoutingAPITrade',
+          'useMemo',
+          'No quote in RTK cache after request finished; using TradeState.INVALID',
+        )
+      }
       return {
         state: TradeState.INVALID,
         trade: undefined,
@@ -226,7 +234,9 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     isError,
     isAwaitingQuoteResult,
     isTradeDataTransitioning,
+    isWindowVisible,
     queryArgs,
+    skipFetch,
     tradeResult,
     currentData,
     otherCurrency,

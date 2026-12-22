@@ -18,7 +18,8 @@ export const FOR_GATEWAY_POST_SEGMENT = {
   OffRampTransferDetails: 'OffRampTransferDetails',
 } as const
 
-export type ForGatewayPostSegment = (typeof FOR_GATEWAY_POST_SEGMENT)[keyof typeof FOR_GATEWAY_POST_SEGMENT]
+export type ForGatewayPostSegment =
+  (typeof FOR_GATEWAY_POST_SEGMENT)[keyof typeof FOR_GATEWAY_POST_SEGMENT]
 
 /** RTK endpoint `url` value: `/${segment}`. */
 export function forApiRelativePostUrl(segment: ForGatewayPostSegment): string {
@@ -39,7 +40,10 @@ export function joinForApiPath(segment: ForGatewayPostSegment | string): string 
  * `origin` + `pathname` for **nock** scopes. Must match the URL axios receives from `fiatOnRampFetchFn`.
  * Same logic as `packages/uniswap/src/features/fiatOnRamp/api.test.ts` (single source of truth).
  */
-export function forApiNockTarget(segment: ForGatewayPostSegment | string): { origin: string; pathname: string } {
+export function forApiNockTarget(segment: ForGatewayPostSegment | string): {
+  origin: string
+  pathname: string
+} {
   const joined = joinForApiPath(segment)
   if (joined.startsWith('http')) {
     const u = new URL(joined)
@@ -47,10 +51,10 @@ export function forApiNockTarget(segment: ForGatewayPostSegment | string): { ori
       u.port !== ''
         ? `${u.protocol}//${u.hostname}:${u.port}`
         : u.protocol === 'https:'
-          ? `https://${u.hostname}:443`
-          : u.protocol === 'http:'
-            ? `http://${u.hostname}:80`
-            : u.origin
+        ? `https://${u.hostname}:443`
+        : u.protocol === 'http:'
+        ? `http://${u.hostname}:80`
+        : u.origin
     return { origin, pathname: u.pathname }
   }
   const pathname = joined.startsWith('/') ? joined : `/${joined}`

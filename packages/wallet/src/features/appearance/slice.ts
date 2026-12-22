@@ -31,8 +31,10 @@ const slice = createSlice({
   },
 })
 
-export const { setSelectedAppearanceSettings, resetSettings, setHapticsUserSettingEnabled } = slice.actions
+export const { setSelectedAppearanceSettings, resetSettings, setHapticsUserSettingEnabled } =
+  slice.actions
 
-export const selectHapticsEnabled = (state: WalletState): boolean => state.appearanceSettings.hapticsEnabled
+export const selectHapticsEnabled = (state: WalletState): boolean =>
+  state.appearanceSettings.hapticsEnabled
 
 export const appearanceSettingsReducer = slice.reducer

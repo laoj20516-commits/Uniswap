@@ -1,22 +1,23 @@
 declare const describe: (name: string, fn: () => void) => void
 declare const it: (name: string, fn: () => void) => void
-declare const expect: (value: unknown) => { toBe: (expected: unknown) => void; toHaveLength: (n: number) => void }
+declare const expect: (value: unknown) => {
+  toBe: (expected: unknown) => void
+  toHaveLength: (n: number) => void
+}
 
 import { Chain } from '../../types/chain.js'
 import type { PortfolioTokenBalance } from '../../types/dataSource.types.js'
 import { TokenStandard } from '../../types/graphql.js'
-import { getBackendNativeAddress } from './validation.js'
 import { normalizePortfolioTokenBalancesForGraphQL } from './portfolioTokenBalanceNormalize.js'
 
 describe('normalizePortfolioTokenBalancesForGraphQL', () => {
   it('fixes ERC20 + missing address when row is native by chain+empty address', () => {
-    const nativeAddr = getBackendNativeAddress(Chain.Ethereum)
     const row: PortfolioTokenBalance = {
       id: 'tb1',
       token: {
         id: '1:0x0000000000000000000000000000000000000000',
         chain: Chain.Ethereum,
-        address: null as unknown as undefined,
+        address: null,
         standard: TokenStandard.Erc20,
       },
       quantity: '1',
@@ -24,17 +25,16 @@ describe('normalizePortfolioTokenBalancesForGraphQL', () => {
     }
     const [out] = normalizePortfolioTokenBalancesForGraphQL([row])
     expect(out.token.standard).toBe(TokenStandard.Native)
-    expect(out.token.address).toBe(nativeAddr)
+    expect(out.token.address).toBe(TokenStandard.Native)
   })
 
   it('keeps explicit NATIVE rows when id has no colon (local portfolio opaque id)', () => {
-    const nativeAddr = getBackendNativeAddress(Chain.Base)
     const row: PortfolioTokenBalance = {
       id: 'tb_native_opaque',
       token: {
         id: 'opaque-portfolio-token-id',
         chain: Chain.Base,
-        address: null as unknown as undefined,
+        address: null,
         standard: TokenStandard.Native,
       },
       quantity: '1',
@@ -42,7 +42,7 @@ describe('normalizePortfolioTokenBalancesForGraphQL', () => {
     }
     const [out] = normalizePortfolioTokenBalancesForGraphQL([row])
     expect(out.token.standard).toBe(TokenStandard.Native)
-    expect(out.token.address).toBe(nativeAddr)
+    expect(out.token.address).toBe(TokenStandard.Native)
   })
 
   it('drops non-native rows with no resolvable contract address', () => {
@@ -51,7 +51,22 @@ describe('normalizePortfolioTokenBalancesForGraphQL', () => {
       token: {
         id: 'bad-id-without-colon',
         chain: Chain.Ethereum,
-        address: null as unknown as undefined,
+        address: null,
+        standard: TokenStandard.Erc20,
+      },
+      quantity: '1',
+      denominatedValue: { id: 'a1', value: 1 },
+    }
+    expect(normalizePortfolioTokenBalancesForGraphQL([row])).toHaveLength(0)
+  })
+
+  it('drops ETHEREUM:null ERC20 rows with no resolvable contract address', () => {
+    const row: PortfolioTokenBalance = {
+      id: 'tb_null_id',
+      token: {
+        id: 'ETHEREUM:null',
+        chain: Chain.Ethereum,
+        address: null,
         standard: TokenStandard.Erc20,
       },
       quantity: '1',

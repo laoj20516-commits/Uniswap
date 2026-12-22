@@ -1,7 +1,6 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { call } from '@redux-saga/core/effects'
 import { expectSaga } from 'redux-saga-test-plan'
-import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { DAI } from 'uniswap/src/constants/tokens'
@@ -13,12 +12,12 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getTxFixtures } from 'uniswap/src/test/fixtures'
-import type { Address } from 'viem'
 import { noOpFunction } from 'utilities/src/test/utils'
 import { executeTransaction } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { sendToken } from 'wallet/src/features/transactions/send/sendTokenSaga'
 import { SendCurrencyParams, SendNFTParams } from 'wallet/src/features/transactions/send/types'
 import { getContractManager, getProvider } from 'wallet/src/features/wallet/context'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
 import { getTxProvidersMocks, mockContractManager } from 'wallet/src/test/mocks'
 
@@ -189,11 +188,10 @@ describe('sendTokenSaga', () => {
       expectSaga(sendToken, {
         sendTokenParams: nativeTransferParams,
         txRequest,
-      })
-        .provide([
-          [call(getProvider, nativeTransferParams.chainId), provider],
-          [call(getContractManager), mockContractManager],
-        ]),
+      }).provide([
+        [call(getProvider, nativeTransferParams.chainId), provider],
+        [call(getContractManager), mockContractManager],
+      ]),
     )
   })
 })

@@ -1,4 +1,7 @@
-import { parseValue, replaceSeparators } from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
+import {
+  parseValue,
+  replaceSeparators,
+} from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
 
 describe(replaceSeparators, () => {
   describe('it can strip grouping separators', () => {

@@ -1,10 +1,9 @@
 import type { Contract } from '@ethersproject/contracts'
 import { Pair } from '@laotl5342/v2-sdk'
-import { expect } from './shared/expect'
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber } from 'ethers'
-import { IPermit2, UniversalRouter } from '../../typechain'
-import { abi as TOKEN_ABI } from '../../artifacts/solmate/src/tokens/ERC20.sol/ERC20.json'
-import { resetFork, WETH, DAI, USDC, PERMIT2 } from './shared/mainnetForkHelpers'
+import hre, { ethers } from 'hardhat'
+import { IPermit2, UniversalRouter } from '../typechain'
 import {
   ADDRESS_THIS,
   ALICE_ADDRESS,
@@ -17,15 +16,13 @@ import {
   SOURCE_MSG_SENDER,
   SOURCE_ROUTER,
 } from './shared/constants'
-import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import deployUniversalRouter from './shared/deployUniversalRouter'
-import { RoutePlanner, CommandType } from './shared/planner'
-import hre from 'hardhat'
 import { executeRouter } from './shared/executeRouter'
+import { expect } from './shared/expect'
+import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
+import { DAI, PERMIT2, resetFork, seedMainnetTestBalances, TOKEN_ABI, USDC, WETH } from './shared/mainnetForkHelpers'
+import { CommandType, RoutePlanner } from './shared/planner'
 import { getPermitSignature, PermitSingle } from './shared/protocolHelpers/permit2'
-import { ADDRESS_ZERO } from '@uniswap/v3-sdk'
-const { ethers } = hre
 
 describe('Uniswap V2 Tests:', () => {
   let alice: SignerWithAddress
@@ -54,10 +51,11 @@ describe('Uniswap V2 Tests:', () => {
     router = (await deployUniversalRouter(bob.address)) as UniversalRouter
     planner = new RoutePlanner()
 
-    // alice gives bob some tokens
-    await daiContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100000))
-    await wethContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100))
-    await usdcContract.connect(alice).transfer(bob.address, expandTo6DecimalsBN(100000))
+    await seedMainnetTestBalances(bob, {
+      dai: expandTo18DecimalsBN(100000),
+      weth: expandTo18DecimalsBN(100),
+      usdc: expandTo6DecimalsBN(100000),
+    })
 
     // Bob max-approves the permit2 contract to access his DAI and WETH
     await daiContract.connect(bob).approve(permit2.address, MAX_UINT)

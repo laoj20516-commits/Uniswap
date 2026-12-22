@@ -1,8 +1,18 @@
 import { Column, RowData } from '@tanstack/react-table'
 import { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSporeColors } from 'ui/src/hooks/useSporeColors'
+import type { UseSporeColorsReturn } from 'ui/src/hooks/useSporeColors'
 import { padding, zIndexes } from 'ui/src/theme'
+
+export type TablePinningColors = {
+  surface2: UseSporeColorsReturn['surface2']
+  surface3: UseSporeColorsReturn['surface3']
+}
+
+export type TablePinningColumnMock = Pick<
+  Column<unknown, unknown>,
+  'getIsPinned' | 'getIsLastColumn' | 'getIsFirstColumn' | 'getStart' | 'getSize'
+>
 
 /**
  * Displays the time as a human-readable string.
@@ -35,8 +45,8 @@ export function useAbbreviatedTimeString(timestamp: number) {
 }
 
 export function getCommonPinningStyles<Data extends RowData>(
-  column: Column<Data, unknown>,
-  colors: ReturnType<typeof useSporeColors>,
+  column: Column<Data, unknown> | TablePinningColumnMock,
+  colors: TablePinningColors | UseSporeColorsReturn,
 ): CSSProperties {
   const isPinned = column.getIsPinned()
   const isLastPinnedColumn = column.getIsLastColumn('left')
@@ -47,6 +57,10 @@ export function getCommonPinningStyles<Data extends RowData>(
     zIndex: isPinned ? zIndexes.default : zIndexes.background,
     background: isPinned ? `${colors.surface2.val}F2` : 'transparent', // F2 = 95% opacity
     width: column.getSize(),
+    minWidth: column.getSize(),
+    maxWidth: column.getSize(),
+    flexShrink: 0,
+    flexGrow: 0,
     borderRight: isLastPinnedColumn ? `1px solid ${colors.surface3.val}` : undefined,
     paddingLeft: column.getIsFirstColumn() ? `${padding.padding8}px` : 0,
     paddingRight: column.getIsLastColumn() || isLastPinnedColumn ? `${padding.padding8}px` : 0,

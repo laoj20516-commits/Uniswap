@@ -3,8 +3,8 @@ import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { dismissedWarningTokensSelector } from 'uniswap/src/features/tokens/slice/selectors'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
-import { BasicTokenInfo, isBasicTokenInfo } from 'uniswap/src/features/tokens/slice/types'
 import { getTokenWarningDismissalKey } from 'uniswap/src/features/tokens/slice/tokenWarningDismissalKey'
+import { BasicTokenInfo, isBasicTokenInfo } from 'uniswap/src/features/tokens/slice/types'
 import { serializeToken } from 'uniswap/src/utils/currency'
 
 type Maybe<T> = T | null | undefined

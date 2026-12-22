@@ -2,7 +2,6 @@ import { FlashList } from '@shopify/flash-list'
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { AnimatedBottomSheetFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
-import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { OnchainItemListProps } from 'uniswap/src/components/lists/OnchainItemList/OnchainItemList'
 import { getStickyHeaderIndicesForProcessedRows } from 'uniswap/src/components/lists/OnchainItemList/getStickyHeaderIndicesForProcessedRows'
 import {
@@ -13,6 +12,7 @@ import {
 import { OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
 import { OnchainItemListOption } from 'uniswap/src/components/lists/items/types'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const TOKEN_ITEM_SIZE = 64
 /** Matches `SectionHeader` vertical padding + subheading row (FlashList needs per-type size for sticky headers). */
@@ -72,7 +72,9 @@ export const OnchainItemList = memo(function _OnchainItemList({
   const overrideItemLayout = useCallback((layout: { size?: number }, item: ProcessedRow) => {
     if (item.type === ProcessedRowType.Header) {
       layout.size =
-        item.data.section.sectionKey === OnchainItemSectionName.SuggestedTokens ? 0 : SECTION_HEADER_ROW_HEIGHT
+        item.data.section.sectionKey === OnchainItemSectionName.SuggestedTokens
+          ? 0
+          : SECTION_HEADER_ROW_HEIGHT
     } else {
       layout.size = TOKEN_ITEM_SIZE
     }

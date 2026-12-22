@@ -1,0 +1,89 @@
+import { TFunction } from 'i18next'
+import {
+  Warning,
+  WarningAction,
+  WarningLabel,
+  WarningSeverity,
+} from 'uniswap/src/components/modals/WarningModal/types'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
+import { getNetworkWarning } from 'uniswap/src/features/transactions/hooks/useParsedTransactionWarnings'
+import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
+import { CurrencyField } from 'uniswap/src/types/currency'
+import { currencyAddress } from 'uniswap/src/utils/currencyId'
+
+type Maybe<T> = T | null | undefined
+
+export function getSendWarnings(
+  t: TFunction,
+  derivedSendInfo: DerivedSendInfo,
+  offline: boolean,
+): Warning[] {
+  const warnings: Warning[] = []
+
+  if (offline) {
+    warnings.push(getNetworkWarning(t))
+  }
+
+  const { currencyBalances, currencyAmounts, recipient, currencyInInfo, nftIn, chainId } =
+    derivedSendInfo
+
+  const currencyBalanceIn = currencyBalances[CurrencyField.INPUT]
+  const currencyAmountIn = currencyAmounts[CurrencyField.INPUT]
+  const isMissingRequiredParams = checkIsMissingRequiredParams(
+    currencyInInfo,
+    nftIn,
+    chainId as UniverseChainId,
+    recipient as Address | undefined,
+    !!currencyAmountIn,
+    !!currencyBalanceIn,
+  )
+
+  if (currencyAmountIn && currencyBalanceIn?.lessThan(currencyAmountIn)) {
+    warnings.push({
+      type: WarningLabel.InsufficientFunds,
+      severity: WarningSeverity.None,
+      action: WarningAction.DisableReview,
+      title: t('send.warning.insufficientFunds.title', {
+        currencySymbol: currencyAmountIn.currency?.symbol ?? '',
+      }),
+      message: t('send.warning.insufficientFunds.message', {
+        currencySymbol: currencyAmountIn.currency?.symbol ?? '',
+      }),
+    })
+  }
+
+  if (isMissingRequiredParams) {
+    warnings.push({
+      type: WarningLabel.FormIncomplete,
+      severity: WarningSeverity.None,
+      action: WarningAction.DisableReview,
+    })
+  }
+
+  return warnings
+}
+
+function checkIsMissingRequiredParams(
+  currencyInInfo: Maybe<CurrencyInfo>,
+  nftIn: { nftContract?: { address?: Address | string | null } | null } | undefined,
+  chainId: UniverseChainId | undefined,
+  recipient: Address | undefined,
+  hasCurrencyAmount: boolean,
+  hasCurrencyBalance: boolean,
+): boolean {
+  const tokenAddress = currencyInInfo
+    ? currencyAddress(currencyInInfo.currency)
+    : nftIn?.nftContract?.address
+
+  if (!tokenAddress || !chainId || !recipient) {
+    return true
+  }
+  if (!currencyInInfo && !nftIn) {
+    return true
+  }
+  if (currencyInInfo && (!hasCurrencyAmount || !hasCurrencyBalance)) {
+    return true
+  }
+  return false
+}

@@ -14,7 +14,11 @@ import { EMPTY_NFT_ITEM, HIDDEN_NFTS_ROW } from 'wallet/src/features/nfts/consta
 import { NFTItem } from 'wallet/src/features/nfts/types'
 import { getIsNftHidden } from 'wallet/src/features/nfts/utils'
 
-export function useNFT(owner?: Address, address?: Address, tokenId?: string): GqlResult<GQLNftAsset> {
+export function useNFT(
+  owner?: Address,
+  address?: Address,
+  tokenId?: string,
+): GqlResult<GQLNftAsset> {
   const client = useApolloClient()
 
   const cacheIds = useMemo((): [string, string] | null => {
@@ -58,10 +62,22 @@ export function useNFT(owner?: Address, address?: Address, tokenId?: string): Gq
       return cached.ownedAsset
     }
     const conn = data?.portfolios?.[0]?.nftBalances
-    const edges = conn && 'edges' in conn ? (conn as { edges: Array<{ node?: { ownedAsset?: { nftContract?: { address?: string }; tokenId?: string } } }> }).edges : []
+    const edges =
+      conn && 'edges' in conn
+        ? (
+            conn as {
+              edges: Array<{
+                node?: { ownedAsset?: { nftContract?: { address?: string }; tokenId?: string } }
+              }>
+            }
+          ).edges
+        : []
     const node = edges.find(
-      (edge: { node?: { ownedAsset?: { nftContract?: { address?: string }; tokenId?: string } } }) =>
-        edge?.node?.ownedAsset?.nftContract?.address === address && edge?.node?.ownedAsset?.tokenId === tokenId,
+      (edge: {
+        node?: { ownedAsset?: { nftContract?: { address?: string }; tokenId?: string } }
+      }) =>
+        edge?.node?.ownedAsset?.nftContract?.address === address &&
+        edge?.node?.ownedAsset?.tokenId === tokenId,
     )?.node
     return (node?.ownedAsset ?? undefined) as GQLNftAsset | undefined
   }, [cached, data, address, tokenId])

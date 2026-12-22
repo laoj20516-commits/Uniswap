@@ -1,18 +1,19 @@
-import { type FunctionComponent, useCallback } from 'react'
-import { Adapt, Dialog, styled, useMedia, VisuallyHidden } from 'tamagui'
+import { type ComponentProps, type FunctionComponent, forwardRef, useCallback } from 'react'
+import { Adapt, Dialog, styled, useMedia, VisuallyHidden, type TamaguiElement } from 'tamagui'
 import { CloseIconProps, CloseIconWithHover } from 'ui/src/components/icons/CloseIconWithHover'
+import type { AdaptiveWebModalProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
 import { AdaptiveWebModalDialogBranch } from 'ui/src/components/modal/AdaptiveWebModalDialogBranch'
 import { WebBottomSheet } from 'ui/src/components/modal/AdaptiveWebModalWebBottomSheet'
-import type { AdaptiveWebModalProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
 import { useWebDialogExitComplete } from 'ui/src/components/modal/useWebDialogExitComplete'
 import { useScrollbarStyles } from 'ui/src/styles/ScrollbarStyles'
 import { zIndexes } from 'ui/src/theme'
 import { useShadowPropsShort } from 'ui/src/theme/shadows'
-import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
+import { coalesceTestIdProps, splitHostTestId } from 'ui/src/utils/coalesceTestIdProps'
+import { useMergeRefWithDomDataTestId } from 'ui/src/utils/useMergeRefWithDomDataTestId'
 import { isInterface } from 'utilities/src/platform'
 
-export { ADAPTIVE_MODAL_ANIMATION_DURATION } from 'ui/src/components/modal/adaptiveWebModalConstants'
 export type { AdaptiveWebModalProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
+export { ADAPTIVE_MODAL_ANIMATION_DURATION } from 'ui/src/components/modal/adaptiveWebModalConstants'
 export { WebBottomSheet } from 'ui/src/components/modal/AdaptiveWebModalWebBottomSheet'
 
 export function ModalCloseIcon(props: CloseIconProps): JSX.Element {
@@ -22,7 +23,7 @@ export function ModalCloseIcon(props: CloseIconProps): JSX.Element {
   return hideCloseIcon ? <></> : <CloseIconWithHover {...props} />
 }
 
-const Overlay = styled(Dialog.Overlay, {
+const OverlayFrame = styled(Dialog.Overlay, {
   animation: '300ms',
   backgroundColor: '$scrim',
   opacity: 0.5,
@@ -34,11 +35,25 @@ const Overlay = styled(Dialog.Overlay, {
   },
 })
 
+const Overlay = forwardRef<TamaguiElement, ComponentProps<typeof OverlayFrame>>(
+  function Overlay(props, ref) {
+    // Animated OverlayFrame cannot map `testID` to DOM `data-testid`. Consume it as `hostTestId`
+    // and write the attribute on the host via the merged ref (same contract as HostTestableButtonShell).
+    const { hostTestId, frameProps } = splitHostTestId(props)
+    const mergedRef = useMergeRefWithDomDataTestId(ref, hostTestId)
+    return <OverlayFrame ref={mergedRef} {...frameProps} />
+  },
+)
+
 /**
  * AdaptiveWebModal is a responsive modal component that adapts to different screen sizes.
  * On larger screens, it renders as a dialog modal.
  * On smaller screens (mobile devices), it adapts into a bottom sheet.
  * Optional bottomAttachment renders content in a shadow card with a node below (WALL-5146).
+ *
+ * Scroll lock follows upstream Uniswap/interface: Dialog `disableRemoveScroll` + outer
+ * `ui` RemoveScroll (CSS overflow on sheets) so react-remove-scroll does not aria-hide
+ * focused page content (Chrome "Blocked aria-hidden..." on landing CTAs).
  */
 function AdaptiveWebModalInner(props: AdaptiveWebModalProps): JSX.Element {
   const {
@@ -55,6 +70,7 @@ function AdaptiveWebModalInner(props: AdaptiveWebModalProps): JSX.Element {
     py,
     p,
     zIndex,
+    disableRemoveScroll = false,
     onExitAnimationComplete,
     ...rest
   } = props
@@ -90,12 +106,18 @@ function AdaptiveWebModalInner(props: AdaptiveWebModalProps): JSX.Element {
     py: py ?? p ?? '$spacing16',
     style,
     onClose,
+    disableRemoveScroll,
     onExitAnimationComplete: sheetMode ? onExitAnimationComplete : undefined,
     ...filteredRest,
   }
 
   return (
-    <Dialog modal open={isOpen} onOpenChange={handleClose}>
+    <Dialog
+      modal
+      open={isOpen}
+      disableRemoveScroll={disableRemoveScroll}
+      onOpenChange={handleClose}
+    >
       <VisuallyHidden>
         <Dialog.Title />
       </VisuallyHidden>

@@ -1,5 +1,4 @@
 import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
-import { persistor } from 'state'
 import { EMPTY_LISTS_STATE } from 'state/lists/types'
 import { RouterPreference } from 'state/routing/types'
 import {
@@ -42,6 +41,7 @@ export const legacyLocalStorageMigration = async () => {
     _persist: { version: 0, rehydrated: true },
   }
 
+  const { persistor } = await import('../index')
   await persistor.flush()
 
   localStorage.removeItem('redux_localstorage_simple_transactions')
@@ -55,8 +55,8 @@ function legacyTransactionMigrations(state: any): LocalWebTransactionState {
   // Make a copy of the object so we can mutate it.
   const result = JSON.parse(JSON.stringify(state))
   // in case there are any transactions in the store with the old format, remove them
-  Object.keys(result).forEach((chainId) => {
-    const chainTransactions = result[chainId as unknown as number]
+  Object.keys(result).forEach((chainIdKey) => {
+    const chainTransactions = result[chainIdKey]
     Object.keys(chainTransactions).forEach((hash) => {
       if (!('info' in chainTransactions[hash])) {
         // clear old transactions that don't have the right format

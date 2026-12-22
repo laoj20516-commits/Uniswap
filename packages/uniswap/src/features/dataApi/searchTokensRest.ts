@@ -1,5 +1,5 @@
-import { SearchType } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { ApolloQueryResult, OperationVariables } from '@apollo/client'
+import { SearchType } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { useCallback, useMemo } from 'react'
 import {
   searchTokenToCurrencyInfo,
@@ -21,18 +21,24 @@ export function useSearchTokensRest({
   skip: boolean
   size?: number
 }): GqlResult<CurrencyInfo[]> {
-  const variables = useMemo(
-    () => ({
-      searchQuery: searchQuery ?? undefined,
+  const variables = useMemo(() => {
+    const trimmedQuery = searchQuery?.trim()
+    if (!trimmedQuery) {
+      return undefined
+    }
+    return {
+      searchQuery: trimmedQuery,
       chainIds: chainFilter ? [chainFilter] : SUPPORTED_CHAIN_IDS,
       searchType: SearchType.TOKEN,
       page: 1,
       size,
-    }),
-    [searchQuery, chainFilter, size],
-  )
+    }
+  }, [searchQuery, chainFilter, size])
 
-  const { data, error, isPending, refetch } = useSearchTokensRestQuery({ input: variables, enabled: !skip })
+  const { data, error, isPending, refetch } = useSearchTokensRestQuery({
+    input: variables,
+    enabled: !skip,
+  })
 
   const formattedData = useMemo(() => {
     if (!data || !data.tokens) {
@@ -46,8 +52,12 @@ export function useSearchTokensRest({
       .filter((c): c is CurrencyInfo => Boolean(c))
   }, [data])
 
-  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+  const retry: (
+    variables?: Partial<OperationVariables>,
+  ) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
       await refetch()
       // Return a result that matches the expected type
       return {
@@ -66,7 +76,7 @@ export function useSearchTokensRest({
         loading: isPending,
         error: error ?? undefined,
         refetch: retry,
-      }) as GqlResult<CurrencyInfo[]>,
+      } as GqlResult<CurrencyInfo[]>),
     [formattedData, isPending, error, retry],
   )
 }

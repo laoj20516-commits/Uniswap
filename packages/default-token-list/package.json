@@ -11,9 +11,13 @@
     "ajv": "^6.12.3",
     "chai": "^4.2.0",
     "cross-env": "^7.0.3",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.0",
     "mkdirp": "^3.0.1",
     "mocha": "^8.0.1",
-    "tsx": "^4.0.0"
+    "tsx": "^4.0.0",
+    "typescript": "5.9.3"
   },
   "types": "./default-token-list.d.ts",
   "exports": {
@@ -43,8 +47,12 @@
     "build:from-bridge": "mkdirp build && cross-env INPUT_PATH=../token-list-bridge-utils/output/tokenlist.json node scripts/run-tsx-build.cjs",
     "build:offline": "mkdirp build && cross-env SKIP_CHAINIFY=1 node scripts/run-tsx-build.cjs",
     "build:trace": "node ../../scripts/run-with-merged-node-options.cjs --trace-deprecation -- npx tsx src/write.mjs",
+    "pretest:with-chainify": "yarn workspace @laotl5342/token-list-bridge-utils run build",
     "test": "cross-env SKIP_CHAINIFY=1 mocha \"test/**/*.test.cjs\"",
-    "test:with-chainify": "cross-env SKIP_CHAINIFY=0 mocha \"test/**/*.test.cjs\""
+    "test:with-chainify": "cross-env SKIP_CHAINIFY=0 mocha \"test/**/*.test.cjs\"",
+    "lint": "eslint src scripts test --max-warnings=0",
+    "lint:fix": "eslint src scripts test --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module"
 }

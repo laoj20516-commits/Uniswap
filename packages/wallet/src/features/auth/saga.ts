@@ -2,7 +2,12 @@ import { call } from 'typed-redux-saga'
 import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getLogger } from 'utilities/src/logger/logger'
-import { AuthActionType, AuthSagaError, LockParams, UnlockParams } from 'wallet/src/features/auth/types'
+import {
+  AuthActionType,
+  AuthSagaError,
+  LockParams,
+  UnlockParams,
+} from 'wallet/src/features/auth/types'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { createMonitoredSaga } from 'wallet/src/utils/saga'
 
@@ -44,4 +49,7 @@ export const {
   wrappedSaga: authSaga,
   reducer: authReducer,
   actions: authActions,
-} = createMonitoredSaga(auth, 'auth', { showErrorNotification: false, doNotLogErrors: [AuthSagaError.InvalidPassword] })
+} = createMonitoredSaga(auth, 'auth', {
+  showErrorNotification: false,
+  doNotLogErrors: [AuthSagaError.InvalidPassword],
+})

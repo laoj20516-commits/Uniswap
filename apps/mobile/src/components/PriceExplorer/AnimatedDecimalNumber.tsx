@@ -40,15 +40,18 @@ export const AnimatedDecimalNumber = memo(function AnimatedDecimalNumber(
     number,
     separator,
     variant,
-    wholePartColor = colors.neutral1!.val,
-    decimalPartColor = colors.neutral3!.val,
+    wholePartColor = colors.neutral1.val,
+    decimalPartColor = colors.neutral3.val,
     decimalThreshold = 1,
     testID,
     maxWidth = fullWidth,
     maxCharPixelWidth: maxCharPixelWidthProp,
   } = props
 
-  const wholePart = useDerivedValue(() => number.formatted.value.split(separator)[0] || '', [number, separator])
+  const wholePart = useDerivedValue(
+    () => number.formatted.value.split(separator)[0] || '',
+    [number, separator],
+  )
   const decimalPart = useDerivedValue(
     () => separator + (number.formatted.value.split(separator)[1] || ''),
     [number, separator],
@@ -88,9 +91,19 @@ export const AnimatedDecimalNumber = memo(function AnimatedDecimalNumber(
 
   return (
     <Flex row testID={testID}>
-      <AnimatedText style={[wholeStyle, animatedStyle]} testID="wholePart" text={wholePart} variant={variant} />
+      <AnimatedText
+        style={[wholeStyle, animatedStyle]}
+        testID="wholePart"
+        text={wholePart}
+        variant={variant}
+      />
       {decimalPart.value !== separator && (
-        <AnimatedText style={[decimalStyle, animatedStyle]} testID="decimalPart" text={decimalPart} variant={variant} />
+        <AnimatedText
+          style={[decimalStyle, animatedStyle]}
+          testID="decimalPart"
+          text={decimalPart}
+          variant={variant}
+        />
       )}
     </Flex>
   )

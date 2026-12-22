@@ -40,4 +40,5 @@ export const NEW_CACHED_ROUTES_ROLLOUT_PERCENT: { [chain in ChainId]: number } =
   [ChainId.LINEA]: 100,
   [ChainId.TEMPO]: 100,
   [ChainId.SOLANA]: 100,
+  [ChainId.MEGAETH]: 100,
 }

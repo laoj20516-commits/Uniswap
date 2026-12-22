@@ -20,7 +20,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export declare namespace Multicall2 {
   export type CallStruct = { target: string; callData: BytesLike };

@@ -2,21 +2,23 @@ import { getInternalError, getSdkError } from '@walletconnect/utils'
 import * as walletConnectClient from 'src/features/walletConnect/walletConnectClient'
 import { WalletSendCallsRequest, addRequest } from 'src/features/walletConnect/walletConnectSlice'
 import { call, put } from 'typed-redux-saga'
-import type { Address } from 'viem'
 import { UNISWAP_DELEGATION_ADDRESS } from 'uniswap/src/constants/addresses'
 import { fetchWalletEncoding7702 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import type { WalletEncode7702RequestBody } from 'uniswap/src/data/tradingApi/__generated__'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { getLogger } from 'utilities/src/logger/logger'
-import { getCallsStatusHelper, isBatchStatusFinalized } from 'wallet/src/features/batchedTransactions/eip5792Utils'
-import { CapabilitySchema } from 'wallet/src/features/dappRequests/types'
+import {
+  getCallsStatusHelper,
+  isBatchStatusFinalized,
+} from 'wallet/src/features/batchedTransactions/eip5792Utils'
 import { removeBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
 import {
   shouldSendWalletCallsSequentially,
   transactionRequestsToEthTransactions,
   transformCallsToTransactionRequests,
 } from 'wallet/src/features/batchedTransactions/utils'
+import { CapabilitySchema } from 'wallet/src/features/dappRequests/types'
 
 /**
  * Checks if EIP-5792 methods are enabled via feature flag
@@ -32,15 +34,22 @@ function isEip5792MethodsEnabled(): boolean {
  * @param requestId ID of the request to respond to
  * @param error Error object containing message and code
  */
-function* respondWithError(topic: string, requestId: number, error: { message: string; code: number }) {
-  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
-    topic,
-    response: {
-      id: requestId,
-      jsonrpc: '2.0',
-      error,
+function* respondWithError(
+  topic: string,
+  requestId: number,
+  error: { message: string; code: number },
+) {
+  yield* call(
+    [walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest],
+    {
+      topic,
+      response: {
+        id: requestId,
+        jsonrpc: '2.0',
+        error,
+      },
     },
-  })
+  )
 }
 
 /**
@@ -50,7 +59,12 @@ function* respondWithError(topic: string, requestId: number, error: { message: s
  * @param batchId ID of the batch to check status for
  * @param accountAddress Address of the account making the request
  */
-export function* handleGetCallsStatus(topic: string, requestId: number, batchId: string, accountAddress: string) {
+export function* handleGetCallsStatus(
+  topic: string,
+  requestId: number,
+  batchId: string,
+  accountAddress: string,
+) {
   const eip5792MethodsEnabled = isEip5792MethodsEnabled()
 
   if (!eip5792MethodsEnabled) {
@@ -65,14 +79,17 @@ export function* handleGetCallsStatus(topic: string, requestId: number, batchId:
     return
   }
 
-  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
-    topic,
-    response: {
-      id: requestId,
-      jsonrpc: '2.0',
-      result: data,
+  yield* call(
+    [walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest],
+    {
+      topic,
+      response: {
+        id: requestId,
+        jsonrpc: '2.0',
+        result: data,
+      },
     },
-  })
+  )
 
   if (isBatchStatusFinalized(data.status)) {
     yield* put(removeBatchedTransaction(batchId))
@@ -85,7 +102,11 @@ export function* handleGetCallsStatus(topic: string, requestId: number, batchId:
  * @param requestId ID of the request
  * @param request The WalletSendCallsRequest object containing call data
  */
-export function* handleSendCalls(topic: string, requestId: number, request: WalletSendCallsRequest) {
+export function* handleSendCalls(
+  topic: string,
+  requestId: number,
+  request: WalletSendCallsRequest,
+) {
   const eip5792MethodsEnabled = isEip5792MethodsEnabled()
 
   if (!eip5792MethodsEnabled) {
@@ -104,7 +125,10 @@ export function* handleSendCalls(topic: string, requestId: number, request: Wall
       yield* respondWithError(
         topic,
         requestId,
-        getInternalError('MISSING_OR_INVALID', 'No valid calls after EIP-5792 validation (invalid chain, to, or hex).'),
+        getInternalError(
+          'MISSING_OR_INVALID',
+          'No valid calls after EIP-5792 validation (invalid chain, to, or hex).',
+        ),
       )
       return
     }
@@ -185,12 +209,15 @@ export function* handleGetCapabilities(
     capabilities[chainId] = CapabilitySchema.parse({ status: 'supported', optional: false })
   }
 
-  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
-    topic,
-    response: {
-      id: requestId,
-      jsonrpc: '2.0',
-      result: capabilities,
+  yield* call(
+    [walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest],
+    {
+      topic,
+      response: {
+        id: requestId,
+        jsonrpc: '2.0',
+        result: capabilities,
+      },
     },
-  })
+  )
 }

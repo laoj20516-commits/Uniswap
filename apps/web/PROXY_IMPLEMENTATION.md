@@ -15,6 +15,24 @@
 - 将前端的 GraphQL 请求代理到后端 Apollo Server
 - 支持 NFT 数据查询 (`nftBalances` query)
 - 自动处理 CORS 头
+- **请求体**：`http-proxy-middleware` **流式转发**原始 body，不在 dev server 上解析为 `req.body`；开发日志用 `content-length` / `transfer-encoding` 推断 `hasRequestBody`（见 `resolveDevProxyRequestBodyLogFields`）
+
+### 开发日志（`SETUP_PROXY_LOG`）
+
+| 值 | 行为 |
+|---|---|
+| （默认） | `yarn start` → **verbose**（多字段对象）；Playwright E2E（`PLAYWRIGHT_E2E=1`）→ **compact**（单行 access log） |
+| `compact` | 一行：`GraphQL POST /v1/graphql → backend \| body=1173B stream \| PortfolioBalances query` |
+| `verbose` | 完整对象（含 `bodyForwarding: stream`） |
+| `off` | 关闭 per-request 日志（错误/502 仍输出） |
+
+示例（Playwright 终端）：
+
+```text
+[setupProxy] loaded | mode=compact | backend=http://127.0.0.1:4000 | graphql=/v1/graphql | origin=http://127.0.0.1:3000
+[setupProxy] GraphQL POST /v1/graphql → http://127.0.0.1:4000/v1/graphql | body=1173B stream | PortfolioBalances query
+[setupProxy] ConnectRPC POST ListAuthenticators → http://127.0.0.1:4000/v2/.../ListAuthenticators | body=523B stream
+```
 
 ### 使用方式
 ```typescript

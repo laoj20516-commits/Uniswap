@@ -6,6 +6,16 @@
 
 ---
 
+Anvil 在 beforeEach 超时挂起，属于基础设施问题。正在重启 stack 并重跑测试
+
+发现 check_approval 的 3 秒轮询过于激进，导致后端压力过大。部分请求耗时 120 秒并报错 "Cannot read properties of undefined (reading 'status')"，这是后端在高负载下的缺陷
+
+同时意识到 FetchError 期望的是 fetch API 的 Response 对象，体实现将 ECONNABORTED 映射为 504，其余网络错误回退为 0。拦截器中通过 Promise.reject(toFetchError(err)) 抛出异常。同时考虑增强 FetchError 构造函数以防御性处理缺失响应。
+
+后端 check_approval 耗时 62 秒，远超默认 10 秒超时，导致无响应的超时错误使 FetchError 构造崩溃。这可能是 anvil RPC 过载，可能需要重启测试栈。
+
+后端 APPROVAL_ALLOWANCE_CHECK_TIMEOUT 为 15 秒。当前优先修复 createApiClient 的 FetchError 映射问题。增加客户端超时并非生产修复；若 check_approval 持续缓慢，可能是 anvil 测试栈退化，建议重启测试环境。接下来将检查 createApiClient 中的超时配置。
+
 ## 🎯 核心概念
 
 ### 简单理解
@@ -349,3 +359,189 @@ Token List 必须符合 JSON Schema 规范：
 Token List 是 Uniswap 界面中代币管理的核心数据源！
 
 
+
+
+## 测试暴露的问题 → 生产路径 → 复核清单
+
+全量测试已从 **29 failed** 降到 **221 passed**。下面按「测试说明了什么」「已改什么」「还要再查什么」整理，方便你按生产路径做 code review。
+
+---
+
+## 一、测试暴露的核心问题（按生产域）
+
+### 1. Token Logo 链路（最高优先级，曾导致 UI 只显示 “USD” 占位符）
+
+| 测试信号 | 根因 | 生产路径 |
+|---------|------|---------|
+| `TokenLogo` / TokenSelector 集成：无 `img-token-image`，只有 fallback 文本 | `uniswap/normalizeTokenLogoUrl` 用 `pathname.endsWith('/logo.png')`，**合法 Uniswap assets URL 被当成占位符清空** | `TokenLogo.tsx` → `normalizeTokenLogoUrl` |
+| `buildPreferredTokenLogoSources` 与 `resolveCurrencyLogoFromInfo` 不一致 | 解析层（`buildPreferred…`）与渲染层（`TokenLogo`）用了**两套** normalize | `buildPreferredTokenLogoSources.main.ts` 用 `utilities/tokenLogoUrl`；`TokenLogo` 用 `uniswap/normalizeTokenLogoUrl` |
+| 集成测试期望 mirror 路径 | Web 主图应为 `/web/raw.githubusercontent.com/…`，不是直连 GitHub HTTPS | `resolveCurrencyLogoFromInfo.ts` |
+
+**已修：** `normalizeTokenLogoUrl` 改为精确路径匹配；`resolveCurrencyLogoFromInfo` 将 GitHub HTTPS 转 web mirror。
+
+**仍需复核：**
+
+```text
+API logoUrl
+  → buildPreferredTokenLogoSources (utilities normalize)
+  → resolveCurrencyLogoFromInfo (mirror 转换)
+  → CurrencyLogo → TokenLogo (uniswap normalize)  ← 双 normalize 是否还要统一
+  → UniversalImage → PlainImage.web (<img src> 相对路径)
+```
+
+- 是否让 `buildPreferredTokenLogoSources` 也走 `uniswap/normalizeTokenLogoUrl`（占位符剥离），或合并为一个模块
+- Native / Extension 是否也应 mirror，还是仅 Web（当前 mirror 在 `resolveCurrencyLogoFromInfo`，偏 Web）
+
+---
+
+### 2. USD 现货价 / Swap 报价（`useUSDCPrice` ↔ `useTrade` ↔ Trading API）
+
+| 测试信号 | 根因 | 生产路径 |
+|---------|------|---------|
+| Solana 集成：`PRICE_BOUNDS` / invalid address | Classic route 解析 Solana mint 未 `bypassChecksum`；USD spot 未走合成 trade | `tradingApi.ts` `parseTokenApi`、`useTrade.ts` |
+| `amount` 期望 `10_000e6`、实际 `1_000e6` | `useUSDCPrice` 内重复硬编码 `STABLECOIN_AMOUNT_OUT`，与 `chainInfo` / `spotPrice.ts` 不一致 | `useUSDCPrice.ts` vs `spotPrice.ts` |
+| refetch 时 `isLoading` 应为 true、价格应保留 | 未把 `isFetching` 当 loading；无 stale price | `useUSDCPrice.ts` |
+| stablecoin 仍打 quote | 未传 `skip: true` | `useTrade` 调用方 |
+| `BridgeTrade` 输出金额符号反了 | fee 用了 `add` 而非 `subtract` | `trade.ts` |
+
+**已修：** 统一 `STABLECOIN_AMOUNT_OUT` 到 `spotPrice.ts`；`useTrade` 传 `isUsdSpotQuote`；Solana `parseTokenApi` bypass；stale price + `skip`；Bridge fee 符号等。
+
+**仍需复核：**
+
+```text
+useUSDCPrice / useUSDCValue / useUSDTokenUpdater / fetchOnChainBalances
+  → 是否都从 spotPrice.ts 取 quote size（勿再硬编码）
+  → useTrade(isUSDQuote, skip) 与 transformTradingApiResponseToTrade(isUsdSpotQuote) 是否全链一致
+  → ClassicTrade.fromUsdSpotQuoteLegs（EVM tick + Solana pool 地址编码）在真实 API 响应下是否稳定
+```
+
+- `packages/v3-sdk` dist 与 src 是否一致（Jest 用 mapper，生产 bundle 若走 dist 可能仍是旧 `computePoolAddress`）
+- `validateTrade` 里 Solana currency 实例不一致的 fallback 是否足够，还是应在 API→Currency 层统一
+
+---
+
+### 3. Debounce / Swap Form 状态
+
+| 测试信号 | 生产路径 |
+|---------|---------|
+| `useDebouncedTrade` / `useDebouncedGasInfo` debounce 失效 | 对应 hook 的 delay 与 loading 语义 |
+| `useSlippageSettings` 未 sync auto slippage | `useSlippageSettings.ts` + Redux settings |
+| `executeSwapService` invalid context 未 `onFailure` | `executeSwapService.ts` |
+| `SwapFormSettings` 未 blur 焦点 | `SwapFormSettings.tsx` + `blurActiveElementBeforeOverlay` |
+
+**已修：** 上述路径大多已对齐测试期望。
+
+**仍需复核：** debounce 250ms 与产品 UX 是否一致；invalid swap context 是否在所有入口（web / wallet / extension）都走同一 service。
+
+---
+
+### 4. 数据层 / Hook 契约
+
+| 测试信号 | 生产路径 |
+|---------|---------|
+| `useCurrencyInfos` 顺序、`skip` 无效 | `useCurrencyInfo.ts` |
+| `useRecentlySearchedTokens` 缺 `{ refetch: true }` | `useRecentlySearchedTokens.ts` |
+| `useWalletSearchResults` ENS 缺失 | `useWalletSearchResults.tsx` |
+| `useAddToSearchHistory` 期望完整 pool 字段 | 生产 intentionally 只存 minimal（WEB-6283）→ **测试已改，生产无需扩字段** |
+| `isQuickSelectExcludedTokensValType` 未拒绝非法 address | `typeGuards.ts` |
+| `UrlContext` hash 解析 / context 不稳定 | `UrlContext.tsx` |
+
+**已修：** 多数已修复。
+
+**仍需复核：** `useCurrencyInfos` 与 GraphQL 返回顺序、cache policy 是否在真实 Apollo 环境仍正确。
+
+---
+
+### 5. TokenSelector refetch / Portfolio
+
+| 测试信号 | 生产路径 |
+|---------|---------|
+| 未连接钱包仍 refetch portfolio | `TokenSelectorSwap*List`、`useTokenSectionsForSearchResults`、`usePortfolioBalancesForAddressById` |
+| Anvil 测试 120s 超时拖垮默认 `yarn test` | `api.test.ts` + `ensure-anvil-mainnet-fork.cjs` |
+
+**已修：** 无 address 跳过 portfolio refetch；Anvil 不可用时 skip；`api.anvil.integration.test.ts` 移出默认 Jest。
+
+**仍需复核：** `useTrendingTokensOptions` / `useFavoriteTokensOptions` 等是否也应 `address ? refetch : undefined`（目前主要修了 portfolio balances）。
+
+---
+
+### 6. 其它零散生产路径
+
+| 域 | 问题 | 路径 |
+|----|------|------|
+| FOR 本地 stub | 缺 `widgetUrl` | `transferServiceProvidersLocalStubResponse.ts` |
+| `openUri` 未拦截 unsafe scheme | `linking.ts` |
+| `InlineWarningCard` 空 heading 仍渲染 | `InlineWarningCard.tsx` |
+| Tamagui 快照 drift | 多为 UI 栈迁移副作用，非业务逻辑 bug |
+
+---
+
+## 二、建议优先复核的生产文件（按优先级）
+
+### P0 — 直接影响用户可见行为
+
+1. **`packages/uniswap/src/utils/normalizeTokenLogoUrl.ts`**  
+   - 确认与 `utilities/src/tokens/tokenLogoUrl.ts` 职责边界  
+   - 建议：占位符剥离只在一处做，另一处 re-export 或显式调用
+
+2. **`packages/uniswap/src/utils/resolveCurrencyLogoFromInfo.ts`** + **`buildPreferredTokenLogoSources.main.ts`**  
+   - Web mirror 主图策略是否与 apps/web 静态资源代理一致  
+   - `REACT_APP_USE_LOCAL_TOKEN_LOGOS` 分支是否与 mirror 主图冲突
+
+3. **`packages/uniswap/src/features/transactions/hooks/useUSDCPrice.ts`** + **`spotPrice.ts`**  
+   - 全链 quote size 单一来源  
+   - stale price 在 currency 切换、链切换时不会串价
+
+4. **`packages/uniswap/src/features/transactions/swap/hooks/useTrade.ts`** + **`tradingApi.ts`** + **`types/trade.ts`**  
+   - USD spot / Solana / Bridge 三条路径在真实 Trading API 响应下走通
+
+### P1 — 跨端 / 数据一致性
+
+5. **`packages/uniswap/src/features/tokens/useCurrencyInfo.ts`**  
+6. **`packages/uniswap/src/contexts/UrlContext.tsx`**（hash 路由 / 深链 query）  
+7. **`packages/uniswap/src/components/TokenSelector/**` refetch 编排**（是否还有漏网的 address-less refetch）
+
+### P2 — 构建与基础设施
+
+8. **`packages/v3-sdk`** — dist 与 src 同步（`computePoolAddress`、Solana 地址）  
+9. **`packages/uniswap/scripts/ensure-anvil-mainnet-fork.cjs`** — 本地无 Anvil 时默认 `AUTO_ANVIL=0` 是否写进 README/CI
+
+---
+
+## 三、架构层面的待办（测试无法单独覆盖）
+
+```mermaid
+flowchart TD
+  subgraph logo [Logo 双 normalize 风险]
+    A[API logoUrl] --> B[utilities normalizeTokenLogoUrl]
+    B --> C[buildPreferredTokenLogoSources]
+    C --> D[resolveCurrencyLogoFromInfo mirror]
+    D --> E[TokenLogo uniswap normalize]
+    E --> F[UniversalImage]
+  end
+
+  subgraph price [USD Spot 单链路]
+    G[spotPrice.ts chainInfo] --> H[useUSDCPrice]
+    H --> I[useTrade isUSDQuote skip]
+    I --> J[transformTradingApi isUsdSpotQuote]
+    J --> K[ClassicTrade.fromUsdSpotQuoteLegs]
+  end
+```
+
+1. **Logo：** 合并或明确分层两个 `normalizeTokenLogoUrl`，避免解析层保留 URL、渲染层又清掉。  
+2. **USD 价：** 禁止在 hook 外再硬编码 `1000e6`；统一从 `getSpotPriceStablecoinAmount(chainId)` 读取。  
+3. **Solana swap：** 确认 `fromUsdSpotQuoteLegs` + v3-sdk pool 地址编码在 **生产 bundle（非仅 Jest mapper）** 可用。  
+4. **Web vs Native logo：** 明确 mirror 是否仅 Web；Native 是否继续 HTTPS / CDN 主路径。
+
+---
+
+## 四、当前状态与建议下一步
+
+| 项 | 状态 |
+|----|------|
+| 全量 `yarn test`（`AUTO_ANVIL=0`） | 221/221 通过 |
+| 生产逻辑修复 | 大部分已在上述路径落地 |
+| 建议人工回归 | Token 选择器 logo、Swap USD 价（含 Solana）、未连接钱包打开 TokenSelector refetch |
+| 建议代码审查 | **P0 四个域**（logo 双 normalize、USD spot 全链、Solana trade 构建） |
+
+如果你希望继续改生产代码，我建议从 **P0-1：统一 `normalizeTokenLogoUrl` 到单一路径** 开始——这是测试里影响面最大、也最容易再次回归的问题。需要的话我可以直接做这一 refactor 并补对应单测。

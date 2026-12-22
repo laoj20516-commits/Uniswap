@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TronWeb as TronWebType } from 'tronweb'
+import { isDevEnv } from 'utilities/src/environment/env'
 import { getLogger } from 'utilities/src/logger/logger'
 
 // 轮询间隔（毫秒）
@@ -87,7 +88,7 @@ export function useTronWeb() {
         }
       } catch (error) {
         // 处理检查过程中的错误
-        if (process.env.NODE_ENV === 'development') {
+        if (isDevEnv()) {
           getLogger().debug('useTronWeb', 'checkTronWeb', 'Error checking TronWeb', error)
         }
         updateState(null, null, false)

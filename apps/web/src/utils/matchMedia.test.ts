@@ -1,53 +1,66 @@
+import { createMockMediaQueryList } from 'test-utils/matchMediaTestDoubles'
 import { addMediaQueryListener, removeMediaQueryListener } from 'utils/matchMedia'
 
 describe('addMediaQueryListener', () => {
   test('adds event listener to media query', () => {
-    const mediaQuery = {
-      addEventListener: jest.fn(),
-      addListener: jest.fn(),
-    } as unknown as MediaQueryList
+    const addEventListener = jest.fn()
+    const addListener = jest.fn()
+    const mediaQuery = createMockMediaQueryList({
+      addEventListener: addEventListener as MediaQueryList['addEventListener'],
+      addListener: addListener as MediaQueryList['addListener'],
+    })
 
     const listener = jest.fn()
     addMediaQueryListener(mediaQuery, listener)
 
-    expect(mediaQuery.addEventListener).toHaveBeenCalledWith('change', listener)
-    expect(mediaQuery.addListener).not.toHaveBeenCalled()
+    expect(addEventListener).toHaveBeenCalledWith('change', listener)
+    expect(addListener).not.toHaveBeenCalled()
   })
 
-  test('falls back to addMediaQueryListener for older browsers', () => {
-    const mediaQuery = {
-      addListener: jest.fn(),
-    } as unknown as MediaQueryList
+  test('falls back to addListener for older browsers', () => {
+    const addListener = jest.fn()
+    const mediaQuery = createMockMediaQueryList({
+      addListener: addListener as MediaQueryList['addListener'],
+      addEventListener: (() => {
+        throw new Error('not supported')
+      }) as MediaQueryList['addEventListener'],
+    })
 
     const listener = jest.fn()
     addMediaQueryListener(mediaQuery, listener)
 
-    expect(mediaQuery.addListener).toHaveBeenCalledWith(listener)
+    expect(addListener).toHaveBeenCalledWith(listener)
   })
 })
 
 describe('removeMediaQueryListener', () => {
   test('removes event listener from media query', () => {
-    const mediaQuery = {
-      removeEventListener: jest.fn(),
-      removeListener: jest.fn(),
-    } as unknown as MediaQueryList
+    const removeEventListener = jest.fn()
+    const removeListener = jest.fn()
+    const mediaQuery = createMockMediaQueryList({
+      removeEventListener: removeEventListener as MediaQueryList['removeEventListener'],
+      removeListener: removeListener as MediaQueryList['removeListener'],
+    })
 
     const listener = jest.fn()
     removeMediaQueryListener(mediaQuery, listener)
 
-    expect(mediaQuery.removeEventListener).toHaveBeenCalledWith('change', listener)
-    expect(mediaQuery.removeListener).not.toHaveBeenCalled()
+    expect(removeEventListener).toHaveBeenCalledWith('change', listener)
+    expect(removeListener).not.toHaveBeenCalled()
   })
 
-  test('falls back to removeMediaQueryListener for older browsers', () => {
-    const mediaQuery = {
-      removeListener: jest.fn(),
-    } as unknown as MediaQueryList
+  test('falls back to removeListener for older browsers', () => {
+    const removeListener = jest.fn()
+    const mediaQuery = createMockMediaQueryList({
+      removeListener: removeListener as MediaQueryList['removeListener'],
+      removeEventListener: (() => {
+        throw new Error('not supported')
+      }) as MediaQueryList['removeEventListener'],
+    })
 
     const listener = jest.fn()
     removeMediaQueryListener(mediaQuery, listener)
 
-    expect(mediaQuery.removeListener).toHaveBeenCalledWith(listener)
+    expect(removeListener).toHaveBeenCalledWith(listener)
   })
 })

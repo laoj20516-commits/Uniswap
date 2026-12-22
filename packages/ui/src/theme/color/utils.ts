@@ -36,7 +36,11 @@ export function opacifyRaw(opacity: number, color: string): string {
     }
     throw new Error(`provided color ${color} is neither a hex nor an rgb color`)
   } catch (e) {
-    getLogger().warn('color/utils', 'opacifyRaw', `Error opacifying color ${color} with opacity ${opacity}: ${e}`)
+    getLogger().warn(
+      'color/utils',
+      'opacifyRaw',
+      `Error opacifying color ${color} with opacity ${opacity}: ${e}`,
+    )
   }
   return color
 }
@@ -68,7 +72,9 @@ function _opacifyHex(opacity: number, color: string): string {
 
   const validHexColor = HEX_REGEX.test(hex)
   if (!validHexColor) {
-    throw new Error(`provided color ${color} contains invalid characters, should be a valid hex (e.g. #000000)`)
+    throw new Error(
+      `provided color ${color} contains invalid characters, should be a valid hex (e.g. #000000)`,
+    )
   }
   const opacityHex = Math.round((opacity / 100) * 255).toString(16)
   const opacifySuffix = opacityHex.length < 2 ? `0${opacityHex}` : opacityHex

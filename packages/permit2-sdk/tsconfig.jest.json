@@ -1,7 +1,12 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "noEmit": true,
     "module": "CommonJS",
-    "moduleResolution": "Node"
-  }
+    "moduleResolution": "Node",
+    "types": ["node", "jest"],
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "abis/**/*.json"],
+  "exclude": ["dist", "node_modules"]
 }

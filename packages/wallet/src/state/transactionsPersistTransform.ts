@@ -49,7 +49,10 @@ function stripTransactionDetailsForPersistence(transactions: TransactionsState):
  */
 type RootStateWithTransactions = { transactions?: TransactionsState } & Record<string, unknown>
 
-export const transactionsPersistTransform = createTransform<RootStateWithTransactions, RootStateWithTransactions>(
+export const transactionsPersistTransform = createTransform<
+  RootStateWithTransactions,
+  RootStateWithTransactions
+>(
   (state) => state,
   (state, key) => {
     if (key !== 'root' || !state || typeof state !== 'object') {
@@ -63,5 +66,5 @@ export const transactionsPersistTransform = createTransform<RootStateWithTransac
       transactions: stripTransactionDetailsForPersistence(state.transactions),
     }
   },
-  { whitelist: [] }
+  { whitelist: [] },
 )

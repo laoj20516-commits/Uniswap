@@ -8,17 +8,26 @@
  */
 
 import type { Chain } from '../../types/chain.js'
-import type { SafetyLevel, Image, TokenStandard } from '../../types/graphql.js'
-import { GraphQLTypename, SafetyLevel as SafetyLevelEnum, TokenStandard as TokenStandardEnum } from '../../types/graphql.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type {
   LocalPoolDataSource,
   PoolDataArray,
   PoolDataWrapper,
 } from '../../types/dataSource.types.js'
-import { AddressValidator } from './validation.js'
-import { cleanPoolData } from './cleanup.js'
+import type { Image, SafetyLevel, TokenStandard } from '../../types/graphql.js'
+import {
+  GraphQLTypename,
+  SafetyLevel as SafetyLevelEnum,
+  TokenStandard as TokenStandardEnum,
+} from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { getLogger } from '../../utils/logger.js'
+import {
+  applyGraphQLNativeDisplayToToken,
+  resolveGraphQLNativeTokenInput,
+} from '../services/graphqlNativeTokenDisplay.js'
+import { cleanPoolData } from './cleanup.js'
+import { normalizeOfficialTokenDisplayName } from './officialTokenProjectParity.js'
+import { AddressValidator } from './validation.js'
 
 /**
  * Handle Solana chain early return
@@ -37,7 +46,7 @@ export function handleSolanaChain<T extends unknown[] | null>(
   operation: string,
   returnType: 'array' | 'null' = 'array',
   cacheKey?: string,
-  cacheTTL?: number
+  cacheTTL?: number,
 ): T | null {
   if (AddressValidator.isSolana(chain)) {
     getLogger().debug(`${operation}: Solana chain has no Uniswap pools`, { chain, operation })
@@ -63,7 +72,7 @@ export function handleSolanaChain<T extends unknown[] | null>(
  */
 export function extractV3PoolsFromArray(
   poolDataArray: PoolDataArray,
-  chain: Chain
+  chain: Chain,
 ): Array<ResolversParentTypes['V3Pool']> {
   return poolDataArray
     .map((item) => {
@@ -73,7 +82,9 @@ export function extractV3PoolsFromArray(
         if ('protocolVersion' in pool && 'chainId' in pool) {
           const localPool = pool as LocalPoolDataSource
           const cleaned = cleanPoolData(localPool, chain)
-          if (!cleaned) {return null}
+          if (!cleaned) {
+            return null
+          }
           return {
             ...cleaned,
             volume24h: localPool.volume24h,
@@ -101,7 +112,7 @@ export function extractV3PoolsFromArray(
  */
 export function extractV4PoolsFromArray(
   poolDataArray: PoolDataArray,
-  chain: Chain
+  chain: Chain,
 ): Array<ResolversParentTypes['V4Pool']> {
   return poolDataArray
     .map((item) => {
@@ -128,7 +139,7 @@ export function extractV4PoolsFromArray(
  */
 export function extractV2PairsFromArray(
   poolDataArray: PoolDataArray,
-  chain: Chain
+  chain: Chain,
 ): Array<ResolversParentTypes['V2Pair']> {
   return poolDataArray
     .map((item) => {
@@ -157,7 +168,7 @@ export function extractV2PairsFromArray(
 export function extractPoolFromWrapper<T extends 'V2Pair' | 'V3Pool' | 'V4Pool'>(
   wrapper: PoolDataWrapper,
   chain: Chain,
-  type: T
+  type: T,
 ): ResolversParentTypes[T] | null {
   if (type === 'V2Pair') {
     if ('pair' in wrapper && wrapper.pair) {
@@ -198,16 +209,34 @@ export function extractPoolFromWrapper<T extends 'V2Pair' | 'V3Pool' | 'V4Pool'>
 type TokenProjectInputData = {
   id: string
   name?: Pick<ResolversParentTypes['TokenProject'], 'name'>['name'] | null | undefined
-  description?: Pick<ResolversParentTypes['TokenProject'], 'description'>['description'] | null | undefined
-  descriptionTranslations?: Pick<ResolversParentTypes['TokenProject'], 'descriptionTranslations'>['descriptionTranslations'] | null | undefined
-  homepageUrl?: Pick<ResolversParentTypes['TokenProject'], 'homepageUrl'>['homepageUrl'] | null | undefined
-  twitterName?: Pick<ResolversParentTypes['TokenProject'], 'twitterName'>['twitterName'] | null | undefined
+  description?:
+    | Pick<ResolversParentTypes['TokenProject'], 'description'>['description']
+    | null
+    | undefined
+  descriptionTranslations?:
+    | Pick<
+        ResolversParentTypes['TokenProject'],
+        'descriptionTranslations'
+      >['descriptionTranslations']
+    | null
+    | undefined
+  homepageUrl?:
+    | Pick<ResolversParentTypes['TokenProject'], 'homepageUrl'>['homepageUrl']
+    | null
+    | undefined
+  twitterName?:
+    | Pick<ResolversParentTypes['TokenProject'], 'twitterName'>['twitterName']
+    | null
+    | undefined
   logoUrl?: string | null | undefined
   logo?: Pick<ResolversParentTypes['TokenProject'], 'logo'>['logo'] | null | undefined
   smallLogo?: Image | null | undefined // ✅ 直接使用基础类型，避免通过 Pick 提取已弃用字段
   isSpam?: Pick<ResolversParentTypes['TokenProject'], 'isSpam'>['isSpam'] | null | undefined
   spamCode?: Pick<ResolversParentTypes['TokenProject'], 'spamCode'>['spamCode'] | null | undefined
-  safetyLevel?: Pick<ResolversParentTypes['TokenProject'], 'safetyLevel'>['safetyLevel'] | null | undefined
+  safetyLevel?:
+    | Pick<ResolversParentTypes['TokenProject'], 'safetyLevel'>['safetyLevel']
+    | null
+    | undefined
   tokens?: Pick<ResolversParentTypes['TokenProject'], 'tokens'>['tokens'] | null | undefined
   [key: string]: unknown
 }
@@ -257,24 +286,45 @@ type TokenProjectReturnType = ResolversParentTypes['TokenProject']
  */
 // @ts-ignore - 抑制弃用警告：返回类型包含已弃用字段（logoUrl, smallLogo），但函数本身不应该被弃用
 export function normalizeTokenProjectDataForGraphQL(
-  tokenProjectData: TokenProjectInputData
+  tokenProjectData: TokenProjectInputData,
 ): TokenProjectReturnType {
   // ✅ 规范化 tokens 字段：确保类型与 schema 一致
   // Schema: tokens: [Token!]! (required array of required Token objects)
   let normalizedTokens: ResolversParentTypes['TokenProject']['tokens'] = []
 
-  if (tokenProjectData.tokens && Array.isArray(tokenProjectData.tokens) && tokenProjectData.tokens.length > 0) {
+  if (
+    tokenProjectData.tokens &&
+    Array.isArray(tokenProjectData.tokens) &&
+    tokenProjectData.tokens.length > 0
+  ) {
     // ✅ 验证并清理 tokens 数组，确保每个元素都是有效的 Token 对象
     normalizedTokens = tokenProjectData.tokens
       .map((token: ResolversParentTypes['TokenProject']['tokens'][number]) => {
-        // 验证必需的字段：id, chain, address
-        if (!token || !token.id || !token.chain || !token.address) {
+        const tokenWithExtras = token as ResolversParentTypes['TokenProject']['tokens'][number] & {
+          standard?: TokenStandard | string | null
+        }
+        const chainEnum = token?.chain as Chain
+        const isNative = resolveGraphQLNativeTokenInput(
+          chainEnum,
+          token?.address,
+          tokenWithExtras.standard,
+        )
+
+        if (!token || !token.id || !token.chain) {
+          return null
+        }
+        if (!token.address && !isNative) {
           return null
         }
 
         // 验证 decimals 字段（必须是有效的整数 0-255）
         let decimals = (token as unknown as ResolversParentTypes['Token']).decimals
-        if (decimals !== null && decimals !== undefined && typeof decimals === 'number' && !isNaN(decimals)) {
+        if (
+          decimals !== null &&
+          decimals !== undefined &&
+          typeof decimals === 'number' &&
+          !isNaN(decimals)
+        ) {
           const decNum = typeof decimals === 'number' ? decimals : parseInt(String(decimals), 10)
           if (isNaN(decNum) || !isFinite(decNum) || decNum < 0 || decNum > 255) {
             decimals = 18 // Default to 18 decimals
@@ -285,9 +335,6 @@ export function normalizeTokenProjectDataForGraphQL(
           decimals = 18 // Default to 18 decimals
         }
 
-        // 构建验证后的 token 对象，与 schema Token 直接字段一致（project/market/feeData 等由 resolver 解析）
-        // Schema: Token { id!, chain!, address, standard, decimals, name, symbol, project, market, ... }
-        const tokenWithExtras = token as ResolversParentTypes['TokenProject']['tokens'][number] & { standard?: TokenStandard | string | null }
         let standard: ResolversParentTypes['Token']['standard'] | undefined = undefined
         if (tokenWithExtras.standard != null && typeof tokenWithExtras.standard === 'string') {
           const valid = Object.values(TokenStandardEnum) as string[]
@@ -296,35 +343,55 @@ export function normalizeTokenProjectDataForGraphQL(
           }
         }
 
-        return {
+        let built = {
           id: token.id,
           chain: token.chain,
           address: token.address,
           standard,
           symbol: tokenWithExtras.symbol ?? undefined,
-          name: tokenWithExtras.name ?? undefined,
+          name:
+            normalizeOfficialTokenDisplayName(tokenWithExtras.symbol, tokenWithExtras.name) ??
+            tokenWithExtras.name ??
+            undefined,
           decimals,
           __typename: GraphQLTypename.Token,
         } as ResolversParentTypes['TokenProject']['tokens'][number]
+
+        if (isNative) {
+          built = applyGraphQLNativeDisplayToToken(
+            chainEnum,
+            built as ResolversParentTypes['Token'],
+          ) as ResolversParentTypes['TokenProject']['tokens'][number]
+        }
+
+        return built
       })
-      .filter((token): token is ResolversParentTypes['TokenProject']['tokens'][number] =>
-        token !== null &&
-        token !== undefined &&
-        !!token.id &&
-        !!token.chain &&
-        !!token.address &&
-        token.__typename === GraphQLTypename.Token
+      .filter(
+        (token): token is ResolversParentTypes['TokenProject']['tokens'][number] =>
+          token !== null &&
+          token !== undefined &&
+          !!token.id &&
+          !!token.chain &&
+          (resolveGraphQLNativeTokenInput(
+            token.chain as Chain,
+            token.address,
+            (token as ResolversParentTypes['Token']).standard,
+          ) ||
+            !!token.address) &&
+          token.__typename === GraphQLTypename.Token,
       ) as ResolversParentTypes['TokenProject']['tokens']
   }
 
   // ✅ 规范化 safetyLevel：确保是有效的 SafetyLevel 值，默认值为 Verified
   // 从 tokenProjectData 中获取 safetyLevel，如果不存在或无效，使用默认值
-  let normalizedSafetyLevel: ResolversParentTypes['TokenProject']['safetyLevel'] = SafetyLevelEnum.Verified
+  let normalizedSafetyLevel: ResolversParentTypes['TokenProject']['safetyLevel'] =
+    SafetyLevelEnum.Verified
   if (tokenProjectData.safetyLevel && typeof tokenProjectData.safetyLevel === 'string') {
     // 验证 safetyLevel 是否是有效的 SafetyLevel 枚举值
     const validSafetyLevels = Object.values(SafetyLevelEnum) as SafetyLevel[]
     if (validSafetyLevels.includes(tokenProjectData.safetyLevel as SafetyLevel)) {
-      normalizedSafetyLevel = tokenProjectData.safetyLevel as ResolversParentTypes['TokenProject']['safetyLevel']
+      normalizedSafetyLevel =
+        tokenProjectData.safetyLevel as ResolversParentTypes['TokenProject']['safetyLevel']
     }
   }
 
@@ -357,7 +424,11 @@ export function normalizeTokenProjectDataForGraphQL(
   let normalizedLogoUrl: string | undefined = undefined
   if (tokenProjectData.logoUrl) {
     normalizedLogoUrl = tokenProjectData.logoUrl
-  } else if (tokenProjectData.logo && typeof tokenProjectData.logo === 'object' && 'url' in tokenProjectData.logo) {
+  } else if (
+    tokenProjectData.logo &&
+    typeof tokenProjectData.logo === 'object' &&
+    'url' in tokenProjectData.logo
+  ) {
     normalizedLogoUrl = (tokenProjectData.logo as { url?: string }).url
   }
 
@@ -386,13 +457,12 @@ export function normalizeTokenProjectDataForGraphQL(
  * @param pageInfo - PageInfo object with potentially null cursors
  * @returns PageInfo with null cursors converted to undefined
  */
-export function normalizePageInfoCursors<T extends { startCursor?: string | null; endCursor?: string | null }>(
-  pageInfo: T
-): T & { startCursor?: string | undefined; endCursor?: string | undefined } {
+export function normalizePageInfoCursors<
+  T extends { startCursor?: string | null; endCursor?: string | null },
+>(pageInfo: T): T & { startCursor?: string | undefined; endCursor?: string | undefined } {
   return {
     ...pageInfo,
     startCursor: pageInfo.startCursor ?? undefined,
     endCursor: pageInfo.endCursor ?? undefined,
   } as T & { startCursor?: string | undefined; endCursor?: string | undefined }
 }
-

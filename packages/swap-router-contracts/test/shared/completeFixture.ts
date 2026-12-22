@@ -1,7 +1,8 @@
-import { MaxUint256, Contract } from 'ethers'
+﻿import { MaxUint256, Contract } from 'ethers'
 import { ethers } from 'hardhat'
-import { IWETH9, MockTimeSwapRouter02, TestERC20 } from '../../typechain-types'
+import { MockTimeSwapRouter02, TestERC20 } from '../../typechain'
 import { asDeployedContract } from './asDeployedContract'
+import type { IWETH9 } from './externalContractTypes'
 import { v3RouterFixture } from './externalFixtures'
 
 export default async function completeFixture(): Promise<{

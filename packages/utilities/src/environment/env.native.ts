@@ -6,8 +6,12 @@ export function isPlaywrightEnv(): boolean {
   return false
 }
 
-export function isTestEnv(): boolean {
+export function isUnitTestEnv(): boolean {
   return !!process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test'
+}
+
+export function isTestEnv(): boolean {
+  return isUnitTestEnv() || isPlaywrightEnv()
 }
 
 export function isDevEnv(): boolean {

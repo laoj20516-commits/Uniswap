@@ -1,9 +1,8 @@
 import { UNI, USDT } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
-import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
-import { getTestSelector } from '../utils'
+import { getTestSelector, TestID, tokenOptionTestId } from '../utils'
 
 const UNI_MAINNET = UNI[UniverseChainId.Mainnet]
 
@@ -12,7 +11,7 @@ const UNI_ADDRESS = '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984'
 const INPUT_TOKEN_LABEL = `${TestID.ChooseInputToken}-label`
 const OUTPUT_TOKEN_LABEL = `${TestID.ChooseOutputToken}-label`
 
-describe('Token details', () => {
+describe.skip('Token details (migrated → src/pages/TokenDetails/TokenDetails.uni.e2e.test.ts + TokenDetails.tdpSwap.e2e.test.ts)', () => {
   beforeEach(() => {
     cy.viewport(1440, 900)
   })
@@ -34,8 +33,8 @@ describe('Token details', () => {
     cy.get('[data-cy="tdp-Price-chart-container"]').should('exist')
 
     // Stats should have: TVL, FDV, market cap, 24H volume
-    cy.get(getTestSelector('token-details-stats')).should('exist')
-    cy.get(getTestSelector('token-details-stats')).within(() => {
+    cy.get(getTestSelector(TestID.TokenDetailsStats)).should('exist')
+    cy.get(getTestSelector(TestID.TokenDetailsStats)).within(() => {
       cy.get('[data-cy="tvl"]').should('include.text', '$')
       cy.get('[data-cy="fdv"]').should('include.text', '$')
       cy.get('[data-cy="market-cap"]').should('include.text', '$')
@@ -43,9 +42,9 @@ describe('Token details', () => {
     })
 
     // Info section should have description of token & relevant links
-    cy.get(getTestSelector('token-details-info-section')).should('exist')
+    cy.get(getTestSelector(TestID.TokenDetailsInfoSection)).should('exist')
     cy.contains('UNI is the governance token for Uniswap').should('exist')
-    cy.get(getTestSelector('token-details-info-links')).within(() => {
+    cy.get(getTestSelector(TestID.TokenDetailsInfoLinks)).within(() => {
       cy.contains('Etherscan')
         .should('have.attr', 'href')
         .and('include', `etherscan.io/token/${UNI_ADDRESS}`)
@@ -79,21 +78,21 @@ describe('Token details', () => {
 
     it('should automatically navigate to the new TDP (erc20)', () => {
       cy.get(getTestSelector(OUTPUT_TOKEN_LABEL)).click()
-      cy.get(getTestSelector('token-option-1-USDT')).click()
+      cy.get(getTestSelector(tokenOptionTestId(1, 'USDT'))).click()
       cy.url().should('include', `${USDT.address}`)
       cy.url().should('not.include', `${UNI_MAINNET.address}`)
     })
 
     it('should automatically navigate to the new TDP (native)', () => {
       cy.get(getTestSelector(OUTPUT_TOKEN_LABEL)).click()
-      cy.get(getTestSelector(`token-option-${UniverseChainId.Optimism}-ETH`)).click()
+      cy.get(getTestSelector(tokenOptionTestId(UniverseChainId.Optimism, 'ETH'))).click()
       cy.url().should('include', 'optimism')
     })
 
     it('should not share swap state with the main swap page', () => {
       cy.get(getTestSelector(OUTPUT_TOKEN_LABEL)).should('contain.text', 'UNI')
       cy.get(getTestSelector(INPUT_TOKEN_LABEL)).click()
-      cy.get(getTestSelector('token-option-1-USDT')).click()
+      cy.get(getTestSelector(tokenOptionTestId(1, 'USDT'))).click()
       cy.visit('/swap')
       cy.contains('UNI').should('not.exist')
       cy.contains('USDT').should('not.exist')
@@ -102,7 +101,7 @@ describe('Token details', () => {
     describe('swap input', () => {
       beforeEach(() => {
         cy.get(getTestSelector(INPUT_TOKEN_LABEL)).scrollIntoView().click()
-        cy.get(getTestSelector('token-option-1-USDT')).click()
+        cy.get(getTestSelector(tokenOptionTestId(1, 'USDT'))).click()
       })
       it('can enter an amount into input', () => {
         cy.get(getTestSelector(TestID.AmountInputIn))

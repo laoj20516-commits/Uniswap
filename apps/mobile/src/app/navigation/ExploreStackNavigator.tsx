@@ -43,7 +43,9 @@ export function ExploreStackNavigator(): JSX.Element {
         screenOptions={navNativeStackOptions.independentBsm}
       >
         <ExploreStack.Screen component={ExploreScreen} name={MobileScreens.Explore} />
-        <ExploreStack.Group screenOptions={{ contentStyle: { backgroundColor: colors.surface1!.val } }}>
+        <ExploreStack.Group
+          screenOptions={{ contentStyle: { backgroundColor: colors.surface1.val } }}
+        >
           <ExploreStack.Screen name={MobileScreens.ExternalProfile}>
             {(props): JSX.Element => <ExternalProfileScreen {...props} renderedInModal />}
           </ExploreStack.Screen>

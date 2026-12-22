@@ -353,7 +353,8 @@ describe('quote', function () {
   }
 
   before(async function () {
-    this.timeout(80000)
+    // Hardhat EDR cold fork against archive RPC often exceeds 80s (retries on flaky upstream).
+    this.timeout(Number(process.env.E2E_BEFORE_TIMEOUT_MS || 300000))
     alice = await getNewlyGeneratedFundedWalletSigner()
 
     // Make a dummy call to the API to get a block number to fork from.
@@ -371,7 +372,31 @@ describe('quote', function () {
       data: { blockNumber },
     } = await axios.get<QuoteResponse>(`${API}?${qs.stringify(quoteReq)}`, { headers: HEADERS_2_0 })
 
-    block = parseInt(blockNumber) - 10
+    const quoteBlock = parseInt(blockNumber, 10)
+    // Playwright L2: when Hardhat forks local Anvil, use pinned-blocks* (not stale quote block).
+    // @see apps/web/src/test-fixtures/chain/README.md
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { resolveHardhatForkBlock } = require('../localAnvilE2e.cjs') as {
+      resolveHardhatForkBlock: (args: {
+        quoteBlock: number
+        tip: number | null
+        pinnedForkBlock: number | null
+      }) => number | null
+    }
+    const pinnedForkBlock = process.env.E2E_PINNED_FORK_BLOCK
+      ? Number(process.env.E2E_PINNED_FORK_BLOCK)
+      : null
+    const tip = process.env.E2E_ANVIL_TIP ? Number(process.env.E2E_ANVIL_TIP) : null
+    const resolved = resolveHardhatForkBlock({
+      quoteBlock,
+      tip: Number.isFinite(tip as number) ? (tip as number) : null,
+      pinnedForkBlock: Number.isFinite(pinnedForkBlock as number) ? (pinnedForkBlock as number) : null,
+    })
+    block = resolved ?? quoteBlock - 10
+    if (process.env.E2E_LOCAL_ANVIL === '1') {
+      // eslint-disable-next-line no-console
+      console.warn(`[e2e] Hardhat fork block=${block} (quote=${quoteBlock}, pin=${pinnedForkBlock}, tip=${tip})`)
+    }
 
     alice = await resetAndFundAtBlock(alice, block, [
       parseAmount('8000000', USDC_MAINNET),
@@ -3436,6 +3461,7 @@ describe('quote', function () {
     [ChainId.XLAYER]: () => USDC_ON(ChainId.XLAYER),
     [ChainId.LINEA]: () => null,
     [ChainId.TEMPO]: () => null,
+    [ChainId.MEGAETH]: () => null,
     [ChainId.SOLANA]: () => null,
   }
 
@@ -3474,6 +3500,7 @@ describe('quote', function () {
     [ChainId.XLAYER]: () => WNATIVE_ON(ChainId.XLAYER),
     [ChainId.LINEA]: () => null,
     [ChainId.TEMPO]: () => null,
+    [ChainId.MEGAETH]: () => null,
     [ChainId.SOLANA]: () => null,
   }
 

@@ -32,17 +32,16 @@ contract V4RouterWithNative is V4Router, NativeWrapper, ReentrancyLock {
         return _getLocker();
     }
 
-    /// @notice Pays tokens to the pool manager: from this contract or from the locker (user) via transferFrom.
+    /// @notice Pays ERC20 tokens to the pool manager (sync/settle remain in DeltaResolver._settle).
+    /// @dev Matches PositionManager._pay: transfer only; never sync/settle here.
     function _pay(Currency currency, address payer, uint256 amount) internal override {
         if (amount == 0) return;
-        poolManager.sync(currency);
         if (payer == address(this)) {
             currency.transfer(address(poolManager), amount);
         } else {
             bool success = IERC20Minimal(Currency.unwrap(currency)).transferFrom(payer, address(poolManager), amount);
             if (!success) revert PayFailed();
         }
-        poolManager.settle();
     }
 
     /// @inheritdoc V4Router

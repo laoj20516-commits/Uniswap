@@ -1,6 +1,7 @@
 import { validateAndParseAddress } from '@laotl5342/sdk-core'
 import { TokenInfo, TokenList } from '@laotl5342/token-lists'
 import { readFileSync, existsSync } from 'fs'
+import { isAbsolute, resolve } from 'path'
 import axios from 'axios'
 import Web3 from 'web3'
 import { ChainId } from './constants/chainId.js'
@@ -8,6 +9,43 @@ import { Contract } from 'web3-eth-contract'
 import ERC20_ABI from './abis/erc20.js'
 
 export type TokenListOrFetchableTokenList = TokenList | string
+
+export const DEFAULT_L1_TOKENLIST_URL = 'https://tokens.uniswap.org'
+
+const PACKAGE_ROOT = resolve(process.cwd())
+const DEFAULT_OUTPUT_TOKENLIST = resolve(PACKAGE_ROOT, 'output/tokenlist.json')
+const WORKSPACE_ROOT = resolve(PACKAGE_ROOT, '../..')
+
+export type ResolveL1TokenListInputResult = {
+  source: string
+  resolvedFrom: 'INPUT_PATH' | 'INPUT_URL' | 'default_output' | 'default_url'
+}
+
+/**
+ * Resolves L1 token list source from env (INPUT_PATH, INPUT_URL) or package defaults.
+ * Used by generate script and tests; mirrors README resolution order for local path / URL.
+ */
+export function resolveL1TokenListInput(): ResolveL1TokenListInputResult {
+  const inputPath = process.env.INPUT_PATH?.trim()
+  if (inputPath) {
+    const resolved = isAbsolute(inputPath) ? inputPath : resolve(WORKSPACE_ROOT, inputPath)
+    if (!existsSync(resolved)) {
+      throw new Error(`INPUT_PATH not found: ${inputPath}`)
+    }
+    return { source: resolved, resolvedFrom: 'INPUT_PATH' }
+  }
+
+  const inputUrl = process.env.INPUT_URL?.trim()
+  if (inputUrl) {
+    return { source: inputUrl, resolvedFrom: 'INPUT_URL' }
+  }
+
+  if (existsSync(DEFAULT_OUTPUT_TOKENLIST)) {
+    return { source: DEFAULT_OUTPUT_TOKENLIST, resolvedFrom: 'default_output' }
+  }
+
+  return { source: DEFAULT_L1_TOKENLIST_URL, resolvedFrom: 'default_url' }
+}
 
 export function compareTokenInfos(t1: TokenInfo, t2: TokenInfo) {
   if (t1.chainId === t2.chainId) {
@@ -111,12 +149,8 @@ export function getRpcUrl(chainId: ChainId): string {
       return 'https://ethereum-rpc.publicnode.com'
     case ChainId.OPTIMISM:
       return 'https://mainnet.optimism.io'
-    case ChainId.OPTIMISTIC_KOVAN:
-      return 'https://kovan.optimism.io'
     case ChainId.ARBITRUM_ONE:
       return 'https://arb1.arbitrum.io/rpc'
-    case ChainId.ARBITRUM_RINKEBY:
-      return 'https://rinkeby.arbitrum.io/rpc'
     case ChainId.POLYGON:
       return 'https://polygon-rpc.com/'
     case ChainId.POLYGON_MUMBAI:

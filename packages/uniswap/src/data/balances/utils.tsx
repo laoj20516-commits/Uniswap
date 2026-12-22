@@ -1,45 +1,35 @@
-import { useEffect, useState } from 'react'
-import { PortfolioBalancesQueryResult } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { useMemo } from 'react'
+import type { PortfolioBalancesQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { getLogger } from 'utilities/src/logger/logger'
+
+export type PortfolioBalancesPerChainInput = {
+  data?: PortfolioBalancesQuery | null
+}
 
 /**
- * Computes the total balances in USD per chain asynchronously to avoid blocking the main thread.
+ * Derives total balances in USD per chain from portfolio query data.
  */
 export function useTotalBalancesUsdPerChain(
-  portfolioBalances: PortfolioBalancesQueryResult,
+  portfolioBalances: PortfolioBalancesPerChainInput,
 ): Record<string, number> | undefined {
-  const [totalBalancesUsdPerChain, setTotalBalancesUsdPerChain] = useState<Record<string, number> | undefined>(
-    undefined,
-  )
-
   const { gqlChains } = useEnabledChains()
+  const portfolios = portfolioBalances.data?.portfolios
 
-  useEffect(() => {
-    const calculateBalancesPerChain = async (): Promise<void> => {
-      if (!portfolioBalances.data?.portfolios?.[0]?.tokenBalances) {
-        return
-      }
-
-      const totalBalances = gqlChains.reduce(
-        (chainAcc, chain) => {
-          chainAcc[chain] =
-            portfolioBalances.data?.portfolios?.[0]?.tokenBalances?.reduce((balanceAcc, tokenBalance) => {
-              if (tokenBalance?.token?.chain === chain && !tokenBalance.isHidden) {
-                return balanceAcc + (tokenBalance.denominatedValue?.value || 0)
-              }
-              return balanceAcc
-            }, 0) || 0
-          return chainAcc
-        },
-        {} as Record<string, number>,
-      )
-
-      setTotalBalancesUsdPerChain(totalBalances)
+  return useMemo(() => {
+    const tokenBalances = portfolios?.[0]?.tokenBalances
+    if (!tokenBalances) {
+      return undefined
     }
 
-    calculateBalancesPerChain().catch((error) => getLogger().error('useTotalBalancesUsdPerChain', error))
-  }, [portfolioBalances.data?.portfolios, gqlChains])
-
-  return totalBalancesUsdPerChain
+    return gqlChains.reduce((chainAcc, chain) => {
+      chainAcc[chain] =
+        tokenBalances.reduce((balanceAcc, tokenBalance) => {
+          if (tokenBalance?.token?.chain === chain && !tokenBalance.isHidden) {
+            return balanceAcc + (tokenBalance.denominatedValue?.value || 0)
+          }
+          return balanceAcc
+        }, 0) || 0
+      return chainAcc
+    }, {} as Record<string, number>)
+  }, [portfolios, gqlChains])
 }

@@ -1,10 +1,10 @@
 import { act, waitFor } from '@testing-library/react-native'
-import { renderHookWithProviders } from 'uniswap/src/test/render'
 import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import { useRecentlySearchedOptions } from 'uniswap/src/features/search/SearchModal/hooks/useRecentlySearchedOptions'
+import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
+import { renderHookWithProviders } from 'uniswap/src/test/render'
 
 async function flushAsyncUpdates(): Promise<void> {
   await act(async () => {

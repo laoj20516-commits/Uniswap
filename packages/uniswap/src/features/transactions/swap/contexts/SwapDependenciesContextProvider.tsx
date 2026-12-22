@@ -24,5 +24,7 @@ export const SwapDependenciesContextProvider = ({
     () => ({ derivedSwapInfo, getExecuteSwapService, wrapCallback }),
     [derivedSwapInfo, getExecuteSwapService, wrapCallback],
   )
-  return <SwapDependenciesContext.Provider value={value}>{children}</SwapDependenciesContext.Provider>
+  return (
+    <SwapDependenciesContext.Provider value={value}>{children}</SwapDependenciesContext.Provider>
+  )
 }

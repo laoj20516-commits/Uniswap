@@ -1,3 +1,5 @@
+import { UniversalRouterVersion } from './deploy-addresses.js';
+
 /**
  * CommandTypes
  * @description Flags that modify a command's execution
@@ -11,6 +13,8 @@ declare enum CommandType {
     SWEEP = 4,
     TRANSFER = 5,
     PAY_PORTION = 6,
+    /** Mainnet UR only; SDK maps to PAY_PORTION when parsing legacy calldata. */
+    PAY_PORTION_FULL_PRECISION = 7,
     V2_SWAP_EXACT_IN = 8,
     V2_SWAP_EXACT_OUT = 9,
     PERMIT2_PERMIT = 10,
@@ -25,10 +29,17 @@ declare enum CommandType {
     V4_POSITION_MANAGER_CALL = 20,
     EXECUTE_SUB_PLAN = 33
 }
+declare const ABI_DEFINITION: {
+    [key in CommandType]: string[];
+};
+type RoutePlannerOptions = {
+    universalRouterVersion?: UniversalRouterVersion;
+};
 declare class RoutePlanner {
     commands: string;
     inputs: string[];
-    constructor();
+    private readonly universalRouterVersion?;
+    constructor(options?: RoutePlannerOptions);
     addSubPlan(subplan: RoutePlanner): void;
     addCommand(type: CommandType, parameters: any[], allowRevert?: boolean): void;
 }
@@ -36,6 +47,11 @@ type RouterCommand = {
     type: CommandType;
     encodedInput: string;
 };
-declare function createCommand(type: CommandType, parameters: any[]): RouterCommand;
+/** Append trailing `uint256[]` min-hop prices when mainnet UR expects 6-field swap ABI. */
+declare function normalizeSwapParameters(type: CommandType, parameters: readonly unknown[], options?: RoutePlannerOptions): {
+    types: string[];
+    params: unknown[];
+};
+declare function createCommand(type: CommandType, parameters: any[], options?: RoutePlannerOptions): RouterCommand;
 
-export { CommandType, RoutePlanner, type RouterCommand, createCommand };
+export { ABI_DEFINITION, CommandType, RoutePlanner, type RoutePlannerOptions, type RouterCommand, createCommand, normalizeSwapParameters };

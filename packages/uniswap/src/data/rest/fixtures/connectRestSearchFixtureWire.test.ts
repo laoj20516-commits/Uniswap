@@ -8,6 +8,12 @@ describe('connectRestSearchFixtureWire', () => {
     expect(searchFixtureBasenameSearchTokens(undefined)).toBeNull()
   })
 
+  it('should return null when searchQuery is missing or blank', () => {
+    expect(searchFixtureBasenameSearchTokens({ chainIds: [1], page: 1, size: 20 })).toBeNull()
+    expect(searchFixtureBasenameSearchTokens({ searchQuery: '', chainIds: [1] })).toBeNull()
+    expect(searchFixtureBasenameSearchTokens({ searchQuery: '   ', chainIds: [1] })).toBeNull()
+  })
+
   it('should match poolsUnaryFixtureBasename on canonical wire from fromJson/toJson', () => {
     const input = {
       searchQuery: 'eth',
@@ -17,7 +23,9 @@ describe('connectRestSearchFixtureWire', () => {
       size: 20,
     }
     const wire = SearchTokensRequest.fromJson(input).toJson() as Record<string, unknown>
-    expect(searchFixtureBasenameSearchTokens(input)).toBe(poolsUnaryFixtureBasename('SearchTokens', wire))
+    expect(searchFixtureBasenameSearchTokens(input)).toBe(
+      poolsUnaryFixtureBasename('SearchTokens', wire),
+    )
   })
 
   it('should be stable for equivalent camelCase vs wire-shaped JSON', () => {

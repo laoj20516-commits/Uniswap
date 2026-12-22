@@ -8,12 +8,14 @@ import { AuthTrigger } from 'uniswap/src/features/auth/types'
 import { useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
-import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { useFormattedTransactionDataForActivity } from 'wallet/src/features/activity/hooks/useFormattedTransactionDataForActivity'
 import { LoadingItem, SectionHeader } from 'wallet/src/features/activity/utils'
 import { SwapSummaryCallbacks } from 'wallet/src/features/transactions/SummaryCards/types'
-import { ActivityItemRenderer, generateActivityItemRenderer } from 'wallet/src/features/transactions/SummaryCards/utils'
+import {
+  ActivityItemRenderer,
+  generateActivityItemRenderer,
+} from 'wallet/src/features/transactions/SummaryCards/utils'
 import { useCreateSwapFormState } from 'wallet/src/features/transactions/hooks'
 import { useMostRecentSwapTx } from 'wallet/src/features/transactions/swap/hooks/useMostRecentSwapTx'
 
@@ -73,7 +75,12 @@ export function useActivityData({
   }, [onRetryGenerator])
 
   const renderActivityItem = useMemo(() => {
-    return generateActivityItemRenderer(<Loader.Transaction />, SectionTitle, swapCallbacks, authTrigger)
+    return generateActivityItemRenderer(
+      <Loader.Transaction />,
+      SectionTitle,
+      swapCallbacks,
+      authTrigger,
+    )
   }, [swapCallbacks, authTrigger])
 
   const { onRetry, isError, sectionData, keyExtractor } = useFormattedTransactionDataForActivity({
@@ -98,7 +105,9 @@ export function useActivityData({
     () => (
       <Flex centered pt="$spacing48" px="$spacing36">
         <BaseCard.EmptyState
-          buttonLabel={isExternalProfile || !onPressEmptyState ? undefined : t('home.activity.empty.button')}
+          buttonLabel={
+            isExternalProfile || !onPressEmptyState ? undefined : t('home.activity.empty.button')
+          }
           description={
             isExternalProfile
               ? t('home.activity.empty.description.external')

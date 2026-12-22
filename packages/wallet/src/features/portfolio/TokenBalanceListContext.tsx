@@ -36,7 +36,9 @@ type TokenBalanceListContextState = {
   onPressToken: (currencyId: CurrencyId) => void
 }
 
-export const TokenBalanceListContext = createContext<TokenBalanceListContextState | undefined>(undefined)
+export const TokenBalanceListContext = createContext<TokenBalanceListContextState | undefined>(
+  undefined,
+)
 
 export function TokenBalanceListContextProvider({
   owner,
@@ -135,14 +137,18 @@ export function TokenBalanceListContextProvider({
     ],
   )
 
-  return <TokenBalanceListContext.Provider value={state}>{children}</TokenBalanceListContext.Provider>
+  return (
+    <TokenBalanceListContext.Provider value={state}>{children}</TokenBalanceListContext.Provider>
+  )
 }
 
 export const useTokenBalanceListContext = (): TokenBalanceListContextState => {
   const context = useContext(TokenBalanceListContext)
 
   if (context === undefined) {
-    throw new Error('`useTokenBalanceListContext` must be used inside of `TokenBalanceListContextProvider`')
+    throw new Error(
+      '`useTokenBalanceListContext` must be used inside of `TokenBalanceListContextProvider`',
+    )
   }
 
   return context

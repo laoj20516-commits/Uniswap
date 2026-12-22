@@ -16,7 +16,9 @@ export type TransactionSettingsContextState = {
   updateTransactionSettings: (newState: Partial<TransactionSettingsState>) => void
 } & TransactionSettingsState
 
-export const TransactionSettingsContext = createContext<TransactionSettingsContextState | undefined>(undefined)
+export const TransactionSettingsContext = createContext<
+  TransactionSettingsContextState | undefined
+>(undefined)
 
 export function TransactionSettingsContextProvider({
   settingKey,
@@ -33,18 +35,6 @@ export function TransactionSettingsContextProvider({
   const datadogEnabled = useFeatureFlag(FeatureFlags.Datadog)
   const v4HooksToggleFFEnabled = useFeatureFlag(FeatureFlags.SwapSettingsV4HooksToggle)
 
-  // Sync jotai atom -> Redux so selectors (e.g. WebUniswapContext) stay in sync (WEB-7763). Saga writes atom directly (Jotai v2 getDefaultStore).
-  useEffect(() => {
-    if (settingKey === TransactionSettingKey.Swap) {
-      appDispatch(
-        setTransactionSettings({
-          settingKey: TransactionSettingKey.Swap,
-          oneClickSwapOverrideDisabled,
-        }),
-      )
-    }
-  }, [oneClickSwapOverrideDisabled, settingKey, appDispatch])
-
   const updateTransactionSettings = useCallback(
     (newState: Partial<TransactionSettingsState>): void => {
       appDispatch(setTransactionSettings({ settingKey, ...newState }))
@@ -52,34 +42,77 @@ export function TransactionSettingsContextProvider({
     [settingKey, appDispatch],
   )
 
+  // Sync external inputs -> Redux in one batched dispatch; skip when values already match to avoid
+  // redundant immutable checks and re-renders (notably when providers remount under modals).
+  useEffect(() => {
+    const patch: Partial<TransactionSettingsState> = {}
+
+    if (
+      autoSlippageTolerance !== undefined &&
+      transactionSettings.autoSlippageTolerance !== autoSlippageTolerance
+    ) {
+      patch.autoSlippageTolerance = autoSlippageTolerance
+    }
+
+    if (
+      settingKey === TransactionSettingKey.Swap &&
+      transactionSettings.oneClickSwapOverrideDisabled !== oneClickSwapOverrideDisabled
+    ) {
+      patch.oneClickSwapOverrideDisabled = oneClickSwapOverrideDisabled
+    }
+
+    if (Object.keys(patch).length > 0) {
+      updateTransactionSettings(patch)
+    }
+  }, [
+    autoSlippageTolerance,
+    oneClickSwapOverrideDisabled,
+    settingKey,
+    transactionSettings.autoSlippageTolerance,
+    transactionSettings.oneClickSwapOverrideDisabled,
+    updateTransactionSettings,
+  ])
+
   useEffect(() => {
     logContextUpdate('TransactionSettingsContext', transactionSettings, datadogEnabled)
   }, [transactionSettings, datadogEnabled])
-
-  useEffect(() => {
-    updateTransactionSettings({ autoSlippageTolerance })
-  }, [autoSlippageTolerance, updateTransactionSettings])
 
   const state = useMemo<TransactionSettingsContextState>(
     (): TransactionSettingsContextState => ({
       ...transactionSettings,
       oneClickSwapOverrideDisabled:
-        settingKey === TransactionSettingKey.Swap ? oneClickSwapOverrideDisabled : transactionSettings.oneClickSwapOverrideDisabled,
+        settingKey === TransactionSettingKey.Swap
+          ? oneClickSwapOverrideDisabled
+          : transactionSettings.oneClickSwapOverrideDisabled,
       updateTransactionSettings,
       selectedProtocols: transactionSettings.selectedProtocols,
-      isV4HookPoolsEnabled: v4HooksToggleFFEnabled ? transactionSettings.isV4HookPoolsEnabled : false,
+      isV4HookPoolsEnabled: v4HooksToggleFFEnabled
+        ? transactionSettings.isV4HookPoolsEnabled
+        : false,
     }),
-    [transactionSettings, oneClickSwapOverrideDisabled, settingKey, updateTransactionSettings, v4HooksToggleFFEnabled],
+    [
+      transactionSettings,
+      oneClickSwapOverrideDisabled,
+      settingKey,
+      updateTransactionSettings,
+      v4HooksToggleFFEnabled,
+    ],
   )
 
-  return <TransactionSettingsContext.Provider value={state}>{children}</TransactionSettingsContext.Provider>
+  return (
+    <TransactionSettingsContext.Provider value={state}>
+      {children}
+    </TransactionSettingsContext.Provider>
+  )
 }
 
 export const useTransactionSettingsContext = (): TransactionSettingsContextState => {
   const swapContext = useContext(TransactionSettingsContext)
 
   if (swapContext === undefined) {
-    throw new Error('`useTransactionSettingsContext` must be used inside of `TransactionSettingsContextProvider`')
+    throw new Error(
+      '`useTransactionSettingsContext` must be used inside of `TransactionSettingsContextProvider`',
+    )
   }
 
   return swapContext

@@ -33,7 +33,12 @@ export function NFTSummaryItem({
         txType={transactionType}
       />
     ),
-    [transaction.chainId, transaction.status, transaction.typeInfo.nftSummaryInfo.imageURL, transactionType],
+    [
+      transaction.chainId,
+      transaction.status,
+      transaction.typeInfo.nftSummaryInfo.imageURL,
+      transactionType,
+    ],
   )
 
   return (

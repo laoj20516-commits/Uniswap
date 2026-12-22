@@ -1,3 +1,7 @@
+import {
+  DEFAULT_PERCENT_FIELD_ID,
+  resolveFormFieldIdentity,
+} from 'components/formFieldIdentity'
 import { InputProps, StyledInput, localeUsesComma } from 'components/NumericalInput'
 import { NumericalInputFontStyle } from 'pages/Swap/common/shared'
 import React, { forwardRef } from 'react'
@@ -12,6 +16,11 @@ const PercentInput = forwardRef<HTMLInputElement, InputProps>(
     const inputRegex = RegExp(inputRegexStr)
     const noDecimalRegex = RegExp(noDecimalRegexStr)
     const locale = useCurrentLocale()
+    const {
+      id: idFromRest,
+      name: nameFromRest,
+      ...restWithoutIdName
+    } = rest as InputProps & { id?: string; name?: string }
 
     const enforcer = (nextUserInput: string) => {
       const sanitizedInput = nextUserInput.replace(/,/g, '.') // Normalize the input
@@ -29,13 +38,21 @@ const PercentInput = forwardRef<HTMLInputElement, InputProps>(
     }
 
     const valueFormattedWithLocale = formatValueWithLocale(value)
+    const { id: fieldId, name: fieldName } = resolveFormFieldIdentity({
+      id: idFromRest,
+      name: nameFromRest,
+      testId,
+      fallbackId: DEFAULT_PERCENT_FIELD_ID,
+    })
 
     return (
       <StyledInput
         minLength={1}
         maxLength={maxDecimals + 2}
-        {...rest}
+        {...restWithoutIdName}
         ref={ref}
+        id={fieldId}
+        name={fieldName}
         value={valueFormattedWithLocale}
         data-testid={testId}
         onChange={(event) => {

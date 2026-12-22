@@ -13,7 +13,10 @@ import { useLocalizedStatsigLanguage } from 'uniswap/src/features/language/hooks
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { openUri } from 'uniswap/src/utils/linking'
 import { isMobileApp } from 'utilities/src/platform'
-import { EXTENSION_FORCED_UPGRADE_HELP_LINK, MOBILE_APP_STORE_LINK } from 'wallet/src/constants/urls'
+import {
+  EXTENSION_FORCED_UPGRADE_HELP_LINK,
+  MOBILE_APP_STORE_LINK,
+} from 'wallet/src/constants/urls'
 import { UpgradeStatus } from 'wallet/src/features/forceUpgrade/types'
 import { SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -35,16 +38,17 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
   const forceUpgradeStatusString = useForceUpgradeStatus()
   const upgradeTextTranslations = useForceUpgradeTranslations()
 
-  const { description: translatedDescription, title: translatedTitle } = useMemo<Translation>(() => {
-    if (!statsigLanguage) {
-      return { description: undefined, title: undefined }
-    }
+  const { description: translatedDescription, title: translatedTitle } =
+    useMemo<Translation>(() => {
+      if (!statsigLanguage) {
+        return { description: undefined, title: undefined }
+      }
 
-    const translation = upgradeTextTranslations[statsigLanguage]
-    return translation
-      ? { description: translation.description, title: translation.title }
-      : { description: undefined, title: undefined }
-  }, [upgradeTextTranslations, statsigLanguage])
+      const translation = upgradeTextTranslations[statsigLanguage]
+      return translation
+        ? { description: translation.description, title: translation.title }
+        : { description: undefined, title: undefined }
+    }, [upgradeTextTranslations, statsigLanguage])
 
   const upgradeStatus = useMemo(() => {
     if (forceUpgradeStatusString === 'recommended') {
@@ -63,7 +67,8 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
 
   const isRecommended = upgradeStatus === UpgradeStatus.Recommended
   const titleText =
-    translatedTitle ?? (isRecommended ? t('forceUpgrade.title.recommendedStatus') : t('forceUpgrade.title'))
+    translatedTitle ??
+    (isRecommended ? t('forceUpgrade.title.recommendedStatus') : t('forceUpgrade.title'))
 
   const descriptionText =
     translatedDescription ??
@@ -71,7 +76,10 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
 
   // signerAccounts could be empty if no seed phrase imported or in onboarding
   const signerAccounts = useSignerAccounts()
-  const mnemonicId = signerAccounts.length > 0 ? (signerAccounts?.[0] as SignerMnemonicAccount)?.mnemonicId : undefined
+  const mnemonicId =
+    signerAccounts.length > 0
+      ? (signerAccounts?.[0] as SignerMnemonicAccount)?.mnemonicId
+      : undefined
 
   const onPressConfirm = async (): Promise<void> => {
     if (isRecommended) {
@@ -80,7 +88,11 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
     if (isMobileApp) {
       await openUri(MOBILE_APP_STORE_LINK, /*openExternalBrowser=*/ true, /*isSafeUri=*/ true)
     } else {
-      await openUri(EXTENSION_FORCED_UPGRADE_HELP_LINK, /*openExternalBrowser=*/ true, /*isSafeUri=*/ true)
+      await openUri(
+        EXTENSION_FORCED_UPGRADE_HELP_LINK,
+        /*openExternalBrowser=*/ true,
+        /*isSafeUri=*/ true,
+      )
     }
   }
 
@@ -220,7 +232,15 @@ function BackgroundDotPattern(): JSX.Element {
         if (dist < 45) {
           const size = 0.1 + (45 - dist) / 20
 
-          return <Circle key={`${row}-${col}`} cx={`${x}%`} cy={`${y}%`} r={size} fill={colors.pinkThemed?.val ?? ''} />
+          return (
+            <Circle
+              key={`${row}-${col}`}
+              cx={`${x}%`}
+              cy={`${y}%`}
+              r={size}
+              fill={colors.pinkThemed?.val ?? ''}
+            />
+          )
         }
         return null
       })

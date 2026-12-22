@@ -8,13 +8,7 @@ import { useCurrency } from 'hooks/Tokens'
 import { useAccount } from 'hooks/useAccount'
 import { useSrcColor } from 'hooks/useColor'
 import { ExploreTab } from 'pages/Explore/constants'
-import { QueryResult } from '@apollo/client'
-import {
-  Chain,
-  Exact,
-  TokenWebQuery,
-  useTokenWebQuery,
-} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { useTokenWebQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import {
   LoadedTDPContext,
   MultiChainMap,
@@ -150,8 +144,7 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
       // `currency.address` is checksummed, whereas the `tokenAddress` url param may not be
       address: (currency?.isNative ? NATIVE_CHAIN_ID : currency?.address) ?? tokenAddress,
       currencyWasFetchedOnChain,
-      // Type assertion to handle monorepo Apollo Client type incompatibility
-      tokenQuery: tokenQuery as unknown as QueryResult<TokenWebQuery, Exact<{ chain: Chain; address?: string }>>,
+      tokenQuery,
       chartState,
       multiChainMap,
       tokenColor,

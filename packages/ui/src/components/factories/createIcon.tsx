@@ -1,8 +1,8 @@
 import type { IconProps as TamaguiIconProps } from '@tamagui/helpers-icon'
 import type { PropsWithoutMediaStyles } from '@tamagui/web'
 import { createElement, forwardRef, useState } from 'react'
-import { SpecificTokens, Stack, View, isWeb, styled, usePropsAndStyle } from 'tamagui'
 import { Svg, SvgProps } from 'react-native-svg'
+import { SpecificTokens, Stack, View, isWeb, styled, usePropsAndStyle } from 'tamagui'
 import { withAnimated } from 'ui/src/components/factories/animated'
 import {
   omitNullIconColorForSvg,
@@ -23,7 +23,10 @@ export type IconPropsBase = Omit<Omit<TamaguiIconProps, 'size' | 'width' | 'heig
 type IconPropsCore = IconPropsBase
 
 /** Core hook input (no `Component` slot — avoids circular `PropsWithoutMediaStyles` + `CreateIconGetIconProps`). */
-type IconUsePropsAndStyleInputCore = Omit<IconPropsCore & { hoverColor?: IconPropsCore['color'] }, 'color' | 'hoverColor'> & {
+type IconUsePropsAndStyleInputCore = Omit<
+  IconPropsCore & { hoverColor?: IconPropsCore['color'] },
+  'color' | 'hoverColor'
+> & {
   color: IconPropsCore['color']
 }
 
@@ -58,7 +61,9 @@ export type IconProps = IconPropsCore & {
 }
 
 export type GeneratedIconProps = IconProps & { hoverColor?: IconProps['color'] }
-export type GeneratedIcon = React.ForwardRefExoticComponent<GeneratedIconProps & React.RefAttributes<Svg>>
+export type GeneratedIcon = React.ForwardRefExoticComponent<
+  GeneratedIconProps & React.RefAttributes<Svg>
+>
 
 const getSize = <Val extends SpecificTokens | number>(val: Val): { width: Val; height: Val } => ({
   width: val,
@@ -83,47 +88,51 @@ export function createIcon({
   getIcon: (props: CreateIconGetIconProps) => JSX.Element
   defaultFill?: string
 }): readonly [GeneratedIcon, GeneratedIcon] {
-  const Icon = forwardRef<Svg, GeneratedIconProps>(({ color, hoverColor: hoverColorProp, ...propsIn }, ref) => {
-    const [hover, setHover] = useState(false)
-    const renderColor = color ?? defaultFill ?? (isWeb ? 'currentColor' : undefined)
-    const hoverColor = hoverColorProp ?? renderColor
+  const Icon = forwardRef<Svg, GeneratedIconProps>(
+    ({ color, hoverColor: hoverColorProp, ...propsIn }, ref) => {
+      const [hover, setHover] = useState(false)
+      const renderColor = color ?? defaultFill ?? (isWeb ? 'currentColor' : undefined)
+      const hoverColor = hoverColorProp ?? renderColor
 
-    const [props, style] = usePropsAndStyle<IconUsePropsAndStyleInput>(
-      {
-        size: '$icon.8',
-        strokeWidth: 8,
-        ...propsIn,
-        color: hover ? hoverColor : renderColor,
-      },
-      {
-        resolveValues: 'value',
-        forComponent: IconFrame,
-      },
-    )
-
-    const mergedForSvg = {
-      ref,
-      ...props,
-      style,
-    }
-    const svgProps = sanitizeTamaguiPropsForSvg(
-      omitNullIconColorForSvg(omitWebNonDomKeysForSvg(mergedForSvg)) as Record<string, unknown>,
-    ) as CreateIconGetIconProps
-
-    const comp = propsIn.Component ? createElement(propsIn.Component, svgProps) : getIcon(svgProps)
-
-    // Only enabled on web because mobile doesn't support hover events
-    // It is also optional because it breaks some layouts
-    if (isWeb && hoverColorProp) {
-      return (
-        <View onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
-          {comp}
-        </View>
+      const [props, style] = usePropsAndStyle<IconUsePropsAndStyleInput>(
+        {
+          size: '$icon.8',
+          strokeWidth: 8,
+          ...propsIn,
+          color: hover ? hoverColor : renderColor,
+        },
+        {
+          resolveValues: 'value',
+          forComponent: IconFrame,
+        },
       )
-    }
 
-    return comp
-  })
+      const mergedForSvg = {
+        ref,
+        ...props,
+        style,
+      }
+      const svgProps = sanitizeTamaguiPropsForSvg(
+        omitNullIconColorForSvg(omitWebNonDomKeysForSvg(mergedForSvg)) as Record<string, unknown>,
+      ) as CreateIconGetIconProps
+
+      const comp = propsIn.Component
+        ? createElement(propsIn.Component, svgProps)
+        : getIcon(svgProps)
+
+      // Only enabled on web because mobile doesn't support hover events
+      // It is also optional because it breaks some layouts
+      if (isWeb && hoverColorProp) {
+        return (
+          <View onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
+            {comp}
+          </View>
+        )
+      }
+
+      return comp
+    },
+  )
 
   Icon.displayName = name
 

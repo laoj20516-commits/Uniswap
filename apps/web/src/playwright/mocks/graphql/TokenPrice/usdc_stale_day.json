@@ -1,0 +1,62 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "chain": "ETHEREUM",
+      "market": {
+        "id": "market-usdc",
+        "price": null,
+        "ohlc": [
+          {
+            "id": "ohlc-0",
+            "timestamp": 1700000000,
+            "open": { "id": "o-0", "value": 1.0, "__typename": "Amount" },
+            "high": { "id": "h-0", "value": 1.05, "__typename": "Amount" },
+            "low": { "id": "l-0", "value": 0.97, "__typename": "Amount" },
+            "close": { "id": "c-0", "value": 1.01, "__typename": "Amount" },
+            "__typename": "TimestampedOhlc"
+          },
+          {
+            "id": "ohlc-1",
+            "timestamp": 1700001200,
+            "open": { "id": "o-1", "value": 1.01, "__typename": "Amount" },
+            "high": { "id": "h-1", "value": 1.06, "__typename": "Amount" },
+            "low": { "id": "l-1", "value": 0.98, "__typename": "Amount" },
+            "close": { "id": "c-1", "value": 1.02, "__typename": "Amount" },
+            "__typename": "TimestampedOhlc"
+          },
+          {
+            "id": "ohlc-2",
+            "timestamp": 1700002400,
+            "open": { "id": "o-2", "value": 1.02, "__typename": "Amount" },
+            "high": { "id": "h-2", "value": 1.07, "__typename": "Amount" },
+            "low": { "id": "l-2", "value": 0.99, "__typename": "Amount" },
+            "close": { "id": "c-2", "value": 1.03, "__typename": "Amount" },
+            "__typename": "TimestampedOhlc"
+          },
+          {
+            "id": "ohlc-3",
+            "timestamp": 1700003600,
+            "open": { "id": "o-3", "value": 1.03, "__typename": "Amount" },
+            "high": { "id": "h-3", "value": 1.08, "__typename": "Amount" },
+            "low": { "id": "l-3", "value": 1.0, "__typename": "Amount" },
+            "close": { "id": "c-3", "value": 1.04, "__typename": "Amount" },
+            "__typename": "TimestampedOhlc"
+          },
+          {
+            "id": "ohlc-4",
+            "timestamp": 1700004800,
+            "open": { "id": "o-4", "value": 1.04, "__typename": "Amount" },
+            "high": { "id": "h-4", "value": 1.09, "__typename": "Amount" },
+            "low": { "id": "l-4", "value": 1.01, "__typename": "Amount" },
+            "close": { "id": "c-4", "value": 1.05, "__typename": "Amount" },
+            "__typename": "TimestampedOhlc"
+          }
+        ],
+        "__typename": "TokenMarket"
+      },
+      "__typename": "Token"
+    }
+  }
+}

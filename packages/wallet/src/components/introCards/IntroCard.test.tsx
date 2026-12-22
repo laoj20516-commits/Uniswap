@@ -1,6 +1,11 @@
 import { Wallet } from 'ui/src/components/icons'
 import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/types'
-import { CardType, IntroCard, IntroCardGraphicType, IntroCardProps } from 'wallet/src/components/introCards/IntroCard'
+import {
+  CardType,
+  IntroCard,
+  IntroCardGraphicType,
+  IntroCardProps,
+} from 'wallet/src/components/introCards/IntroCard'
 import { render, screen } from 'wallet/src/test/test-utils'
 
 describe(IntroCard, () => {

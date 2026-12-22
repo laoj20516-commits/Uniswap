@@ -1,0 +1,59 @@
+# Isolated Hardhat process for gas snapshot tests (SwapRouter.gas.spec.ts).
+# Avoids sharing chain state with the full contract suite in the same job, and
+# pairs with exact devDependency pins in packages/swap-router-contracts/package.json.
+name: Swap-router gas snapshots
+
+on:
+  pull_request:
+    paths:
+      - 'packages/swap-router-contracts/**'
+      - 'packages/snapshot-gas-cost/**'
+      - 'packages/v2-core/**'
+      - 'packages/v3-core/**'
+      - 'packages/v3-periphery/**'
+      - '.github/workflows/swap-router-contracts-gas.yml'
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'packages/swap-router-contracts/**'
+      - 'packages/snapshot-gas-cost/**'
+      - 'packages/v2-core/**'
+      - 'packages/v3-core/**'
+      - 'packages/v3-periphery/**'
+      - '.github/workflows/swap-router-contracts-gas.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: swap-router-gas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swap-router-gas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Compile v2/v3-core + periphery artifacts (SwapRouter gas fixtures)
+        run: |
+          yarn workspace @laotl5342/v2-core compile
+          yarn workspace @laotl5342/v3-core compile
+          yarn workspace @laotl5342/v3-periphery compile
+
+      - name: Compile swap-router contracts
+        run: yarn workspace @laotl5342/swap-router-contracts compile
+
+      - name: Gas snapshot tests (isolated process)
+        run: yarn workspace @laotl5342/swap-router-contracts test:gas

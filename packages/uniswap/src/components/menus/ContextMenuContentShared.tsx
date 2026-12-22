@@ -48,12 +48,7 @@ function createItemPressHandler(
 
 type MenuContentItemsProps = Pick<
   MenuContentProps,
-  | 'items'
-  | 'handleCloseMenu'
-  | 'onPressAny'
-  | 'closeDelayOffsetMs'
-  | 'itemHeight'
-  | 'itemIconSize'
+  'items' | 'handleCloseMenu' | 'onPressAny' | 'closeDelayOffsetMs' | 'itemHeight' | 'itemIconSize'
 > & {
   variant: 'small' | 'medium'
 }
@@ -81,9 +76,7 @@ export function MenuContentItems({
               label={label}
               textColor={textColor}
               icon={
-                Icon && (
-                  <Icon size={itemIconSize ?? '$icon.16'} color={iconColor ?? '$neutral2'} />
-                )
+                Icon && <Icon size={itemIconSize ?? '$icon.16'} color={iconColor ?? '$neutral2'} />
               }
               height={itemHeight}
               disabled={disabled}

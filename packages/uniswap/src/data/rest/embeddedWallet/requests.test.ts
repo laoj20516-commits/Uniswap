@@ -4,6 +4,10 @@ import {
   RegistrationOptions,
 } from '@uniswap/client-embeddedwallet/dist/uniswap/embeddedwallet/v1/service_pb'
 import {
+  embeddedWalletRpcTestState,
+  type EmbeddedWalletRpcMocks,
+} from 'uniswap/src/data/rest/embeddedWallet/embeddedWalletTestRpcState'
+import {
   fetchChallengeRequest,
   fetchCreateWalletRequest,
   fetchDeleteAuthenticatorRequest,
@@ -17,15 +21,13 @@ import {
   fetchSignTypedDataRequest,
   fetchWalletSigninRequest,
 } from 'uniswap/src/data/rest/embeddedWallet/requests'
-import {
-  embeddedWalletRpcTestState,
-  type EmbeddedWalletRpcMocks,
-} from 'uniswap/src/data/rest/embeddedWallet/embeddedWalletTestRpcState'
 
 function getEmbeddedWalletRpcMocks(): EmbeddedWalletRpcMocks {
   const mocks = embeddedWalletRpcTestState.mocks
   if (!mocks) {
-    throw new Error('Embedded wallet RPC mocks not initialized (expected @connectrpc/connect jest mock)')
+    throw new Error(
+      'Embedded wallet RPC mocks not initialized (expected @connectrpc/connect jest mock)',
+    )
   }
   return mocks
 }
@@ -39,7 +41,8 @@ jest.mock('uniswap/src/data/rest/base', () => ({
 }))
 
 jest.mock('@connectrpc/connect', () => {
-  const rpcTestModule = require('./embeddedWalletTestRpcState') as typeof import('./embeddedWalletTestRpcState')
+  const rpcTestModule =
+    require('./embeddedWalletTestRpcState') as typeof import('./embeddedWalletTestRpcState')
   const mocks: EmbeddedWalletRpcMocks = {
     challenge: jest.fn().mockResolvedValue({}),
     securedChallenge: jest.fn().mockResolvedValue({}),
@@ -116,8 +119,14 @@ describe('embeddedWallet requests', () => {
     await fetchSignTypedDataRequest({ typedDataBatch: ['td1'], credential: 'c2' })
 
     expect(rpc.signMessages).toHaveBeenCalledWith({ messages: ['m1'], credential: 'c1' })
-    expect(rpc.signTransactions).toHaveBeenCalledWith({ transactions: ['t1'], credential: undefined })
-    expect(rpc.signTypedDataBatch).toHaveBeenCalledWith({ typedDataBatch: ['td1'], credential: 'c2' })
+    expect(rpc.signTransactions).toHaveBeenCalledWith({
+      transactions: ['t1'],
+      credential: undefined,
+    })
+    expect(rpc.signTypedDataBatch).toHaveBeenCalledWith({
+      typedDataBatch: ['td1'],
+      credential: 'c2',
+    })
   })
 
   it('should map encryptionKey to b64EncryptionPublicKey for exportSeedPhrase', async () => {

@@ -1,5 +1,5 @@
-import type { LoggerErrorContext } from 'utilities/src/logger/types'
 import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
+import type { LoggerErrorContext } from 'utilities/src/logger/types'
 
 const MAX_ENTRIES = 500
 

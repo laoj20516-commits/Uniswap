@@ -18,7 +18,7 @@ import {
 } from 'state/transactions/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { mocked } from 'test-utils/mocked'
-import { act } from 'test-utils/render'
+import { act, waitFor } from 'test-utils/render'
 import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import {
@@ -344,7 +344,7 @@ describe('parseLocalActivity', () => {
   })
 
   it('only returns activity for the current account', async () => {
-    const { result: result1, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount1))
+    const { result: result1 } = await renderHookAndFlush(() => useLocalActivities(mockAccount1))
     const { result: result2 } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await waitFor(() => {
@@ -354,7 +354,7 @@ describe('parseLocalActivity', () => {
   })
 
   it('Properly uses correct tense of activity title based on tx status', async () => {
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -375,7 +375,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Swap exact input to Activity type', async () => {
     const hash = mockHash('0xswap_exact_input')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -399,7 +399,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Swap exact output to Activity type', async () => {
     const hash = mockHash('0xswap_exact_output')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -423,7 +423,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Approval to Activity type', async () => {
     const hash = mockHash('0xapproval')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -444,7 +444,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Revoke Approval to Activity type', async () => {
     const hash = mockHash('0xrevoke_approval')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -464,7 +464,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Wrap to Activity type', async () => {
     const hash = mockHash('0xwrap')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     const native = nativeOnChain(mockChainId)
 
@@ -490,7 +490,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts Unwrap to Activity type', async () => {
     const hash = mockHash('0xunwrap')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     const native = nativeOnChain(mockChainId)
 
@@ -516,7 +516,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts AddLiquidityV3 to Activity type', async () => {
     const hash = mockHash('0xadd_liquidity_v3')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -540,7 +540,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts RemoveLiquidityV3 to Activity type', async () => {
     const hash = mockHash('0xremove_liquidity_v3')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -564,7 +564,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts RemoveLiquidityV2 to Activity type', async () => {
     const hash = mockHash('0xadd_liquidity_v2')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -588,7 +588,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts CollectFees to Activity type', async () => {
     const hash = mockHash('0xcollect_fees')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {
@@ -612,7 +612,7 @@ describe('parseLocalActivity', () => {
 
   it('Adapts MigrateLiquidityV3 to Activity type', async () => {
     const hash = mockHash('0xmigrate_v3_liquidity')
-    const { result, waitFor } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
+    const { result } = await renderHookAndFlush(() => useLocalActivities(mockAccount2))
 
     await act(async () => {
       await waitFor(() => {

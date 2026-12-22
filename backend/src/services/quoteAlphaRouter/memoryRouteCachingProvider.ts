@@ -12,7 +12,7 @@ import {
 } from '@uniswap/smart-order-router'
 import type { SwapOptions } from '@uniswap/smart-order-router'
 import { ChainId, Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
-import { Protocol } from '@uniswap/router-sdk'
+import { Protocol } from '@laotl5342/router-sdk'
 
 function wrappedAddressLower(currency: Currency): string {
   return currency.wrapped.address.toLowerCase()

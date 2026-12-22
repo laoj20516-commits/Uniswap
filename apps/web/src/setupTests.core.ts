@@ -12,12 +12,26 @@ import 'jest-styled-components' // adds style diffs to snapshot tests
 // MOB-2826 + Tamagui Web DOM：共用 `config/jest-presets/jest/registerWebSnapshotSerializers.cjs`（require 避免 tsconfig 纳入仓库根下 .cjs）
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('../../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs')
-import 'polyfills' // add polyfills
+import 'polyfills' // add polyfills — assumes browser/`jsdom` `window` (upstream contract)
+
+// Upstream setupTests: jsdom has no ResizeObserver; production `polyfills.ts` does not shim it (browsers do).
+// Intentionally on `globalThis` — Jest harness polyfill, not app CSR code (see `browserDom.ts`).
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+}
+
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
-import { installJestNockCompatibleFetch } from 'test-utils/jestNockCompatibleFetch'
+import {
+  installJestNockCompatibleFetch,
+  reapplyJestNockCompatibleFetchBindings,
+} from 'test-utils/jestNockCompatibleFetch'
 
 // Apollo `HttpLink` 使用 `globalThis.fetch`；见 `jestNockCompatibleFetch` 说明。
-if (process.env.RUN_ROUTING_INTEGRATION !== '1') {
+if (!jestLiveChainNetworking()) {
   installJestNockCompatibleFetch()
 }
 
@@ -26,9 +40,21 @@ function routingIntegrationLive(): boolean {
   return process.env.RUN_ROUTING_INTEGRATION === '1'
 }
 
+/** Local Anvil fork integration (position token URI, swap E2E fork gas): real TCP to `127.0.0.1:8545`. */
+function anvilForkIntegrationLive(): boolean {
+  return (
+    process.env.RUN_SWAP_E2E_FORK_GAS === '1' ||
+    process.env.RUN_POSITION_TOKEN_URI_ANVIL === '1'
+  )
+}
+
+function jestLiveChainNetworking(): boolean {
+  return routingIntegrationLive() || anvilForkIntegrationLive()
+}
+
 // `.env.defaults` 常设 `REACT_APP_LOCAL_ANVIL_FORK=true` 把主网指到 `127.0.0.1:8545`；Jest 默认无 Anvil，
 // wagmi eth_call 会 ECONNREFUSED。非路由集成单测显式关闭，走 `jestLocalhostApiNocks` 已拦截的 RPC。
-if (!routingIntegrationLive()) {
+if (!jestLiveChainNetworking()) {
   const envWritable = process.env as Record<string, string | undefined>
   // 与 `REACT_APP_LOCAL_ANVIL_FORK=false` 配套：优先同源 `/api/rpc`（见 `jestLocalhostApiNocks`），避免链上读落到未 nock 的公共 RPC。
   envWritable.REACT_APP_LOCAL_ANVIL_FORK = 'false'
@@ -50,11 +76,26 @@ import { mocked } from 'test-utils/mocked'
 import { clearJestErc20SymbolReadFixtures } from 'test-utils/jestErc20RpcReadFixtures'
 import { clearJestTokenGraphqlFixtures } from 'test-utils/jestTokenGraphqlFixtures'
 import { resetWebTestQueryClient } from 'test-utils/webTestQueryClient'
+import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
+import { resetStatsigUnitTestClient } from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { mockLocalizationContext } from 'uniswap/src/test/mocks/locale'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
-// Mock EXPO_OS environment variable
+// TanStack `notifyManager` wiring: CJS preset (same pattern as `registerWebSnapshotSerializers.cjs` above).
+/* eslint-disable @typescript-eslint/no-require-imports -- Jest CJS preset; not in TS program */
+const {
+  flushTanStackQueryNotifyManager,
+  installActWrappedRequestAnimationFrame,
+  installTanStackQueryNotifyManagerAct,
+} = require('../../../config/jest-presets/jest/tanstack-query-notify-manager-act.cjs')
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+// TanStack `notifyManager` defaults to `setTimeout` batches outside RTL `act` → post-test macrotasks / open handles.
+installTanStackQueryNotifyManagerAct(act)
+installActWrappedRequestAnimationFrame(act)
+
+// Expo platform stub for shared packages that read `process.env.EXPO_OS` under web Jest (not a DOM guard).
 process.env.EXPO_OS = 'web'
 
 // Fallbacks only when .env.defaults was not loaded (e.g. CI without the file); otherwise use real config from .env.defaults
@@ -78,6 +119,66 @@ if (typeof window === 'undefined') {
   throw new Error(
     '[setupTests] `window` is missing. Use Jest `testEnvironment: "jsdom"` (apps/web default). For Node-only suites, use a config with empty `setupFilesAfterEnv` (see `jest.craco-webpack.config.cjs`).',
   )
+}
+
+// Rive WASM in Jest: jsdom lacks Path2D; Node WebAssembly rejects jsdom Response in instantiateStreaming.
+if (typeof globalThis.Path2D === 'undefined') {
+  class Path2DPolyfill implements Path2D {
+    addPath(_path: Path2D, _transform?: DOMMatrix2DInit): void {}
+    arc(
+      _x: number,
+      _y: number,
+      _radius: number,
+      _startAngle: number,
+      _endAngle: number,
+      _counterclockwise?: boolean,
+    ): void {}
+    arcTo(_x1: number, _y1: number, _x2: number, _y2: number, _radius: number): void {}
+    bezierCurveTo(
+      _cp1x: number,
+      _cp1y: number,
+      _cp2x: number,
+      _cp2y: number,
+      _x: number,
+      _y: number,
+    ): void {}
+    closePath(): void {}
+    ellipse(
+      _x: number,
+      _y: number,
+      _radiusX: number,
+      _radiusY: number,
+      _rotation: number,
+      _startAngle: number,
+      _endAngle: number,
+      _counterclockwise?: boolean,
+    ): void {}
+    lineTo(_x: number, _y: number): void {}
+    moveTo(_x: number, _y: number): void {}
+    quadraticCurveTo(_cpx: number, _cpy: number, _x: number, _y: number): void {}
+    rect(_x: number, _y: number, _w: number, _h: number): void {}
+    roundRect(
+      _x: number,
+      _y: number,
+      _w: number,
+      _h: number,
+      _radii?: number | DOMPointInit | (number | DOMPointInit)[],
+    ): void {}
+  }
+  globalThis.Path2D = Path2DPolyfill as typeof Path2D
+}
+if (typeof WebAssembly !== 'undefined' && typeof WebAssembly.instantiateStreaming === 'function') {
+  const originalInstantiateStreaming = WebAssembly.instantiateStreaming.bind(WebAssembly)
+  WebAssembly.instantiateStreaming = async (source, importObject) => {
+    try {
+      return await originalInstantiateStreaming(source, importObject)
+    } catch {
+      const response = source instanceof Response ? source : await source
+      const buffer = await response.arrayBuffer()
+      const result = await WebAssembly.instantiate(buffer, importObject)
+      return { module: result.module, instance: result.instance }
+    }
+  }
 }
 
 // Polyfill browser APIs (Jest worker runs on Node; jsdom provides `window`.)
@@ -445,6 +546,10 @@ failOnConsole({
     if (methodName === 'info' && typeof message === 'string' && message.includes('No cached balances data')) {
       return true
     }
+    // Rive canvas runtime in jsdom has no WebGL; expected when loading real wasm fixtures in Jest.
+    if (methodName === 'log' && typeof message === 'string' && message.includes('No WebGL support')) {
+      return true
+    }
     return false
   },
   // Align with `jest-fail-on-console`: `allowMessage(message, methodName, context)` — second arg is the
@@ -552,8 +657,24 @@ function flushMacroTasks(): Promise<void> {
   })
 }
 
+function getComputedStyleFromInlineStyles(element: Element): CSSStyleDeclaration {
+  const computed = new CSSStyleDeclaration()
+  if (element instanceof HTMLElement) {
+    const inline = element.style
+    for (let i = 0; i < inline.length; i++) {
+      const prop = inline.item(i)
+      if (prop) {
+        computed.setProperty(prop, inline.getPropertyValue(prop))
+      }
+    }
+  }
+  return computed
+}
+
 beforeEach(() => {
-  mocked(window.getComputedStyle).mockImplementation(() => new CSSStyleDeclaration())
+  mocked(window.getComputedStyle).mockImplementation((element: Element) =>
+    getComputedStyleFromInlineStyles(element),
+  )
   mocked(useWeb3React).mockReturnValue({
     chainId: 1,
     provider: {} as any,
@@ -570,11 +691,12 @@ beforeEach(() => {
 
   // `afterEach` 里 `nock.restore()` 会卸掉对 http/https 的拦截；下一用例须在禁网前重新 `activate()`，否则
   // 持久 nock（`jestLocalhostApiNocks`）不生效，外链与 `/api/rpc` 会走真实 TCP → jsdom `AggregateError`。
-  if (!routingIntegrationLive()) {
+  if (!jestLiveChainNetworking()) {
     if (!isActive()) {
       activate()
     }
     disableNetConnect()
+    reapplyJestNockCompatibleFetchBindings()
     // `afterEach` 的 `restoreNetConnect()` 会 `nock.restore()` 卸掉全部拦截器；每例禁网后重装持久桩。
     installPersistentLocalhostApiNocks()
   }
@@ -588,16 +710,23 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  cleanup()
   clearJestTokenGraphqlFixtures()
   clearJestErc20SymbolReadFixtures()
-  await resetWebTestQueryClient()
-  if (!routingIntegrationLive()) {
-    restoreNetConnect()
-  }
-  // 避免个别用例 `useFakeTimers` 泄漏到同 worker 后续文件（与 testing 基线一致）。
+  // Cancel in-flight queries before RTL `cleanup()` so observers do not schedule post-unmount work
+  // (aligned with `packages/uniswap/jest-setup-after-env.js`).
   if (!routingIntegrationLive()) {
     jest.useRealTimers()
+  }
+  SharedQueryClient.getMutationCache().clear()
+  await SharedQueryClient.cancelQueries(undefined, { silent: true })
+  await resetWebTestQueryClient()
+  await flushTanStackQueryNotifyManager(act)
+  // Unmount RTL tree before Statsig shutdown so gate hooks are not re-run on a torn-down provider.
+  cleanup()
+  await resetStatsigUnitTestClient()
+  SharedQueryClient.clear()
+  if (!jestLiveChainNetworking()) {
+    restoreNetConnect()
   }
   console.debug = originalConsoleDebug
   // Drain React microtasks after teardown (matches `packages/utilities/jest-setup.js` pattern).

@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   ExclusiveFillerValidation,
   ExclusiveFillerValidationInterface,
-} from "../ExclusiveFillerValidation.js";
+} from "../ExclusiveFillerValidation";
 
 const _abi = [
   {

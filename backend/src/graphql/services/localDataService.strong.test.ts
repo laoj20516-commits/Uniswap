@@ -7,13 +7,20 @@ import fs from 'fs'
 import path from 'path'
 
 /** Jest cwd is backend/; avoid import.meta so ts-jest need not target ESM-only module modes. */
-const fixtureDir = path.join(process.cwd(), 'src/graphql/services/__fixtures__/localDataService-runtime')
+const fixtureDir = path.join(
+  process.cwd(),
+  'src/graphql/services/__fixtures__/localDataService-runtime',
+)
 
 jest.mock('../../utils/runtimePaths.js', () => {
   const pathMod = require('path') as typeof import('path')
-  const dir = pathMod.join(process.cwd(), 'src/graphql/services/__fixtures__/localDataService-runtime')
+  const dir = pathMod.join(
+    process.cwd(),
+    'src/graphql/services/__fixtures__/localDataService-runtime',
+  )
   return {
     __esModule: true,
+    getRepoRootDir: () => pathMod.join(process.cwd(), '..'),
     getBackendWebDir: () => dir,
     getAppsWebPublicDir: () => dir,
   }
@@ -27,17 +34,17 @@ jest.mock('../../services/listsStore.js', () => ({
 
 import {
   clearCaches,
-  getLocalTokens,
-  getLocalToken,
-  getLocalLogoPath,
-  getLocalPoolsByChainId,
-  getLocalPool,
-  getLocalPoolTicks,
+  createLocalDataSourceApi,
   getLocalHistoricalPrice,
   getLocalHistoricalTVL,
-  createLocalDataSourceApi,
-  getPoolIdToAddressMap,
+  getLocalLogoPath,
+  getLocalPool,
+  getLocalPoolsByChainId,
+  getLocalPoolTicks,
+  getLocalToken,
+  getLocalTokens,
   getLocalTransactionsByChainAndVersion,
+  getPoolIdToAddressMap,
 } from './localDataService.js'
 
 function writeJson(fileName: string, data: unknown): void {
@@ -62,9 +69,30 @@ beforeEach(() => {
 
   writeJson('unifiedDataSource.json', {
     tokens: [
-      { id: `1:${TOKEN_X}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_X, symbol: 'U_X', decimals: 18 },
-      { id: `1:${WETH}`, chain: 'ETHEREUM', chainId: 1, address: WETH, symbol: 'WETH', decimals: 18 },
-      { id: `1:${NATIVE_PLACEHOLDER}`, chain: 'ETHEREUM', chainId: 1, address: NATIVE_PLACEHOLDER, symbol: 'ETH', decimals: 18 },
+      {
+        id: `1:${TOKEN_X}`,
+        chain: 'ETHEREUM',
+        chainId: 1,
+        address: TOKEN_X,
+        symbol: 'U_X',
+        decimals: 18,
+      },
+      {
+        id: `1:${WETH}`,
+        chain: 'ETHEREUM',
+        chainId: 1,
+        address: WETH,
+        symbol: 'WETH',
+        decimals: 18,
+      },
+      {
+        id: `1:${NATIVE_PLACEHOLDER}`,
+        chain: 'ETHEREUM',
+        chainId: 1,
+        address: NATIVE_PLACEHOLDER,
+        symbol: 'ETH',
+        decimals: 18,
+      },
     ],
     pools: [
       {
@@ -117,8 +145,22 @@ beforeEach(() => {
   })
 
   writeJson('localTokens.json', [
-    { id: `1:${TOKEN_X}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_X, symbol: 'L_X', decimals: 18 },
-    { id: `1:${TOKEN_Y}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_Y, symbol: 'L_Y', decimals: 18 },
+    {
+      id: `1:${TOKEN_X}`,
+      chain: 'ETHEREUM',
+      chainId: 1,
+      address: TOKEN_X,
+      symbol: 'L_X',
+      decimals: 18,
+    },
+    {
+      id: `1:${TOKEN_Y}`,
+      chain: 'ETHEREUM',
+      chainId: 1,
+      address: TOKEN_Y,
+      symbol: 'L_Y',
+      decimals: 18,
+    },
     // 错误 chain + 正确 chainId：应保留 1301 并对齐为 ASTROCHAIN_SEPOLIA（前端 chainInfo UnichainSepolia → Gql ASTROCHAIN_SEPOLIA）
     {
       id: `1301:${WETH_L2_SHARED}`,
@@ -131,14 +173,42 @@ beforeEach(() => {
   ])
 
   writeJson('stablecoins.json', [
-    { id: `1:${TOKEN_Z}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_Z, symbol: 'S_Z', decimals: 6 },
-    { id: `1:${TOKEN_X}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_X, symbol: 'S_X', decimals: 6 },
+    {
+      id: `1:${TOKEN_Z}`,
+      chain: 'ETHEREUM',
+      chainId: 1,
+      address: TOKEN_Z,
+      symbol: 'S_Z',
+      decimals: 6,
+    },
+    {
+      id: `1:${TOKEN_X}`,
+      chain: 'ETHEREUM',
+      chainId: 1,
+      address: TOKEN_X,
+      symbol: 'S_X',
+      decimals: 6,
+    },
   ])
 
   writeJson('tokenlist.json', {
     tokens: [
-      { id: `1:${TOKEN_W}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_W, symbol: 'T_W', decimals: 18 },
-      { id: `1:${TOKEN_X}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_X, symbol: 'T_X', decimals: 18 },
+      {
+        id: `1:${TOKEN_W}`,
+        chain: 'ETHEREUM',
+        chainId: 1,
+        address: TOKEN_W,
+        symbol: 'T_W',
+        decimals: 18,
+      },
+      {
+        id: `1:${TOKEN_X}`,
+        chain: 'ETHEREUM',
+        chainId: 1,
+        address: TOKEN_X,
+        symbol: 'T_X',
+        decimals: 18,
+      },
     ],
   })
 
@@ -153,9 +223,7 @@ beforeEach(() => {
 
   writeJson('historicalTVL.json', {
     '1': {
-      [TOKEN_X.toLowerCase()]: [
-        { timestamp: 123, value: 1000 },
-      ],
+      [TOKEN_X.toLowerCase()]: [{ timestamp: 123, value: 1000 }],
     },
   })
 
@@ -213,7 +281,9 @@ describe('localDataService strong assertions', () => {
 
   it('aligns chain from chainId when JSON chain label mismatches (matches frontend Unichain Sepolia → ASTROCHAIN_SEPOLIA)', () => {
     const tokens = getLocalTokens()
-    const t = tokens.find((x) => x.chainId === 1301 && String(x.address).toLowerCase() === WETH_L2_SHARED)
+    const t = tokens.find(
+      (x) => x.chainId === 1301 && String(x.address).toLowerCase() === WETH_L2_SHARED,
+    )
     expect(t).toBeDefined()
     expect(t?.chain).toBe('ASTROCHAIN_SEPOLIA')
   })
@@ -309,18 +379,39 @@ describe('localDataService strong assertions', () => {
     )
     expect(String(v3PoolsForPair[0]?.address).toLowerCase()).toBe(POOL_ADDR)
 
-    const v3PoolsForPairByStringChainId = api.getDataSource('v3PoolsForTokenPair', '1' as unknown as number, TOKEN_X, TOKEN_Y) as any[]
+    const v3PoolsForPairByStringChainId = api.getDataSource(
+      'v3PoolsForTokenPair',
+      '1' as unknown as number,
+      TOKEN_X,
+      TOKEN_Y,
+    ) as any[]
     expect(Array.isArray(v3PoolsForPairByStringChainId)).toBe(true)
     expect(v3PoolsForPairByStringChainId.length).toBe(1)
     expect(String(v3PoolsForPairByStringChainId[0]?.address).toLowerCase()).toBe(POOL_ADDR)
-    const v3PoolByStringChainId = api.getDataSource('v3Pool', '1' as unknown as number, POOL_ADDR) as any
+    const v3PoolByStringChainId = api.getDataSource(
+      'v3Pool',
+      '1' as unknown as number,
+      POOL_ADDR,
+    ) as any
     expect(v3PoolByStringChainId?.address?.toLowerCase()).toBe(POOL_ADDR)
-    const v3PoolByInvalidChainId = api.getDataSource('v3Pool', 'bad' as unknown as number, POOL_ADDR) as any
+    const v3PoolByInvalidChainId = api.getDataSource(
+      'v3Pool',
+      'bad' as unknown as number,
+      POOL_ADDR,
+    ) as any
     expect(v3PoolByInvalidChainId).toBe(null)
 
-    const v2Pair = api.getDataSource('v2Pair', 1, '0x9999999999999999999999999999999999999999') as any
+    const v2Pair = api.getDataSource(
+      'v2Pair',
+      1,
+      '0x9999999999999999999999999999999999999999',
+    ) as any
     const v3Pool = api.getDataSource('v3Pool', 1, POOL_ADDR) as any
-    const v4Pool = api.getDataSource('v4Pool', 1, '0x8888888888888888888888888888888888888888') as any
+    const v4Pool = api.getDataSource(
+      'v4Pool',
+      1,
+      '0x8888888888888888888888888888888888888888',
+    ) as any
     expect(v2Pair?.protocolVersion).toBe('V2')
     expect(v3Pool?.address?.toLowerCase()).toBe(POOL_ADDR)
     expect(v4Pool?.protocolVersion).toBe('V4')

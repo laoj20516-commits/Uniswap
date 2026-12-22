@@ -71,7 +71,9 @@ export function mirrorNativeTokenTimeSeriesToWrappedInPlace(
     const series = chainData[sourceKey]
     if (!isNonEmptySeries(series)) {continue}
 
-    chainData[wrappedKey] = JSON.parse(JSON.stringify(series)) as unknown[]
+    const cloned: unknown = JSON.parse(JSON.stringify(series))
+    if (!Array.isArray(cloned)) {continue}
+    chainData[wrappedKey] = cloned
     keysWritten++
     chainsUpdated++
   }

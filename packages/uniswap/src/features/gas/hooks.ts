@@ -1,19 +1,28 @@
-import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { useQueries } from '@tanstack/react-query'
+import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { BigNumber, providers } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isWeb } from 'ui/src'
-import { Warning, WarningAction, WarningLabel, WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
+import {
+  Warning,
+  WarningAction,
+  WarningLabel,
+  WarningSeverity,
+} from 'uniswap/src/components/modals/WarningModal/types'
 import { PollingInterval } from 'uniswap/src/constants/misc'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { createFetchGasFee } from 'uniswap/src/data/apiClients/uniswapApi/UniswapApiClient'
 import { useGasFeeQuery } from 'uniswap/src/data/apiClients/uniswapApi/useGasFeeQuery'
-import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { FormattedUniswapXGasFeeInfo, GasFeeData, GasFeeResult } from 'uniswap/src/features/gas/types'
+import {
+  FormattedUniswapXGasFeeInfo,
+  GasFeeData,
+  GasFeeResult,
+} from 'uniswap/src/features/gas/types'
 import { hasSufficientFundsIncludingGas } from 'uniswap/src/features/gas/utils'
 import { DynamicConfigs, GasStrategies, GasStrategyType } from 'uniswap/src/features/gating/configs'
 import { useStatsigClientStatus } from 'uniswap/src/features/gating/hooks'
@@ -31,7 +40,7 @@ import { CurrencyField } from 'uniswap/src/types/currency'
 import { NumberType } from 'utilities/src/format/types'
 import { useEvent } from 'utilities/src/react/hooks'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
-import { ONE_SECOND_MS } from 'utilities/src/time/time'
+import { ONE_SECOND_MS, reactQueryGcTimeMs } from 'utilities/src/time/time'
 
 // Type aliases for global types
 type Maybe<T> = T | null | undefined
@@ -66,7 +75,10 @@ function isValidGasStrategies(value: unknown): value is GasStrategies {
 }
 
 // Hook to use active GasStrategy for a specific chain.
-export function useActiveGasStrategy(chainId: number | undefined, type: GasStrategyType): GasStrategy {
+export function useActiveGasStrategy(
+  chainId: number | undefined,
+  type: GasStrategyType,
+): GasStrategy {
   const { isStatsigReady } = useStatsigClientStatus()
 
   return useMemo(() => {
@@ -82,7 +94,8 @@ export function useActiveGasStrategy(chainId: number | undefined, type: GasStrat
 
       const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
       const activeStrategy = gasStrategies?.strategies.find(
-        (s) => s.conditions.chainId === chainId && s.conditions.types === type && s.conditions.isActive,
+        (s) =>
+          s.conditions.chainId === chainId && s.conditions.types === type && s.conditions.isActive,
       )
       return activeStrategy ? activeStrategy.strategy : DEFAULT_GAS_STRATEGY
     } catch {
@@ -93,7 +106,10 @@ export function useActiveGasStrategy(chainId: number | undefined, type: GasStrat
 }
 
 // Hook to use shadow GasStrategies for a specific chain.
-export function useShadowGasStrategies(chainId: number | undefined, type: GasStrategyType): GasStrategy[] {
+export function useShadowGasStrategies(
+  chainId: number | undefined,
+  type: GasStrategyType,
+): GasStrategy[] {
   const { isStatsigReady } = useStatsigClientStatus()
 
   return useMemo(() => {
@@ -109,7 +125,12 @@ export function useShadowGasStrategies(chainId: number | undefined, type: GasStr
 
       const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
       const shadowStrategies = gasStrategies?.strategies
-        .filter((s) => s.conditions.chainId === chainId && s.conditions.types === type && !s.conditions.isActive)
+        .filter(
+          (s) =>
+            s.conditions.chainId === chainId &&
+            s.conditions.types === type &&
+            !s.conditions.isActive,
+        )
         .map((s) => s.strategy)
       return shadowStrategies ?? []
     } catch {
@@ -191,12 +212,16 @@ export function useSequentialTransactionGasFees(
 
   const queryResults = useQueries({
     queries: list.map((tx) => ({
-      queryKey: [ReactQueryCacheKey.UniswapApi, uniswapUrls.gasServicePath, { tx, fallbackGasLimit }],
+      queryKey: [
+        ReactQueryCacheKey.UniswapApi,
+        uniswapUrls.gasServicePath,
+        { tx, fallbackGasLimit },
+      ],
       queryFn: (): Promise<GasFeeData> => fetchGasFee({ tx, fallbackGasLimit }),
       enabled: Boolean(tx?.to && tx?.chainId),
       refetchInterval,
       staleTime: pollingIntervalForChain,
-      gcTime: pollingIntervalForChain + 15 * ONE_SECOND_MS,
+      gcTime: reactQueryGcTimeMs(pollingIntervalForChain + 15 * ONE_SECOND_MS),
     })),
   })
 
@@ -251,7 +276,10 @@ export function useFormattedUniswapXGasFeeInfo(
 ): FormattedUniswapXGasFeeInfo | undefined {
   const { convertFiatAmountFormatted } = useLocalizationContext()
 
-  const { value: approvalCostUsd } = useUSDValueOfGasFee(chainId, uniswapXGasBreakdown?.approvalCost)
+  const { value: approvalCostUsd } = useUSDValueOfGasFee(
+    chainId,
+    uniswapXGasBreakdown?.approvalCost,
+  )
   const { value: wrapCostUsd } = useUSDValueOfGasFee(chainId, uniswapXGasBreakdown?.wrapCost)
 
   return useMemo(() => {
@@ -262,7 +290,10 @@ export function useFormattedUniswapXGasFeeInfo(
     // Without uniswapx, the swap would have costed approval price + classic swap fee. A separate wrap tx would not have occurred.
     const preSavingsGasCostUsd =
       Number(approvalCostUsd ?? 0) + Number(uniswapXGasBreakdown?.classicGasUseEstimateUSD ?? 0)
-    const preSavingsGasFeeFormatted = convertFiatAmountFormatted(preSavingsGasCostUsd, NumberType.FiatGasPrice)
+    const preSavingsGasFeeFormatted = convertFiatAmountFormatted(
+      preSavingsGasCostUsd,
+      NumberType.FiatGasPrice,
+    )
 
     // Swap submission will always cost 0, since it's not an on-chain tx.
     const swapFeeFormatted = convertFiatAmountFormatted(0, NumberType.FiatGasPrice)
@@ -271,7 +302,9 @@ export function useFormattedUniswapXGasFeeInfo(
       approvalFeeFormatted: approvalCost
         ? convertFiatAmountFormatted(approvalCostUsd, NumberType.FiatGasPrice)
         : undefined,
-      wrapFeeFormatted: wrapCost ? convertFiatAmountFormatted(wrapCostUsd, NumberType.FiatGasPrice) : undefined,
+      wrapFeeFormatted: wrapCost
+        ? convertFiatAmountFormatted(wrapCostUsd, NumberType.FiatGasPrice)
+        : undefined,
       preSavingsGasFeeFormatted,
       swapFeeFormatted,
       inputTokenSymbol,
@@ -303,7 +336,10 @@ export function useTransactionGasWarning({
 }): Warning | undefined {
   const { chainId, currencyAmounts, currencyBalances } = derivedInfo
   const { t } = useTranslation()
-  const { balance: nativeCurrencyBalance } = useOnChainNativeCurrencyBalance(chainId, account?.address)
+  const { balance: nativeCurrencyBalance } = useOnChainNativeCurrencyBalance(
+    chainId,
+    account?.address,
+  )
 
   const currencyAmountIn = currencyAmounts[CurrencyField.INPUT]
   const currencyBalanceIn = currencyBalances[CurrencyField.INPUT]
@@ -365,7 +401,10 @@ export function useGasFeeFormattedDisplayAmounts<T extends string | undefined>({
   placeholder: T
 }): GasFeeFormattedAmounts<T> {
   const { convertFiatAmountFormatted, formatNumberOrString } = useLocalizationContext()
-  const { value: gasFeeUSD, isLoading: gasFeeUSDIsLoading } = useUSDValueOfGasFee(chainId, gasFee?.displayValue)
+  const { value: gasFeeUSD, isLoading: gasFeeUSDIsLoading } = useUSDValueOfGasFee(
+    chainId,
+    gasFee?.displayValue,
+  )
 
   // In testnet mode, use native currency values as USD pricing may be unreliable
   const { isTestnetModeEnabled } = useEnabledChains()
@@ -394,7 +433,9 @@ export function useGasFeeFormattedDisplayAmounts<T extends string | undefined>({
 
     // Gas fee available, USD not available - return native currency amount (always do this in testnet mode)
     if (!gasFeeUSD || isTestnetModeEnabled) {
-      return gasFee.isLoading || gasFeeUSDIsLoading ? emptyState : `${nativeAmountFormatted} ${nativeCurrency.symbol}`
+      return gasFee.isLoading || gasFeeUSDIsLoading
+        ? emptyState
+        : `${nativeAmountFormatted} ${nativeCurrency.symbol}`
     }
 
     // Gas fee and USD both available

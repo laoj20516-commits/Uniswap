@@ -127,15 +127,24 @@ function transformMatrixIntoCirclePath(
   }
 }
 
-function genMatrix(value: string | QRCodeSegment[], errorCorrectionLevel: QRCodeErrorCorrectionLevel): number[][] {
-  const arr = Array.prototype.slice.call(create(value, { errorCorrectionLevel }).modules.data, 0)
-  const sqrt = Math.sqrt(arr.length)
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-  return arr.reduce(
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    (rows, key, index) => (index % sqrt === 0 ? rows.push([key]) : rows[rows.length - 1].push(key)) && rows,
-    [],
-  )
+/** Row-major matrix via qrcode BitMatrix.size / BitMatrix.get (official API). */
+function genMatrix(
+  value: string | QRCodeSegment[],
+  errorCorrectionLevel: QRCodeErrorCorrectionLevel,
+): number[][] {
+  const { modules } = create(value, { errorCorrectionLevel })
+  const { size } = modules
+  const matrix: number[][] = []
+
+  for (let row = 0; row < size; row++) {
+    const rowValues: number[] = []
+    for (let col = 0; col < size; col++) {
+      rowValues.push(modules.get(row, col))
+    }
+    matrix.push(rowValues)
+  }
+
+  return matrix
 }
 
 /**
@@ -169,7 +178,7 @@ export function QRCode({
   }, [value, size, ecl])
 
   const eyeSize = size * (EYE_SIZE_UNITS / matrix.length)
-  const backgroundColor = inputBackgroundColor ?? (colors?.surface1?.val ?? '#ffffff')
+  const backgroundColor = inputBackgroundColor ?? colors?.surface1?.val ?? '#ffffff'
   const cornerPosition = (size - eyeSize) / EYE_OFFSET_MULTIPLIER
 
   return (
@@ -179,7 +188,14 @@ export function QRCode({
       width={size}
     >
       <Defs>
-        <LinearGradient gradientTransform="rotate(45)" id="grad" x1="0%" x2="100%" y1="0%" y2="100%">
+        <LinearGradient
+          gradientTransform="rotate(45)"
+          id="grad"
+          x1="0%"
+          x2="100%"
+          y1="0%"
+          y2="100%"
+        >
           <Stop offset="0" stopColor={color} stopOpacity="1" />
           <Stop offset="1" stopColor="rgb(0,255,255)" stopOpacity="1" />
           <Stop offset="1" stopColor={undefined} stopOpacity="1" />

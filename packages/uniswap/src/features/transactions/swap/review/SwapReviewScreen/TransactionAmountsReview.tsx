@@ -44,7 +44,10 @@ export function TransactionAmountsReview({
   const isBridgeTrade = (trade && isBridge(trade)) ?? false
 
   const priceUXEnabled = usePriceUXEnabled()
-  const { inputCurrencyAmount, outputCurrencyAmount } = getTradeAmounts(acceptedDerivedSwapInfo, priceUXEnabled)
+  const { inputCurrencyAmount, outputCurrencyAmount } = getTradeAmounts(
+    acceptedDerivedSwapInfo,
+    priceUXEnabled,
+  )
 
   // This should never happen. It's just to keep TS happy.
   if (!inputCurrencyAmount || !outputCurrencyAmount) {
@@ -83,15 +86,25 @@ export function TransactionAmountsReview({
   const shouldDimInput = newTradeRequiresAcceptance && exactCurrencyField === CurrencyField.OUTPUT
   const shouldDimOutput = newTradeRequiresAcceptance && exactCurrencyField === CurrencyField.INPUT
 
-  const isInputIndicative = Boolean(displayTrade?.indicative && exactCurrencyField === CurrencyField.OUTPUT)
-  const isOutputIndicative = Boolean(displayTrade?.indicative && exactCurrencyField === CurrencyField.INPUT)
+  const isInputIndicative = Boolean(
+    displayTrade?.indicative && exactCurrencyField === CurrencyField.OUTPUT,
+  )
+  const isOutputIndicative = Boolean(
+    displayTrade?.indicative && exactCurrencyField === CurrencyField.INPUT,
+  )
 
   // Rebuild currency infos directly from trade object to ensure it matches what is submitted on chain
   const currencyInInfo = useCurrencyInfo(
-    buildCurrencyId(inputCurrencyAmount.currency.chainId, currencyAddress(inputCurrencyAmount.currency)),
+    buildCurrencyId(
+      inputCurrencyAmount.currency.chainId,
+      currencyAddress(inputCurrencyAmount.currency),
+    ),
   )
   const currencyOutInfo = useCurrencyInfo(
-    buildCurrencyId(outputCurrencyAmount.currency.chainId, currencyAddress(outputCurrencyAmount.currency)),
+    buildCurrencyId(
+      outputCurrencyAmount.currency.chainId,
+      currencyAddress(outputCurrencyAmount.currency),
+    ),
   )
 
   if (!currencyInInfo || !currencyOutInfo) {

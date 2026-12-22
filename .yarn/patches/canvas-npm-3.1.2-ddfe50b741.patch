@@ -1,0 +1,172 @@
+diff --git a/install-prebuild.js b/install-prebuild.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..b1bbe5b5ef7d1b77ffbbf22534cb36ff43a42ed5
+--- /dev/null
++++ b/install-prebuild.js
+@@ -0,0 +1,145 @@
++#!/usr/bin/env node
++/**
++ * Production-aligned canvas install (replaces `prebuild-install -r napi || node-gyp rebuild`).
++ *
++ * Why: on restricted networks GitHub prebuild times out; Windows then hits node-gyp without
++ * GTK/cairo (`cairo.h` / C:\\GTK) → YN0009. Official artifact remains Automattic napi prebuild.
++ *
++ * Strategy:
++ * 1) If binding already present → ok
++ * 2) Prefer monorepo `scripts/ensure-native-deps.cjs` (official asset + mirrors + cache)
++ * 3) Else try prebuild-install with binary_host_mirror (mirrors first on win32)
++ * 4) win32: never node-gyp; exit 0 so Yarn Link is clean (postinstall ensure still runs)
++ * 5) non-win32: official node-gyp rebuild fallback
++ */
++'use strict'
++
++const { spawnSync } = require('child_process')
++const fs = require('fs')
++const path = require('path')
++
++function bindingPresent() {
++  return fs.existsSync(path.join(__dirname, 'build', 'Release', 'canvas.node'))
++}
++
++/** Walk up from package dir to find monorepo `scripts/ensure-native-deps.cjs`. */
++function resolveRepoEnsureScript() {
++  let dir = __dirname
++  for (let i = 0; i < 10; i++) {
++    const candidate = path.join(dir, 'scripts', 'ensure-native-deps.cjs')
++    if (fs.existsSync(candidate)) {
++      return candidate
++    }
++    const parent = path.dirname(dir)
++    if (parent === dir) {
++      break
++    }
++    dir = parent
++  }
++  return null
++}
++
++function runEnsureNativeDeps() {
++  const ensure = resolveRepoEnsureScript()
++  if (!ensure) {
++    return false
++  }
++  // Avoid re-entering this install script if ensure ever shells yarn (it does not today).
++  if (process.env.ENSURE_NATIVE_DEPS_RUNNING === '1') {
++    return false
++  }
++  const repoRoot = path.dirname(path.dirname(ensure))
++  process.stderr.write('[canvas] installing official Automattic napi prebuild via yarn ensure:native-deps…\n')
++  const r = spawnSync(process.execPath, [ensure], {
++    cwd: repoRoot,
++    env: { ...process.env, ENSURE_NATIVE_DEPS_RUNNING: '1' },
++    stdio: 'inherit',
++    shell: false,
++  })
++  return r.status === 0 && bindingPresent()
++}
++
++function resolvePrebuildBin() {
++  try {
++    return require.resolve('prebuild-install/bin.js')
++  } catch {
++    return null
++  }
++}
++
++function tryPrebuild(mirror) {
++  const bin = resolvePrebuildBin()
++  if (!bin) {
++    return false
++  }
++  const env = { ...process.env }
++  delete env.npm_config_canvas_binary_host
++  delete env.npm_config_canvas_binary_host_mirror
++  delete env.CANVAS_BINARY_HOST_MIRROR
++  if (mirror) {
++    env.npm_config_canvas_binary_host_mirror = mirror
++  }
++  const r = spawnSync(process.execPath, [bin, '-r', 'napi'], {
++    cwd: __dirname,
++    env,
++    stdio: 'inherit',
++    shell: false,
++  })
++  return r.status === 0 && bindingPresent()
++}
++
++function mirrorHosts() {
++  const envMirror =
++    process.env.CANVAS_BINARY_HOST_MIRROR || process.env.npm_config_canvas_binary_host_mirror || null
++  const defaults = [
++    'https://ghfast.top/https://github.com/Automattic/node-canvas/releases/download',
++    'https://mirror.ghproxy.com/https://github.com/Automattic/node-canvas/releases/download',
++  ]
++  // win32: mirrors first (GitHub often times out ~120s). Others: GitHub first (production default).
++  const ordered =
++    process.platform === 'win32'
++      ? [envMirror, ...defaults, null]
++      : [null, envMirror, ...defaults]
++  return ordered.filter((v, i, a) => v !== undefined && a.indexOf(v) === i)
++}
++
++function main() {
++  if (bindingPresent()) {
++    process.exit(0)
++  }
++
++  if (runEnsureNativeDeps()) {
++    process.exit(0)
++  }
++
++  for (const mirror of mirrorHosts()) {
++    if (tryPrebuild(mirror)) {
++      process.exit(0)
++    }
++  }
++
++  if (process.platform === 'win32') {
++    process.stderr.write(
++      '[canvas] prebuild unavailable during install; skipped node-gyp (needs GTK/cairo). ' +
++        'Root/backend postinstall will run yarn ensure:native-deps.\n',
++    )
++    process.exit(0)
++  }
++
++  let gypBin
++  try {
++    gypBin = require.resolve('node-gyp/bin/node-gyp.js', { paths: [__dirname, process.cwd()] })
++  } catch {
++    process.stderr.write('[canvas] node-gyp not found\n')
++    process.exit(1)
++  }
++  const r = spawnSync(process.execPath, [gypBin, 'rebuild'], {
++    cwd: __dirname,
++    env: process.env,
++    stdio: 'inherit',
++    shell: false,
++  })
++  process.exit(r.status === 0 ? 0 : 1)
++}
++
++main()
+diff --git a/package.json b/package.json
+index 5ad1749900f8b29daf67dd4f1a99d3c5bb4281c4..64667841409a1a9402c470a27d8cb002023c255a 100644
+--- a/package.json
++++ b/package.json
+@@ -32,7 +32,7 @@
+     "test-server": "node test/server.js",
+     "generate-wpt": "node ./test/wpt/generate.js",
+     "test-wpt": "mocha test/wpt/generated/*.js",
+-    "install": "prebuild-install -r napi || node-gyp rebuild",
++    "install": "node ./install-prebuild.js",
+     "tsd": "tsd"
+   },
+   "files": [
+@@ -40,6 +40,7 @@
+     "browser.js",
+     "index.d.ts",
+     "index.js",
++    "install-prebuild.js",
+     "lib/",
+     "src/",
+     "util/"

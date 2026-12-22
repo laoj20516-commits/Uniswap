@@ -1,4 +1,4 @@
-/**
+﻿/**
  * V4Pool Resolver
  *
  * Resolves V4Pool queries by fetching data from V4 subgraph and transforming it

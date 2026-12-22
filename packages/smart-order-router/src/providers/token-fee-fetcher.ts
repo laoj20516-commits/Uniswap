@@ -103,7 +103,7 @@ export class OnChainTokenFeeFetcher implements ITokenFeeFetcher {
       if (usdt) {
         baseTokens.push(usdt)
       }
-    } catch (e) {
+    } catch {
       // USDT not available on this chain
     }
 
@@ -112,7 +112,7 @@ export class OnChainTokenFeeFetcher implements ITokenFeeFetcher {
       if (usdc) {
         baseTokens.push(usdc)
       }
-    } catch (e) {
+    } catch {
       // USDC not available on this chain
     }
 

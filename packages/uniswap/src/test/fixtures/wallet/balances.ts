@@ -1,4 +1,8 @@
-import { Portfolio, Token, TokenBalance } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Portfolio,
+  Token,
+  TokenBalance,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { buildCurrency, getCurrencySafetyInfo } from 'uniswap/src/features/dataApi/utils'
@@ -61,7 +65,10 @@ export const portfolioBalance = createFixture<PortfolioBalance, PortfolioBalance
       logoUrl: balance.token.project?.logoUrl,
       isSpam: balance.token.project?.isSpam,
       spamCode: balance.token.project?.spamCode,
-      safetyInfo: getCurrencySafetyInfo(balance.token.project?.safetyLevel, balance.token.protectionInfo),
+      safetyInfo: getCurrencySafetyInfo(
+        balance.token.project?.safetyLevel,
+        balance.token.protectionInfo,
+      ),
     },
   }
 })
@@ -70,9 +77,11 @@ type PortfolioBalancesOptions = {
   portfolio: Portfolio
 }
 
-export const portfolioBalances = createFixture<PortfolioBalance[], PortfolioBalancesOptions>(() => ({
-  portfolio: portfolio(),
-}))(
+export const portfolioBalances = createFixture<PortfolioBalance[], PortfolioBalancesOptions>(
+  () => ({
+    portfolio: portfolio(),
+  }),
+)(
   ({ portfolio: { tokenBalances } }) =>
     (tokenBalances
       ?.map((balance) => {

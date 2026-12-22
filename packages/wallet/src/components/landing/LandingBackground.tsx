@@ -30,7 +30,10 @@ import {
   SwapElement,
   UniconElement,
 } from 'wallet/src/components/landing/elements'
-import { InnerCircleGradient, OuterCircleGradient } from 'wallet/src/components/landing/landingBackgroundGradients'
+import {
+  InnerCircleGradient,
+  OuterCircleGradient,
+} from 'wallet/src/components/landing/landingBackgroundGradients'
 
 const DEFAULT_INNER_CIRCLE_SIZE = 120
 const DEFAULT_OUTER_CIRCLE_SIZE = 215
@@ -64,7 +67,10 @@ const OnboardingAnimation = ({
   }, [])
 
   const uniswapLogoScale = useSharedValue(1.5)
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: uniswapLogoScale.value }] }), [uniswapLogoScale])
+  const animatedStyle = useAnimatedStyle(
+    () => ({ transform: [{ scale: uniswapLogoScale.value }] }),
+    [uniswapLogoScale],
+  )
 
   useEffect(() => {
     uniswapLogoScale.value = withDelay(
@@ -81,10 +87,19 @@ const OnboardingAnimation = ({
   }, ANIMATED_ELEMENTS_DELAY)
 
   return (
-    <Flex grow justifyContent="center" style={{ transform: isWeb ? 'scale(0.9)' : undefined }} onLayout={onLayout}>
+    <Flex
+      grow
+      justifyContent="center"
+      style={{ transform: isWeb ? 'scale(0.9)' : undefined }}
+      onLayout={onLayout}
+    >
       {showAnimatedElements ? (
         <Flex style={elementsStyle}>
-          <AnimatedElements innerCircleSize={innerCircleSize} outerCircleSize={outerCircleSize} width={boxWidth} />
+          <AnimatedElements
+            innerCircleSize={innerCircleSize}
+            outerCircleSize={outerCircleSize}
+            width={boxWidth}
+          />
         </Flex>
       ) : null}
       <FlexReanimated alignSelf="center" position="absolute" style={animatedStyle}>
@@ -278,7 +293,8 @@ const RotateElement = ({
           scale: 0.9 + (coordinates.isInner ? innerAnimation.value : outerAnimation.value) * 0.1,
         },
         {
-          translateX: Math.cos((rotation.value + coordinates.deg) * coordinates.speed) * coordinates.radius,
+          translateX:
+            Math.cos((rotation.value + coordinates.deg) * coordinates.speed) * coordinates.radius,
         },
         {
           translateY:

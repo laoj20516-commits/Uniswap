@@ -1,9 +1,12 @@
 import defaultTokenList from '@uniswap/default-token-list'
-import fetchTokenList from 'lib/hooks/useTokenList/fetchTokenList'
+import fetchTokenList, { clearFetchTokenListCacheForTests } from 'lib/hooks/useTokenList/fetchTokenList'
+import {
+  assignFetchImplementationEverywhere,
+  reapplyJestNockCompatibleFetchBindings,
+} from 'test-utils/jestNockCompatibleFetch'
 import { getLogger } from 'utilities/src/logger/logger'
 
 const mockFetch = jest.fn()
-const originalFetch = global.fetch
 
 function jsonResponse(data: unknown, init?: { ok?: boolean; status?: number; statusText?: string }): Response {
   const ok = init?.ok ?? true
@@ -17,20 +20,18 @@ function jsonResponse(data: unknown, init?: { ok?: boolean; status?: number; sta
   } as Response
 }
 
-beforeAll(() => {
-  global.fetch = mockFetch as typeof fetch
-})
-
-afterAll(() => {
-  global.fetch = originalFetch
-})
-
 describe('fetchTokenList', () => {
   const resolver = jest.fn()
 
   beforeEach(() => {
     mockFetch.mockReset()
+    clearFetchTokenListCacheForTests()
+    assignFetchImplementationEverywhere(mockFetch as typeof fetch)
     jest.spyOn(getLogger(), 'debug').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    reapplyJestNockCompatibleFetchBindings()
   })
 
   it('throws on an invalid list url', async () => {

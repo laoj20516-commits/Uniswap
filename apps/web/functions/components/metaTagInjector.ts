@@ -1,4 +1,4 @@
-import { MetaTagInjectorInput } from '../../src/shared-cloud/metatags'
+import { MetaTagInjectorInput, resolveMetaDescriptionContent } from '../../src/shared-cloud/metatags'
 
 /**
  * Listener class for Cloudflare's HTMLRewriter {@link https://developers.cloudflare.com/workers/runtime-apis/html-rewriter}
@@ -22,14 +22,15 @@ export class MetaTagInjector implements HTMLRewriterElementContentHandlers {
   }
 
   element(element: Element) {
-    if (this.input.description) {
-      this.append(element, `name="description"`, this.input.description)
+    const description = resolveMetaDescriptionContent(this.input)
+    if (description) {
+      this.append(element, `name="description"`, description)
     }
 
     //Open Graph Tags
     this.appendProperty(element, 'og:title', this.input.title)
-    if (this.input.description) {
-      this.appendProperty(element, 'og:description', this.input.description)
+    if (description) {
+      this.appendProperty(element, 'og:description', description)
     }
     if (this.input.image) {
       this.appendProperty(element, 'og:image', this.input.image)

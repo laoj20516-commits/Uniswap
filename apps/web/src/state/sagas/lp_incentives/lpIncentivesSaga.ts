@@ -5,8 +5,10 @@ import { handleOnChainStep } from 'state/sagas/transactions/utils'
 import type { TransactionTypeInfo } from 'state/transactions/types'
 import { LpIncentivesClaimTransactionStep } from 'state/transactions/types'
 import { call } from 'typed-redux-saga'
+import { isUniverseChainId } from 'uniswap/src/features/chains/types'
 import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import { validateTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { createSaga } from 'uniswap/src/utils/saga'
 
 function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
@@ -26,13 +28,28 @@ function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
       throw new Error('No claim data provided')
     }
 
-    // Check if we need to switch chains
-    if (claimData.claim.chainId !== chainId) {
-      const chainSwitched = yield* call(selectChain, claimData.claim.chainId)
+    // Trading API `TransactionRequest.chainId` → app `UniverseChainId` (same as EVM swap instructions).
+    const claimChainIdNumeric = Number(claimData.claim.chainId)
+    if (!isUniverseChainId(claimChainIdNumeric)) {
+      onFailure(new Error(`Unsupported claim chainId: ${claimData.claim.chainId}`))
+      return
+    }
+
+    if (claimChainIdNumeric !== chainId) {
+      const chainSwitched = yield* call(selectChain, claimChainIdNumeric)
       if (!chainSwitched) {
         onFailure(new Error('Failed to switch to Ethereum mainnet'))
         return
       }
+    }
+
+    const txRequest = validateTransactionRequest({
+      ...claimData.claim,
+      chainId: claimChainIdNumeric,
+    })
+    if (!txRequest) {
+      onFailure(new Error('Invalid LP incentive claim transaction request'))
+      return
     }
 
     const info: TransactionTypeInfo = {
@@ -43,7 +60,7 @@ function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
 
     const step: LpIncentivesClaimTransactionStep = {
       type: TransactionStepType.CollectLpIncentiveRewardsTransactionStep,
-      txRequest: claimData.claim,
+      txRequest,
     }
 
     const hash = (yield* call(handleOnChainStep, {
@@ -54,7 +71,7 @@ function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
       shouldWaitForConfirmation: false,
     })) as string
 
-    popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
+    popupRegistry.addPopup({ type: PopupType.Transaction, hash, chainId: claimChainIdNumeric }, hash, Infinity)
 
     yield* call(onSuccess)
   } catch (error) {

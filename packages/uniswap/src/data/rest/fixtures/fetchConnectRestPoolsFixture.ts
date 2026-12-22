@@ -19,22 +19,30 @@ export async function fetchGetPoolFixtureByBasename(basename: string): Promise<G
   return GetPoolResponse.fromJson(data)
 }
 
-export async function fetchListPoolsFixtureByBasename(basename: string): Promise<ListPoolsResponse> {
+export async function fetchListPoolsFixtureByBasename(
+  basename: string,
+): Promise<ListPoolsResponse> {
   const data = await fetchConnectRestFixtureWrappedData(basename)
   return ListPoolsResponse.fromJson(data)
 }
 
-export async function fetchGetRewardsFixtureByBasename(basename: string): Promise<GetRewardsResponse> {
+export async function fetchGetRewardsFixtureByBasename(
+  basename: string,
+): Promise<GetRewardsResponse> {
   const data = await fetchConnectRestFixtureWrappedData(basename)
   return GetRewardsResponse.fromJson(data)
 }
 
-export async function fetchGetPositionFixtureByBasename(basename: string): Promise<GetPositionResponse> {
+export async function fetchGetPositionFixtureByBasename(
+  basename: string,
+): Promise<GetPositionResponse> {
   const data = await fetchConnectRestFixtureWrappedData(basename)
   return GetPositionResponse.fromJson(data)
 }
 
-export async function fetchListPositionsFixtureByBasename(basename: string): Promise<ListPositionsResponse> {
+export async function fetchListPositionsFixtureByBasename(
+  basename: string,
+): Promise<ListPositionsResponse> {
   const data = await fetchConnectRestFixtureWrappedData(basename)
   return ListPositionsResponse.fromJson(data)
 }

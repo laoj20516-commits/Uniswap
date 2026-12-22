@@ -18,13 +18,18 @@ jest.mock('utilities/src/logger/logger', (): { getLogger: () => Logger } => {
   }
 })
 
-jest.mock('ui/src/components/UniversalImage/internal/PlainImage', (): typeof import('ui/src/components/UniversalImage/internal/PlainImage') => ({
-  ...jest.requireActual('ui/src/components/UniversalImage/internal/PlainImage.web'),
-}))
+jest.mock(
+  'ui/src/components/UniversalImage/internal/PlainImage',
+  (): typeof import('ui/src/components/UniversalImage/internal/PlainImage') => ({
+    ...jest.requireActual('ui/src/components/UniversalImage/internal/PlainImage.web'),
+  }),
+)
 
 describe('TokenLogo', () => {
   it('renders without error', () => {
-    const tree = render(<TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="https://example.com" />)
+    const tree = render(
+      <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="https://example.com" />,
+    )
 
     expect(tree).toMatchSnapshot()
   })
@@ -32,7 +37,11 @@ describe('TokenLogo', () => {
   describe('token image', () => {
     it('renders svg when url is svg', () => {
       const { queryByTestId } = render(
-        <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="https://example.com/image.svg" />,
+        <TokenLogo
+          chainId={UniverseChainId.ArbitrumOne}
+          symbol="DAI"
+          url="https://example.com/image.svg"
+        />,
       )
 
       const tokenRemoteSvg = queryByTestId('svg-token-image')
@@ -44,7 +53,11 @@ describe('TokenLogo', () => {
 
     it('renders image when url is valid and not svg', () => {
       const { queryByTestId } = render(
-        <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="https://example.com/image.png" />,
+        <TokenLogo
+          chainId={UniverseChainId.ArbitrumOne}
+          symbol="DAI"
+          url="https://example.com/image.png"
+        />,
       )
 
       const tokenRemoteSvg = queryByTestId('svg-token-image')
@@ -55,7 +68,9 @@ describe('TokenLogo', () => {
     })
 
     it('renders fallback text when url is not specified', () => {
-      const { queryByText } = render(<TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" />)
+      const { queryByText } = render(
+        <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" />,
+      )
 
       const fallbackText = queryByText('DAI')
 
@@ -64,7 +79,11 @@ describe('TokenLogo', () => {
 
     it('renders image for an absolute path (local file)', () => {
       const { queryByTestId } = render(
-        <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="invalid-url" />,
+        <TokenLogo
+          chainId={UniverseChainId.ArbitrumOne}
+          symbol="DAI"
+          url="/web/token-icons.s3.amazonaws.com/dai.png"
+        />,
       )
 
       const tokenRemoteSvg = queryByTestId('svg-token-image')
@@ -117,7 +136,12 @@ describe('TokenLogo', () => {
 
     it('does not render network logo when hideNetworkLogo is true', () => {
       const { queryByTestId } = render(
-        <TokenLogo hideNetworkLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="https://example.com" />,
+        <TokenLogo
+          hideNetworkLogo
+          chainId={UniverseChainId.ArbitrumOne}
+          symbol="DAI"
+          url="https://example.com"
+        />,
       )
 
       const networkLogo = queryByTestId('network-logo')

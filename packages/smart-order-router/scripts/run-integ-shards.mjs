@@ -3,35 +3,51 @@
  * Windows-friendly entry: finds bash (Git for Windows, PATH, or BASH_PATH)
  * and runs run-integ-shards.sh. If no bash, falls back to `yarn integ-test`.
  *
- * Default RPC is RPC_URL or http://127.0.0.1:8545.
+ * **Official Uniswap integ path (Hardhat mainnet forking):**
+ *   `JSON_RPC_PROVIDER=<archive>` + `jest-environment-hardhat` + `hardhat.fork(FORK_BLOCK)`.
+ *   Match CI: pin `HARDHAT_FORK_BLOCK_NUMBER` to the same block as
+ *   `test/integ/.../alpha-router.integration.test.ts` (`FORK_BLOCK = 20444945`).
+ *   Do **not** point Hardhat at a tip-pinned local Anvil (it cannot rewind to FORK_BLOCK and
+ *   causes native ACCESS_VIOLATION / exit 139 on Windows).
  *
- * **Chain / shards:** `run-integ-shards.sh` skips a shard when its expected chainId ≠ the
- * node’s chainId (`SKIPPED_CHAIN_MISMATCH`). Plain Anvil (no fork) uses chainId **31337**, so
- * mainnet-oriented shards are skipped. To actually run those shards locally, use a **mainnet
- * fork** (chainId 1), e.g. set one of:
- *   - ANVIL_FORK_URL — passed to `anvil --fork-url ...`
- *   - ETH_RPC_URL or MAINNET_RPC_URL — same if ANVIL_FORK_URL is unset
- * Optional: ANVIL_FORK_BLOCK_NUMBER → `--fork-block-number`
- * Or point RPC_URL at an already-running fork / remote RPC for the target chain.
+ * **Hardhat ↔ production Infura eth_call gas (do not lower BATCH_PARAMS for Hardhat):**
+ *   hardhat.config.js: `hardfork: 'cancun'`, `blockGasLimit: 150_000_000` (SOR README).
+ *   Integ: `installSorIntegHardhatForkGasLimit()` so fork activates 150M (empty mine).
+ *   Osaka default hardfork enables EIP-7825 16M tx gas cap → ProviderGasError on quotes.
  *
- * If nothing answers RPC_URL, **AUTO_ANVIL** (default on) may spawn Anvil (see ANVIL_PATH).
- * Alternate ports start at **ANVIL_FREE_PORT_MIN** (default 8547) so Anvil does not bind 8546
- * (reserved by jest-environment-hardhat when JEST_WORKER_ID=1).
- * Set AUTO_ANVIL=0 to disable. INTEG_SHARDS_REQUIRE_RPC=1 → exit 1 instead of skip (exit 3).
+ * Optional **AUTO_ANVIL** (default **off**): only for tooling that needs a local chain; never
+ * overwrite `JSON_RPC_PROVIDER` with Anvil when an archive URL is available.
+ * Anvil alternate ports start at **ANVIL_FREE_PORT_MIN** (default 8547) so Anvil does not bind
+ * 8546 (reserved by jest-environment-hardhat when JEST_WORKER_ID=1).
  *
  * Configure `packages/smart-order-router/.env` (see `.env.example`); `.env.local` overrides.
+ * Also loads monorepo `.env.defaults` → `.env` → `.env.local` for HTTP(S)_PROXY + archive RPCs.
+ *
+ * Fail-fast: if a fork URL is required but all candidates fail `eth_chainId`, do **not** burn
+ * ANVIL_MAX_PORT_TRIES × ANVIL_EXISTING_WAIT_MS (that previously looked like a multi-hour hang).
  */
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadPackageEnv } from './load-package-env.mjs'
 
+const require = createRequire(import.meta.url)
+const { loadRepoEnvLayered } = require('../../../scripts/load-repo-env-layered.cjs')
+
+/** Must match `FORK_BLOCK` in alpha-router.integration.test.ts */
+const INTEG_HARDHAT_FORK_BLOCK_DEFAULT = '20444945'
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
+
+// Repo layers first (proxy + archive RPC), then package `.env` overrides SOR-specific knobs.
+loadRepoEnvLayered(ROOT_DIR)
 loadPackageEnv(ROOT_DIR)
+installOutboundProxyDispatcher()
 
 const SH = path.join(ROOT_DIR, 'scripts', 'run-integ-shards.sh')
 
@@ -44,54 +60,127 @@ const _anvilMin = Number(process.env.ANVIL_FREE_PORT_MIN)
 const ANVIL_FREE_PORT_MIN =
   Number.isFinite(_anvilMin) && _anvilMin >= 8547 && _anvilMin <= 8590 ? _anvilMin : 8547
 
-/** How many times AUTO_ANVIL may respawn on a new port after Anvil exits (covers 8547–8590). */
+/** How many times AUTO_ANVIL may respawn on a new port after **port conflict** (not fork-URL failure). */
 const _anvilMaxTries = Number(process.env.ANVIL_MAX_PORT_TRIES)
 const ANVIL_MAX_PORT_TRIES =
   Number.isFinite(_anvilMaxTries) && _anvilMaxTries >= 1 && _anvilMaxTries <= 100
     ? Math.floor(_anvilMaxTries)
     : Math.min(100, 8590 - ANVIL_FREE_PORT_MIN + 1)
 
-/** Default: auto-start Anvil when local RPC is down (set AUTO_ANVIL=0 to disable). */
-const AUTO_ANVIL = process.env.AUTO_ANVIL !== '0'
+/**
+ * Default **off** — Uniswap official integ uses Hardhat + archive `JSON_RPC_PROVIDER`, not Anvil.
+ * Set AUTO_ANVIL=1 only when you explicitly need a local Anvil (never as Hardhat's fork URL).
+ */
+const AUTO_ANVIL = process.env.AUTO_ANVIL === '1'
 
 let anvilPid = null
+/** @type {import('node:fs').WriteStream | null} */
+let anvilLogStream = null
 
-function resolveForkUrl() {
-  const a = process.env.ANVIL_FORK_URL
-  const b = process.env.ETH_RPC_URL
-  const c = process.env.MAINNET_RPC_URL
-  return (a || b || c || '').trim() || null
+function installOutboundProxyDispatcher() {
+  const proxyUrl =
+    process.env.HTTPS_PROXY ||
+    process.env.https_proxy ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy ||
+    ''
+  if (!proxyUrl) return null
+  // Forge/anvil (reqwest) need these env names; normalize for child processes.
+  if (!process.env.HTTP_PROXY) process.env.HTTP_PROXY = proxyUrl
+  if (!process.env.HTTPS_PROXY) process.env.HTTPS_PROXY = proxyUrl
+  try {
+    const { ProxyAgent, setGlobalDispatcher } = require('undici')
+    setGlobalDispatcher(new ProxyAgent(proxyUrl))
+    return proxyUrl
+  } catch {
+    return proxyUrl
+  }
 }
 
-function isLocalRpcUrl(u) {
-  const h = (u.hostname || '').toLowerCase()
-  return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0'
+function maskRpcUrl(url) {
+  return String(url)
+    .replace(/\/v[23]\/[^/?#]+/gi, '/v*/***')
+    .replace(/quiknode\.pro\/[^/?#]+/gi, 'quiknode.pro/***')
+    .replace(/llamarpc\.com\/?/gi, 'llamarpc.com')
+}
+
+function collectForkUrlCandidates() {
+  const infuraKey = String(process.env.INFURA_KEY || process.env.REACT_APP_INFURA_KEY || '').trim()
+  const urls = [
+    process.env.JSON_RPC_PROVIDER,
+    process.env.ANVIL_FORK_URL,
+    process.env.FORK_URL,
+    process.env.ETH_RPC_URL,
+    process.env.MAINNET_RPC_URL,
+    process.env.RPC_URL_1,
+    process.env.REACT_APP_RPC_URL_1,
+    process.env.REACT_APP_MAINNET_RPC_URL,
+    process.env.REACT_APP_INFURA_URL,
+    process.env.GRAPH_NODE_MAINNET_RPC_URL,
+    process.env.GRAPH_NODE_MAINNET_RPC_FALLBACK,
+    process.env.REACT_APP_ALCHEMY_ETHEREUM_RPC,
+    infuraKey ? `https://mainnet.infura.io/v3/${infuraKey}` : '',
+  ]
+  const seen = new Set()
+  const out = []
+  for (const raw of urls) {
+    const u = String(raw || '').trim()
+    if (!u || seen.has(u)) continue
+    // Local Anvil is not a fork upstream / Hardhat archive.
+    if (/^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/i.test(u)) continue
+    seen.add(u)
+    out.push(u)
+  }
+  return out
 }
 
 /** @returns {Promise<boolean>} */
 async function probeRpc(rpcUrl) {
-  try {
-    const body = JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'eth_chainId',
-      params: [],
-    })
-    const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), 5000)
-    const r = await fetch(rpcUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body,
-      signal: ctrl.signal,
-    })
-    clearTimeout(t)
-    if (!r.ok) return false
-    const j = await r.json()
-    return !!(j && j.result)
-  } catch {
-    return false
+  const { fetch: undiciFetch } = require('undici')
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const body = JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'eth_chainId',
+        params: [],
+      })
+      const r = await undiciFetch(rpcUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(15000),
+      })
+      if (!r.ok) {
+        if (attempt < 3) await sleep(400 * attempt)
+        continue
+      }
+      const j = await r.json()
+      if (j && j.result) return true
+    } catch {
+      /* retry */
+    }
+    if (attempt < 3) await sleep(400 * attempt)
   }
+  return false
+}
+
+/**
+ * Pick first fork upstream that answers eth_chainId (skip dead public RPCs like flaky llamarpc).
+ * @returns {Promise<string | null>}
+ */
+async function resolveWorkingForkUrl() {
+  const candidates = collectForkUrlCandidates()
+  if (candidates.length === 0) return null
+  for (const url of candidates) {
+    process.stderr.write(`[run-integ-shards] probing fork upstream ${maskRpcUrl(url)}…\n`)
+    if (await probeRpc(url)) {
+      process.stderr.write(`[run-integ-shards] fork upstream OK: ${maskRpcUrl(url)}\n`)
+      return url
+    }
+    process.stderr.write(`[run-integ-shards] fork upstream unreachable: ${maskRpcUrl(url)}\n`)
+  }
+  return null
 }
 
 function findAnvil() {
@@ -119,11 +208,23 @@ function findAnvil() {
 }
 
 function killAnvil() {
+  if (anvilLogStream) {
+    try {
+      anvilLogStream.end()
+    } catch {
+      /* ignore */
+    }
+    anvilLogStream = null
+  }
   if (anvilPid == null) return
   try {
-    process.kill(anvilPid, 'SIGTERM')
+    process.kill(anvilPid, 'SIGINT')
   } catch {
-    /* ignore */
+    try {
+      process.kill(anvilPid, 'SIGTERM')
+    } catch {
+      /* ignore */
+    }
   }
   anvilPid = null
 }
@@ -148,6 +249,181 @@ async function findFreeLocalPort(host, from, to) {
     if (await isPortFree(host, p)) return p
   }
   return null
+}
+
+function homedir() {
+  return process.env.USERPROFILE || process.env.HOME || ''
+}
+
+/**
+ * Foundry hardcodes fork RPC disk cache under `~/.foundry/cache/rpc` (FOUNDRY_DIR does **not**
+ * relocate it — see Foundry config overview). Anvil layout: `…/<block>/storage.json`.
+ */
+function resolveFoundryRpcBlockDir(chain, blockNum) {
+  return path.join(homedir(), '.foundry', 'cache', 'rpc', chain, String(blockNum))
+}
+
+function resolveFoundryRpcStorageJson(chain, blockNum) {
+  return path.join(resolveFoundryRpcBlockDir(chain, blockNum), 'storage.json')
+}
+
+/**
+ * Ensure anvil can open `…/<block>/storage.json` (directory layout).
+ * If a forge **file** cache occupies `<block>`, leave it — use a different pin (tip−lag).
+ * @returns {'ready' | 'created' | 'forge-file-conflict'}
+ */
+function ensureAnvilRpcBlockDir(chain, blockNum) {
+  const blockDir = resolveFoundryRpcBlockDir(chain, blockNum)
+  const parent = path.dirname(blockDir)
+  fs.mkdirSync(parent, { recursive: true })
+  if (fs.existsSync(blockDir)) {
+    const st = fs.lstatSync(blockDir)
+    if (st.isFile()) {
+      return 'forge-file-conflict'
+    }
+    return 'ready'
+  }
+  fs.mkdirSync(blockDir, { recursive: true })
+  return 'created'
+}
+
+/** @returns {Promise<string | null>} decimal tip block */
+async function fetchEthBlockNumber(rpcUrl) {
+  const { fetch: undiciFetch } = require('undici')
+  let lastErr = ''
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await undiciFetch(rpcUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
+        signal: AbortSignal.timeout(20000),
+      })
+      const j = await r.json()
+      if (j?.result) return String(Number.parseInt(j.result, 16))
+      lastErr = j?.error?.message || `http ${r.status} no result`
+    } catch (e) {
+      lastErr = e instanceof Error ? e.message : String(e)
+    }
+    if (attempt < 3) await sleep(400 * attempt)
+  }
+  if (lastErr) {
+    console.error(`[run-integ-shards] eth_blockNumber failed after retries: ${lastErr}`)
+  }
+  return null
+}
+
+/**
+ * Pin fork block so disk cache can hit. Tip-following forks always cold-WARN (new block each time).
+ * Order: ANVIL_FORK_BLOCK_NUMBER → tip − ANVIL_FORK_BLOCK_LAG (default 64).
+ */
+async function resolveForkBlockNumber(forkUrl) {
+  const explicit = String(process.env.ANVIL_FORK_BLOCK_NUMBER || '').trim()
+  if (/^\d+$/.test(explicit)) return explicit
+
+  const tip = await fetchEthBlockNumber(forkUrl)
+  if (!tip) return null
+  const lagRaw = Number.parseInt(process.env.ANVIL_FORK_BLOCK_LAG || '64', 10)
+  const lag = Number.isFinite(lagRaw) && lagRaw >= 0 ? lagRaw : 64
+  const tipN = Number.parseInt(tip, 10)
+  const pin = Math.max(0, tipN - lag)
+  return String(pin)
+}
+
+/**
+ * Start forked anvil once. Cold open uses quiet RUST_LOG so Foundry's one-shot
+ * `Failed to read cache` WARN is not emitted on the long-lived process.
+ * (Re-spawning after a prewarm kill is unreliable on Windows: SIGTERM/taskkill skip Rust Drop,
+ * so storage.json often never appears and the second boot WARNs again.)
+ *
+ * @returns {Promise<{ ok: boolean, child?: import('node:child_process').ChildProcess | null }>}
+ */
+async function startForkAnvilProcess({
+  anvilBin,
+  host,
+  port,
+  forkUrl,
+  blockNum,
+  anvilLogPath,
+}) {
+  const storagePath = resolveFoundryRpcStorageJson('mainnet', blockNum)
+  const warm = fs.existsSync(storagePath)
+  if (warm) {
+    console.error(`[run-integ-shards] warm storage.json present: ${storagePath}`)
+  } else {
+    console.error(
+      `[run-integ-shards] cold fork cache at block ${blockNum} — starting anvil once (quiet RUST_LOG until ready)`,
+    )
+  }
+  const args = [
+    '--host',
+    host,
+    '--port',
+    String(port),
+    '--fork-url',
+    forkUrl,
+    '--fork-block-number',
+    String(blockNum),
+  ]
+  const logStream = fs.createWriteStream(anvilLogPath, { flags: 'a' })
+  logStream.write(`\n--- ${new Date().toISOString()} anvil ${args.join(' ')} ---\n`)
+  const child = spawn(anvilBin, args, {
+    detached: false,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: ROOT_DIR,
+    env: {
+      ...process.env,
+      // Quiet only while cold: hides Foundry's expected missing-storage WARN on first open.
+      // After ready we keep this process (no second open). Warm starts use normal warn.
+      RUST_LOG: warm
+        ? process.env.ANVIL_RUST_LOG || process.env.RUST_LOG || 'warn'
+        : process.env.ANVIL_RUST_LOG || 'error',
+    },
+  })
+  child.stdout?.on('data', (b) => logStream.write(b))
+  child.stderr?.on('data', (b) => logStream.write(b))
+  anvilLogStream = logStream
+
+  const rpcUrl = `http://${host}:${port}`
+  const readyMs = Math.min(
+    600000,
+    Math.max(5000, Number(process.env.ANVIL_READY_MS || 300000)),
+  )
+  const deadline = Date.now() + readyMs
+  let ready = false
+  let exitedCode = /** @type {number | null} */ (null)
+  child.on('exit', (code) => {
+    exitedCode = code === null ? -1 : code
+  })
+  while (Date.now() < deadline) {
+    await sleep(500)
+    if (exitedCode !== null) break
+    if (await probeRpc(rpcUrl)) {
+      ready = true
+      break
+    }
+  }
+  if (!ready) {
+    try {
+      child.kill('SIGINT')
+    } catch {
+      /* ignore */
+    }
+    console.error(
+      `[run-integ-shards] AUTO_ANVIL: anvil not ready within ${readyMs}ms (exit=${exitedCode}). See ${anvilLogPath}`,
+    )
+    return { ok: false, child: null }
+  }
+  if (child.pid) anvilPid = child.pid
+  console.error(
+    `[run-integ-shards] Started Anvil (pid=${anvilPid}) at ${rpcUrl} @ block ${blockNum} (log: ${anvilLogPath})`,
+  )
+  return { ok: true, child }
+}
+
+function isLocalRpcUrl(u) {
+  const h = (u.hostname || '').toLowerCase()
+  return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0'
 }
 
 /** When default port is busy: wait for JSON-RPC, or pick ANVIL_FREE_PORT_MIN–8590 (unless ANVIL_AUTO_ALT_PORT=0). */
@@ -199,10 +475,11 @@ async function resolveLocalRpcUrl(initialUrl) {
 
 /**
  * @param {string} rpcUrl
- * @param {number} [depth] respawn counter when Anvil exits and we try the next free port
+ * @param {{ depth?: number, forkUrl?: string | null, forkProbeDone?: boolean }} [opts]
  * @returns {Promise<boolean>} true if RPC is usable (already up or Anvil started)
  */
-async function ensureLocalRpc(rpcUrl, depth = 0) {
+async function ensureLocalRpc(rpcUrl, opts = {}) {
+  const depth = opts.depth ?? 0
   if (depth >= ANVIL_MAX_PORT_TRIES) {
     console.error(
       `[run-integ-shards] AUTO_ANVIL: gave up after ${ANVIL_MAX_PORT_TRIES} port attempt(s) (set ANVIL_MAX_PORT_TRIES or free a port).`,
@@ -227,12 +504,27 @@ async function ensureLocalRpc(rpcUrl, depth = 0) {
     return false
   }
 
-  const forkUrl = resolveForkUrl()
-  /** Wait for JSON-RPC on this port (e.g. Anvil still booting from a previous run). */
-  const existingWaitMs = Math.min(
-    120000,
-    Math.max(0, Number(process.env.ANVIL_EXISTING_WAIT_MS ?? 45000)),
-  )
+  // Probe fork upstream once; never retry 44 ports when the upstream itself is dead.
+  let forkUrl = opts.forkUrl
+  let forkProbeDone = opts.forkProbeDone === true
+  if (!forkProbeDone) {
+    forkUrl = await resolveWorkingForkUrl()
+    forkProbeDone = true
+    if (collectForkUrlCandidates().length > 0 && !forkUrl) {
+      console.error(
+        '[run-integ-shards] AUTO_ANVIL: all fork upstream candidates failed eth_chainId. ' +
+          'Fix ANVIL_FORK_URL / ETH_RPC_URL / MAINNET_RPC_URL (and HTTP_PROXY if needed). ' +
+          'Not retrying alternate local ports.',
+      )
+      return false
+    }
+  }
+
+  /** Wait for JSON-RPC on this port (e.g. Anvil still booting). Only on first attempt. */
+  const existingWaitMs =
+    depth === 0
+      ? Math.min(120000, Math.max(0, Number(process.env.ANVIL_EXISTING_WAIT_MS ?? 45000)))
+      : 0
   if (forkUrl && existingWaitMs > 0) {
     const t0 = Date.now()
     while (Date.now() - t0 < existingWaitMs) {
@@ -253,58 +545,62 @@ async function ensureLocalRpc(rpcUrl, depth = 0) {
 
   const anvilBin = findAnvil()
   if (!anvilBin) {
-    console.error('[run-integ-shards] AUTO_ANVIL: `anvil` not found in PATH (install Foundry or set AUTO_ANVIL=0).')
+    console.error(
+      '[run-integ-shards] AUTO_ANVIL: `anvil` not found in PATH (install Foundry or set AUTO_ANVIL=0).',
+    )
     return false
   }
 
   const host = u.hostname || '127.0.0.1'
   const port = u.port || '8545'
 
-  const anvilArgs = ['--host', host, '--port', port]
+  const logDir = path.join(ROOT_DIR, '.tmp')
+  fs.mkdirSync(logDir, { recursive: true })
+  const anvilLogPath = path.join(logDir, 'anvil-auto.log')
+
+  let forkBlock = null
   if (forkUrl) {
-    anvilArgs.push('--fork-url', forkUrl)
-    const bn = process.env.ANVIL_FORK_BLOCK_NUMBER
-    if (bn) {
-      anvilArgs.push('--fork-block-number', bn)
+    forkBlock = await resolveForkBlockNumber(forkUrl)
+    if (!forkBlock) {
+      console.error(
+        '[run-integ-shards] AUTO_ANVIL: could not resolve fork block (set ANVIL_FORK_BLOCK_NUMBER or fix upstream eth_blockNumber).',
+      )
+      return false
     }
-    console.error(
-      `[run-integ-shards] AUTO_ANVIL: starting fork from ${forkUrl.split('?')[0]} (first boot can take several minutes)`,
-    )
-  } else {
-    console.error(
-      '[run-integ-shards] AUTO_ANVIL: starting plain Anvil (chainId 31337). Most integration shards expect other chains → SKIPPED_CHAIN_MISMATCH. For mainnet shards set ANVIL_FORK_URL or ETH_RPC_URL / MAINNET_RPC_URL, or set RPC_URL to a running mainnet fork.',
-    )
-  }
+    // Avoid forge file-shaped cache at the same block number (rare for tip−lag pins).
+    let layout = ensureAnvilRpcBlockDir('mainnet', forkBlock)
+    if (layout === 'forge-file-conflict') {
+      const tip = await fetchEthBlockNumber(forkUrl)
+      const alt = tip && tip !== forkBlock ? tip : String(Number(forkBlock) - 1)
+      console.error(
+        `[run-integ-shards] block ${forkBlock} is a forge file cache; using ${alt} for anvil dir layout`,
+      )
+      forkBlock = alt
+      layout = ensureAnvilRpcBlockDir('mainnet', forkBlock)
+      if (layout === 'forge-file-conflict') {
+        console.error(
+          `[run-integ-shards] AUTO_ANVIL: cannot create anvil cache dir at conflicting forge file path for block ${forkBlock}`,
+        )
+        return false
+      }
+    }
+    // Pass block only via anvil CLI — do NOT set ANVIL_FORK_BLOCK_NUMBER in env
+    // (hardhat.config.js would pick it up via getPinnedMainnetBlock and fight FORK_BLOCK).
 
-  let anvilExitCode = /** @type {number | null} */ (null)
-  const child = spawn(anvilBin, anvilArgs, {
-    detached: true,
-    stdio: 'ignore',
-    cwd: ROOT_DIR,
-  })
-  child.on('exit', (code) => {
-    anvilExitCode = code === null ? -1 : code
-  })
-  child.on('error', (err) => {
-    console.error('[run-integ-shards] AUTO_ANVIL: failed to spawn anvil:', err.message)
-  })
-  child.unref()
-  if (child.pid) anvilPid = child.pid
+    const started = await startForkAnvilProcess({
+      anvilBin,
+      host,
+      port,
+      forkUrl,
+      blockNum: forkBlock,
+      anvilLogPath,
+    })
+    if (started.ok) return true
 
-  /** Fork sync from remote can be slow; plain Anvil is fast. */
-  const defaultReadyMs = forkUrl ? 300000 : 30000
-  const readyMs = Math.min(
-    600000,
-    Math.max(5000, Number(process.env.ANVIL_READY_MS || defaultReadyMs)),
-  )
-  const intervalMs = forkUrl ? 500 : 250
-  const maxIters = Math.ceil(readyMs / intervalMs)
-
-  for (let i = 0; i < maxIters; i++) {
-    await sleep(intervalMs)
-    if (anvilExitCode !== null && anvilExitCode !== 0) {
-      killAnvil()
-      if (process.env.ANVIL_AUTO_ALT_PORT !== '0') {
+    // Port conflict → try next free port once (not 44× on upstream failure).
+    if (process.env.ANVIL_AUTO_ALT_PORT !== '0') {
+      const portStillBusy = !(await isPortFree(host, Number(port)))
+      if (portStillBusy) {
         const p0 = Number(port)
         const next = p0 + 1 <= 8590 ? p0 + 1 : ANVIL_FREE_PORT_MIN
         const from = Math.max(next, ANVIL_FREE_PORT_MIN)
@@ -313,25 +609,64 @@ async function ensureLocalRpc(rpcUrl, depth = 0) {
           effectiveUrl = `http://${host}:${alt}`
           process.env.RPC_URL = effectiveUrl
           console.error(
-            `[run-integ-shards] Anvil failed on port ${port}; retrying on ${alt} (RPC_URL updated)`,
+            `[run-integ-shards] Anvil failed on busy port ${port}; retrying on ${alt} (RPC_URL updated)`,
           )
-          return ensureLocalRpc(effectiveUrl, depth + 1)
+          return ensureLocalRpc(effectiveUrl, { depth: depth + 1, forkUrl, forkProbeDone: true })
         }
       }
+    }
+    return false
+  }
+
+  console.error(
+    '[run-integ-shards] AUTO_ANVIL: starting plain Anvil (chainId 31337). Most integration shards expect other chains → SKIPPED_CHAIN_MISMATCH. For mainnet shards set ANVIL_FORK_URL or ETH_RPC_URL / MAINNET_RPC_URL, or set RPC_URL to a running mainnet fork.',
+  )
+  anvilLogStream = fs.createWriteStream(anvilLogPath, { flags: 'a' })
+  const plainArgs = ['--host', host, '--port', port]
+  anvilLogStream.write(`\n--- ${new Date().toISOString()} anvil ${plainArgs.join(' ')} ---\n`)
+  let anvilExitCode = /** @type {number | null} */ (null)
+  const child = spawn(anvilBin, plainArgs, {
+    detached: false,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: ROOT_DIR,
+    env: {
+      ...process.env,
+      RUST_LOG: process.env.ANVIL_RUST_LOG || process.env.RUST_LOG || 'warn',
+    },
+  })
+  child.stdout?.on('data', (buf) => {
+    anvilLogStream?.write(buf)
+  })
+  child.stderr?.on('data', (buf) => {
+    anvilLogStream?.write(buf)
+  })
+  child.on('exit', (code) => {
+    anvilExitCode = code === null ? -1 : code
+  })
+  if (child.pid) anvilPid = child.pid
+
+  const readyMs = Math.min(600000, Math.max(5000, Number(process.env.ANVIL_READY_MS || 30000)))
+  const maxIters = Math.ceil(readyMs / 250)
+  for (let i = 0; i < maxIters; i++) {
+    await sleep(250)
+    if (anvilExitCode !== null && anvilExitCode !== 0) {
+      killAnvil()
       console.error(
-        `[run-integ-shards] AUTO_ANVIL: anvil exited with code ${anvilExitCode} (port ${port} in use or invalid --fork-url?). Free the port or change RPC_URL.`,
+        `[run-integ-shards] AUTO_ANVIL: anvil exited with code ${anvilExitCode} (port ${port}). See ${anvilLogPath}`,
       )
       return false
     }
     if (await probeRpc(effectiveUrl)) {
-      console.error(`[run-integ-shards] Started Anvil (pid=${anvilPid}) at ${effectiveUrl}`)
+      console.error(
+        `[run-integ-shards] Started Anvil (pid=${anvilPid}) at ${effectiveUrl} (log: ${anvilLogPath})`,
+      )
       return true
     }
   }
 
   killAnvil()
   console.error(
-    `[run-integ-shards] AUTO_ANVIL: no response on ${effectiveUrl} within ${readyMs}ms. Set ANVIL_READY_MS or free port ${port}.`,
+    `[run-integ-shards] AUTO_ANVIL: no response on ${effectiveUrl} within ${readyMs}ms. See ${anvilLogPath}`,
   )
   return false
 }
@@ -365,25 +700,82 @@ function exitWithCleanup(code) {
   process.exit(code)
 }
 
+async function prepareHardhatIntegEnv() {
+  const archive = await resolveWorkingForkUrl()
+  if (archive) {
+    process.env.JSON_RPC_PROVIDER = archive
+    // Healthcheck / chainId detection: use archive (chainId 1), not local Anvil tip-fork.
+    const rpcIsLocal = /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/i.test(
+      String(process.env.RPC_URL || ''),
+    )
+    if (!process.env.RPC_URL || rpcIsLocal) {
+      process.env.RPC_URL = archive
+    }
+    console.error(`[run-integ-shards] Hardhat archive JSON_RPC_PROVIDER=${maskRpcUrl(archive)}`)
+  } else {
+    console.error(
+      '[run-integ-shards] No reachable archive RPC for JSON_RPC_PROVIDER. ' +
+        'Set MAINNET_RPC_URL / ETH_RPC_URL / JSON_RPC_PROVIDER (Uniswap official integ requirement).',
+    )
+  }
+
+  const pinned =
+    String(process.env.HARDHAT_FORK_BLOCK_NUMBER || process.env.SOR_INTEG_FORK_BLOCK || '').trim() ||
+    INTEG_HARDHAT_FORK_BLOCK_DEFAULT
+  process.env.HARDHAT_FORK_BLOCK_NUMBER = pinned
+  // Ensure tip-pinned Anvil env cannot override Hardhat's fork block via getPinnedMainnetBlock().
+  delete process.env.ANVIL_FORK_BLOCK_NUMBER
+  delete process.env.SOR_MAINNET_FORK_BLOCK
+  console.error(
+    `[run-integ-shards] HARDHAT_FORK_BLOCK_NUMBER=${pinned} (must match integ FORK_BLOCK)`,
+  )
+  return archive
+}
+
 async function main() {
   process.on('SIGINT', () => exitWithCleanup(130))
   process.on('SIGTERM', () => exitWithCleanup(143))
 
-  const rpcUrl = process.env.RPC_URL || 'http://127.0.0.1:8545'
-  const rpcOk = await ensureLocalRpc(rpcUrl)
-
-  if (!rpcOk) {
-    const lastRpc = process.env.RPC_URL || rpcUrl
-    const msg = `Failed to detect chainId from RPC_URL=${lastRpc}`
-    if (process.env.INTEG_SHARDS_REQUIRE_RPC === '1') {
-      console.error(`[run-integ-shards] ${msg}`)
-      exitWithCleanup(1)
-    }
-    console.error(
-      `[run-integ-shards] ${msg} — skipping integ shards (exit 3). Set INTEG_SHARDS_REQUIRE_RPC=1 to fail, start Anvil (default AUTO_ANVIL) or set RPC_URL.`,
-    )
-    exitWithCleanup(3)
+  const archive = await prepareHardhatIntegEnv()
+  if (!archive && process.env.INTEG_SHARDS_REQUIRE_RPC === '1') {
+    console.error('[run-integ-shards] Archive RPC required but unavailable')
+    exitWithCleanup(1)
   }
+
+  // Optional local Anvil only when explicitly enabled — never used as Hardhat fork URL above.
+  if (AUTO_ANVIL) {
+    const localUrl = process.env.ANVIL_RPC_URL || 'http://127.0.0.1:8545'
+    const rpcOk = await ensureLocalRpc(localUrl)
+    if (!rpcOk) {
+      console.error(
+        `[run-integ-shards] AUTO_ANVIL=1 but failed to start local RPC at ${localUrl} (continuing with archive Hardhat path)`,
+      )
+    }
+  } else if (!archive) {
+    const rpcUrl = process.env.RPC_URL || 'http://127.0.0.1:8545'
+    const rpcOk = await probeRpc(rpcUrl)
+    if (!rpcOk) {
+      const msg = `Failed to detect chainId from RPC_URL=${rpcUrl}`
+      if (process.env.INTEG_SHARDS_REQUIRE_RPC === '1') {
+        console.error(`[run-integ-shards] ${msg}`)
+        exitWithCleanup(1)
+      }
+      console.error(
+        `[run-integ-shards] ${msg} — skipping integ shards (exit 3). Set MAINNET_RPC_URL / JSON_RPC_PROVIDER, or AUTO_ANVIL=1.`,
+      )
+      exitWithCleanup(3)
+    }
+  }
+
+  // Re-assert Hardhat pins after any AUTO_ANVIL side effects.
+  if (archive) {
+    process.env.JSON_RPC_PROVIDER = archive
+    process.env.RPC_URL = archive
+  }
+  process.env.HARDHAT_FORK_BLOCK_NUMBER =
+    String(process.env.HARDHAT_FORK_BLOCK_NUMBER || '').trim() || INTEG_HARDHAT_FORK_BLOCK_DEFAULT
+  delete process.env.ANVIL_FORK_BLOCK_NUMBER
+  delete process.env.SOR_MAINNET_FORK_BLOCK
 
   const bash = findBash()
   if (bash) {

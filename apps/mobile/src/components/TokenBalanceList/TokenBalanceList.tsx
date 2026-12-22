@@ -10,7 +10,11 @@ import { navigate } from 'src/app/navigation/rootNavigation'
 import { useAppStackNavigation } from 'src/app/navigation/types'
 import { TokenBalanceItemContextMenu } from 'src/components/TokenBalanceList/TokenBalanceItemContextMenu'
 import { useAdaptiveFooter } from 'src/components/home/hooks'
-import { TAB_BAR_HEIGHT, TAB_VIEW_SCROLL_THROTTLE, TabProps } from 'src/components/layout/TabHelpers'
+import {
+  TAB_BAR_HEIGHT,
+  TAB_VIEW_SCROLL_THROTTLE,
+  TabProps,
+} from 'src/components/layout/TabHelpers'
 import { Flex, Loader, useSporeColors } from 'ui/src'
 import { zIndexes } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
@@ -18,7 +22,6 @@ import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
-import { Address } from 'viem'
 import { DDRumManualTiming } from 'utilities/src/logger/datadog/datadogEvents'
 import { usePerformanceLogger } from 'utilities/src/logger/usePerformanceLogger'
 import { isAndroid } from 'utilities/src/platform'
@@ -42,7 +45,10 @@ type TokenBalanceListProps = TabProps & {
 const ESTIMATED_TOKEN_ITEM_HEIGHT = 64
 
 export const TokenBalanceList = forwardRef<FlatList<TokenBalanceListRow>, TokenBalanceListProps>(
-  function _TokenBalanceList({ owner, onPressToken, isExternalProfile = false, ...rest }, ref): JSX.Element {
+  function _TokenBalanceList(
+    { owner, onPressToken, isExternalProfile = false, ...rest },
+    ref,
+  ): JSX.Element {
     const ownerAddress = owner as Address
     return (
       <TokenBalanceListContextProvider
@@ -84,7 +90,9 @@ const TokenBalanceListInner = forwardRef<FlatList<TokenBalanceListRow>, TokenBal
 
     const { rows, balancesById } = useTokenBalanceListContext()
 
-    const { onContentSizeChange, adaptiveFooter } = useAdaptiveFooter(containerProps?.contentContainerStyle)
+    const { onContentSizeChange, adaptiveFooter } = useAdaptiveFooter(
+      containerProps?.contentContainerStyle,
+    )
 
     const [localIsFocused, setLocalIsFocused] = useState<boolean>(true)
 
@@ -110,9 +118,11 @@ const TokenBalanceListInner = forwardRef<FlatList<TokenBalanceListRow>, TokenBal
     const refreshControl = useMemo(() => {
       return (
         <RefreshControl
-          progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
+          progressViewOffset={
+            insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)
+          }
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3!.get()}
+          tintColor={colors.neutral3.get()}
           onRefresh={onRefresh}
         />
       )
@@ -138,10 +148,15 @@ const TokenBalanceListInner = forwardRef<FlatList<TokenBalanceListRow>, TokenBal
     // add negative z index to prevent footer from covering hidden tokens row when minimized
     const ListFooterComponentStyle = useMemo(() => ({ zIndex: zIndexes.negative }), [])
 
-    const List = renderedInModal ? BottomSheetFlatList<TokenBalanceListRow> : Animated.FlatList<TokenBalanceListRow>
+    const List = renderedInModal
+      ? BottomSheetFlatList<TokenBalanceListRow>
+      : Animated.FlatList<TokenBalanceListRow>
 
     const getItemLayout = useCallback(
-      (_: Maybe<ArrayLike<string>>, index: number): { length: number; offset: number; index: number } => ({
+      (
+        _: Maybe<ArrayLike<string>>,
+        index: number,
+      ): { length: number; offset: number; index: number } => ({
         length: ESTIMATED_TOKEN_ITEM_HEIGHT,
         offset: ESTIMATED_TOKEN_ITEM_HEIGHT * index,
         index,
@@ -241,7 +256,11 @@ const EmptyComponent = memo(function _EmptyComponent({
   )
 })
 
-const TokenBalanceItemRow = memo(function TokenBalanceItemRow({ item }: { item: TokenBalanceListRow }) {
+const TokenBalanceItemRow = memo(function TokenBalanceItemRow({
+  item,
+}: {
+  item: TokenBalanceListRow
+}) {
   const { balancesById, isWarmLoading, onPressToken } = useTokenBalanceListContext()
 
   const portfolioBalance = balancesById?.[item]
@@ -287,14 +306,17 @@ const TokenBalanceItemRow = memo(function TokenBalanceItemRow({ item }: { item: 
   }
 
   return (
-    <TokenBalanceItemContextMenu portfolioBalance={portfolioBalance}>{tokenBalanceItem}</TokenBalanceItemContextMenu>
+    <TokenBalanceItemContextMenu portfolioBalance={portfolioBalance}>
+      {tokenBalanceItem}
+    </TokenBalanceItemContextMenu>
   )
 })
 
 const HiddenTokensRowWrapper = memo(function HiddenTokensRowWrapper(): JSX.Element {
   const { t } = useTranslation()
 
-  const { hiddenTokensCount, hiddenTokensExpanded, setHiddenTokensExpanded } = useTokenBalanceListContext()
+  const { hiddenTokensCount, hiddenTokensExpanded, setHiddenTokensExpanded } =
+    useTokenBalanceListContext()
 
   const handlePressToken = useCallback((): void => {
     navigate(ModalName.HiddenTokenInfoModal)
@@ -312,7 +334,10 @@ const HiddenTokensRowWrapper = memo(function HiddenTokensRowWrapper(): JSX.Eleme
       />
       {hiddenTokensExpanded && (
         <Flex mx="$spacing12">
-          <InformationBanner infoText={t('hidden.tokens.info.banner.text')} onPress={handlePressToken} />
+          <InformationBanner
+            infoText={t('hidden.tokens.info.banner.text')}
+            onPress={handlePressToken}
+          />
         </Flex>
       )}
     </Flex>

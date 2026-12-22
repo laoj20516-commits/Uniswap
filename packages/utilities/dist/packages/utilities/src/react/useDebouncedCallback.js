@@ -14,10 +14,14 @@ export function useDebouncedCallback(callback, debounceTimeMs = ONE_SECOND_MS) {
     const isDebouncingRef = useRef(false);
     const [isDebouncing, setIsDebouncing] = useState(false);
     const timeoutRef = useRef();
+    const isMountedRef = useRef(true);
     useEffect(() => {
+        isMountedRef.current = true;
         return () => {
-            if (timeoutRef.current) {
+            isMountedRef.current = false;
+            if (timeoutRef.current !== undefined) {
                 clearTimeout(timeoutRef.current);
+                timeoutRef.current = undefined;
             }
         };
     }, []);
@@ -34,7 +38,14 @@ export function useDebouncedCallback(callback, debounceTimeMs = ONE_SECOND_MS) {
             getLogger().error(e, { tags: { file: 'useButtonDebounce', function: 'debouncedCallback' } });
         }
         finally {
+            if (timeoutRef.current !== undefined) {
+                clearTimeout(timeoutRef.current);
+            }
             timeoutRef.current = setTimeout(() => {
+                timeoutRef.current = undefined;
+                if (!isMountedRef.current) {
+                    return;
+                }
                 isDebouncingRef.current = false;
                 setIsDebouncing(false);
             }, debounceTimeMs);

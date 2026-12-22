@@ -1,7 +1,7 @@
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { ADDRESS_ZERO, TPool } from '@uniswap/router-sdk'
 import { ChainId, Currency, Token } from '@uniswap/sdk-core'
-import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 
 import { getAddressLowerCase, nativeOnChain, V4_ETH_WETH_FAKE_POOL } from '../../../util'
@@ -9,6 +9,22 @@ import { HooksOptions } from '../../../util/hooksOptions'
 import { log } from '../../../util/log'
 import { poolToString, routeToString } from '../../../util/routes'
 import { MixedRoute, SupportedRoutes, V2Route, V3Route, V4Route } from '../../router'
+
+/**
+ * Mixed-route involvement — aligned with Uniswap/smart-order-router:
+ * native currencies only enter V4 pools; V2/V3 use wrapped tokens (or the fake ETH–WETH V4 bridge).
+ */
+export function mixedRoutePoolInvolvesCurrency(pool: TPool, currency: Currency): boolean {
+  if (currency.isNative) {
+    return pool instanceof V4Pool && pool.involvesToken(currency)
+  }
+  return pool.involvesToken(currency)
+}
+
+/** Next hop currency after entering `pool` from `previous` (official equals walk). */
+export function mixedRouteNextCurrency(pool: TPool, previous: Currency): Currency {
+  return pool.token0.equals(previous) ? pool.token1 : pool.token0
+}
 
 export function computeAllV4Routes(
   currencyIn: Currency,
@@ -108,8 +124,7 @@ export function computeAllMixedRoutes(
       // we only retake the fake v4 pool if the route contains a native v4 pool
       return new MixedRoute(route, currencyIn, currencyOut, containsV4NativePools)
     },
-    (pool: TPool, currency: Currency) =>
-      currency.isNative ? (pool as V4Pool).involvesToken(currency) : pool.involvesToken(currency),
+    mixedRoutePoolInvolvesCurrency,
     amendedPools,
     maxHops
   )
@@ -176,7 +191,7 @@ export function computeAllRoutes<TypePool extends TPool, TRoute extends Supporte
         continue
       }
 
-      const currentTokenOut = curPool.token0.equals(previousTokenOut) ? curPool.token1 : curPool.token0
+      const currentTokenOut = mixedRouteNextCurrency(curPool, previousTokenOut as Currency) as TCurrency
 
       if (tokensVisited.has(getAddressLowerCase(currentTokenOut))) {
         continue
@@ -185,7 +200,7 @@ export function computeAllRoutes<TypePool extends TPool, TRoute extends Supporte
       tokensVisited.add(getAddressLowerCase(currentTokenOut))
       currentRoute.push(curPool)
       poolsUsed[i] = true
-      computeRoutes(tokenIn, tokenOut, currentRoute, poolsUsed, tokensVisited, currentTokenOut as TCurrency)
+      computeRoutes(tokenIn, tokenOut, currentRoute, poolsUsed, tokensVisited, currentTokenOut)
       poolsUsed[i] = false
       currentRoute.pop()
       tokensVisited.delete(getAddressLowerCase(currentTokenOut))

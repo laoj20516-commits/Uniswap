@@ -1,12 +1,17 @@
 /**
  * Wallet Encode 7702 Service
  *
- * Encodes batched calls into a single EIP-7702 transaction.
- * Uses Calibur-compatible BatchedCall encoding: execute(Call[], revertOnFailure).
+ * Encodes batched calls into a single EIP-7702 transaction for Uniswap Calibur.
+ * Calibur v1.0.0 implements ERC-7821: `execute(bytes32 mode, bytes executionData)` where
+ * `executionData = abi.encode(Call[])` and `Call = (address to, uint256 value, bytes data)`.
+ *
  * Transaction is sent TO walletAddress (the EOA); with 7702 auth the delegation contract runs.
+ *
+ * @see https://github.com/Uniswap/calibur/blob/v1.0.0/src/interfaces/IERC7821.sol
+ * @see https://github.com/Uniswap/calibur/blob/v1.0.0/src/libraries/ModeDecoder.sol
  */
 
-import { Interface } from '@ethersproject/abi'
+import { Interface, defaultAbiCoder } from '@ethersproject/abi'
 import type {
   WalletEncode7702RequestBody,
   Encode7702ResponseBody,
@@ -15,9 +20,22 @@ import type {
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../../../constants/chainAddresses.js'
 
-const CALIBUR_EXECUTE_ABI = [
-  'function execute((address to, uint256 value, bytes data)[], bool revertOnFailure) external payable',
-]
+/** ERC-7821 execute — selector `0xe9ae5c53`. */
+const CALIBUR_EXECUTE_ABI = ['function execute(bytes32 mode, bytes executionData) external payable']
+
+/**
+ * ModeDecoder.BATCHED_CALL — batched calls that revert on the first failure.
+ * Layout (ERC-7579): CALL_TYPE=0x01 | EXEC_TYPE=0x00 | unused | mode selector | payload.
+ */
+export const CALIBUR_BATCHED_CALL_MODE =
+  '0x0100000000000000000000000000000000000000000000000000000000000000' as const
+
+/** ModeDecoder.BATCHED_CAN_REVERT_CALL — batched calls that continue after a failing call. */
+export const CALIBUR_BATCHED_CAN_REVERT_CALL_MODE =
+  '0x0101000000000000000000000000000000000000000000000000000000000000' as const
+
+/** First 4 bytes of keccak256("execute(bytes32,bytes)"). */
+export const CALIBUR_EXECUTE_SELECTOR = '0xe9ae5c53'
 
 export class Encode7702NotImplementedError extends Error {
   constructor(
@@ -57,15 +75,40 @@ function toHexValue(v: string | number | undefined): string {
   }
 }
 
+/**
+ * Encode Calibur / ERC-7821 `execute(mode, abi.encode(calls))` calldata.
+ * Default mode is BATCHED_CALL (revert on failure), matching prior `revertOnFailure: true`.
+ */
+export function encodeCaliburExecuteCalldata(
+  calls: Array<{ to: string; value: string; data: string }>,
+  options?: { revertOnFailure?: boolean },
+): string {
+  const revertOnFailure = options?.revertOnFailure !== false
+  const mode = revertOnFailure ? CALIBUR_BATCHED_CALL_MODE : CALIBUR_BATCHED_CAN_REVERT_CALL_MODE
+  const executionData = defaultAbiCoder.encode(
+    ['tuple(address to, uint256 value, bytes data)[]'],
+    [calls],
+  )
+  const iface = new Interface(CALIBUR_EXECUTE_ABI)
+  return iface.encodeFunctionData('execute', [mode, executionData])
+}
+
 export async function encode7702Service(
   request: WalletEncode7702RequestBody
 ): Promise<Encode7702ResponseBody> {
-  const { calls, walletAddress } = request
+  const { calls, walletAddress, smartContractDelegationAddress } = request
   if (!calls || calls.length === 0) {
     throw new Encode7702ValidationError('calls must be non-empty')
   }
   if (!walletAddress || typeof walletAddress !== 'string' || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
     throw new Encode7702ValidationError('walletAddress is required and must be a valid 20-byte address')
+  }
+  if (
+    smartContractDelegationAddress != null &&
+    smartContractDelegationAddress !== '' &&
+    !/^0x[a-fA-F0-9]{40}$/.test(smartContractDelegationAddress)
+  ) {
+    throw new Encode7702ValidationError('smartContractDelegationAddress must be a valid 20-byte address')
   }
 
   const chainId = calls[0]?.chainId
@@ -101,8 +144,7 @@ export async function encode7702Service(
     })
   }
 
-  const iface = new Interface(CALIBUR_EXECUTE_ABI)
-  const data = iface.encodeFunctionData('execute', [caliburCalls, true])
+  const data = encodeCaliburExecuteCalldata(caliburCalls, { revertOnFailure: true })
 
   const encoded: TransactionRequest = {
     from: walletAddress,

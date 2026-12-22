@@ -40,7 +40,10 @@ export function useFiatCurrencyComponents(currency: FiatCurrency): FiatCurrencyC
  * @param currency target currency
  * @returns currency name
  */
-export function getFiatCurrencyName(t: AppTFunction, currency: FiatCurrency): { name: string; shortName: string } {
+export function getFiatCurrencyName(
+  t: AppTFunction,
+  currency: FiatCurrency,
+): { name: string; shortName: string } {
   const currencyToCurrencyName: Record<FiatCurrency, string> = {
     [FiatCurrency.AustralianDollar]: t('currency.aud'),
     [FiatCurrency.BrazilianReal]: t('currency.brl'),
@@ -110,17 +113,40 @@ export function useFiatCurrencyInfo(currency: FiatCurrency): FiatCurrencyInfo {
   }
 }
 
-function useUrlLocalCurrency(): FiatCurrency | undefined {
-  const { useParsedQueryString } = useUrlContext()
-  const parsed = useParsedQueryString()
-  const parsedLocalCurrency = parsed.cur
-
-  if (typeof parsedLocalCurrency !== 'string') {
+/** Resolve a supported fiat currency from a raw `cur` query value (string or qs array). */
+export function parseFiatCurrencyFromQueryValue(value: unknown): FiatCurrency | undefined {
+  const raw =
+    typeof value === 'string'
+      ? value
+      : Array.isArray(value) && typeof value[0] === 'string'
+        ? value[0]
+        : undefined
+  if (!raw) {
     return undefined
   }
 
-  const lowerCaseSupportedLocalCurrency = parsedLocalCurrency.toLowerCase()
-  return ORDERED_CURRENCIES.find((localCurrency) => localCurrency.toLowerCase() === lowerCaseSupportedLocalCurrency)
+  const lowerCaseSupportedLocalCurrency = raw.toLowerCase()
+  return ORDERED_CURRENCIES.find(
+    (localCurrency) => localCurrency.toLowerCase() === lowerCaseSupportedLocalCurrency,
+  )
+}
+
+function readWindowCurQueryParam(): string | undefined {
+  // Native has no address bar, so there is simply nothing to read (`window.location` is absent).
+  if (typeof window === 'undefined' || !window.location) {
+    return undefined
+  }
+  return new URL(window.location.href).searchParams.get('cur') ?? undefined
+}
+
+function useUrlLocalCurrency(): FiatCurrency | undefined {
+  const { useParsedQueryString } = useUrlContext()
+  const parsed = useParsedQueryString()
+  // Prefer React Router search; fall back to window (HashRouter / outer `?cur=` before location sync).
+  return (
+    parseFiatCurrencyFromQueryValue(parsed.cur) ??
+    parseFiatCurrencyFromQueryValue(readWindowCurQueryParam())
+  )
 }
 
 /**

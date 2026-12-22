@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from 'test-utils/renderHookUnit'
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import type { PropsWithChildren } from 'react'
 import React from 'react'

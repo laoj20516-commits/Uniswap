@@ -8,20 +8,21 @@ import {
 import { Address } from 'types/permit2'
 import { PERMIT2_FLOW_PRECONDITION_MESSAGES } from 'utils/permit2FlowErrors'
 import { bigintReplacer, bigintReviver } from 'utils/serialization'
-import { Hash, getAddress } from 'viem'
+import { asWalletClient } from 'utils/walletClientChain'
+import { Hash, WalletClient, getAddress } from 'viem'
 
 export interface Permit2ContextShape {
   address: Address | null
   chainId: number
   isConnected: boolean
-  walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']> | null
+  walletClient: WalletClient | null
   publicClient: ReturnType<typeof useWagmiPublicClient>
   nonces: Map<Hash, bigint>
   updateNonce: (token: Address, spender: Address, nonce: bigint) => void
   getCachedNonce: (token: Address, spender: Address) => bigint | null
   assertReady: () => {
     address: Address
-    walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']>
+    walletClient: WalletClient
     publicClient: ReturnType<typeof useWagmiPublicClient>
   }
 }
@@ -55,7 +56,8 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
   // useWalletClient 调用点间产生不同 query key，导致 hydration 时序分叉，出现
   // `usePermitAfterConnect` 已就绪而 `Permit2Provider` 仍未就绪的竞态
   // （表现为 `[Permit2] 预期内中断：WALLET_NOT_READY`）
-  const { data: walletClient } = useWagmiWalletClient()
+  const { data: walletClientData } = useWagmiWalletClient()
+  const walletClient = asWalletClient(walletClientData)
   const publicClient = useWagmiPublicClient()
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
 

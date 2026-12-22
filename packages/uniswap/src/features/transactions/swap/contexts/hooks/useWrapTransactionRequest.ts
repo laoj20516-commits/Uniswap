@@ -62,9 +62,24 @@ export async function getWrapTransactionRequest(ctx: {
   const value = `0x${currencyAmountIn.quotient.toString(16)}`
   const isWrap = currency.isNative
 
-  const tx = isWrap
+  // Typechain `PopulatedTransaction` → explicit `TransactionRequest` fields (avoid `any` spread return).
+  const populated = isWrap
     ? await wrappedNativeContract.populateTransaction.deposit({ value, from })
     : await wrappedNativeContract.populateTransaction.withdraw(value)
 
-  return { ...tx, from, chainId }
+  const request: providers.TransactionRequest = {
+    to: populated.to,
+    from: from ?? populated.from,
+    data: populated.data,
+    value: populated.value,
+    chainId,
+    nonce: populated.nonce,
+    gasLimit: populated.gasLimit,
+    gasPrice: populated.gasPrice,
+    maxFeePerGas: populated.maxFeePerGas,
+    maxPriorityFeePerGas: populated.maxPriorityFeePerGas,
+    type: populated.type,
+    accessList: populated.accessList,
+  }
+  return request
 }

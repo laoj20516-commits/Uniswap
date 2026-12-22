@@ -1,6 +1,6 @@
 // 加载 `utilities` 的全局 `Window` 增强（如 `Cypress`），与 packages/utilities/src/index.ts 对齐。
 import 'utilities'
-import { coinbaseWalletWithSafeAuth } from 'components/Web3Provider/coinbaseWalletWithSafeAuth'
+import { createPlaywrightMockConnector } from 'components/Web3Provider/playwrightMockConnector'
 import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
@@ -13,13 +13,11 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { UniverseChainInfo } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
-import { isPlaywrightEnv } from 'utilities/src/environment/env'
 import { getLogger } from 'utilities/src/logger/logger'
 import { type Chain, type Client, type Transport } from 'viem'
 import { createClient, fallback, http } from 'viem'
-import { createConfig } from 'wagmi'
-import { connect } from 'wagmi/actions'
-import { injected, mock, safe, walletConnect } from 'wagmi/connectors'
+import { createConfig, type CreateConnectorFn } from 'wagmi'
+import { coinbaseWallet, safe, walletConnect } from 'wagmi/connectors'
 
 declare module 'wagmi' {
   interface LocalRegister {
@@ -52,35 +50,38 @@ export function applyWalletConnectModalThemeBootstrap(): void {
 
 applyWalletConnectModalThemeBootstrap()
 
-const baseConnectors = [
-  injectedWithFallback(),
-  walletConnect(WC_PARAMS),
-  embeddedWallet(),
-  coinbaseWalletWithSafeAuth({
-    appName: 'Uniswap',
-    // CB SDK doesn't pass the parent origin context to their passkey site
-    // Flagged to CB team and can remove UNISWAP_WEB_URL once fixed
-    appLogoUrl: `${UNISWAP_WEB_URL}${UNISWAP_LOGO}`,
-    reloadOnDisconnect: false,
-    enableMobileWalletLink: true,
-  }),
-  safe(),
-]
+// E2E webServer sets REACT_APP_PLAYWRIGHT_E2E=1; local Anvil harness sets REACT_APP_LOCAL_ANVIL_FORK
+// (CRA DefinePlugin inlines static `process.env.REACT_APP_*` at compile time).
+const registerPlaywrightMockConnector =
+  process.env.REACT_APP_PLAYWRIGHT_E2E === '1' || process.env.REACT_APP_LOCAL_ANVIL_FORK === 'true'
 
-// Only add mock connector in Playwright environment
-const connectors = isPlaywrightEnv()
-  ? [
-      ...baseConnectors,
-      mock({
-        features: {},
-        accounts: ['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'],
-      }),
-    ]
-  : baseConnectors
+function resolveWagmiConnectors(): CreateConnectorFn[] {
+  const connectors: CreateConnectorFn[] = [
+    injectedWithFallback(),
+    walletConnect(WC_PARAMS),
+    embeddedWallet(),
+    coinbaseWallet({
+      appName: 'Uniswap',
+      // CB SDK doesn't pass the parent origin context to their passkey site
+      // Flagged to CB team and can remove UNISWAP_WEB_URL once fixed
+      appLogoUrl: `${UNISWAP_WEB_URL}${UNISWAP_LOGO}`,
+      reloadOnDisconnect: false,
+      enableMobileWalletLink: true,
+    }),
+    safe(),
+  ]
+
+  // Playwright / local Anvil only (CRA inlines env at compile time; production builds omit this branch).
+  if (registerPlaywrightMockConnector) {
+    connectors.push(createPlaywrightMockConnector())
+  }
+
+  return connectors
+}
 
 export const wagmiConfig = createConfig({
   chains: [getChainInfo(UniverseChainId.Mainnet), ...ALL_CHAIN_IDS.map(getChainInfo)],
-  connectors,
+  connectors: resolveWagmiConnectors(),
   client({ chain }) {
     const chainInfo = chain as UniverseChainInfo
     const transportUrls = orderedTransportUrls(chainInfo).map((url) =>
@@ -123,22 +124,6 @@ const onFetchResponse = (response: Response, chain: Chain, url: string) => {
   }
 }
 
-// Automatically connect if running in Cypress environment
-if (typeof window !== 'undefined' && window.Cypress?.eagerlyConnect) {
-  connect(wagmiConfig, { connector: injected() })
-}
-
-const isEagerlyConnect = !window.location.search.includes('eagerlyConnect=false')
-
-// Automatically connect if running in Playwright environment
-if (isPlaywrightEnv() && isEagerlyConnect) {
-  // setTimeout is needed to avoid disconnection
-  setTimeout(() => {
-    connect(wagmiConfig, {
-      connector: mock({
-        features: {},
-        accounts: ['0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f'],
-      }),
-    })
-  }, 1)
-}
+// Cypress: optional Hardhat auto-connect only when Cypress sets eagerlyConnect (legacy).
+// Playwright: never silent-connect — production Connect → WalletModal via harness helpers.
+// Do not call connect() at module load — races hydration and uses a stale `injected()` instance.

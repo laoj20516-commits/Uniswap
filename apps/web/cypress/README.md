@@ -1,6 +1,62 @@
-# e2e testing with Cypress
+# Cypress E2E — ARCHIVED
+
+> **This directory is archived.** All new E2E tests use Playwright. See **[ARCHIVED.md](./ARCHIVED.md)**.
+
+# e2e testing with Cypress (legacy reference)
+
+> **Migration:** New E2E coverage belongs in **Playwright** (`src/**/*.e2e.test.ts`, fixtures in `src/playwright/`).
+> Run: `yarn workspace @uniswap/interface playwright:test` (auto-starts backend :4000 + frontend :3000 + Anvil :8545).
+> Filter batch: `yarn workspace @uniswap/interface playwright:test:batch2` (batch3 = Permit2 + UniswapX; batch4 = remaining Cypress parity).
+> Skip auto-start only when servers are already up: `PLAYWRIGHT_SKIP_WEB_SERVER=1 PLAYWRIGHT_SKIP_BACKEND=1`.
+> Cypress specs marked `describe.skip(... migrated → ...)` are retained for reference until removed.
+
+| Cypress | Playwright |
+|---------|------------|
+| `e2e/redirects.test.ts` | `src/pages/Redirects.e2e.test.ts` |
+| `e2e/link.test.ts` | `src/pages/Link.e2e.test.ts` |
+| `e2e/universal-search.test.ts` | `src/pages/UniversalSearch.e2e.test.ts` |
+| `e2e/wallet-dropdown.test.ts` | `src/pages/App/WalletDropdown.e2e.test.ts` |
+| `e2e/mini-portfolio/pools.test.ts` | `src/pages/MiniPortfolio/MiniPortfolioPools.e2e.test.ts` |
+| `e2e/token-explore.test.ts` | `src/pages/Explore/TokenExplore.e2e.test.ts` |
+| `e2e/wallet-connection/switch-network.test.ts` | `src/pages/App/WalletConnection.switchNetwork*.e2e.test.ts` (+ `.e2e.shared.ts`) |
+| `e2e/mini-portfolio/accounts.test.ts` | `src/pages/MiniPortfolio/MiniPortfolioAccounts.e2e.test.ts` |
+| `e2e/mini-portfolio/activity-history.test.ts` | `src/pages/MiniPortfolio/MiniPortfolioActivityHistory.e2e.test.ts` |
+| `e2e/mini-portfolio/uniTags.test.ts` | `src/pages/MiniPortfolio/MiniPortfolioUniTags.e2e.test.ts` |
+| `e2e/permit2.test.ts` | `src/pages/Swap/Permit2.e2e.test.ts` |
+| `e2e/swap/uniswapxv2.test.ts` | `src/pages/Swap/UniswapXV2.e2e.test.ts` |
+| `e2e/swap/fees.test.ts` | `src/pages/Swap/Fees.e2e.test.ts` |
+| `e2e/swap/cross-chain-bridge.test.ts` | `src/pages/Swap/CrossChainBridge.e2e.test.ts` |
+| `e2e/swap/logging.test.ts` | `src/pages/Swap/SwapLogging.e2e.test.ts` |
+| `e2e/pool.test.ts` | `src/pages/Redirects.e2e.test.ts` (legacy `/pool` + `/add/ETH` redirects) |
+| `e2e/token-explore-filter.test.ts` | `src/pages/Explore/TokenExploreFilter.e2e.test.ts` |
+| `e2e/token-details.test.ts` | `src/pages/TokenDetails/TokenDetails.uni.e2e.test.ts` + `TokenDetails.tdpSwap.e2e.test.ts` |
+| `e2e/wallet-connection/connect-entry.test.ts` | `src/pages/App/WalletConnection.entry.e2e.test.ts` |
+| `e2e/wallet-connection/*` | `src/pages/App/WalletConnection*.e2e.test.ts` (entry / connect / disconnect / switchNetwork*) |
 
 End-to-end tests are run through [Cypress](https://docs.cypress.io/api/table-of-contents/), which runs tests in a real browser. Cypress is a little different than other testing frameworks, and e2e tests are a little different than unit tests, so this directory has its own set of patterns, idioms, and best practices. Not only that, but we're testing against a forked blockchain, not just against typical Web APIs, so we have unique flows that you may not have seen elsewhere.
+
+## Directory layout
+
+Full map (Playwright + Cypress, CI paths, why `test-results/` is not under `src/playwright/`): **[docs/E2E-artifacts.md](../docs/E2E-artifacts.md)**.
+
+| Path | Purpose |
+|------|---------|
+| `cypress/scripts/` | Stack orchestration (mirrors `playwright/`). See [scripts/README.md](./scripts/README.md). |
+| `cypress/downloads/` | Browser download artifacts — **not** test failure output (see [docs/E2E-artifacts.md](../docs/E2E-artifacts.md)) |
+| `cypress/screenshots/` | Failure screenshots (gitignored; `screenshotsFolder` in `cypress.config.ts`) |
+| `cypress/.tmp/wallet-e2e/<timestamp>/` | Per-run harness: `logs/`, `results.json`, `results.xml`, `summary.tsv`, `summary.md` |
+| `test-results/cypress/` | Stable JSON/JUnit mirror (same shape as Playwright’s `test-results/results.*`) |
+
+```bash
+yarn cypress:open                    # interactive
+yarn cypress:run                     # full cypress/e2e + staging harness (auto stack)
+yarn cypress:test                    # alias of cypress:run
+yarn turbo run cypress:run --filter=@uniswap/interface
+yarn cypress:run:mini-portfolio      # upstream fork + mini-portfolio specs
+yarn cypress:run:wallet              # full stack (backend + web + wallet specs)
+```
+
+Wallet harness uses the same Windows-safe **direct `tsx` / craco** spawn path as Playwright (not nested `yarn dev:lean` / `cross-env`).
 
 ## Running your first e2e tests
 

@@ -12,7 +12,9 @@ import type {
 } from 'uniswap/src/features/search/SearchResult'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 
-export function toMinimalStoredSearchResult(result: HydratedSearchResult | StoredSearchResult): StoredSearchResult {
+export function toMinimalStoredSearchResult(
+  result: HydratedSearchResult | StoredSearchResult,
+): StoredSearchResult {
   switch (result.type) {
     case SearchResultType.Token: {
       const r = result as TokenSearchResult

@@ -69,7 +69,7 @@ const EXTENDED_CHAIN_IDS = [
   ChainId.SOLANA,
   ChainId.BLAST,
   ChainId.ZORA,
-  ChainId.MONAD_TESTNET,
+  ChainId.MONAD,
   ChainId.SEPOLIA,
   ChainId.UNICHAIN_SEPOLIA,
 ] as const
@@ -111,6 +111,9 @@ const BRIDGE_TOKEN_LOOKUP: Record<string, string> = {
   [`${ChainId.SONEIUM}_WETH`]: '0x4200000000000000000000000000000000000006',
   [`${ChainId.UNICHAIN}_USDC`]: '0x078d782b760474a361dda0af3839290b0ef57ad6',
   [`${ChainId.BLAST}_WETH`]: '0x4300000000000000000000000000000000000004',
+  [`${ChainId.MONAD}_USDC`]: '0x754704Bc059F8C67012fEd69BC8A327a5aafb603',
+  [`${ChainId.MONAD}_WMON`]: '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A',
+  [`${ChainId.MONAD}_AUSD`]: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a',
   [`${ChainId.MAINNET}_SOL`]: '0xD31a59c85aE9D8edEFEc411D448f90841571b89c',
   [`${ChainId.MAINNET}_USDC`]: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
   [`${ChainId.MAINNET}_USDT`]: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
@@ -121,7 +124,10 @@ const BRIDGE_TOKEN_LOOKUP: Record<string, string> = {
   [`${ChainId.SEPOLIA}_UNI`]: '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984',
 }
 
-export function getBridgeTokenAddressByChainId(chainId: number, tokenType: string): string | undefined {
+export function getBridgeTokenAddressByChainId(
+  chainId: number,
+  tokenType: string,
+): string | undefined {
   const key = `${chainId}_${tokenType.toUpperCase()}`
   return BRIDGE_TOKEN_LOOKUP[key]
 }

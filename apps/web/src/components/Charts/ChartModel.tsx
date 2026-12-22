@@ -1,3 +1,4 @@
+import { CHART_STALE_VISUAL_PROPS } from 'components/Charts/chartStaleVisual'
 import { PROTOCOL_LEGEND_ELEMENT_ID, SeriesDataItemType } from 'components/Charts/types'
 import { formatTickMarks } from 'components/Charts/utils'
 import { MissingDataBars } from 'components/Table/icons'
@@ -16,10 +17,15 @@ import {
   TimeChartOptions,
   createChart,
 } from 'lightweight-charts'
-import { ReactElement, TouchEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactElement, useEffect, useMemo, useRef, useState } from 'react'
+import type { GestureResponderEvent } from 'react-native'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
-import { ColorTokens, Flex, TamaguiElement, assertWebElement, styled, useMedia } from 'ui/src'
+import { ColorTokens, Flex, assertWebElement, styled, useMedia } from 'ui/src'
+import {
+  chartShellPlotAreaWebTestProps,
+  chartShellStaleBannerTestProps,
+} from 'uniswap/src/components/charts/chartShellTestIds'
 import { useCurrentLocale } from 'uniswap/src/features/language/hooks'
 import { useFormatter } from 'utils/formatNumbers'
 import { v4 as uuidv4 } from 'uuid'
@@ -37,7 +43,7 @@ interface ChartUtilParams<TDataType extends SeriesDataItemType> {
   onCrosshairMove?: (data: TDataType | undefined) => void
 }
 
-interface ChartDataParams<TDataType extends SeriesDataItemType> {
+export interface ChartDataParams<TDataType extends SeriesDataItemType> {
   color?: ColorTokens
   data: TDataType[]
   /** Repesents whether `data` is stale. If true, stale UI will appear */
@@ -276,7 +282,7 @@ export function Chart<
   const setRefitChartContent = useSetAtom(refitChartContentAtom)
   // Lightweight-charts injects a canvas into the page through the div referenced below
   // It is stored in state to cause a re-render upon div mount, avoiding delay in chart creation
-  const [chartDivElement, setChartDivElement] = useState<TamaguiElement | null>(null)
+  const [chartDivElement, setChartDivElement] = useState<HTMLDivElement | null>(null)
   const [crosshairData, setCrosshairData] = useState<TDataType | undefined>(undefined)
   const format = useFormatter()
   const theme = useTheme()
@@ -322,18 +328,27 @@ export function Chart<
   )
 
   const touchMoveHandler = disableChartTouchPanning
-    ? (e: TouchEvent<HTMLElement>) => e.stopPropagation()
+    ? (e: GestureResponderEvent) => e.stopPropagation()
     : undefined
 
   return (
     <Flex
+      ref={setChartDivElement}
+      {...chartShellPlotAreaWebTestProps()}
+      className={className}
       width="100%"
       position="relative"
-      animation="fast"
-      ref={setChartDivElement}
       height={height}
-      className={className}
-      onTouchMove={touchMoveHandler as any} // any is used to avoid needing to import GestureResponderEvent from react-native
+      flexDirection="column"
+      style={
+        params.stale
+          ? {
+              opacity: CHART_STALE_VISUAL_PROPS.opacity,
+              filter: CHART_STALE_VISUAL_PROPS.filter,
+            }
+          : undefined
+      }
+      onTouchMove={touchMoveHandler}
     >
       {children && children(crosshairData)}
       {TooltipBody && crosshairData && (
@@ -373,9 +388,8 @@ const StaleBannerWrapper = styled(ChartTooltip, {
 
 function StaleBanner() {
   const theme = useTheme()
-  // TODO(WEB-3739): Update Chart UI to grayscale when data is stale
   return (
-    <StaleBannerWrapper data-testid="chart-stale-banner">
+    <StaleBannerWrapper {...chartShellStaleBannerTestProps()}>
       <Flex row gap="$gap8">
         <MissingDataBars color={theme.neutral1} />
         <ThemedText.BodySmall>

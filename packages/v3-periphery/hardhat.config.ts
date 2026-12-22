@@ -4,6 +4,9 @@ import '@nomiclabs/hardhat-etherscan'
 import '@nomicfoundation/hardhat-chai-matchers'
 import 'hardhat-watcher'
 
+// Shared mainnet-aligned Hardhat network (Osaka + EIP-170).
+import { v3HardhatNetwork } from '@uniswap/v3-hardhat-network'
+
 const LOW_OPTIMIZER_COMPILER_SETTINGS = {
   version: '0.7.6',
   settings: {
@@ -53,12 +56,7 @@ export default {
   },
   networks: {
     hardhat: {
-      // Linked NFTDescriptor + NFTDescriptorTest exceed the 24kB limit under the repo compiler settings.
-      allowUnlimitedContractSize: true,
-      // Hardhat 2.28+ defaults to Osaka; EIP-7825 caps per-call gas at 2^24 and rejects
-      // eth_call with gas > cap (e.g. explicit 30M). Pin Prague so local tests match
-      // pre-7825 behavior without per-test gas workarounds.
-      hardfork: 'prague',
+      ...v3HardhatNetwork,
     },
     mainnet: {
       url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,
@@ -101,6 +99,7 @@ export default {
       'contracts/test/NFTDescriptorTest.sol': LOWEST_OPTIMIZER_COMPILER_SETTINGS,
       'contracts/NonfungibleTokenPositionDescriptor.sol': LOWEST_OPTIMIZER_COMPILER_SETTINGS,
       'contracts/libraries/NFTDescriptor.sol': LOWEST_OPTIMIZER_COMPILER_SETTINGS,
+      'contracts/libraries/NFTDescriptorPriceString.sol': LOWEST_OPTIMIZER_COMPILER_SETTINGS,
     },
   },
   watcher: {

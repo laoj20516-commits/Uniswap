@@ -1,10 +1,6 @@
-import { hexStripZeros, SignatureLike } from "@ethersproject/bytes";
-import {
-  PermitTransferFrom,
-  PermitTransferFromData,
-  SignatureTransfer,
-  Witness,
-} from "@laotl5342/permit2-sdk";
+import { hexStripZeros } from "@ethersproject/bytes";
+import type { SignatureLike } from "@ethersproject/bytes";
+import { PermitTransferFrom, PermitTransferFromData, SignatureTransfer, Witness } from "@laotl5342/permit2-sdk";
 import { BigNumber, ethers } from "ethers";
 
 import { MPS } from "../constants.js";
@@ -128,7 +124,7 @@ export class UnsignedPriorityOrder implements OffChainOrder {
   constructor(
     public readonly info: UnsignedPriorityOrderInfo,
     public readonly chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     this.permit2Address = getPermit2(chainId, _permit2Address);
   }
@@ -136,7 +132,7 @@ export class UnsignedPriorityOrder implements OffChainOrder {
   static fromJSON(
     json: UnsignedPriorityOrderInfoJSON,
     chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ): UnsignedPriorityOrder {
     return new UnsignedPriorityOrder(
       {
@@ -158,20 +154,12 @@ export class UnsignedPriorityOrder implements OffChainOrder {
         })),
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
-  static parse(
-    encoded: string,
-    chainId: number,
-    permit2?: string
-  ): UnsignedPriorityOrder {
-    return new UnsignedPriorityOrder(
-      parseSerializedOrder(encoded),
-      chainId,
-      permit2
-    );
+  static parse(encoded: string, chainId: number, permit2?: string): UnsignedPriorityOrder {
+    return new UnsignedPriorityOrder(parseSerializedOrder(encoded), chainId, permit2);
   }
 
   /**
@@ -211,11 +199,10 @@ export class UnsignedPriorityOrder implements OffChainOrder {
    * @inheritdoc Order
    */
   get blockOverrides(): BlockOverrides {
-      return {
-        number: hexStripZeros(this.info.auctionStartBlock.toHexString()),
-      };
+    return {
+      number: hexStripZeros(this.info.auctionStartBlock.toHexString()),
+    };
   }
-  
 
   /**
    * @inheritdoc order
@@ -235,11 +222,7 @@ export class UnsignedPriorityOrder implements OffChainOrder {
         this.info.cosigner,
         this.info.auctionStartBlock,
         this.info.baselinePriorityFeeWei,
-        [
-          this.info.input.token,
-          this.info.input.amount,
-          this.info.input.mpsPerPriorityFeeWei,
-        ],
+        [this.info.input.token, this.info.input.amount, this.info.input.mpsPerPriorityFeeWei],
         this.info.outputs.map((output: PriorityOutput) => [
           output.token,
           output.amount,
@@ -259,14 +242,9 @@ export class UnsignedPriorityOrder implements OffChainOrder {
   getSigner(signature: SignatureLike): string {
     return ethers.utils.computeAddress(
       ethers.utils.recoverPublicKey(
-        SignatureTransfer.hash(
-          this.toPermit(),
-          this.permit2Address,
-          this.chainId,
-          this.witness()
-        ),
-        signature
-      )
+        SignatureTransfer.hash(this.toPermit(), this.permit2Address, this.chainId, this.witness()),
+        signature,
+      ),
     );
   }
 
@@ -278,7 +256,7 @@ export class UnsignedPriorityOrder implements OffChainOrder {
       this.toPermit(),
       this.permit2Address,
       this.chainId,
-      this.witness()
+      this.witness(),
     ) as PermitTransferFromData;
   }
 
@@ -286,9 +264,7 @@ export class UnsignedPriorityOrder implements OffChainOrder {
    * @inheritdoc Order
    */
   hash(): string {
-    return ethers.utils._TypedDataEncoder
-      .from(PRIORITY_ORDER_TYPES)
-      .hash(this.witnessInfo());
+    return ethers.utils._TypedDataEncoder.from(PRIORITY_ORDER_TYPES).hash(this.witnessInfo());
   }
 
   /**
@@ -357,11 +333,8 @@ export class UnsignedPriorityOrder implements OffChainOrder {
       [
         this.hash(),
         this.chainId,
-        abiCoder.encode(
-          [PRIORITY_COSIGNER_DATA_TUPLE_ABI],
-          [[cosignerData.auctionTargetBlock]]
-        ),
-      ]
+        abiCoder.encode([PRIORITY_COSIGNER_DATA_TUPLE_ABI], [[cosignerData.auctionTargetBlock]]),
+      ],
     );
   }
 }
@@ -371,7 +344,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
   static fromUnsignedOrder(
     order: UnsignedPriorityOrder,
     cosignerData: PriorityCosignerData,
-    cosignature: string
+    cosignature: string,
   ): CosignedPriorityOrder {
     return new CosignedPriorityOrder(
       {
@@ -380,7 +353,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
         cosignature,
       },
       order.chainId,
-      order.permit2Address
+      order.permit2Address,
     );
   }
 
@@ -388,7 +361,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
   static fromJSON(
     json: CosignedPriorityOrderInfoJSON,
     chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ): CosignedPriorityOrder {
     return new CosignedPriorityOrder(
       {
@@ -409,34 +382,24 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
           recipient: output.recipient,
         })),
         cosignerData: {
-          auctionTargetBlock: BigNumber.from(
-            json.cosignerData.auctionTargetBlock
-          ),
+          auctionTargetBlock: BigNumber.from(json.cosignerData.auctionTargetBlock),
         },
         cosignature: json.cosignature,
       },
       chainId,
-      _permit2Address
+      _permit2Address,
     );
   }
 
   // build a cosigned order from serialized
-  static parse(
-    encoded: string,
-    chainId: number,
-    permit2?: string
-  ): CosignedPriorityOrder {
-    return new CosignedPriorityOrder(
-      parseSerializedOrder(encoded),
-      chainId,
-      permit2
-    );
+  static parse(encoded: string, chainId: number, permit2?: string): CosignedPriorityOrder {
+    return new CosignedPriorityOrder(parseSerializedOrder(encoded), chainId, permit2);
   }
 
   constructor(
     public readonly info: CosignedPriorityOrderInfo,
     public readonly chainId: number,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     super(info, chainId, _permit2Address);
   }
@@ -451,8 +414,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
     return {
       ...super.toJSON(),
       cosignerData: {
-        auctionTargetBlock:
-          this.info.cosignerData.auctionTargetBlock.toString(),
+        auctionTargetBlock: this.info.cosignerData.auctionTargetBlock.toString(),
       },
       cosignature: this.info.cosignature,
     };
@@ -508,11 +470,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
         this.info.cosigner,
         this.info.auctionStartBlock,
         this.info.baselinePriorityFeeWei,
-        [
-          this.info.input.token,
-          this.info.input.amount,
-          this.info.input.mpsPerPriorityFeeWei,
-        ],
+        [this.info.input.token, this.info.input.amount, this.info.input.mpsPerPriorityFeeWei],
         this.info.outputs.map((output: PriorityOutput) => [
           output.token,
           output.amount,
@@ -530,10 +488,7 @@ export class CosignedPriorityOrder extends UnsignedPriorityOrder {
    *  @returns The address which co-signed the order
    */
   recoverCosigner(): string {
-    return ethers.utils.verifyMessage(
-      this.cosignatureHash(this.info.cosignerData),
-      this.info.cosignature
-    );
+    return ethers.utils.verifyMessage(this.cosignatureHash(this.info.cosignerData), this.info.cosignature);
   }
 }
 
@@ -542,14 +497,7 @@ function parseSerializedOrder(serialized: string): CosignedPriorityOrderInfo {
   const decoded = abiCoder.decode(PRIORITY_ORDER_ABI, serialized);
   const [
     [
-      [
-        reactor,
-        swapper,
-        nonce,
-        deadline,
-        additionalValidationContract,
-        additionalValidationData,
-      ],
+      [reactor, swapper, nonce, deadline, additionalValidationContract, additionalValidationData],
       cosigner,
       auctionStartBlock,
       baselinePriorityFeeWei,
@@ -575,21 +523,14 @@ function parseSerializedOrder(serialized: string): CosignedPriorityOrderInfo {
       amount,
       mpsPerPriorityFeeWei,
     },
-    outputs: outputs.map(
-      ([token, amount, mpsPerPriorityFeeWei, recipient]: [
-        string,
-        BigNumber,
-        BigNumber,
-        string
-      ]) => {
-        return {
-          token,
-          amount,
-          mpsPerPriorityFeeWei,
-          recipient,
-        };
-      }
-    ),
+    outputs: outputs.map(([token, amount, mpsPerPriorityFeeWei, recipient]: [string, BigNumber, BigNumber, string]) => {
+      return {
+        token,
+        amount,
+        mpsPerPriorityFeeWei,
+        recipient,
+      };
+    }),
     cosignerData: {
       auctionTargetBlock,
     },
@@ -601,19 +542,12 @@ function scaleInput(input: PriorityInput, priorityFee: BigNumber): BigNumber {
   if (priorityFee.mul(input.mpsPerPriorityFeeWei).gte(MPS)) {
     return BigNumber.from(0);
   }
-  return input.amount
-    .mul(MPS.sub(priorityFee.mul(input.mpsPerPriorityFeeWei)))
-    .div(MPS);
+  return input.amount.mul(MPS.sub(priorityFee.mul(input.mpsPerPriorityFeeWei))).div(MPS);
 }
 
-function scaleOutputs(
-  outputs: PriorityOutput[],
-  priorityFee: BigNumber
-): PriorityOutput[] {
+function scaleOutputs(outputs: PriorityOutput[], priorityFee: BigNumber): PriorityOutput[] {
   return outputs.map((output) => {
-    const product = output.amount.mul(
-      MPS.add(priorityFee.mul(output.mpsPerPriorityFeeWei))
-    );
+    const product = output.amount.mul(MPS.add(priorityFee.mul(output.mpsPerPriorityFeeWei)));
     const mod = product.mod(MPS);
     const div = product.div(MPS);
     return {

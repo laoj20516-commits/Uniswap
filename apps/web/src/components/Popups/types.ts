@@ -16,6 +16,8 @@ export type PopupContent =
   | {
       type: PopupType.Transaction
       hash: string
+      /** Chain the tx was submitted on — toast lookup must not rely only on wallet current chain. */
+      chainId?: UniverseChainId
     }
   | {
       type: PopupType.Order

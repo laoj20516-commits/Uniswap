@@ -89,7 +89,7 @@ export type TabProps = {
   testID?: TestIDType
 }
 
-export type TabContentProps = Partial<FlatListProps<unknown>> & {
+export type TabContentProps = {
   contentContainerStyle: StyleProp<ViewStyle>
   emptyComponentStyle?: StyleProp<ViewStyle>
   estimatedItemSize?: number
@@ -121,8 +121,8 @@ export const TabLabel = ({
               ? '$neutral1'
               : '$neutral2'
             : textStyleType === 'primary'
-              ? '$neutral2'
-              : '$neutral3'
+            ? '$neutral2'
+            : '$neutral3'
         }
         variant={textStyleType === 'primary' ? 'body1' : 'subheading2'}
       >
@@ -130,7 +130,9 @@ export const TabLabel = ({
       </Text>
       {/* Streamline UI by hiding the Activity tab spinner when focused
       and showing it only on the specific pending transactions. */}
-      {enableNotificationBadge && !isExternalProfile && !focused ? <PendingNotificationBadge /> : null}
+      {enableNotificationBadge && !isExternalProfile && !focused ? (
+        <PendingNotificationBadge />
+      ) : null}
     </Flex>
   )
 }
@@ -143,32 +145,33 @@ export const useScrollSync = (
   scrollPairs: ScrollPair[],
   headerConfig: HeaderConfig,
 ): { sync: (event: NativeSyntheticEvent<NativeScrollEvent>) => void } => {
-  const sync: FlatListProps<unknown>['onMomentumScrollEnd'] | FlashListProps<unknown>['onMomentumScrollEnd'] =
-    useCallback(
-      (event: { nativeEvent: NativeScrollEvent }) => {
-        const { y } = event.nativeEvent.contentOffset
+  const sync:
+    | FlatListProps<unknown>['onMomentumScrollEnd']
+    | FlashListProps<unknown>['onMomentumScrollEnd'] = useCallback(
+    (event: { nativeEvent: NativeScrollEvent }) => {
+      const { y } = event.nativeEvent.contentOffset
 
-        const { heightCollapsed, heightExpanded } = headerConfig
+      const { heightCollapsed, heightExpanded } = headerConfig
 
-        const headerDiff = heightExpanded - heightCollapsed
+      const headerDiff = heightExpanded - heightCollapsed
 
-        for (const { list, position, index } of scrollPairs) {
-          const scrollPosition = position.value
+      for (const { list, position, index } of scrollPairs) {
+        const scrollPosition = position.value
 
-          if (scrollPosition > headerDiff && y > headerDiff) {
-            continue
-          }
-
-          if (index !== currentTabIndex.value) {
-            list.current?.scrollToOffset({
-              offset: Math.min(y, headerDiff),
-              animated: false,
-            })
-          }
+        if (scrollPosition > headerDiff && y > headerDiff) {
+          continue
         }
-      },
-      [currentTabIndex, scrollPairs, headerConfig],
-    )
+
+        if (index !== currentTabIndex.value) {
+          list.current?.scrollToOffset({
+            offset: Math.min(y, headerDiff),
+            animated: false,
+          })
+        }
+      }
+    },
+    [currentTabIndex, scrollPairs, headerConfig],
+  )
 
   return useMemo(() => ({ sync }), [sync])
 }

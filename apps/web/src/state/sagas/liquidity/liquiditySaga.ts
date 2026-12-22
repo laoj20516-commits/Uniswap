@@ -1,7 +1,5 @@
 import { LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { getLiquidityEventName } from 'components/Liquidity/analytics'
-import { popupRegistry } from 'components/Popups/registry'
-import { PopupType } from 'components/Popups/types'
 import {
   handleApprovalTransactionStep,
   handleOnChainStep,
@@ -40,6 +38,11 @@ import { SetCurrentStepFn } from 'uniswap/src/features/transactions/swap/types/s
 import { createSaga } from 'uniswap/src/utils/saga'
 import { getLogger } from 'utilities/src/logger/logger'
 import { currencyId } from 'utils/currencyId'
+import { recordLiquidityE2eTraceIssue } from 'uniswap/src/features/transactions/liquidity/liquidityE2eTrace'
+import {
+  LiquidityE2eIssueCode,
+  buildLiquiditySagaFailedE2eContext,
+} from 'utilities/src/e2e/liquidityForensics'
 
 type LiquidityParams = {
   selectChain: (chainId: number) => Promise<boolean>
@@ -138,11 +141,14 @@ function* handlePositionTransactionStep(params: HandlePositionStepParams) {
 
   // Now that we have the txRequest, we can create a definitive LiquidityTransactionStep, incase we started with an async step.
   const onChainStep = { ...step, txRequest }
+  // Wait for on-chain confirmation (same path as Permit2): Activity poller's wagmi
+  // publicClient alone can miss Anvil/idle-tip receipts, while waitForTransaction's
+  // `/api/rpc` probe finalizes Redux so popup title (`pool.createdPosition`) appears.
+  // Do not skip confirmation — that left Create E2E with nft minted but no Confirmed UI.
   const hash = yield* call(handleOnChainStep, {
     ...params,
     info,
     step: onChainStep,
-    shouldWaitForConfirmation: false,
     onModification,
   })
 
@@ -153,7 +159,8 @@ function* handlePositionTransactionStep(params: HandlePositionStepParams) {
     } satisfies UniverseEventProperties[LiquidityEventName.ADD_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED])
   }
 
-  popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
+  // Do not addPopup here — handleOnChainStep already finalizes + shows Confirmed.
+  // A post-return add remounted the toast and raced Create Position E2E success UI.
 }
 
 function* modifyLiquidity(params: LiquidityParams & { steps: TransactionStep[] }) {
@@ -210,6 +217,14 @@ function* modifyLiquidity(params: LiquidityParams & { steps: TransactionStep[] }
     getLogger().error(e, {
       tags: { file: 'liquiditySaga', function: 'modifyLiquidity' },
       extra: { tradingApiError: cause },
+    })
+    recordLiquidityE2eTraceIssue({
+      severity: 'error',
+      code: LiquidityE2eIssueCode.SagaFailed,
+      message: e instanceof Error ? e.message : String(e),
+      context: buildLiquiditySagaFailedE2eContext({
+        message: e instanceof Error ? e.message : String(e),
+      }),
     })
     onFailure()
     return

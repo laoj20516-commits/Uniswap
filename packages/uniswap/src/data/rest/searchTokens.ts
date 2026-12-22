@@ -6,19 +6,18 @@ import { searchTokens } from '@uniswap/client-search/dist/search/v1/api-searchSe
 import {
   SearchTokensRequest,
   SearchTokensResponse,
-  type Token as SearchToken,
 } from '@uniswap/client-search/dist/search/v1/api_pb'
-import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
-import { fetchSearchTokensFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestSearchFixture'
 import { searchFixtureBasenameSearchTokens } from 'uniswap/src/data/rest/fixtures/connectRestSearchFixtureWire'
-import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
-import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
-import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { buildCurrency, buildCurrencyInfo, getCurrencySafetyInfo } from 'uniswap/src/features/dataApi/utils'
-import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { currencyId } from 'uniswap/src/utils/currencyId'
+import { fetchSearchTokensFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestSearchFixture'
+import {
+  requirePoolsFixtureBasename,
+  usePoolsRestFixtureBranch,
+} from 'uniswap/src/data/rest/restFixtureBranch'
+import {
+  CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * ConnectRPC SearchTokens: token search by query and chain.
@@ -42,17 +41,15 @@ export function useSearchTokensQuery({
 }): UseQueryResult<SearchTokensResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = searchFixtureBasenameSearchTokens(input)
-  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
-    basename,
-    liveEnabled,
-  )
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } =
+    usePoolsRestFixtureBranch(basename, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'search', 'SearchTokens', basename],
     queryFn: () => fetchSearchTokensFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
   })
 
@@ -71,39 +68,9 @@ export function useSearchTokensQuery({
     retry: false,
   })
 
-  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
-    SearchTokensResponse,
-    ConnectError
-  >
+  return (
+    useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery
+  ) as UseQueryResult<SearchTokensResponse, ConnectError>
 }
 
-export function searchTokenToCurrencyInfo(token: SearchToken): CurrencyInfo | null {
-  const { chainId, address, symbol, name, decimals, logoUrl, feeData } = token
-  const safetyLevel = parseSafetyLevel(token.safetyLevel)
-  const protectionInfo = parseProtectionInfo(token.protectionInfo)
-
-  if (!chainId || !symbol || !name) {
-    return null
-  }
-
-  // Backend may return native symbol (e.g. 'ETH'/'BNB') or invalid address for native tokens; resolve to chain native address
-  const resolvedAddress = getValidAddress(address) ?? getNativeAddress(chainId)
-
-  const currency = buildCurrency({
-    chainId,
-    address: resolvedAddress,
-    decimals,
-    symbol,
-    name,
-    buyFeeBps: feeData?.buyFeeBps,
-    sellFeeBps: feeData?.sellFeeBps,
-  })
-
-  const safetyInfo = getCurrencySafetyInfo(safetyLevel, protectionInfo)
-
-  if (!currency) {
-    return null
-  }
-
-  return buildCurrencyInfo({ currency, currencyId: currencyId(currency), logoUrl, safetyInfo })
-}
+export { searchTokenToCurrencyInfo } from 'uniswap/src/data/rest/searchTokenToCurrencyInfo'

@@ -9,7 +9,6 @@ import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSma
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import type { Address } from 'viem'
 import { isSameAddress } from 'utilities/src/addresses'
 import { NewAddressWarningModal } from 'wallet/src/components/RecipientSearch/modals/NewAddressWarningModal'
 import { ConditionalModalRenderer, SpeedBumps } from 'wallet/src/components/modals/SpeedBumps'
@@ -42,7 +41,10 @@ export function RecipientSelectSpeedBumps({
   const activeAddress = useActiveAccountAddressWithThrow()
   const viewOnlyAccounts = useViewOnlyAccounts()
   const currentSignerAccounts = useSignerAccounts()
-  const previousTransactions = useAllTransactionsBetweenAddresses(activeAddress, recipientAddress as Address | undefined)
+  const previousTransactions = useAllTransactionsBetweenAddresses(
+    activeAddress,
+    recipientAddress as Address | undefined,
+  )
   const { isSmartContractAddress, loading: smartContractLoading } = useIsSmartContractAddress(
     recipientAddress,
     chainId ?? defaultChainId,
@@ -144,8 +146,10 @@ export function RecipientSelectSpeedBumps({
 
   const shouldWarnViewOnly = isViewOnlyRecipient
   const shouldWarnERC20 = isERC20ContractAddress
-  const shouldWarnSmartContract = isNewRecipient && !isSignerRecipient && isSmartContractAddress && !shouldWarnERC20
-  const shouldWarnNewAddress = isNewRecipient && !isSignerRecipient && !shouldWarnSmartContract && !shouldWarnERC20
+  const shouldWarnSmartContract =
+    isNewRecipient && !isSignerRecipient && isSmartContractAddress && !shouldWarnERC20
+  const shouldWarnNewAddress =
+    isNewRecipient && !isSignerRecipient && !shouldWarnSmartContract && !shouldWarnERC20
   const shouldWarnSelfSend = isSameAddress(activeAddress, recipientAddress)
 
   const modalRenderers = useMemo<ConditionalModalRenderer[]>(

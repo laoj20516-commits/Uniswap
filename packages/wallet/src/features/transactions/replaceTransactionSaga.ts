@@ -15,7 +15,11 @@ import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
 import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
 import { getSerializableTransactionRequest } from 'wallet/src/features/transactions/utils'
-import { getPrivateProvider, getProvider, getSignerManager } from 'wallet/src/features/wallet/context'
+import {
+  getPrivateProvider,
+  getProvider,
+  getSignerManager,
+} from 'wallet/src/features/wallet/context'
 import { selectAccounts } from 'wallet/src/features/wallet/selectors'
 
 export function* attemptReplaceTransaction(

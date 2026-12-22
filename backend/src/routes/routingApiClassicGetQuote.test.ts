@@ -1,10 +1,9 @@
 /**
- * Classic GET /api/quote：query 解析、Routing API 形状 JSON、handler 与 generateUnifiedClassicQuote 衔接。
+ * Classic GET /api/quote?query ???Routing API ?? JSON?handler ? generateUnifiedClassicQuote ???
  */
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { Request, Response } from 'express'
-import type { ClassicQuoteData, URAQuoteResponse } from '../services/quoteService.types.js'
+import type { ClassicQuoteData } from '../services/quoteService.types.js'
 
 jest.mock('../services/unifiedClassicQuote.js', () => ({
   generateUnifiedClassicQuote: jest.fn(),
@@ -31,6 +30,8 @@ import {
   classicToRoutingApiQuoteJson,
   handleRoutingApiClassicGetQuote,
   parseClassicProtocolsParam,
+  type ClassicGetQuoteRequest,
+  type ClassicGetQuoteResponse,
 } from './routingApiClassicGetQuote.js'
 
 const mockGenerateUnifiedClassicQuote = jest.mocked(generateUnifiedClassicQuote)
@@ -54,6 +55,39 @@ function minimalClassic(overrides: Partial<ClassicQuoteData> = {}): ClassicQuote
     gasUseEstimateQuoteDecimals: '6',
     ...overrides,
   }
+}
+
+function routedClassic(overrides: Partial<ClassicQuoteData> = {}): ClassicQuoteData {
+  return minimalClassic({
+    route: [
+      [
+        {
+          type: 'v3-pool',
+          address: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+          tokenIn: {
+            address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+            chainId: 1,
+            symbol: 'USDC',
+            decimals: '6',
+          },
+          tokenOut: {
+            address: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+            chainId: 1,
+            symbol: 'USDT',
+            decimals: '6',
+          },
+          fee: '500',
+          liquidity: '1',
+          sqrtRatioX96: '1',
+          tickCurrent: '1',
+          amountIn: '1000000',
+          amountOut: '999000',
+        },
+      ],
+    ],
+    routeString: 'USDC -> USDT',
+    ...overrides,
+  })
 }
 
 describe('parseClassicProtocolsParam', () => {
@@ -136,29 +170,108 @@ describe('classicToRoutingApiQuoteJson', () => {
     expect(json.gasUseEstimateGasToken).toBe('6')
     expect(json.gasUseEstimateGasTokenDecimals).toBe('0.000000000000000006')
   })
+
+  it('should passthrough aggregatedOutputs, swapper, input, output, tradeType, slippage, chainId', () => {
+    const aggregatedOutputs = [
+      {
+        token: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+        amount: '990000',
+        recipient: '0x1111111111111111111111111111111111111111',
+      },
+      {
+        token: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+        amount: '9000',
+        recipient: '0x2222222222222222222222222222222222222222',
+      },
+    ]
+    const json = classicToRoutingApiQuoteJson(
+      minimalClassic({
+        swapper: '0x1111111111111111111111111111111111111111',
+        tradeType: 'EXACT_INPUT',
+        slippage: 0.5,
+        chainId: 1,
+        input: {
+          token: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          amount: '1000000',
+        },
+        output: {
+          token: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+          amount: '999000',
+          recipient: '0x1111111111111111111111111111111111111111',
+        },
+        aggregatedOutputs,
+        portionBips: 25,
+        portionAmount: '9000',
+        portionRecipient: '0x2222222222222222222222222222222222222222',
+        portionAmountDecimals: '6',
+      }),
+    )
+    expect(json.swapper).toBe('0x1111111111111111111111111111111111111111')
+    expect(json.tradeType).toBe('EXACT_INPUT')
+    expect(json.slippage).toBe(0.5)
+    expect(json.chainId).toBe(1)
+    expect(json.input).toEqual({
+      token: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      amount: '1000000',
+    })
+    expect(json.output).toEqual({
+      token: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+      amount: '999000',
+      recipient: '0x1111111111111111111111111111111111111111',
+    })
+    expect(json.aggregatedOutputs).toEqual(aggregatedOutputs)
+    expect(json.portionBips).toBe(25)
+    expect(json.portionAmount).toBe('9000')
+    expect(json.portionRecipient).toBe('0x2222222222222222222222222222222222222222')
+  })
+
+  it('should omit portion* fields when portion is inactive', () => {
+    const json = classicToRoutingApiQuoteJson(
+      minimalClassic({
+        portionBips: 0,
+        portionAmount: '0',
+        portionRecipient: undefined,
+      }),
+    )
+    expect(json.portionBips).toBeUndefined()
+    expect(json.portionAmount).toBeUndefined()
+    expect(json.portionRecipient).toBeUndefined()
+    expect(json.portionAmountDecimals).toBeUndefined()
+  })
 })
 
 describe('handleRoutingApiClassicGetQuote', () => {
-  let req: Partial<Request>
-  let res: { status: jest.Mock; json: jest.Mock }
+  let req: ClassicGetQuoteRequest
+  let res: ClassicGetQuoteResponse
+  let statusMock: jest.Mock
+  let jsonMock: jest.Mock
 
   beforeEach(() => {
     mockGenerateUnifiedClassicQuote.mockReset()
+    statusMock = jest.fn()
+    jsonMock = jest.fn()
+    const response: ClassicGetQuoteResponse = {
+      status(code: number) {
+        statusMock(code)
+        return response
+      },
+      json(body: unknown) {
+        jsonMock(body)
+        return response
+      },
+    }
+    res = response
     req = {
       query: {},
-      get: jest.fn().mockReturnValue(undefined) as unknown as import('express').Request['get'],
-    }
-    res = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
+      get: (_name: string) => undefined,
     }
   })
 
   it('should return 400 when required query params missing (Routing API Joi parity)', async () => {
     req.query = { tokenInAddress: '0x1', tokenOutAddress: '0x2' }
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
-    expect(res.status).toHaveBeenCalledWith(400)
-    expect(res.json).toHaveBeenCalledWith(
+    await handleRoutingApiClassicGetQuote(req, res)
+    expect(statusMock).toHaveBeenCalledWith(400)
+    expect(jsonMock).toHaveBeenCalledWith(
       expect.objectContaining({
         errorCode: 'VALIDATION_ERROR',
         detail: '"tokenInChainId" is required',
@@ -177,13 +290,13 @@ describe('handleRoutingApiClassicGetQuote', () => {
     }
     mockGenerateUnifiedClassicQuote.mockResolvedValueOnce({
       routing: 'DUTCH_LIMIT',
-      quote: {},
+      quote: minimalClassic(),
       allQuotes: [],
-    } as unknown as URAQuoteResponse)
+    })
 
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
-    expect(res.status).toHaveBeenCalledWith(502)
-    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ errorCode: 'NO_CLASSIC_QUOTE' }))
+    await handleRoutingApiClassicGetQuote(req, res)
+    expect(statusMock).toHaveBeenCalledWith(502)
+    expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ errorCode: 'NO_CLASSIC_QUOTE' }))
   })
 
   it('should return 200 with routing-api shaped body', async () => {
@@ -198,7 +311,7 @@ describe('handleRoutingApiClassicGetQuote', () => {
       slippageTolerance: '50',
       deadline: '360',
     }
-    const classic = minimalClassic({
+    const classic = routedClassic({
       quoteId: 'q-1',
       methodParameters: { calldata: '0xaa', value: '0', to: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
     })
@@ -209,7 +322,7 @@ describe('handleRoutingApiClassicGetQuote', () => {
       allQuotes: [],
     })
 
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
+    await handleRoutingApiClassicGetQuote(req, res)
 
     expect(mockGenerateUnifiedClassicQuote).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -219,11 +332,57 @@ describe('handleRoutingApiClassicGetQuote', () => {
       }),
       expect.objectContaining({ universalRouterVersion: '2.0' }),
     )
-    expect(res.status).toHaveBeenCalledWith(200)
-    const body = res.json.mock.calls[0][0] as Record<string, unknown>
+    expect(statusMock).toHaveBeenCalledWith(200)
+    const body = jsonMock.mock.calls[0]![0] as Record<string, unknown>
     expect(body.quoteId).toBe('q-1')
     expect(body.methodParameters).toBeDefined()
     expect(body.hitsCachedRoutes).toBe(true)
+  })
+
+  it('should return 404 NO_ROUTE when classic quote has empty route (routing-api Lambda parity)', async () => {
+    req.query = {
+      tokenInAddress: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      tokenOutAddress: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+      amount: '1000000',
+      tokenInChainId: '1',
+      tokenOutChainId: '1',
+      type: 'exactIn',
+      protocols: 'v4',
+    }
+    mockGenerateUnifiedClassicQuote.mockResolvedValueOnce({
+      routing: 'CLASSIC',
+      quote: minimalClassic({ quote: '0' }),
+      allQuotes: [],
+    })
+
+    await handleRoutingApiClassicGetQuote(req, res)
+
+    expect(statusMock).toHaveBeenCalledWith(404)
+    expect(jsonMock).toHaveBeenCalledWith({
+      errorCode: 'NO_ROUTE',
+      detail: 'No route found',
+    })
+  })
+
+  it('should return 404 NO_ROUTE when generateUnifiedClassicQuote throws AlphaRouter: no route', async () => {
+    req.query = {
+      tokenInAddress: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      tokenOutAddress: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+      amount: '1000000',
+      tokenInChainId: '1',
+      tokenOutChainId: '1',
+      type: 'exactIn',
+      protocols: 'v4',
+    }
+    mockGenerateUnifiedClassicQuote.mockRejectedValueOnce(new Error('AlphaRouter: no route'))
+
+    await handleRoutingApiClassicGetQuote(req, res)
+
+    expect(statusMock).toHaveBeenCalledWith(404)
+    expect(jsonMock).toHaveBeenCalledWith({
+      errorCode: 'NO_ROUTE',
+      detail: 'No route found',
+    })
   })
 
   it('should set hitsCachedRoutes false when only one protocol is requested (matches routing-api E2E)', async () => {
@@ -240,15 +399,15 @@ describe('handleRoutingApiClassicGetQuote', () => {
     }
     mockGenerateUnifiedClassicQuote.mockResolvedValueOnce({
       routing: 'CLASSIC',
-      quote: minimalClassic(),
+      quote: routedClassic(),
       classicRouteEndpointsUseWrappedNative: true,
       allQuotes: [],
     })
 
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
+    await handleRoutingApiClassicGetQuote(req, res)
 
-    expect(res.status).toHaveBeenCalledWith(200)
-    const body = res.json.mock.calls[0][0] as Record<string, unknown>
+    expect(statusMock).toHaveBeenCalledWith(200)
+    const body = jsonMock.mock.calls[0]![0] as Record<string, unknown>
     expect(body.hitsCachedRoutes).toBe(false)
   })
 
@@ -262,7 +421,7 @@ describe('handleRoutingApiClassicGetQuote', () => {
       type: 'exactIn',
       protocols: 'v3,v2',
     }
-    const classic = minimalClassic({
+    const classic = routedClassic({
       quoteId: 'q-2',
       methodParameters: { calldata: '0xaa', value: '0', to: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45' },
     })
@@ -273,10 +432,10 @@ describe('handleRoutingApiClassicGetQuote', () => {
       allQuotes: [],
     })
 
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
+    await handleRoutingApiClassicGetQuote(req, res)
 
-    expect(res.status).toHaveBeenCalledWith(200)
-    const body = res.json.mock.calls[0][0] as Record<string, unknown>
+    expect(statusMock).toHaveBeenCalledWith(200)
+    const body = jsonMock.mock.calls[0]![0] as Record<string, unknown>
     expect(body.methodParameters).toBeUndefined()
     expect(body.hitsCachedRoutes).toBe(true)
   })
@@ -294,12 +453,12 @@ describe('handleRoutingApiClassicGetQuote', () => {
     }
     mockGenerateUnifiedClassicQuote.mockResolvedValueOnce({
       routing: 'CLASSIC',
-      quote: minimalClassic(),
+      quote: routedClassic(),
       classicRouteEndpointsUseWrappedNative: true,
       allQuotes: [],
     })
 
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
+    await handleRoutingApiClassicGetQuote(req, res)
 
     expect(mockGenerateUnifiedClassicQuote).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -307,7 +466,7 @@ describe('handleRoutingApiClassicGetQuote', () => {
       }),
       expect.anything(),
     )
-    expect(res.status).toHaveBeenCalledWith(200)
+    expect(statusMock).toHaveBeenCalledWith(200)
   })
 
   it('should map exactOut type to EXACT_OUTPUT', async () => {
@@ -321,11 +480,11 @@ describe('handleRoutingApiClassicGetQuote', () => {
     }
     mockGenerateUnifiedClassicQuote.mockResolvedValueOnce({
       routing: 'CLASSIC',
-      quote: minimalClassic(),
+      quote: routedClassic(),
       classicRouteEndpointsUseWrappedNative: true,
       allQuotes: [],
     })
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
+    await handleRoutingApiClassicGetQuote(req, res)
     expect(mockGenerateUnifiedClassicQuote).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'EXACT_OUTPUT' }),
       expect.anything(),
@@ -342,7 +501,7 @@ describe('handleRoutingApiClassicGetQuote', () => {
       type: 'exactIn',
     }
     mockGenerateUnifiedClassicQuote.mockRejectedValueOnce(new Error('boom'))
-    await handleRoutingApiClassicGetQuote(req as Request, res as unknown as Response)
-    expect(res.status).toHaveBeenCalledWith(500)
+    await handleRoutingApiClassicGetQuote(req, res)
+    expect(statusMock).toHaveBeenCalledWith(500)
   })
 })

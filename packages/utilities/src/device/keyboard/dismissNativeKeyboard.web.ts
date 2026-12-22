@@ -4,7 +4,8 @@ import noop from 'utilities/src/react/noop'
 // On mobile web, the keyboard is dismissed by the browser itself, so implementation isn't necessary.
 export const dismissNativeKeyboard = noop
 
-// Passes through the callback without any delay.
-export function closeKeyboardBeforeCallback(callback: () => void): void {
+/** Web: keyboard is browser-managed; invoke immediately and return a no-op cancel. */
+export function closeKeyboardBeforeCallback(callback: () => void): () => void {
   callback()
+  return noop
 }

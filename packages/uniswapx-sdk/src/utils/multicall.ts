@@ -6,10 +6,8 @@ import { hexConcat } from "@ethersproject/bytes";
 import { StaticJsonRpcProvider } from "@ethersproject/providers";
 import { ethers } from "ethers";
 
-import deploylessMulticall2Abi from "../../abis/deploylessMulticall2.json" with {
-  type: "json",
-};
-import multicall2Abi from "../../abis/multicall2.json" with { type: "json" };
+import deploylessMulticall2Abi from "../../abis/deploylessMulticall2.json";
+import multicall2Abi from "../../abis/multicall2.json";
 import { multicallAddressOn } from "../constants.js";
 import { Multicall2__factory } from "../contracts/index.js";
 import type { BlockOverrides } from "../order/types.js";
@@ -47,24 +45,21 @@ type Call = {
 // Uses deployless method to function properly even on chains with no multicall contract deployed
 export async function multicallSameContractManyFunctions<
   // eslint-disable-next-line
-  TFunctionParams extends any[] | undefined
+  TFunctionParams extends any[] | undefined,
 >(
   provider: StaticJsonRpcProvider,
   params: MulticallSameContractParams<TFunctionParams>,
   stateOverrrides?: {
     code?: string;
-    state?: any
+    state?: any;
   },
-  blockOverrides?: BlockOverrides
+  blockOverrides?: BlockOverrides,
 ): Promise<MulticallResult[]> {
   const { address, contractInterface, functionName, functionParams } = params;
 
   const fragment = contractInterface.getFunction(functionName);
   const calls: Call[] = functionParams.map((functionParam) => {
-    const callData = contractInterface.encodeFunctionData(
-      fragment,
-      functionParam
-    );
+    const callData = contractInterface.encodeFunctionData(fragment, functionParam);
 
     return {
       target: address,
@@ -77,23 +72,20 @@ export async function multicallSameContractManyFunctions<
 
 export async function multicallSameFunctionManyContracts<
   // eslint-disable-next-line
-  TFunctionParams extends any[] | undefined
+  TFunctionParams extends any[] | undefined,
 >(
   provider: StaticJsonRpcProvider,
   params: MulticallSameFunctionParams<TFunctionParams>,
   stateOverrrides?: {
     code?: string;
-    state?: any
+    state?: any;
   },
-  blockOverrides?: BlockOverrides
+  blockOverrides?: BlockOverrides,
 ): Promise<MulticallResult[]> {
   const { addresses, contractInterface, functionName, functionParam } = params;
 
   const fragment = contractInterface.getFunction(functionName);
-  const callData = contractInterface.encodeFunctionData(
-    fragment,
-    functionParam
-  );
+  const callData = contractInterface.encodeFunctionData(fragment, functionParam);
   const calls: Call[] = addresses.map((address) => {
     return {
       target: address,
@@ -109,11 +101,11 @@ export async function multicall(
   calls: Call[],
   stateOverrides?: {
     code?: string;
-    state?: any
+    state?: any;
   },
-  blockOverrides?: BlockOverrides
+  blockOverrides?: BlockOverrides,
 ): Promise<MulticallResult[]> {
-  const chainId = (await provider.getNetwork()).chainId
+  const chainId = (await provider.getNetwork()).chainId;
   const code = await provider.getCode(multicallAddressOn(chainId));
   let response;
   if (code.length > 2) {
@@ -124,11 +116,11 @@ export async function multicall(
         to: multicall.address,
         data: multicall.interface.encodeFunctionData("tryAggregate", [false, calls]),
       },
-      'latest',
-      (stateOverrides ? stateOverrides : {}),
-    ]
-    if(blockOverrides) params.push(blockOverrides);
-    
+      "latest",
+      stateOverrides ? stateOverrides : {},
+    ];
+    if (blockOverrides) params.push(blockOverrides);
+
     response = await provider.send("eth_call", params);
   } else {
     const deploylessInterface = new Interface(deploylessMulticall2Abi);
@@ -141,14 +133,13 @@ export async function multicall(
         to: ethers.constants.AddressZero,
         data,
       },
-      'latest',
-      (stateOverrides ? stateOverrides : {}),
-    ]
-    if(blockOverrides) params.push(blockOverrides);
+      "latest",
+      stateOverrides ? stateOverrides : {},
+    ];
+    if (blockOverrides) params.push(blockOverrides);
 
     response = await provider.send("eth_call", params);
   }
   const multicallInterface = new Interface(multicall2Abi);
-    return multicallInterface.decodeFunctionResult("tryAggregate", response)
-      .returnData;
+  return multicallInterface.decodeFunctionResult("tryAggregate", response).returnData;
 }

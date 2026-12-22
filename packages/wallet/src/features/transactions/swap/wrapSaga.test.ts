@@ -36,7 +36,10 @@ const params: WrapParams = {
   txId: '1',
   account,
   txRequest,
-  inputCurrencyAmount: CurrencyAmount.fromRawAmount(NativeCurrency.onChain(UniverseChainId.Mainnet), '200000'),
+  inputCurrencyAmount: CurrencyAmount.fromRawAmount(
+    NativeCurrency.onChain(UniverseChainId.Mainnet),
+    '200000',
+  ),
 }
 
 describe(wrap, () => {

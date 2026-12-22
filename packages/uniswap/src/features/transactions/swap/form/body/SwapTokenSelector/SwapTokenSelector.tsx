@@ -1,6 +1,9 @@
 import type { BottomSheetView } from '@gorhom/bottom-sheet'
 import { ComponentProps } from 'react'
-import { TokenSelectorModal, TokenSelectorVariation } from 'uniswap/src/components/TokenSelector/TokenSelector'
+import {
+  TokenSelectorModal,
+  TokenSelectorVariation,
+} from 'uniswap/src/components/TokenSelector/TokenSelector'
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'

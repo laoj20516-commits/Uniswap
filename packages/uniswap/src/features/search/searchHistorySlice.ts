@@ -2,9 +2,9 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { toMinimalStoredSearchResult } from 'uniswap/src/features/search/minimalStoredSearchResult'
 import {
   HydratedSearchResult,
-  StoredSearchResult,
   isPoolSearchResult,
   SearchResultType,
+  StoredSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 
 const SEARCH_HISTORY_LENGTH = 5
@@ -45,13 +45,19 @@ const slice = createSlice({
   name: 'searchHistory',
   initialState: initialSearchHistoryState,
   reducers: {
-    addToSearchHistory: (state, action: PayloadAction<{ searchResult: HydratedSearchResult | StoredSearchResult }>) => {
+    addToSearchHistory: (
+      state,
+      action: PayloadAction<{ searchResult: HydratedSearchResult | StoredSearchResult }>,
+    ) => {
       const minimal = toMinimalStoredSearchResult(action.payload.searchResult)
       const searchId = searchResultId(minimal)
       state.results.unshift({ ...minimal, searchId })
       // Filter out to only uniques & keep size under SEARCH_HISTORY_LENGTH
       state.results = state.results
-        .filter((result, index, self) => index === self.findIndex((value) => value.searchId === result.searchId))
+        .filter(
+          (result, index, self) =>
+            index === self.findIndex((value) => value.searchId === result.searchId),
+        )
         .slice(0, SEARCH_HISTORY_LENGTH)
     },
     clearSearchHistory: (state) => {

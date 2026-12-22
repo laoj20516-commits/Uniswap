@@ -8,7 +8,7 @@ import { useTDPContext } from 'pages/TokenDetails/TDPContext'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { Button, Flex, useMedia } from 'ui/src'
+import { Button, useMedia, XStack } from 'ui/src'
 
 type TabItem = {
   label: string
@@ -55,7 +55,7 @@ export function TDPActionTabs() {
     },
   ]
   return (
-    <Flex row justifyContent="center" gap="$spacing8" width="100%">
+    <XStack justifyContent="center" gap="$spacing8" width="100%">
       {tabs.map((tab) => (
         <Button
           key={tab.label}
@@ -67,6 +67,6 @@ export function TDPActionTabs() {
           {tab.label}
         </Button>
       ))}
-    </Flex>
+    </XStack>
   )
 }

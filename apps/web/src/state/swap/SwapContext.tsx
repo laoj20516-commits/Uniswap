@@ -1,7 +1,8 @@
 import { Currency } from '@uniswap/sdk-core'
 import { useReportTotalBalancesUsdForAnalytics } from 'graphql/data/apollo/useReportTotalBalancesUsdForAnalytics'
 import usePrevious from 'hooks/usePrevious'
-import { PropsWithChildren, useEffect, useMemo, useState } from 'react'
+import { PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react'
+import { normalizeCurrencyState, normalizeCurrencyStatePatch } from 'state/swap/currencyState'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { CurrencyState, SwapAndLimitContext } from 'state/swap/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
@@ -18,15 +19,22 @@ export function SwapAndLimitContextProvider({
 }>) {
   const { initialChainId, isUserSelectedToken, setSelectedChainId } = useMultichainContext()
   const [currentTab, setCurrentTab] = useState<SwapTab>(SwapTab.Swap)
-  const [currencyState, setCurrencyState] = useState<CurrencyState>({
-    inputCurrency: initialInputCurrency,
-    outputCurrency: initialOutputCurrency,
+  const [currencyState, setCurrencyStateRaw] = useState<CurrencyState>({
+    inputCurrency: initialInputCurrency ?? null,
+    outputCurrency: initialOutputCurrency ?? null,
   })
+
+  const setCurrencyState = useCallback<typeof setCurrencyStateRaw>((update) => {
+    setCurrencyStateRaw((prev) => {
+      const next = typeof update === 'function' ? update(prev) : update
+      return normalizeCurrencyState({ ...prev, ...normalizeCurrencyStatePatch(next) })
+    })
+  }, [])
 
   const prefilledState = useMemo(
     () => ({
-      inputCurrency: initialInputCurrency,
-      outputCurrency: initialOutputCurrency,
+      inputCurrency: initialInputCurrency ?? null,
+      outputCurrency: initialOutputCurrency ?? null,
     }),
     [initialInputCurrency, initialOutputCurrency],
   )
@@ -54,6 +62,7 @@ export function SwapAndLimitContextProvider({
     previousInitialOutputCurrency,
     isTestnetModeEnabled,
     previousIsTestnetModeEnabled,
+    setCurrencyState,
   ])
 
   useEffect(() => {
@@ -65,7 +74,7 @@ export function SwapAndLimitContextProvider({
       // if setting initial ETH input chain based on user's balance
       setCurrencyState(prefilledState)
     }
-  }, [initialInputCurrency, isUserSelectedToken, prefilledState, previousInitialInputCurrency])
+  }, [initialInputCurrency, isUserSelectedToken, prefilledState, previousInitialInputCurrency, setCurrencyState])
 
   useEffect(() => {
     if (!isUserSelectedToken && initialChainId && previousInitialChainId !== initialChainId) {
@@ -87,7 +96,7 @@ export function SwapAndLimitContextProvider({
       setCurrentTab,
       isSwapAndLimitContext: true,
     }
-  }, [currencyState, currentTab])
+  }, [currencyState, currentTab, setCurrencyState])
 
   useReportTotalBalancesUsdForAnalytics()
 

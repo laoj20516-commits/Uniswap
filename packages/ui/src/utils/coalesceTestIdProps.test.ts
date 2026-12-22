@@ -1,4 +1,4 @@
-import { coalesceTestIdProps, getHostTestId } from 'ui/src/utils/coalesceTestIdProps'
+import { coalesceTestIdProps, getHostTestId, splitHostTestId } from 'ui/src/utils/coalesceTestIdProps'
 
 describe('coalesceTestIdProps', () => {
   it('should map data-testid to testID when testID is absent', () => {
@@ -31,5 +31,27 @@ describe('getHostTestId', () => {
 
   it('should return undefined when testID is missing', () => {
     expect(getHostTestId({})).toBeUndefined()
+  })
+})
+
+describe('splitHostTestId', () => {
+  it('should consume testID as hostTestId and omit it from frameProps', () => {
+    const onPress = (): void => {}
+    const { hostTestId, frameProps } = splitHostTestId({ testID: 'adaptive-web-modal-overlay', onPress })
+    expect(hostTestId).toBe('adaptive-web-modal-overlay')
+    expect(frameProps).toEqual({ onPress })
+    expect('testID' in frameProps).toBe(false)
+  })
+
+  it('should map data-testid onto hostTestId', () => {
+    const { hostTestId, frameProps } = splitHostTestId({ 'data-testid': 'from-data', zIndex: 1 })
+    expect(hostTestId).toBe('from-data')
+    expect(frameProps).toEqual({ zIndex: 1 })
+  })
+
+  it('should return undefined hostTestId when the coalesced id is empty', () => {
+    const { hostTestId, frameProps } = splitHostTestId({ testID: '' })
+    expect(hostTestId).toBeUndefined()
+    expect(frameProps).toEqual({})
   })
 })

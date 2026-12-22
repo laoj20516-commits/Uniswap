@@ -3,16 +3,29 @@
 // the tamagui optimizer disabling optimization for now on this file
 
 import { useCallback, useEffect } from 'react'
-import { Directions, FlingGestureHandler, FlingGestureHandlerGestureEvent, State } from 'react-native-gesture-handler'
+import {
+  Directions,
+  FlingGestureHandler,
+  FlingGestureHandlerGestureEvent,
+  State,
+} from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
-import { ElementAfterText, Flex, FlexReanimated, Text, TouchableArea, isWeb, styled, useShadowPropsShort } from 'ui/src'
+import {
+  ElementAfterText,
+  Flex,
+  FlexReanimated,
+  Text,
+  TouchableArea,
+  isWeb,
+  styled,
+  useShadowPropsShort,
+} from 'ui/src'
 import { borderRadii, spacing } from 'ui/src/theme'
 import { useSelectAddressNotifications } from 'uniswap/src/features/notifications/hooks'
 import { popNotification, setNotificationViewed } from 'uniswap/src/features/notifications/slice'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import type { Address } from 'viem'
 import { useTimeout } from 'utilities/src/time/timing'
 import { useActiveAccountAddress } from 'wallet/src/features/wallet/hooks'
 
@@ -101,7 +114,10 @@ export function NotificationToast({
 
   useEffect(() => {
     if (currentNotification) {
-      bannerOffset.value = withDelay(SPRING_ANIMATION_DELAY, withSpring(showOffset, SPRING_ANIMATION))
+      bannerOffset.value = withDelay(
+        SPRING_ANIMATION_DELAY,
+        withSpring(showOffset, SPRING_ANIMATION),
+      )
       // delay to ensure the notification is shown if theres a quick navigation event
       setTimeout(() => {
         dispatch(setNotificationViewed({ address: address as Address | null | undefined }))
@@ -118,7 +134,10 @@ export function NotificationToast({
 
   const dismissLatest = useCallback(() => {
     bannerOffset.value = withSpring(HIDE_OFFSET_Y, SPRING_ANIMATION)
-    setTimeout(() => dispatch(popNotification({ address: address as Address | null | undefined })), 500)
+    setTimeout(
+      () => dispatch(popNotification({ address: address as Address | null | undefined })),
+      500,
+    )
     if (notifications && notifications.length > 1) {
       bannerOffset.value = withDelay(100, withSpring(showOffset, SPRING_ANIMATION))
     }
@@ -172,7 +191,9 @@ export function NotificationToast({
         />
       ) : (
         <NotificationContent
-          actionButton={actionButton ? { title: actionButton.title, onPress: onActionButtonPress } : undefined}
+          actionButton={
+            actionButton ? { title: actionButton.title, onPress: onActionButtonPress } : undefined
+          }
           icon={icon}
           postCaptionElement={postCaptionElement}
           subtitle={subtitle}

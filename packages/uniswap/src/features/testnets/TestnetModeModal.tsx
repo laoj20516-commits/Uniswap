@@ -24,9 +24,13 @@ export function TestnetModeModal({
   const { t } = useTranslation()
   return (
     <InfoLinkModal
-      title={unsupported ? t('common.notSupported') : t('settings.setting.wallet.testnetMode.title')}
+      title={
+        unsupported ? t('common.notSupported') : t('settings.setting.wallet.testnetMode.title')
+      }
       description={
-        descriptionCopy ?? unsupported ? t('testnet.unsupported') : t('settings.setting.wallet.testnetMode.description')
+        descriptionCopy ?? unsupported
+          ? t('testnet.unsupported')
+          : t('settings.setting.wallet.testnetMode.description')
       }
       isOpen={isOpen}
       buttonText={t('common.button.close')}

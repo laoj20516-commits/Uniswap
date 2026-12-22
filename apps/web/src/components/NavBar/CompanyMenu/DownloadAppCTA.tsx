@@ -8,6 +8,7 @@ import { Text } from 'rebass'
 import { Anchor, Flex, TextProps, styled, useIsTouchDevice } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isWebAndroid, isWebIOS } from 'utilities/src/platform'
 import { openDownloadApp } from 'utils/openDownloadApp'
 
@@ -20,7 +21,6 @@ const PinkFilled: TextProps = {
 
 const DownloadCTA = styled(Anchor, {
   display: 'flex',
-  flexDirection: 'row',
   cursor: 'pointer',
   py: '$padding12',
   px: DOWNLOAD_PADDING_X,
@@ -56,30 +56,32 @@ export function DownloadApp({ onClick }: { onClick?: () => void }) {
       element={InterfaceElementName.UNISWAP_WALLET_NAVBAR_MENU_DOWNLOAD_BUTTON}
       properties={{ connector_id: account?.connector?.id }}
     >
-      <DownloadCTA
-        isMobile={isTouchDevice || isMobileDrawer}
-        onPress={() => {
-          if (onClick) {
-            onClick()
-          }
-          if (isWebIOS || isWebAndroid) {
-            openDownloadApp({
-              element: InterfaceElementName.UNISWAP_WALLET_NAVBAR_MENU_DOWNLOAD_BUTTON,
-            })
-          } else {
-            openGetTheAppModal()
-          }
-        }}
-        data-testid="nav-dropdown-download-app"
-      >
-        <MobileAppLogo width={41} height={41} />
-        <Flex>
-          <Text lineHeight="20px">{t('common.downloadUniswap')}</Text>
-          <Text variant="body4" fontSize={12} lineHeight="18px" color="theme.accent1">
-            {t('common.availableOnIOSAndroid')}
-          </Text>
-        </Flex>
-      </DownloadCTA>
+      {/* Host Flex only — dual Flex+Anchor testIDs break Playwright strict mode. */}
+      <Flex testID={TestID.DownloadUniswapApp} width="fit-content">
+        <DownloadCTA
+          isMobile={isTouchDevice || isMobileDrawer}
+          onPress={() => {
+            if (onClick) {
+              onClick()
+            }
+            if (isWebIOS || isWebAndroid) {
+              openDownloadApp({
+                element: InterfaceElementName.UNISWAP_WALLET_NAVBAR_MENU_DOWNLOAD_BUTTON,
+              })
+            } else {
+              openGetTheAppModal()
+            }
+          }}
+        >
+          <MobileAppLogo width={41} height={41} />
+          <Flex>
+            <Text lineHeight="20px">{t('common.downloadUniswap')}</Text>
+            <Text variant="body4" fontSize={12} lineHeight="18px" color="theme.accent1">
+              {t('common.availableOnIOSAndroid')}
+            </Text>
+          </Flex>
+        </DownloadCTA>
+      </Flex>
     </Trace>
   )
 }

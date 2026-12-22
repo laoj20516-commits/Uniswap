@@ -1,0 +1,1 @@
+{"data":{"nftCollections":{"edges":[{"node":{"markets":[{"floorPricePercentChange":{"value":2,"__typename":"TimestampedAmount"},"__typename":"NftCollectionMarket"}],"__typename":"NftCollection"},"__typename":"NftCollectionEdge"}],"__typename":"NftCollectionConnection"}}}

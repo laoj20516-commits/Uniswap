@@ -37,13 +37,69 @@ function isBackendSrcDir(basedir) {
   return n.includes('/backend/src') || n.endsWith('/backend/src')
 }
 
+/** `packages/v3-sdk` uses `./foo.js` specifiers (NodeNext); Jest must resolve to `.ts`. */
+function isV3SdkSrcDir(basedir) {
+  if (typeof basedir !== 'string') {
+    return false
+  }
+  const n = basedir.replace(/\\/g, '/')
+  return (
+    n.includes('/v3-sdk/src') ||
+    n.endsWith('/v3-sdk/src') ||
+    n.endsWith('/v3-sdk') ||
+    n.includes('/v3-sdk/')
+  )
+}
+
+/** `packages/v2-sdk` uses `./foo.js` specifiers (NodeNext); Jest must resolve to `.ts`. */
+function isV2SdkSrcDir(basedir) {
+  if (typeof basedir !== 'string') {
+    return false
+  }
+  const n = basedir.replace(/\\/g, '/')
+  return (
+    n.includes('/v2-sdk/src') ||
+    n.endsWith('/v2-sdk/src') ||
+    n.endsWith('/v2-sdk') ||
+    n.includes('/v2-sdk/')
+  )
+}
+
+/** `packages/router-sdk` uses `./foo.js` specifiers (NodeNext); Jest must resolve to `.ts`. */
+function isRouterSdkSrcDir(basedir) {
+  if (typeof basedir !== 'string') {
+    return false
+  }
+  const n = basedir.replace(/\\/g, '/')
+  return (
+    n.includes('/router-sdk/src') ||
+    n.endsWith('/router-sdk/src') ||
+    n.endsWith('/router-sdk') ||
+    n.includes('/router-sdk/')
+  )
+}
+
 module.exports = function permit2TsResolver(request, options) {
   const { defaultResolver } = options
+
+  // Bare NodeNext specifier: `utilities/src/e2e/jsonObject.js` → packages/utilities/src/...ts
+  if (typeof request === 'string' && /^utilities\/src\/.+\.js$/.test(request)) {
+    const absTs = path.resolve(__dirname, '../../packages', request.replace(/\.js$/, '.ts'))
+    if (fs.existsSync(absTs)) {
+      return defaultResolver(absTs, {
+        ...options,
+        basedir: path.dirname(absTs),
+      })
+    }
+  }
 
   if (
     (isPermit2SdkSrcDir(options.basedir) ||
       isUtilitiesSrcDir(options.basedir) ||
-      isBackendSrcDir(options.basedir)) &&
+      isBackendSrcDir(options.basedir) ||
+      isV3SdkSrcDir(options.basedir) ||
+      isV2SdkSrcDir(options.basedir) ||
+      isRouterSdkSrcDir(options.basedir)) &&
     typeof request === 'string' &&
     /\.js$/.test(request)
   ) {

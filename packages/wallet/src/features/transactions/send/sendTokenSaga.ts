@@ -74,15 +74,29 @@ function* validateSend(sendTokenParams: SendTokenParams) {
 
   switch (type) {
     case AssetType.ERC1155: {
-      const erc1155Contract = contractManager.getOrCreateContract<Erc1155>(chainId, tokenAddress, provider, ERC1155_ABI)
+      const erc1155Contract = contractManager.getOrCreateContract<Erc1155>(
+        chainId,
+        tokenAddress,
+        provider,
+        ERC1155_ABI,
+      )
 
-      const balance = yield* call(erc1155Contract.balanceOf, account.address, sendTokenParams.tokenId)
+      const balance = yield* call(
+        erc1155Contract.balanceOf,
+        account.address,
+        sendTokenParams.tokenId,
+      )
 
       validateSendAmount('1', balance)
       return
     }
     case AssetType.ERC721: {
-      const erc721Contract = contractManager.getOrCreateContract<Erc721>(chainId, tokenAddress, provider, ERC721_ABI)
+      const erc721Contract = contractManager.getOrCreateContract<Erc721>(
+        chainId,
+        tokenAddress,
+        provider,
+        ERC721_ABI,
+      )
       const balance = yield* call(erc721Contract.balanceOf, account.address)
       validateSendAmount('1', balance)
       return
@@ -94,7 +108,12 @@ function* validateSend(sendTokenParams: SendTokenParams) {
         return
       }
 
-      const tokenContract = contractManager.getOrCreateContract<Erc20>(chainId, tokenAddress, provider, ERC20_ABI)
+      const tokenContract = contractManager.getOrCreateContract<Erc20>(
+        chainId,
+        tokenAddress,
+        provider,
+        ERC20_ABI,
+      )
       const currentBalance = yield* call(tokenContract.balanceOf, account.address)
       validateSendAmount(sendTokenParams.amountInWei, currentBalance)
     }

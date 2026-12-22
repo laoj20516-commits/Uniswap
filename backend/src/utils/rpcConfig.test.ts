@@ -4,6 +4,11 @@
  * 全系统统一从 repo 根目录 .env.defaults 获取环境变量，测试前加载，不断言「无 env」。
  * 顺序：REACT_APP_LOCAL_ANVIL_FORK（若 true）→ env 覆盖 → QuickNode → Default → Fallback EXTRA。
  *
+ * Cloud Default→EXTRA 闭环（生产云环境）统一在：
+ *   src/utils/rpcCloudProductionOrder.test.ts
+ *   yarn workspace backend test:rpc-cloud-default-extra
+ *   yarn workspace backend verify:rpc-cloud-default-extra
+ *
  * 运行：yarn workspace backend test:rpc-config-and-tier
  * 或：yarn workspace backend test:jest --testPathPattern=rpcConfig.test（run-jest 会将 . 按字面量转义）
  */
@@ -20,6 +25,13 @@ declare const expect: (value: any) => {
   toBeGreaterThan: (n: number) => void
   toBeGreaterThanOrEqual: (n: number) => void
   toBeLessThan: (n: number) => void
+  toMatch: (expected: RegExp | string) => void
+  not: {
+    toBe: (expected: any) => void
+    toEqual: (expected: any) => void
+    toContain: (expected: any) => void
+    toMatch: (expected: RegExp | string) => void
+  }
 }
 
 import { loadRepoEnvDefaultsOnce } from '../config/loadRepoEnvDefaults.js'
@@ -30,50 +42,74 @@ loadRepoEnvDefaultsOnce()
 import { ChainId } from '../types/tradingApi.js'
 import {
   FALLBACK_RPC_URLS,
-  FALLBACK_RPC_URLS_EXTRA,
   getEnvOverrideRpcUrl,
+  getFallbackRpcUrl,
   getOrderedRpcUrls,
+  getOrderedRpcUrlsForQuote,
 } from './rpcConfig.js'
+import {
+  withCloudProductionRpcEnv,
+} from './rpcCloudProductionOrder.js'
+
+describe('getFallbackRpcUrl', () => {
+  it('should default null|undefined to UniverseChainId.Mainnet Default RPC', () => {
+    expect(getFallbackRpcUrl(null)).toBe(FALLBACK_RPC_URLS[ChainId._1])
+    expect(getFallbackRpcUrl(undefined)).toBe(FALLBACK_RPC_URLS[ChainId._1])
+  })
+
+  it('should return null for non-universe chain ids (toSupportedChainId parity)', () => {
+    expect(getFallbackRpcUrl(99999)).toBe(null)
+    expect(getFallbackRpcUrl(Number.NaN)).toBe(null)
+  })
+
+  it('should return Base Default for ChainId 8453', () => {
+    expect(getFallbackRpcUrl(ChainId._8453)).toBe(FALLBACK_RPC_URLS[ChainId._8453])
+    expect(getFallbackRpcUrl(8453)).toBe(FALLBACK_RPC_URLS[ChainId._8453])
+  })
+})
 
 describe('rpcConfig getOrderedRpcUrls', () => {
   const env = process.env as Record<string, string | undefined>
 
-  it('should return Mainnet Default and Fallback EXTRA in order (Default before EXTRA)', () => {
-    const urls = getOrderedRpcUrls(1)
-    const defaultUrl = FALLBACK_RPC_URLS[ChainId._1] as string
-    const extraUrl = 'https://eth-mainnet.public.blastapi.io'
-    expect(urls).toContain(defaultUrl)
-    expect(urls).toContain(extraUrl)
-    expect(urls.indexOf(defaultUrl)).toBeLessThan(urls.indexOf(extraUrl))
-  })
+  /**
+   * Fork prefers local first but still appends remotes (must not leave exclusive on).
+   * Cloud Default→EXTRA matrix lives in rpcCloudProductionOrder.test.ts.
+   */
+  function withForkPreferLocalNonExclusiveEnv(run: () => void): void {
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    delete env.RPC_LOCAL_NODE_EXCLUSIVE
+    try {
+      run()
+    } finally {
+      if (savedEx !== undefined) {
+        env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx
+      } else {
+        delete env.RPC_LOCAL_NODE_EXCLUSIVE
+      }
+    }
+  }
 
   it('should put RPC_URL_1 first for mainnet when MAINNET_RPC_URL is unset', () => {
-    const saved = env.RPC_URL_1
-    const savedMain = env.MAINNET_RPC_URL
-    const savedEth = env.ETH_RPC_URL
-    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
-    const savedAnvil1 = env.REACT_APP_LOCAL_ANVIL_RPC_1
-    env.RPC_URL_1 = 'https://custom.mainnet.example.com'
-    delete env.MAINNET_RPC_URL
-    delete env.ETH_RPC_URL
-    delete env.REACT_APP_LOCAL_ANVIL_FORK
-    delete env.REACT_APP_LOCAL_ANVIL_RPC_1
-    try {
-      const urls = getOrderedRpcUrls(1)
-      expect(urls[0]).toBe('https://custom.mainnet.example.com')
-      expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._1])
-    } finally {
-      if (saved !== undefined) {env.RPC_URL_1 = saved}
-      else {delete env.RPC_URL_1}
-      if (savedMain !== undefined) {env.MAINNET_RPC_URL = savedMain}
-      else {delete env.MAINNET_RPC_URL}
-      if (savedEth !== undefined) {env.ETH_RPC_URL = savedEth}
-      else {delete env.ETH_RPC_URL}
-      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
-      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
-      if (savedAnvil1 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_1 = savedAnvil1}
-      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_1}
-    }
+    withCloudProductionRpcEnv(() => {
+      const saved = env.RPC_URL_1
+      const savedMain = env.MAINNET_RPC_URL
+      const savedEth = env.ETH_RPC_URL
+      env.RPC_URL_1 = 'https://custom.mainnet.example.com'
+      delete env.MAINNET_RPC_URL
+      delete env.ETH_RPC_URL
+      try {
+        const urls = getOrderedRpcUrls(1)
+        expect(urls[0]).toBe('https://custom.mainnet.example.com')
+        expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._1])
+      } finally {
+        if (saved !== undefined) {env.RPC_URL_1 = saved}
+        else {delete env.RPC_URL_1}
+        if (savedMain !== undefined) {env.MAINNET_RPC_URL = savedMain}
+        else {delete env.MAINNET_RPC_URL}
+        if (savedEth !== undefined) {env.ETH_RPC_URL = savedEth}
+        else {delete env.ETH_RPC_URL}
+      }
+    })
   })
 
   it('should put RPC_URL (generic) first when set and RPC_URL_<chainId> is unset', () => {
@@ -134,83 +170,46 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     }
   })
 
-  it('should return Arbitrum Default before Fallback EXTRA', () => {
-    const urls = getOrderedRpcUrls(42161)
-    const defaultUrl = 'https://arb1.arbitrum.io/rpc'
-    const fallbackUrl = 'https://arbitrum.public-rpc.com'
-    expect(urls).toContain(defaultUrl)
-    expect(urls).toContain(fallbackUrl)
-    expect(urls.indexOf(defaultUrl)).toBeLessThan(urls.indexOf(fallbackUrl))
-  })
-
-  it('should return Avalanche Default before Fallback EXTRA', () => {
-    const urls = getOrderedRpcUrls(43114)
-    const defaultUrl = FALLBACK_RPC_URLS[ChainId._43114] as string
-    const extra = FALLBACK_RPC_URLS_EXTRA[ChainId._43114]!
-    expect(urls).toContain(defaultUrl)
-    extra.forEach((u) => expect(urls).toContain(u))
-    const defaultIdx = urls.indexOf(defaultUrl)
-    extra.forEach((u) => expect(urls.indexOf(u)).toBeGreaterThan(defaultIdx))
-  })
-
-  it('should return Base Default before Fallback EXTRA', () => {
-    const urls = getOrderedRpcUrls(8453)
-    const defaultUrl = FALLBACK_RPC_URLS[ChainId._8453] as string
-    expect(urls).toContain(defaultUrl)
-    expect(urls).toContain('https://1rpc.io/base')
-    expect(urls).toContain('https://base.meowrpc.com')
-    const defaultIdx = urls.indexOf(defaultUrl)
-    const extra1Idx = urls.indexOf('https://1rpc.io/base')
-    const extra2Idx = urls.indexOf('https://base.meowrpc.com')
-    expect(defaultIdx).toBeLessThan(extra1Idx)
-    expect(extra1Idx).toBeLessThan(extra2Idx)
-  })
-
-  it('should return Sepolia Default before all Fallback EXTRA', () => {
-    const urls = getOrderedRpcUrls(11155111)
-    const defaultUrl = 'https://rpc.sepolia.org/'
-    expect(urls).toContain(defaultUrl)
-    const extra = FALLBACK_RPC_URLS_EXTRA[ChainId._11155111]!
-    extra.forEach((u) => expect(urls).toContain(u))
-    const defaultIdx = urls.indexOf(defaultUrl)
-    extra.forEach((u) => expect(urls.indexOf(u)).toBeGreaterThan(defaultIdx))
-    expect(urls.length).toBeGreaterThanOrEqual(1 + extra.length)
-  })
-
   it('should deduplicate URLs when env equals Default', () => {
-    const saved = env.RPC_URL_137
-    env.RPC_URL_137 = FALLBACK_RPC_URLS[ChainId._137]
-    try {
-      const urls = getOrderedRpcUrls(137)
-      const polygonUrl = FALLBACK_RPC_URLS[ChainId._137]
-      expect(urls.filter((u) => u === polygonUrl)).toHaveLength(1)
-    } finally {
-      if (saved !== undefined) {env.RPC_URL_137 = saved}
-      else {delete env.RPC_URL_137}
-    }
+    withCloudProductionRpcEnv(() => {
+      const saved = env.RPC_URL_137
+      env.RPC_URL_137 = FALLBACK_RPC_URLS[ChainId._137]
+      try {
+        const urls = getOrderedRpcUrls(137)
+        const polygonUrl = FALLBACK_RPC_URLS[ChainId._137]
+        expect(urls.filter((u) => u === polygonUrl)).toHaveLength(1)
+      } finally {
+        if (saved !== undefined) {env.RPC_URL_137 = saved}
+        else {delete env.RPC_URL_137}
+      }
+    })
   })
 
   it('should return non-empty array for chain with only Default (e.g. Polygon)', () => {
-    const urls = getOrderedRpcUrls(137)
-    expect(urls.length).toBeGreaterThanOrEqual(1)
-    expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._137])
+    withCloudProductionRpcEnv(() => {
+      const urls = getOrderedRpcUrls(137)
+      expect(urls.length).toBeGreaterThanOrEqual(1)
+      expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._137])
+    })
   })
 
-  it('should prepend RPC_LOCAL_NODE_URL before RPC_URL_1 when not exclusive', () => {
+  it('should place RPC_LOCAL_NODE_URL after remote RPC when local fork is not preferred', () => {
     const savedLocal = env.RPC_LOCAL_NODE_URL
     const saved1 = env.RPC_URL_1
     const savedMain = env.MAINNET_RPC_URL
     const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
     const savedEth = env.ETH_RPC_URL
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
     env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
     env.RPC_URL_1 = 'https://custom.mainnet.example.com'
     delete env.MAINNET_RPC_URL
     delete env.RPC_LOCAL_NODE_EXCLUSIVE
     delete env.ETH_RPC_URL
+    delete env.REACT_APP_LOCAL_ANVIL_FORK
     try {
       const urls = getOrderedRpcUrls(1)
-      expect(urls[0]).toBe('http://127.0.0.1:8545')
-      expect(urls[1]).toBe('https://custom.mainnet.example.com')
+      expect(urls[0]).toBe('https://custom.mainnet.example.com')
+      expect(urls[urls.length - 1]).toBe('http://127.0.0.1:8545')
     } finally {
       if (savedLocal !== undefined) {env.RPC_LOCAL_NODE_URL = savedLocal}
       else {delete env.RPC_LOCAL_NODE_URL}
@@ -222,6 +221,81 @@ describe('rpcConfig getOrderedRpcUrls', () => {
       else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
       if (savedEth !== undefined) {env.ETH_RPC_URL = savedEth}
       else {delete env.ETH_RPC_URL}
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+    }
+  })
+
+  it('should prepend RPC_LOCAL_NODE_URL before remote RPC when REACT_APP_LOCAL_ANVIL_FORK=true', () => {
+    withForkPreferLocalNonExclusiveEnv(() => {
+      const savedLocal = env.RPC_LOCAL_NODE_URL
+      const saved1 = env.RPC_URL_1
+      const savedMain = env.MAINNET_RPC_URL
+      const savedEth = env.ETH_RPC_URL
+      const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+      const savedAnvil1 = env.REACT_APP_LOCAL_ANVIL_RPC_1
+      env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+      env.RPC_URL_1 = 'https://custom.mainnet.example.com'
+      env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+      delete env.MAINNET_RPC_URL
+      delete env.ETH_RPC_URL
+      delete env.REACT_APP_LOCAL_ANVIL_RPC_1
+      try {
+        const urls = getOrderedRpcUrls(1)
+        expect(urls[0]).toBe('http://127.0.0.1:8545')
+        expect(urls[1]).toBe('https://custom.mainnet.example.com')
+        expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._1] as string)
+      } finally {
+        if (savedLocal !== undefined) {env.RPC_LOCAL_NODE_URL = savedLocal}
+        else {delete env.RPC_LOCAL_NODE_URL}
+        if (saved1 !== undefined) {env.RPC_URL_1 = saved1}
+        else {delete env.RPC_URL_1}
+        if (savedMain !== undefined) {env.MAINNET_RPC_URL = savedMain}
+        else {delete env.MAINNET_RPC_URL}
+        if (savedEth !== undefined) {env.ETH_RPC_URL = savedEth}
+        else {delete env.ETH_RPC_URL}
+        if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+        else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+        if (savedAnvil1 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_1 = savedAnvil1}
+        else {delete env.REACT_APP_LOCAL_ANVIL_RPC_1}
+      }
+    })
+  })
+
+  it('should keep Zora Default and EXTRA under exclusive when chain has no Anvil pin', () => {
+    const keys = [
+      'RPC_LOCAL_NODE_EXCLUSIVE',
+      'REACT_APP_LOCAL_ANVIL_FORK',
+      'REACT_APP_LOCAL_ANVIL_RPC_1',
+      'REACT_APP_LOCAL_ANVIL_RPC_8453',
+      'RPC_LOCAL_NODE_URL',
+      'RPC_URL_7777777',
+    ] as const
+    const saved: Record<string, string | undefined> = {}
+    for (const key of keys) {
+      saved[key] = env[key]
+    }
+    try {
+      env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+      env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+      env.REACT_APP_LOCAL_ANVIL_RPC_1 = 'http://127.0.0.1:8545'
+      env.REACT_APP_LOCAL_ANVIL_RPC_8453 = 'http://127.0.0.1:8546'
+      env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+      env.RPC_URL_7777777 = 'https://rpc.zora.energy/'
+      const urls = getOrderedRpcUrls(7777777)
+      const defaultUrl = FALLBACK_RPC_URLS[ChainId._7777777] as string
+      expect(urls.some((u) => u.includes('127.0.0.1'))).toBe(false)
+      expect(urls).toContain(defaultUrl)
+      expect(urls).toContain('https://zora.drpc.org')
+      expect(urls.indexOf(defaultUrl)).toBeLessThan(urls.indexOf('https://zora.drpc.org'))
+    } finally {
+      for (const key of keys) {
+        if (saved[key] !== undefined) {
+          env[key] = saved[key]
+        } else {
+          delete env[key]
+        }
+      }
     }
   })
 
@@ -241,11 +315,28 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     }
   })
 
-  it('should prepend local Anvil URL for Base when REACT_APP_LOCAL_ANVIL_FORK=true', () => {
+  it('should not invent Base :8546 when REACT_APP_LOCAL_ANVIL_RPC_8453 is unset', () => {
     const saved = env.REACT_APP_LOCAL_ANVIL_FORK
     const savedOverride = env.REACT_APP_LOCAL_ANVIL_RPC_8453
     env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
     delete env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    try {
+      const urls = getOrderedRpcUrls(8453)
+      expect(urls[0]).not.toBe('http://127.0.0.1:8546')
+      expect(urls.some((u) => u.includes('127.0.0.1:8546'))).toBe(false)
+    } finally {
+      if (saved !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = saved}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedOverride !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_8453 = savedOverride}
+      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_8453}
+    }
+  })
+
+  it('should prepend explicit Base Anvil URL when REACT_APP_LOCAL_ANVIL_RPC_8453 is set', () => {
+    const saved = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedOverride = env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    env.REACT_APP_LOCAL_ANVIL_RPC_8453 = 'http://127.0.0.1:8546'
     try {
       const urls = getOrderedRpcUrls(8453)
       expect(urls[0]).toBe('http://127.0.0.1:8546')
@@ -254,6 +345,78 @@ describe('rpcConfig getOrderedRpcUrls', () => {
       else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
       if (savedOverride !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_8453 = savedOverride}
       else {delete env.REACT_APP_LOCAL_ANVIL_RPC_8453}
+    }
+  })
+
+  it('should not attach mainnet Anvil :8545 under exclusive Base lists', () => {
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedAnvil1 = env.REACT_APP_LOCAL_ANVIL_RPC_1
+    const savedAnvil8453 = env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    const savedRpc = env.RPC_URL
+    const savedMain = env.MAINNET_RPC_URL
+    env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+    env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    env.REACT_APP_LOCAL_ANVIL_RPC_1 = 'http://127.0.0.1:8545'
+    delete env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    env.RPC_URL = 'http://127.0.0.1:8545'
+    env.MAINNET_RPC_URL = 'http://127.0.0.1:8545'
+    try {
+      const urls = getOrderedRpcUrls(8453)
+      expect(urls.some((u) => u.includes('127.0.0.1:8545'))).toBe(false)
+      expect(urls.length).toBeGreaterThan(0)
+      expect(urls[0]).not.toMatch(/127\.0\.0\.1:854[56]/)
+    } finally {
+      if (savedLocal !== undefined) {env.RPC_LOCAL_NODE_URL = savedLocal}
+      else {delete env.RPC_LOCAL_NODE_URL}
+      if (savedEx !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedAnvil1 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_1 = savedAnvil1}
+      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_1}
+      if (savedAnvil8453 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_8453 = savedAnvil8453}
+      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_8453}
+      if (savedRpc !== undefined) {env.RPC_URL = savedRpc}
+      else {delete env.RPC_URL}
+      if (savedMain !== undefined) {env.MAINNET_RPC_URL = savedMain}
+      else {delete env.MAINNET_RPC_URL}
+    }
+  })
+
+  it('should keep Base remote failover under exclusive mode when RPC_URL_8453 is set', () => {
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedAnvil8453 = env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    const savedRpc8453 = env.RPC_URL_8453
+    const savedBase = env.BASE_RPC_URL
+    env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+    env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    delete env.REACT_APP_LOCAL_ANVIL_RPC_8453
+    env.RPC_URL_8453 = 'https://mainnet.base.org'
+    delete env.BASE_RPC_URL
+    try {
+      const urls = getOrderedRpcUrls(8453)
+      expect(urls[0]).toBe('https://mainnet.base.org')
+      expect(urls).toContain('https://base-rpc.publicnode.com/')
+      expect(urls.length).toBeGreaterThan(1)
+    } finally {
+      if (savedLocal !== undefined) {env.RPC_LOCAL_NODE_URL = savedLocal}
+      else {delete env.RPC_LOCAL_NODE_URL}
+      if (savedEx !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedAnvil8453 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_8453 = savedAnvil8453}
+      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_8453}
+      if (savedRpc8453 !== undefined) {env.RPC_URL_8453 = savedRpc8453}
+      else {delete env.RPC_URL_8453}
+      if (savedBase !== undefined) {env.BASE_RPC_URL = savedBase}
+      else {delete env.BASE_RPC_URL}
     }
   })
 
@@ -449,6 +612,33 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     }
   })
 
+  it('should ignore remote MAINNET_RPC_URL when exclusive Anvil is already resolved', () => {
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedMain = env.MAINNET_RPC_URL
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedAnvil1 = env.REACT_APP_LOCAL_ANVIL_RPC_1
+    env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+    env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    env.REACT_APP_LOCAL_ANVIL_RPC_1 = 'http://127.0.0.1:8545'
+    env.MAINNET_RPC_URL = 'https://eth-mainnet.g.alchemy.com/v2/test'
+    try {
+      expect(getOrderedRpcUrls(1)).toEqual(['http://127.0.0.1:8545'])
+    } finally {
+      if (savedLocal !== undefined) {env.RPC_LOCAL_NODE_URL = savedLocal}
+      else {delete env.RPC_LOCAL_NODE_URL}
+      if (savedEx !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedMain !== undefined) {env.MAINNET_RPC_URL = savedMain}
+      else {delete env.MAINNET_RPC_URL}
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedAnvil1 !== undefined) {env.REACT_APP_LOCAL_ANVIL_RPC_1 = savedAnvil1}
+      else {delete env.REACT_APP_LOCAL_ANVIL_RPC_1}
+    }
+  })
+
   it('should honor deprecated RPC_ALLOW_REACT_APP_FALLBACK when RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK is unset', () => {
     const saved137 = env.RPC_URL_137
     const savedRpc = env.RPC_URL
@@ -500,6 +690,100 @@ describe('rpcConfig getOrderedRpcUrls', () => {
       else {delete env.RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK}
       if (savedOld !== undefined) {env.RPC_ALLOW_REACT_APP_FALLBACK = savedOld}
       else {delete env.RPC_ALLOW_REACT_APP_FALLBACK}
+    }
+  })
+
+  it('should demote Anvil in getOrderedRpcUrlsForQuote when subgraph-first prefers live RPC', () => {
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedExclusive = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedLocalOnly = env.USE_LOCAL_ONLY
+    const savedSubgraph = env.QUOTE_USE_SUBGRAPH_FIRST
+    const savedPrefer = env.QUOTE_PREFER_LIVE_RPC
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    delete env.RPC_LOCAL_NODE_EXCLUSIVE
+    env.USE_LOCAL_ONLY = 'false'
+    env.QUOTE_USE_SUBGRAPH_FIRST = 'true'
+    delete env.QUOTE_PREFER_LIVE_RPC
+    try {
+      const all = getOrderedRpcUrls(1)
+      const quote = getOrderedRpcUrlsForQuote(1)
+      expect(all.length).toBeGreaterThan(0)
+      expect(quote.length).toBeGreaterThan(0)
+      // Wallet/rpc-proxy may still put Anvil first; quote tip probes must prefer live Infura/QN.
+      if (all[0]?.includes('8545')) {
+        expect(quote[0]?.includes('8545')).toBe(false)
+        expect(quote.some((u) => u.includes('8545'))).toBe(true)
+      }
+    } finally {
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedExclusive !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedExclusive}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedLocalOnly !== undefined) {env.USE_LOCAL_ONLY = savedLocalOnly}
+      else {delete env.USE_LOCAL_ONLY}
+      if (savedSubgraph !== undefined) {env.QUOTE_USE_SUBGRAPH_FIRST = savedSubgraph}
+      else {delete env.QUOTE_USE_SUBGRAPH_FIRST}
+      if (savedPrefer !== undefined) {env.QUOTE_PREFER_LIVE_RPC = savedPrefer}
+      else {delete env.QUOTE_PREFER_LIVE_RPC}
+    }
+  })
+
+  it('should keep Anvil first in getOrderedRpcUrlsForQuote when Anvil exclusive E2E mode', () => {
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedExclusive = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedLocalOnly = env.USE_LOCAL_ONLY
+    const savedSubgraph = env.QUOTE_USE_SUBGRAPH_FIRST
+    const savedPrefer = env.QUOTE_PREFER_LIVE_RPC
+    env.REACT_APP_LOCAL_ANVIL_FORK = 'true'
+    env.RPC_LOCAL_NODE_EXCLUSIVE = '1'
+    env.USE_LOCAL_ONLY = 'false'
+    env.QUOTE_USE_SUBGRAPH_FIRST = 'true'
+    delete env.QUOTE_PREFER_LIVE_RPC
+    try {
+      const all = getOrderedRpcUrls(1)
+      const quote = getOrderedRpcUrlsForQuote(1)
+      expect(quote).toEqual(all)
+      if (all[0]?.includes('8545')) {
+        expect(quote[0]?.includes('8545')).toBe(true)
+      }
+    } finally {
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedExclusive !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedExclusive}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedLocalOnly !== undefined) {env.USE_LOCAL_ONLY = savedLocalOnly}
+      else {delete env.USE_LOCAL_ONLY}
+      if (savedSubgraph !== undefined) {env.QUOTE_USE_SUBGRAPH_FIRST = savedSubgraph}
+      else {delete env.QUOTE_USE_SUBGRAPH_FIRST}
+      if (savedPrefer !== undefined) {env.QUOTE_PREFER_LIVE_RPC = savedPrefer}
+      else {delete env.QUOTE_PREFER_LIVE_RPC}
+    }
+  })
+
+  it('should match getOrderedRpcUrls in getOrderedRpcUrlsForQuote when Anvil fork is off', () => {
+    const savedFork = env.REACT_APP_LOCAL_ANVIL_FORK
+    const savedExclusive = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const savedLocalOnly = env.USE_LOCAL_ONLY
+    const savedSubgraph = env.QUOTE_USE_SUBGRAPH_FIRST
+    const savedPrefer = env.QUOTE_PREFER_LIVE_RPC
+    delete env.REACT_APP_LOCAL_ANVIL_FORK
+    delete env.RPC_LOCAL_NODE_EXCLUSIVE
+    env.USE_LOCAL_ONLY = 'false'
+    env.QUOTE_USE_SUBGRAPH_FIRST = 'true'
+    delete env.QUOTE_PREFER_LIVE_RPC
+    try {
+      expect(getOrderedRpcUrlsForQuote(1)).toEqual(getOrderedRpcUrls(1))
+    } finally {
+      if (savedFork !== undefined) {env.REACT_APP_LOCAL_ANVIL_FORK = savedFork}
+      else {delete env.REACT_APP_LOCAL_ANVIL_FORK}
+      if (savedExclusive !== undefined) {env.RPC_LOCAL_NODE_EXCLUSIVE = savedExclusive}
+      else {delete env.RPC_LOCAL_NODE_EXCLUSIVE}
+      if (savedLocalOnly !== undefined) {env.USE_LOCAL_ONLY = savedLocalOnly}
+      else {delete env.USE_LOCAL_ONLY}
+      if (savedSubgraph !== undefined) {env.QUOTE_USE_SUBGRAPH_FIRST = savedSubgraph}
+      else {delete env.QUOTE_USE_SUBGRAPH_FIRST}
+      if (savedPrefer !== undefined) {env.QUOTE_PREFER_LIVE_RPC = savedPrefer}
+      else {delete env.QUOTE_PREFER_LIVE_RPC}
     }
   })
 })

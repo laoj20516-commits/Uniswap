@@ -9,6 +9,7 @@ jest.unmock('@datadog/browser-logs')
 jest.unmock('@datadog/browser-rum')
 
 import { compose, createStore, type Reducer } from 'redux'
+import { NotImplementedError } from 'utilities/src/errors'
 import {
   attachUnhandledRejectionHandler,
   createDatadogReduxEnhancer,
@@ -22,7 +23,6 @@ import {
   clearLocalDatadog,
   getLocalDatadogSnapshot,
 } from 'utilities/src/logger/datadog/localDatadogSink'
-import { NotImplementedError } from 'utilities/src/errors'
 
 const env = process.env as Record<string, string | undefined>
 
@@ -191,9 +191,7 @@ describe('Datadog.web (local observability)', () => {
     dispatchUnhandledRejection(new Error('second-rejection'))
     const rows2 = getLocalDatadogSnapshot().filter(
       (e) =>
-        e.type === 'log' &&
-        typeof e.message === 'string' &&
-        e.message.includes('second-rejection'),
+        e.type === 'log' && typeof e.message === 'string' && e.message.includes('second-rejection'),
     )
     expect(rows2).toHaveLength(1)
   })

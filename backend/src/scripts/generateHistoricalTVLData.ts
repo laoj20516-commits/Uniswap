@@ -213,9 +213,8 @@ function needsUpdate(
   // If incremental update is disabled, always update
   // This will be checked by the caller
 
-  // Check if token exists in existing data
-  // Note: HistoricalTVLData uses string keys in JSON, but type definition uses number
-  const chainData = existingData[chainIdStr as unknown as number]
+  // Check if token exists in existing data (JSON keys are string chainIds)
+  const chainData = existingData[chainIdStr]
   if (!chainData || !chainData[storageAddress]) {
     return true // Token not in existing data, needs update
   }
@@ -1210,12 +1209,10 @@ async function generateHistoricalTVLData(): Promise<void> {
         }
 
         if (historicalData.length > 0) {
-          // Initialize chain data if not exists
-          // Note: HistoricalTVLData uses string keys in JSON, but type definition uses number
+          // Initialize chain data if not exists (HistoricalTVLData keys are stringified chainIds)
           const chainIdStr = String(chainId)
-          const chainKey = chainIdStr as unknown as number
-          if (!historicalTVLData[chainKey]) {
-            historicalTVLData[chainKey] = {}
+          if (!historicalTVLData[chainIdStr]) {
+            historicalTVLData[chainIdStr] = {}
           }
 
           // Store or merge historical data
@@ -1223,16 +1220,16 @@ async function generateHistoricalTVLData(): Promise<void> {
           // This ensures consistency with how the frontend expects native token data
           const isNative = isNativeTokenAddress(address, chain)
           const storageAddress = isNative ? getNativeAddress(chain).toLowerCase() : address.toLowerCase()
-          const existingChainData = existingData[chainKey]
+          const existingChainData = existingData[chainIdStr]
           if (config.incrementalUpdate && existingChainData?.[storageAddress]) {
             // Merge with existing data
-            historicalTVLData[chainKey]![storageAddress] = mergeData(
+            historicalTVLData[chainIdStr]![storageAddress] = mergeData(
               existingChainData[storageAddress]!,
               historicalData
             )
           } else {
             // Store new data
-            historicalTVLData[chainKey]![storageAddress] = historicalData
+            historicalTVLData[chainIdStr]![storageAddress] = historicalData
           }
 
           updatedCount++
@@ -1282,9 +1279,7 @@ async function generateHistoricalTVLData(): Promise<void> {
       getLogger().debug(`Created directory: ${dir}`)
     }
 
-    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
-      historicalTVLData as unknown as Record<string, Record<string, unknown[]>>,
-    )
+    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(historicalTVLData)
     if (mirrorResult.keysWritten > 0) {
       getLogger().info(
         `Mirrored native historical TVL to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,

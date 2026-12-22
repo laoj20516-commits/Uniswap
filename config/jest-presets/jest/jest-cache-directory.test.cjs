@@ -5,72 +5,89 @@
  * `jest.replaceProperty(process, 'platform', …)` (fails on Windows when restoring read-only `platform`).
  */
 const path = require('path')
-const os = require('os')
 
 const {
   DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR,
+  DURABLE_JEST_CACHE_DIRNAME,
+  resolvePackageRootDir,
   resolveJestCacheDirectory,
 } = require('./jest-cache-directory.cjs')
 
+describe('resolvePackageRootDir', () => {
+  it('should strip node_modules/.cache suffix to package root', () => {
+    const candidate = path.join('D:', 'pkg', 'node_modules', '.cache', 'jest')
+    expect(resolvePackageRootDir(candidate)).toBe(path.join('D:', 'pkg'))
+  })
+
+  it('should return dirname when candidate is bare .jest-cache', () => {
+    const candidate = path.join('D:', 'repo', 'backend', DURABLE_JEST_CACHE_DIRNAME)
+    expect(resolvePackageRootDir(candidate)).toBe(path.join('D:', 'repo', 'backend'))
+  })
+
+  it('should treat plain package root as-is', () => {
+    const candidate = path.join('D:', 'pkg')
+    expect(resolvePackageRootDir(candidate)).toBe(path.resolve(candidate))
+  })
+})
+
 describe('resolveJestCacheDirectory', () => {
-  const fallback = '/repo/packages/foo/node_modules/.cache/jest'
+  const packageRoot = path.join('D:', 'pkg')
   const subdir = 'foo-package-jest-cache'
 
-  it('should throw TypeError when fallbackCacheDirectory is missing', () => {
+  it('should throw TypeError when packageRootDir is missing', () => {
     expect(() =>
       resolveJestCacheDirectory({
-        windowsTempSubdir: subdir,
+        cacheSubdir: subdir,
       }),
-    ).toThrow(/fallbackCacheDirectory must be a non-empty string/)
+    ).toThrow(/packageRootDir/)
   })
 
-  it('should throw TypeError when fallbackCacheDirectory is empty after trim', () => {
+  it('should throw TypeError when packageRootDir is empty after trim', () => {
     expect(() =>
       resolveJestCacheDirectory({
-        fallbackCacheDirectory: '   ',
-        windowsTempSubdir: subdir,
+        packageRootDir: '   ',
+        cacheSubdir: subdir,
       }),
-    ).toThrow(/fallbackCacheDirectory must be a non-empty string/)
+    ).toThrow(/packageRootDir/)
   })
 
-  it('should throw TypeError when windowsTempSubdir is empty', () => {
+  it('should throw TypeError when cacheSubdir is empty and not bare', () => {
     expect(() =>
       resolveJestCacheDirectory({
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: '',
+        packageRootDir: packageRoot,
+        cacheSubdir: '',
       }),
-    ).toThrow(/windowsTempSubdir must resolve to a single safe directory name/)
+    ).toThrow(/cacheSubdir must resolve to a single safe directory name/)
   })
 
-  it('should throw TypeError when windowsTempSubdir resolves to ..', () => {
+  it('should throw TypeError when cacheSubdir resolves to ..', () => {
     expect(() =>
       resolveJestCacheDirectory({
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: '..',
+        packageRootDir: packageRoot,
+        cacheSubdir: '..',
       }),
-    ).toThrow(/windowsTempSubdir must resolve to a single safe directory name/)
+    ).toThrow(/cacheSubdir must resolve to a single safe directory name/)
   })
 
-  it('should use basename when windowsTempSubdir contains path segments (win32 runtime)', () => {
+  it('should use basename when cacheSubdir contains path segments', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: path.join('ignored', 'nested', subdir),
+        packageRootDir: packageRoot,
+        cacheSubdir: path.join('ignored', 'nested', subdir),
       },
-      { platform: 'win32', tmpdir: () => '/mock-tmp' },
+      { getEnv: () => undefined },
     )
 
-    expect(result).toBe(path.join('/mock-tmp', subdir))
+    expect(result).toBe(path.join(packageRoot, DURABLE_JEST_CACHE_DIRNAME, subdir))
   })
 
-  it('should return path.resolve of env value when getEnv returns non-empty (any platform)', () => {
+  it('should return path.resolve of env value when getEnv returns non-empty', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: subdir,
+        packageRootDir: packageRoot,
+        cacheSubdir: subdir,
       },
       {
-        platform: 'linux',
         getEnv: (k) => (k === DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR ? path.join('custom', 'jest-cache') : undefined),
       },
     )
@@ -78,11 +95,11 @@ describe('resolveJestCacheDirectory', () => {
     expect(result).toBe(path.resolve(path.join('custom', 'jest-cache')))
   })
 
-  it('should ignore empty env from getEnv and use fallback on linux runtime', () => {
+  it('should ignore empty env and use durable .jest-cache/<subdir> on any platform', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: subdir,
+        packageRootDir: packageRoot,
+        cacheSubdir: subdir,
       },
       {
         platform: 'linux',
@@ -90,47 +107,43 @@ describe('resolveJestCacheDirectory', () => {
       },
     )
 
-    expect(result).toBe(fallback)
+    expect(result).toBe(path.join(packageRoot, DURABLE_JEST_CACHE_DIRNAME, subdir))
   })
 
-  it('should return fallback on linux runtime when env override is unset', () => {
+  it('should derive package root from legacy node_modules/.cache path', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: subdir,
+        packageRootDir: path.join(packageRoot, 'node_modules', '.cache', 'jest'),
+        cacheSubdir: subdir,
       },
-      { platform: 'linux', getEnv: () => undefined },
+      { getEnv: () => undefined },
     )
 
-    expect(result).toBe(fallback)
+    expect(result).toBe(path.join(packageRoot, DURABLE_JEST_CACHE_DIRNAME, subdir))
   })
 
-  it('should return tmpdir + basename on win32 runtime when env override is unset', () => {
+  it('should support deprecated fallbackCacheDirectory + windowsTempSubdir aliases', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
+        fallbackCacheDirectory: path.join(packageRoot, 'node_modules', '.cache', 'jest'),
         windowsTempSubdir: subdir,
       },
-      { platform: 'win32', tmpdir: () => '/mock-tmp', getEnv: () => undefined },
+      { getEnv: () => undefined },
     )
 
-    expect(result).toBe(path.join('/mock-tmp', subdir))
+    expect(result).toBe(path.join(packageRoot, DURABLE_JEST_CACHE_DIRNAME, subdir))
   })
 
-  it('should read custom envVar via getEnv', () => {
+  it('should return bare .jest-cache when bare: true', () => {
     const result = resolveJestCacheDirectory(
       {
-        fallbackCacheDirectory: fallback,
-        windowsTempSubdir: subdir,
-        envVar: 'JEST_CACHE_DIRECTORY_TEST_CUSTOM',
+        packageRootDir: path.join('D:', 'repo', 'backend'),
+        bare: true,
       },
-      {
-        platform: 'linux',
-        getEnv: (k) => (k === 'JEST_CACHE_DIRECTORY_TEST_CUSTOM' ? '/override-by-custom-env' : undefined),
-      },
+      { getEnv: () => undefined },
     )
 
-    expect(result).toBe(path.resolve('/override-by-custom-env'))
+    expect(result).toBe(path.join('D:', 'repo', 'backend', DURABLE_JEST_CACHE_DIRNAME))
   })
 
   it('should export DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR', () => {
@@ -141,13 +154,10 @@ describe('resolveJestCacheDirectory', () => {
     const prev = process.env.JEST_CACHE_DIRECTORY
     process.env.JEST_CACHE_DIRECTORY = path.join('env-driven', 'jest-cache')
     try {
-      const result = resolveJestCacheDirectory(
-        {
-          fallbackCacheDirectory: fallback,
-          windowsTempSubdir: subdir,
-        },
-        { platform: 'linux' },
-      )
+      const result = resolveJestCacheDirectory({
+        packageRootDir: packageRoot,
+        cacheSubdir: subdir,
+      })
       expect(result).toBe(path.resolve(path.join('env-driven', 'jest-cache')))
     } finally {
       if (prev === undefined) {
@@ -160,6 +170,20 @@ describe('resolveJestCacheDirectory', () => {
 })
 
 describe('package / app jest cache wrappers', () => {
+  const prevEnv = process.env.JEST_CACHE_DIRECTORY
+
+  beforeEach(() => {
+    delete process.env.JEST_CACHE_DIRECTORY
+  })
+
+  afterAll(() => {
+    if (prevEnv === undefined) {
+      delete process.env.JEST_CACHE_DIRECTORY
+    } else {
+      process.env.JEST_CACHE_DIRECTORY = prevEnv
+    }
+  })
+
   it('should expose expected subdir constants', () => {
     expect(require('./web-jest-cache-directory.cjs').WEB_JEST_CACHE_SUBDIR).toBe('uniswap-interface-jest-cache')
     expect(require('./uniswap-jest-cache-directory.cjs').UNISWAP_PACKAGE_JEST_CACHE_SUBDIR).toBe(
@@ -179,53 +203,31 @@ describe('package / app jest cache wrappers', () => {
     expect(require('./backend-jest-cache-directory.cjs').BACKEND_JEST_CACHE_SUBDIR).toBe('backend-jest-cache')
   })
 
-  it('should resolve each wrapper to fallback on non-win32', () => {
-    if (process.platform === 'win32') {
-      return
-    }
-    const fb = '/pkg/node_modules/.cache/jest'
-    expect(require('./web-jest-cache-directory.cjs').resolveWebJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./uniswap-jest-cache-directory.cjs').resolveUniswapPackageJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./ui-jest-cache-directory.cjs').resolveUiPackageJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./wallet-jest-cache-directory.cjs').resolveWalletPackageJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./utilities-jest-cache-directory.cjs').resolveUtilitiesPackageJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./extension-jest-cache-directory.cjs').resolveExtensionAppJestCacheDirectory(fb)).toBe(fb)
-    expect(require('./mobile-jest-cache-directory.cjs').resolveMobileAppJestCacheDirectory(fb)).toBe(fb)
-    const backendRoot = '/repo/backend'
-    expect(require('./backend-jest-cache-directory.cjs').resolveBackendJestCacheDirectory(backendRoot)).toBe(
-      path.join(backendRoot, '.jest-cache'),
+  it('should resolve every wrapper under package .jest-cache with a stable subdir', () => {
+    const pkg = path.join('D:', 'pkg')
+    expect(require('./web-jest-cache-directory.cjs').resolveWebJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'uniswap-interface-jest-cache'),
     )
-  })
-
-  it('should resolve each wrapper under os.tmpdir on win32', () => {
-    if (process.platform !== 'win32') {
-      return
-    }
-    const fb = 'D:\\pkg\\node_modules\\.cache\\jest'
-    const tmp = os.tmpdir()
-    expect(require('./web-jest-cache-directory.cjs').resolveWebJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'uniswap-interface-jest-cache'),
+    expect(require('./uniswap-jest-cache-directory.cjs').resolveUniswapPackageJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'uniswap-package-jest-cache'),
     )
-    expect(require('./uniswap-jest-cache-directory.cjs').resolveUniswapPackageJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'uniswap-package-jest-cache'),
+    expect(require('./ui-jest-cache-directory.cjs').resolveUiPackageJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'ui-package-jest-cache'),
     )
-    expect(require('./ui-jest-cache-directory.cjs').resolveUiPackageJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'ui-package-jest-cache'),
+    expect(require('./wallet-jest-cache-directory.cjs').resolveWalletPackageJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'wallet-package-jest-cache'),
     )
-    expect(require('./wallet-jest-cache-directory.cjs').resolveWalletPackageJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'wallet-package-jest-cache'),
+    expect(require('./utilities-jest-cache-directory.cjs').resolveUtilitiesPackageJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'utilities-package-jest-cache'),
     )
-    expect(require('./utilities-jest-cache-directory.cjs').resolveUtilitiesPackageJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'utilities-package-jest-cache'),
+    expect(require('./extension-jest-cache-directory.cjs').resolveExtensionAppJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'extension-app-jest-cache'),
     )
-    expect(require('./extension-jest-cache-directory.cjs').resolveExtensionAppJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'extension-app-jest-cache'),
+    expect(require('./mobile-jest-cache-directory.cjs').resolveMobileAppJestCacheDirectory(pkg)).toBe(
+      path.join(pkg, DURABLE_JEST_CACHE_DIRNAME, 'mobile-app-jest-cache'),
     )
-    expect(require('./mobile-jest-cache-directory.cjs').resolveMobileAppJestCacheDirectory(fb)).toBe(
-      path.join(tmp, 'mobile-app-jest-cache'),
-    )
-    expect(require('./backend-jest-cache-directory.cjs').resolveBackendJestCacheDirectory('D:\\repo\\backend')).toBe(
-      path.join(tmp, 'backend-jest-cache'),
+    expect(require('./backend-jest-cache-directory.cjs').resolveBackendJestCacheDirectory(path.join('D:', 'repo', 'backend'))).toBe(
+      path.join('D:', 'repo', 'backend', DURABLE_JEST_CACHE_DIRNAME),
     )
   })
 })

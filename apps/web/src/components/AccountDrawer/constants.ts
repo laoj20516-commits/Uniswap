@@ -9,6 +9,7 @@ export enum MenuState {
   LIMITS = 'limits',
   POOLS = 'pools',
   PASSKEYS = 'passkeys',
+  SMART_WALLET_SETTINGS = 'smart_wallet_settings',
   OTHER_WALLETS = 'other_wallets',
 }
 

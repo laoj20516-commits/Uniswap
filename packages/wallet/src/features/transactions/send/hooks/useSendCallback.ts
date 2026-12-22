@@ -8,7 +8,6 @@ import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transac
 import { sendTokenActions } from 'wallet/src/features/transactions/send/sendTokenSaga'
 import { SendTokenParams } from 'wallet/src/features/transactions/send/types'
 import { useActiveAccount } from 'wallet/src/features/wallet/hooks'
-import { Address } from 'viem'
 
 type Maybe<T> = T | null | undefined
 

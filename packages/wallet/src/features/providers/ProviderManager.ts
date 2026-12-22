@@ -60,7 +60,10 @@ export class ProviderManager {
     return providerDetails.provider
   }
 
-  async getPrivateProvider(chainId: UniverseChainId, signer?: Signer): Promise<ethersProviders.JsonRpcProvider> {
+  async getPrivateProvider(
+    chainId: UniverseChainId,
+    signer?: Signer,
+  ): Promise<ethersProviders.JsonRpcProvider> {
     const signerAddress = await signer?.getAddress()
     const cachedProviderDetails = this._providers[chainId]?.private
     if (
@@ -72,8 +75,13 @@ export class ProviderManager {
     }
 
     const providerDetails = this._providers[chainId]?.private
-    if (providerDetails?.status !== ProviderStatus.Connected || providerDetails.address !== signerAddress) {
-      throw new Error(`Private provider not connected for chain ${chainId}, address ${signerAddress}`)
+    if (
+      providerDetails?.status !== ProviderStatus.Connected ||
+      providerDetails.address !== signerAddress
+    ) {
+      throw new Error(
+        `Private provider not connected for chain ${chainId}, address ${signerAddress}`,
+      )
     }
 
     return providerDetails.provider
@@ -109,15 +117,34 @@ export class ProviderManager {
   removeProviders(chainId: UniverseChainId): void {
     const providersInfo = this._providers[chainId]
     if (!providersInfo) {
-      getLogger().warn('ProviderManager', 'removeProviders', `Attempting to remove non-existent provider: ${chainId}`)
+      getLogger().warn(
+        'ProviderManager',
+        'removeProviders',
+        `Attempting to remove non-existent provider: ${chainId}`,
+      )
       return
     }
 
     Object.values(providersInfo).forEach((providerInfo) => {
-      providerInfo.provider.removeAllListeners()
+      disposeEthersProvider(providerInfo.provider)
     })
 
     delete this._providers[chainId]
     this.onUpdate?.()
+  }
+
+  /** Drop every cached public/private provider (app logout / Jest worker teardown). */
+  clearAllProviders(): void {
+    for (const chainId of Object.keys(this._providers)) {
+      this.removeProviders(Number(chainId) as UniverseChainId)
+    }
+  }
+}
+
+function disposeEthersProvider(provider: ethersProviders.JsonRpcProvider): void {
+  provider.removeAllListeners()
+  const maybeDestroy = provider as ethersProviders.JsonRpcProvider & { destroy?: () => void }
+  if (typeof maybeDestroy.destroy === 'function') {
+    maybeDestroy.destroy()
   }
 }

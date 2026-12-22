@@ -1,3 +1,4 @@
+import { getForTransferServiceProvidersLocalStubWidgetUrl } from '../constants/forLocalStubUrls.js'
 import type { FORServiceProvidersResponse } from '../forApi.types.js'
 
 /**
@@ -22,6 +23,7 @@ export function getTransferServiceProvidersLocalStubResponse(): FORServiceProvid
           lightLogo: 'https://app.uniswap.org/favicon.png',
         },
         paymentMethods: ['card'],
+        widgetUrl: getForTransferServiceProvidersLocalStubWidgetUrl(),
       },
     ],
   }

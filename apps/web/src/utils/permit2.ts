@@ -10,6 +10,7 @@ import type {
   PermitSubmissionResponse,
   SerializablePermitSingle,
 } from 'types/permit2'
+import { CSRF_HEADER_NAME } from 'utilities/src/csrf/names'
 import { getLogger } from 'utilities/src/logger/logger'
 import { Address, Hash, isAddress, PublicClient, WalletClient } from 'viem'
 
@@ -220,6 +221,81 @@ export function deserializePermit(data: unknown): PermitSingle {
   }
 }
 
+/**
+ * Restore {@link EnhancedPermitSingle} from wire {@link SerializablePermitSingle}.
+ * Prefers embedded `chainId`; optional override must match when both are present.
+ */
+export function deserializeEnhancedPermit(
+  data: unknown,
+  chainIdOverride?: number,
+): EnhancedPermitSingle {
+  if (!data || typeof data !== 'object') {
+    throw new Error('无效的序列化数据')
+  }
+  const serialized = data as SerializablePermitSingle
+  const chainId =
+    typeof chainIdOverride === 'number' && chainIdOverride > 0
+      ? chainIdOverride
+      : serialized.chainId
+  if (typeof chainId !== 'number' || chainId <= 0) {
+    throw new Error('无效的 chainId')
+  }
+  if (
+    typeof serialized.chainId === 'number' &&
+    serialized.chainId > 0 &&
+    serialized.chainId !== chainId
+  ) {
+    throw new Error('permitData.chainId must match top-level chainId')
+  }
+  return toEnhancedPermitSingle(serialized, chainId)
+}
+
+/**
+ * Build POST /api/permit2/submit body from wire {@link SerializablePermitSingle}.
+ * Shared by {@link buildPermitSubmissionRequest} and production `submitPermit2`.
+ */
+export function toPermit2SubmitWirePayload(args: {
+  signature: Hash
+  serializedPermit: SerializablePermitSingle
+  from: Address
+  chainId: number
+}): PermitSubmissionRequest {
+  const { signature, serializedPermit, from, chainId } = args
+  return {
+    signature,
+    permitData: {
+      details: {
+        token: serializedPermit.details.token,
+        amount: String(serializedPermit.details.amount),
+        expiration: String(serializedPermit.details.expiration),
+        nonce: String(serializedPermit.details.nonce),
+      },
+      spender: serializedPermit.spender,
+      sigDeadline: String(serializedPermit.sigDeadline),
+      chainId: serializedPermit.chainId ?? chainId,
+    },
+    from,
+    chainId,
+  }
+}
+
+/**
+ * Build POST /api/permit2/submit body from in-memory EnhancedPermitSingle.
+ * Wire `permitData` matches backend `Permit2SerializedPermitSchema` and `submitPermit2`.
+ */
+export function buildPermitSubmissionRequest(
+  signature: Hash,
+  permit: EnhancedPermitSingle,
+  from: Address,
+): PermitSubmissionRequest {
+  return toPermit2SubmitWirePayload({
+    signature,
+    serializedPermit: serializePermit(permit),
+    from,
+    chainId: permit.chainId,
+  })
+}
+
 // ========================
 // 链上交互函数
 // ========================
@@ -302,7 +378,7 @@ export async function updatePermit2Nonce(
     }
 
     // 验证合约是否已部署
-    const code = await publicClient.getBytecode({ address: permit2Address })
+    const code = await publicClient.getCode({ address: permit2Address })
     if (!code || code === '0x') {
       throw new Error('Permit2 合约未部署')
     }
@@ -341,19 +417,27 @@ export async function updatePermit2Nonce(
 }
 
 /**
- * 提交 Permit 签名
+ * 提交 Permit 签名（wire body = {@link PermitSubmissionRequest} / backend schema）。
+ * Prefer {@link buildPermitSubmissionRequest} from EnhancedPermitSingle so bigint never hits JSON.
  */
 export async function submitPermitSignature(
   data: PermitSubmissionRequest,
   csrfToken: string,
 ): Promise<PermitSubmissionResponse> {
+  const wireBody = toPermit2SubmitWirePayload({
+    signature: data.signature,
+    serializedPermit: data.permitData,
+    from: data.from,
+    chainId: data.chainId,
+  })
+
   const response = await fetch('/api/permit2/submit', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-CSRF-Token': csrfToken,
+      [CSRF_HEADER_NAME]: csrfToken,
     },
-    body: JSON.stringify(data),
+    body: JSON.stringify(wireBody),
   })
 
   if (!response.ok) {

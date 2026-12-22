@@ -1,7 +1,7 @@
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumberish, constants, Signature } from 'ethers'
 import { splitSignature } from 'ethers/lib/utils'
-import { INonfungiblePositionManager } from '../../../typechain'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { INonfungiblePositionManager } from '../../typechain'
 
 export default async function getPermitNFTSignature(
   wallet: SignerWithAddress,

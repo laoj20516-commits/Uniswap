@@ -46,6 +46,22 @@ const currentTimeSeconds = () => (Date.now() / 1000) as UTCTimestamp
 
 const CANDLESTICK_FALLBACK_THRESHOLD = 0.1
 
+/** Spot must stay within ~10× of the last close so a wrong ETH-scale market.price cannot rewrite the chart. */
+export function isSpotCompatibleWithChartSeries(
+  spot: number,
+  entries: ReadonlyArray<{ close: number }>,
+): boolean {
+  if (!Number.isFinite(spot) || spot <= 0 || entries.length === 0) {
+    return false
+  }
+  const lastClose = entries[entries.length - 1]?.close
+  if (!Number.isFinite(lastClose) || lastClose <= 0) {
+    return false
+  }
+  const ratio = spot / lastClose
+  return ratio >= 0.1 && ratio <= 10
+}
+
 /**
  * Token 详情价图：`duration` 来自 `TimePeriod` / `toHistoryDuration`（`graphql/data/util.tsx`），官方不含 `FIVE_MINUTE`。
  * `REACT_APP_CHART_PRICE_FIXTURE` 时价史键与 `components/Charts/chartPriceFixture.durations.json` 一致（另含 `MAX`）。
@@ -153,8 +169,9 @@ export function useTDPPriceChartData(
       }
     }
 
-    // Append current price to end of array to ensure data freshness and that each time period ends with same price
-    if (currentPrice && entries.length > 1) {
+    // Append current price only when it is compatible with the series (avoid ETH-scale spot
+    // overwriting an ERC20 OHLC tail — WEB-3739 / TDP wrong-fiat regressions).
+    if (currentPrice && entries.length > 1 && isSpotCompatibleWithChartSeries(currentPrice, entries)) {
       const lastEntry = entries[entries.length - 1]
       const secondToLastEntry = entries[entries.length - 2]
       const granularity = lastEntry.time - secondToLastEntry.time

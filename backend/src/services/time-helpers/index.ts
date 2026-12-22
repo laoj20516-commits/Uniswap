@@ -479,6 +479,7 @@ class TimestampManager {
   }
   private timeOffset: number = 0 // 时间偏移校正（毫秒）
   private ntpSyncPromise: Promise<void> | null = null
+  private ntpSyncInterval: ReturnType<typeof setInterval> | null = null
   private lastNtpSync: number = 0
   private readonly NTP_SYNC_INTERVAL = TIME_INTERVALS.HOUR // 1 小时同步一次
 
@@ -617,7 +618,10 @@ class TimestampManager {
     await syncTime()
 
     // ✅ 定期同步
-    setInterval(() => {
+    if (this.ntpSyncInterval) {
+      clearInterval(this.ntpSyncInterval)
+    }
+    this.ntpSyncInterval = setInterval(() => {
       void syncTime()
     }, this.NTP_SYNC_INTERVAL)
   }
@@ -682,7 +686,7 @@ class TimestampManager {
       timestamp = getSystemTimeMs()
     }
 
-    // ✅ 2. 应用时间偏移校正（NTP 同步或手动校正）
+    // ✅ 2. 应用时间偏移校正（NTP 同步或 TIME_OFFSET_MS；二者共用 this.timeOffset，勿重复加 config.timeOffset）
     if (this.timeOffset !== 0) {
       timestamp += this.timeOffset
     }
@@ -692,17 +696,12 @@ class TimestampManager {
       timestamp += this.config.timezoneOffset
     }
 
-    // ✅ 4. 应用手动时间偏移（环境变量配置）
-    if (this.config.timeOffset !== undefined) {
-      timestamp += this.config.timeOffset
-    }
-
-    // ✅ 5. 性能监控（如果启用）
+    // ✅ 4. 性能监控（如果启用）
     if (this.config.enablePerformanceMonitoring) {
       this.recordPerformanceMetrics(timestamp)
     }
 
-    // ✅ 6. 返回时间戳（根据精度返回毫秒或微秒）
+    // ✅ 5. 返回时间戳（根据精度返回毫秒或微秒）
     return this.config.precision === 'microsecond' ? timestamp : Math.floor(timestamp)
   }
 
@@ -761,6 +760,22 @@ class TimestampManager {
   getLastNtpSyncTime(): number {
     return this.lastNtpSync
   }
+
+  /** Jest / graceful shutdown: clear NTP interval so the worker can exit. */
+  shutdownForTests(): void {
+    if (this.ntpSyncInterval) {
+      clearInterval(this.ntpSyncInterval)
+      this.ntpSyncInterval = null
+    }
+    this.ntpSyncPromise = null
+  }
+
+  static resetInstanceForTests(): void {
+    if (TimestampManager.instance) {
+      TimestampManager.instance.shutdownForTests()
+    }
+    TimestampManager.instance = null
+  }
 }
 
 /**
@@ -804,6 +819,20 @@ export function getCurrentTimestamp(): number {
 }
 
 /**
+ * Monotonic millisecond mark for **duration** measurement (`performance.now()`).
+ * Do not use {@link getCurrentTimestamp} for elapsed time: NTP / TIME_OFFSET_MS can jump mid-request
+ * and inflate "Slow operation" / HTTP duration (e.g. token reported 110s while wall clock was ~18s).
+ */
+export function getMonotonicMs(): number {
+  return performance.now()
+}
+
+/** Elapsed milliseconds since a {@link getMonotonicMs} mark (never negative). */
+export function elapsedMonotonicMs(startMark: number): number {
+  return Math.max(0, performance.now() - startMark)
+}
+
+/**
  * 获取时间戳管理器实例（用于高级配置）
  * ✅ 用于运行时配置和性能监控
  *
@@ -823,6 +852,11 @@ export function getCurrentTimestamp(): number {
  */
 export function getTimestampManager(): TimestampManager {
   return TimestampManager.getInstance()
+}
+
+/** Stop NTP interval timers (Jest worker teardown). */
+export function shutdownTimestampManagerForTests(): void {
+  TimestampManager.resetInstanceForTests()
 }
 
 /**

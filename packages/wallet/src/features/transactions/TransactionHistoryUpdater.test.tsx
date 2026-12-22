@@ -6,8 +6,11 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import type { Address } from 'viem'
-import { erc20RecentReceiveAssetActivity, erc20StaleReceiveAssetActivity, portfolio } from 'uniswap/src/test/fixtures'
+import {
+  erc20RecentReceiveAssetActivity,
+  erc20StaleReceiveAssetActivity,
+  portfolio,
+} from 'uniswap/src/test/fixtures'
 import { queryResolvers } from 'uniswap/src/test/utils'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
 import {
@@ -16,7 +19,11 @@ import {
 } from 'wallet/src/features/transactions/TransactionHistoryUpdater'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
-import { readOnlyAccount, receiveCurrencyTxNotification, signerMnemonicAccount } from 'wallet/src/test/fixtures'
+import {
+  readOnlyAccount,
+  receiveCurrencyTxNotification,
+  signerMnemonicAccount,
+} from 'wallet/src/test/fixtures'
 import { faker, render } from 'wallet/src/test/test-utils'
 
 const mockedRefetchQueries = jest.fn()
@@ -98,7 +105,8 @@ const portfolioWithStaleReceive = portfolio({
 })
 
 const { resolvers } = queryResolvers({
-  portfolios: (_, { ownerAddresses }) => portfolios.filter((p) => ownerAddresses.includes(p.ownerAddress)),
+  portfolios: (_, { ownerAddresses }) =>
+    portfolios.filter((p) => ownerAddresses.includes(p.ownerAddress)),
 })
 
 describe(TransactionHistoryUpdater, () => {
@@ -238,7 +246,11 @@ describe(getReceiveNotificationFromData, () => {
     // Ensure all transactions will be "new" compared to this
     const newTimestamp = 1
 
-    const notification = getReceiveNotificationFromData(txnDataWithoutReceiveTxns, account1.address, newTimestamp)
+    const notification = getReceiveNotificationFromData(
+      txnDataWithoutReceiveTxns,
+      account1.address,
+      newTimestamp,
+    )
 
     expect(notification).toBeUndefined()
   })

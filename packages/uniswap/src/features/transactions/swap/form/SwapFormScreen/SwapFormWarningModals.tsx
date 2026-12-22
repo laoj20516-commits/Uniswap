@@ -22,8 +22,11 @@ export const SwapFormWarningModals = (): JSX.Element => {
     handleHideViewOnlyModal,
   } = useSwapFormWarningState()
 
-  const { onReviewPress, handleOnAcknowledgeTokenWarningPress, handleOnAcknowledgeLowNativeBalancePress } =
-    useOnReviewPress()
+  const {
+    onReviewPress,
+    handleOnAcknowledgeTokenWarningPress,
+    handleOnAcknowledgeLowNativeBalancePress,
+  } = useOnReviewPress()
 
   const { handleBridgingOnContinue, handleBridgingOnClose } = useBridgingModalActions({
     handleHideBridgingWarningModal,

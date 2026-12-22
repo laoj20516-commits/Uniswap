@@ -1,11 +1,20 @@
 import { EventConsumer, EventMapBase } from '@react-navigation/core'
-import { ADDRESS_ZERO } from '@uniswap/v3-sdk'
+import { ADDRESS_ZERO } from '@laotl5342/v3-sdk'
+import type { ComponentRef } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LayoutChangeEvent } from 'react-native'
 import { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
-import type { ComponentRef } from 'react'
-import { AnimatePresence, Button, Flex, FlexProps, FlexReanimated, Input, Text, TouchableArea } from 'ui/src'
+import {
+  AnimatePresence,
+  Button,
+  Flex,
+  FlexProps,
+  FlexReanimated,
+  Input,
+  Text,
+  TouchableArea,
+} from 'ui/src'
 import { CheckmarkCircle } from 'ui/src/components/icons/CheckmarkCircle'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
@@ -16,7 +25,10 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { UnitagInfoModal } from 'uniswap/src/features/unitags/UnitagInfoModal'
 import { UnitagName } from 'uniswap/src/features/unitags/UnitagName'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
-import { getUnitagFormatError, useCanClaimUnitagName } from 'uniswap/src/features/unitags/hooks/useCanClaimUnitagName'
+import {
+  getUnitagFormatError,
+  useCanClaimUnitagName,
+} from 'uniswap/src/features/unitags/hooks/useCanClaimUnitagName'
 import { getYourNameString } from 'uniswap/src/features/unitags/utils'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import {
@@ -52,7 +64,9 @@ export type ClaimUnitagContentProps = {
   entryPoint: UnitagEntryPoint
   animateY?: boolean
   navigationEventConsumer?: EventConsumer<EventMapBase>
-  onNavigateContinue?: (params: SharedUnitagScreenParams[UnitagScreens.ChooseProfilePicture]) => void
+  onNavigateContinue?: (
+    params: SharedUnitagScreenParams[UnitagScreens.ChooseProfilePicture],
+  ) => void
   onComplete?: (unitag: string) => void
 }
 
@@ -72,12 +86,14 @@ export function ClaimUnitagContent({
   const [showInfoModal, setShowInfoModal] = useState(false)
 
   const [showTextInputView, setShowTextInputView] = useState(true)
-  const [unitagInputValue, setUnitagInputValue] = useState<string | undefined>(undefined)
+  const [unitagInputValue, setUnitagInputValue] = useState('')
   const [isUnitagAvailable, setIsUnitagAvailable] = useState(false)
   const [unitagAvailableError, setUnitagAvailableError] = useState<string>()
   const [showVerificationLoading, setShowVerificationLoading] = useState(false)
 
-  const [unitagNameinputMinWidth, setUnitagNameInputMinWidth] = useState<number | undefined>(undefined)
+  const [unitagNameinputMinWidth, setUnitagNameInputMinWidth] = useState<number | undefined>(
+    undefined,
+  )
   const [addressError, setAddressError] = useState<string>()
 
   const addressViewOpacity = useSharedValue(1)
@@ -88,12 +104,19 @@ export function ClaimUnitagContent({
     }
   }, [addressViewOpacity])
 
-  const unitagContainerAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: animateY ? unitagInputContainerTranslateY.value : 0 }],
-  }), [animateY, unitagInputContainerTranslateY])
+  const unitagContainerAnimatedStyle = useAnimatedStyle(
+    () => ({
+      transform: [{ translateY: animateY ? unitagInputContainerTranslateY.value : 0 }],
+    }),
+    [animateY, unitagInputContainerTranslateY],
+  )
 
   const debouncedInputValue = useDebounce(unitagInputValue, VERIFICATION_DEBOUNCE_MS)
-  const { error: canClaimUnitagNameError, loading: isCheckingUnitag } = useCanClaimUnitagName(
+  const {
+    error: canClaimUnitagNameError,
+    loading: isCheckingUnitag,
+    available: isRemoteUnitagAvailable,
+  } = useCanClaimUnitagName(
     debouncedInputValue || undefined, // set to undefined if the input is empty to clear the error
   )
 
@@ -198,7 +221,12 @@ export function ClaimUnitagContent({
       setTimeout(() => {
         onComplete?.(unitag)
         if (unitagAddress && onNavigateContinue) {
-          onNavigateContinue({ unitag, entryPoint, address: unitagAddress as Address, unitagFontSize: fontSize })
+          onNavigateContinue({
+            unitag,
+            entryPoint,
+            address: unitagAddress as Address,
+            unitagFontSize: fontSize,
+          })
         }
       }, initialDelay + translateYDuration)
     },
@@ -224,8 +252,12 @@ export function ClaimUnitagContent({
         setAddressError(t('unitags.claim.error.default'))
         setIsUnitagAvailable(false)
         return
-      } else if (!canClaimUnitagNameError) {
+      } else if (isRemoteUnitagAvailable) {
+        // Production: Available only after GET /unitags/username returns available:true.
+        // !error is not enough — query failure used to flash Available (diary 20260811-104640).
         setIsUnitagAvailable(true)
+      } else if (!canClaimUnitagNameError) {
+        setIsUnitagAvailable(false)
       } else {
         sendAnalyticsEvent(UnitagEventName.UnitagClaimAvailabilityDisplayed, {
           result: 'unavailable',
@@ -234,9 +266,18 @@ export function ClaimUnitagContent({
         setUnitagAvailableError(canClaimUnitagNameError)
       }
     }
-  }, [canClaimUnitagNameError, debouncedInputValue, isCheckingUnitag, entryPoint, unitagAddress, t])
+  }, [
+    canClaimUnitagNameError,
+    isRemoteUnitagAvailable,
+    debouncedInputValue,
+    isCheckingUnitag,
+    entryPoint,
+    unitagAddress,
+    t,
+  ])
 
-  const shouldBlockContinue = (entryPoint === OnboardingScreens.Landing && !unitagAddress) || !unitagInputValue
+  const shouldBlockContinue =
+    (entryPoint === OnboardingScreens.Landing && !unitagAddress) || !unitagInputValue
 
   const onPressContinue = useEvent((): void => {
     if (isCheckingUnitag) {
@@ -382,21 +423,32 @@ export function ClaimUnitagContent({
         />
       </Flex>
       {/* Wrap button in a TouchableArea to add onPress capabilities when the button is disabled. */}
-      <TouchableArea disabledStyle={{ cursor: 'default' }} disabled={shouldBlockContinue} onPress={onPressContinue}>
+      <TouchableArea
+        disabledStyle={{ cursor: 'default' }}
+        disabled={shouldBlockContinue}
+        onPress={onPressContinue}
+      >
         <Flex row justifyContent="flex-end">
-          <Button
-            size="large"
-            variant="branded"
-            isDisabled={shouldBlockContinue || !isUnitagAvailable}
-            testID={TestID.Continue}
-            loading={showVerificationLoading && isCheckingUnitag} // the validation happens really quickly so only show a loading spinner when the user explicitly tries to continue and we're still checking availability
-            onPress={onPressContinue}
-          >
-            {t('common.button.continue')}
-          </Button>
+          {/* Continue host must be unique — Playwright strict mode fails if Flex + Button share TestID.Continue. */}
+          <Flex width="fit-content">
+            <Button
+              size="large"
+              variant="branded"
+              isDisabled={shouldBlockContinue || !isUnitagAvailable}
+              testID={TestID.Continue}
+              loading={showVerificationLoading && isCheckingUnitag} // the validation happens really quickly so only show a loading spinner when the user explicitly tries to continue and we're still checking availability
+              onPress={onPressContinue}
+            >
+              {t('common.button.continue')}
+            </Button>
+          </Flex>
         </Flex>
       </TouchableArea>
-      <UnitagInfoModal isOpen={showInfoModal} unitagAddress={unitagAddress} onClose={handleHideInfoModal} />
+      <UnitagInfoModal
+        isOpen={showInfoModal}
+        unitagAddress={unitagAddress}
+        onClose={handleHideInfoModal}
+      />
     </>
   )
 }

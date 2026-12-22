@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "noEmit": true,
     "outDir": "dist",
     "declaration": true,
     "sourceMap": true,
@@ -18,5 +19,6 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node", "jest"]
   },
-  "include": ["src/**/*.ts", "abis/**/*.json", "abis/**/*.ts", "scripts/**/*.ts"]
+  "include": ["src/**/*.ts", "src/jest-globals.d.ts", "abis/**/*.json", "abis/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["dist", "node_modules"]
 }

@@ -18,7 +18,9 @@ export function SlippageEdit({
       size="xxsmall"
       emphasis="secondary"
       fill={false}
-      onPress={() => (isInterface ? setShowInterfaceSlippageSettings(true) : onSlippageEditPress?.())}
+      onPress={() =>
+        isInterface ? setShowInterfaceSlippageSettings(true) : onSlippageEditPress?.()
+      }
     >
       {t('common.button.edit')}
     </Button>

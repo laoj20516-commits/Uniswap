@@ -24,10 +24,18 @@ describe('craco webpack.configure (mock webpackConfig integration)', () => {
     expect(out.output && (out.output as { publicPath?: string }).publicPath).toBe('/')
 
     const ext = (out.resolve as { extensions: string[] }).extensions
-    expect(ext.slice(0, 3)).toEqual(['.web.js', '.web.ts', '.web.tsx'])
+    expect(ext.slice(0, 6)).toEqual([
+      '.web-app.js',
+      '.web-app.ts',
+      '.web-app.tsx',
+      '.web.js',
+      '.web.ts',
+      '.web.tsx',
+    ])
 
     const alias = (out.resolve as { alias: Record<string, string> }).alias
     expect(alias['react-native$']).toBe('react-native-web')
+    expect(alias['uniswap/src/i18n$']).toMatch(/[/\\]index\.web-app\.ts$/)
 
     expect((out.resolve as { extensionAlias: Record<string, string[]> }).extensionAlias['.js']).toEqual([
       '.js',
@@ -37,7 +45,9 @@ describe('craco webpack.configure (mock webpackConfig integration)', () => {
 
     const plugins = (out.plugins || []) as { constructor: { name: string }; options?: unknown }[]
     expect(plugins.some((p) => p?.constructor?.name === 'CaseSensitivePathsPlugin')).toBe(false)
-    expect(plugins.some((p) => p instanceof IgnorePlugin)).toBe(false)
+    // CRA's moment IgnorePlugin is stripped; we re-add IgnorePlugins for Node-only `*.node.ts` / undici.
+    const ignorePlugins = plugins.filter((p) => p instanceof IgnorePlugin)
+    expect(ignorePlugins.length).toBeGreaterThanOrEqual(2)
 
     const mini = plugins.find((p) => p.constructor.name === 'MiniCssExtractPlugin')
     expect(mini && (mini as { options: { ignoreOrder?: boolean } }).options.ignoreOrder).toBe(true)
@@ -51,6 +61,13 @@ describe('craco webpack.configure (mock webpackConfig integration)', () => {
     expect(
       (fork as { options: { typescript: { build?: boolean } } }).options.typescript.build,
     ).toBe(true)
+
+    const resolveModules = (out.resolve as { modules?: string[] }).modules
+    expect(resolveModules?.[0]).toMatch(/[/\\]src$/)
+    expect(resolveModules).toContain('node_modules')
+    expect(
+      (out.resolve as { byDependency?: { esm?: { modules?: string[] } } }).byDependency?.esm?.modules?.[0],
+    ).toMatch(/[/\\]src$/)
 
     const resolvePluginNames = ((out.resolve as { plugins?: { constructor: { name: string } }[] }).plugins || []).map(
       (p) => p.constructor.name,

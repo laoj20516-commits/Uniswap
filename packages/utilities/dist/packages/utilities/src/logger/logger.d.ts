@@ -3,8 +3,9 @@ declare global {
     const __DEV__: boolean;
 }
 /**
- * Logs a message to console. Additionally sends log to Datadog if using 'error', 'warn', or 'info'.
- * Use `logger.debug` for development only logs.
+ * Logs structured levels to console in dev / non-production only; production omits `console` for debug/info/warn
+ * (see `shouldEmitVerboseConsole`). Datadog still receives warn/info when enabled. `logger.error` still uses `console.error` when the interface/runtime allows.
+ * Use `logger.debug` for development-only signal.
  *
  * ex. `logger.warn('myFile', 'myFunc', 'Some warning', myArray)`
  *

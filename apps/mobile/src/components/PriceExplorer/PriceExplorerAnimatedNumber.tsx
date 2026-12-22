@@ -42,9 +42,17 @@ const getEmphasizedNumberColor = (
   return emphasizedColor
 }
 
-const shouldUseSeparator = (index: number, commaIndex: number, decimalPlaceIndex: number): boolean => {
+const shouldUseSeparator = (
+  index: number,
+  commaIndex: number,
+  decimalPlaceIndex: number,
+): boolean => {
   'worklet'
-  return (index - commaIndex) % 4 === 0 && index - commaIndex < 0 && index > commaIndex - decimalPlaceIndex
+  return (
+    (index - commaIndex) % 4 === 0 &&
+    index - commaIndex < 0 &&
+    index > commaIndex - decimalPlaceIndex
+  )
 }
 
 const NumbersMain = ({
@@ -120,7 +128,12 @@ const RollNumber = ({
 }): JSX.Element => {
   const colors = useSporeColors()
   const DIGIT_WIDTH_ARRAY = NUMBER_ARRAY.map(() => DIGIT_MAX_WIDTH)
-  const numberColor = getEmphasizedNumberColor(index, commaIndex, colors.neutral1!.val, colors.neutral3!.val)
+  const numberColor = getEmphasizedNumberColor(
+    index,
+    commaIndex,
+    colors.neutral1.val,
+    colors.neutral3.val,
+  )
 
   const animatedDigit = useDerivedValue(() => {
     const char = chars.value[index - (commaIndex - decimalPlace.value)]
@@ -150,7 +163,8 @@ const RollNumber = ({
   }, [animatedDigit, shouldAnimate])
 
   const animatedWrapperStyle = useAnimatedStyle(() => {
-    const digitWidth = animatedDigit.value !== undefined ? DIGIT_WIDTH_ARRAY[animatedDigit.value] ?? 0 : 0
+    const digitWidth =
+      animatedDigit.value !== undefined ? DIGIT_WIDTH_ARRAY[animatedDigit.value] ?? 0 : 0
     const rowWidth = digitWidth + ADDITIONAL_WIDTH_FOR_ANIMATIONS - 7
 
     return {
@@ -172,7 +186,8 @@ const RollNumber = ({
       }
     }
 
-    const digitWidth = chars.value[index - (commaIndex - decimalPlace.value)] === currency.groupingSeparator ? 8 : 0
+    const digitWidth =
+      chars.value[index - (commaIndex - decimalPlace.value)] === currency.groupingSeparator ? 8 : 0
 
     const rowWidth = Math.max(digitWidth, 0)
 
@@ -193,7 +208,7 @@ const RollNumber = ({
         style={[
           animatedFontStyle,
           AnimatedFontStyles.fontStyle,
-          { height: DIGIT_HEIGHT, backgroundColor: colors.surface1!.val },
+          { height: DIGIT_HEIGHT, backgroundColor: colors.surface1.val },
         ]}
       >
         {currency.decimalSeparator}
@@ -209,7 +224,7 @@ const RollNumber = ({
           style={[
             animatedFontStyle,
             AnimatedFontStyles.fontStyle,
-            { height: DIGIT_HEIGHT, backgroundColor: colors.surface1!.val },
+            { height: DIGIT_HEIGHT, backgroundColor: colors.surface1.val },
           ]}
         >
           {currency.groupingSeparator}
@@ -227,7 +242,11 @@ const RollNumber = ({
         },
       ]}
     >
-      <MemoizedNumbers backgroundColor={colors.surface1!.val} color={numberColor} hidePlaceholder={hidePlaceholder} />
+      <MemoizedNumbers
+        backgroundColor={colors.surface1.val}
+        color={numberColor}
+        hidePlaceholder={hidePlaceholder}
+      />
     </Animated.View>
   )
 }
@@ -253,23 +272,26 @@ const Numbers = ({
 
   const commaIndex = numberOfDigits.left + Math.floor((numberOfDigits.left - 1) / 3)
 
-  return times(numberOfDigits.left + numberOfDigits.right + Math.floor((numberOfDigits.left - 1) / 3) + 1, (index) => (
-    <Animated.View
-      key={`$number_${index - commaIndex}`}
-      style={[{ height: DIGIT_HEIGHT }, AnimatedCharStyles.wrapperStyle]}
-    >
-      <RollNumber
+  return times(
+    numberOfDigits.left + numberOfDigits.right + Math.floor((numberOfDigits.left - 1) / 3) + 1,
+    (index) => (
+      <Animated.View
         key={`$number_${index - commaIndex}`}
-        chars={chars}
-        commaIndex={commaIndex}
-        currency={currency}
-        decimalPlace={decimalPlace}
-        hidePlaceholder={hidePlaceholder}
-        index={index}
-        shouldAnimate={price.shouldAnimate}
-      />
-    </Animated.View>
-  ))
+        style={[{ height: DIGIT_HEIGHT }, AnimatedCharStyles.wrapperStyle]}
+      >
+        <RollNumber
+          key={`$number_${index - commaIndex}`}
+          chars={chars}
+          commaIndex={commaIndex}
+          currency={currency}
+          decimalPlace={decimalPlace}
+          hidePlaceholder={hidePlaceholder}
+          index={index}
+          shouldAnimate={price.shouldAnimate}
+        />
+      </Animated.View>
+    ),
+  )
 }
 
 function LoadingWrapper(): JSX.Element | null {
@@ -303,7 +325,7 @@ function PriceExplorerAnimatedNumber({
       opacity: price.value.value > 0 && hideShimmer.value ? 0 : 1,
       position: 'absolute',
       zIndex: 1000,
-      backgroundColor: colors.surface1!.val,
+      backgroundColor: colors.surface1.val,
     }
   })
 
@@ -346,7 +368,7 @@ function PriceExplorerAnimatedNumber({
   const currencySymbol = (
     <Text
       allowFontScaling={false}
-      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1!.val }]}
+      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1.val }]}
     >
       {currency.fullSymbol}
     </Text>
@@ -355,7 +377,11 @@ function PriceExplorerAnimatedNumber({
   const lessThanSymbol = (
     <Animated.Text
       allowFontScaling={false}
-      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1!.val }, lessThanStyle]}
+      style={[
+        AnimatedFontStyles.fontStyle,
+        { height: DIGIT_HEIGHT, color: colors.neutral1.val },
+        lessThanStyle,
+      ]}
     >
       {'<'}
     </Animated.Text>
@@ -363,7 +389,11 @@ function PriceExplorerAnimatedNumber({
 
   const scaleWraper = useAnimatedStyle(() => {
     return {
-      transform: [{ translateX: -SCREEN_WIDTH / 2 }, { scale: scale.value }, { translateX: SCREEN_WIDTH / 2 }],
+      transform: [
+        { translateX: -SCREEN_WIDTH / 2 },
+        { scale: scale.value },
+        { translateX: SCREEN_WIDTH / 2 },
+      ],
     }
   })
 

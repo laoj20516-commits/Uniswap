@@ -1,12 +1,18 @@
 import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { useMemo } from 'react'
-import { LocalizationContextState, useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
+import {
+  LocalizationContextState,
+  useLocalizationContext,
+} from 'uniswap/src/features/language/LocalizationContext'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import { getSwapFeeUsdFromDerivedSwapInfo } from 'uniswap/src/features/transactions/swap/utils/getSwapFeeUsd'
 import { isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 
-function stringToUSDAmount(value: string | number | undefined, USDCurrency: Currency): Maybe<CurrencyAmount<Currency>> {
+function stringToUSDAmount(
+  value: string | number | undefined,
+  USDCurrency: Currency,
+): Maybe<CurrencyAmount<Currency>> {
   if (!value) {
     return undefined
   }
@@ -19,18 +25,32 @@ function stringToUSDAmount(value: string | number | undefined, USDCurrency: Curr
 }
 
 /** Returns the price impact of the current trade, including UniswapX trades. UniswapX trades do not have typical pool-based price impact; we use a frontend-calculated metric. */
-function getUniswapXPriceImpact({ derivedSwapInfo }: { derivedSwapInfo: DerivedSwapInfo }): Percent | undefined {
+function getUniswapXPriceImpact({
+  derivedSwapInfo,
+}: {
+  derivedSwapInfo: DerivedSwapInfo
+}): Percent | undefined {
   const trade = derivedSwapInfo.trade.trade
   const { input: inputUSD, output: outputUSD } = derivedSwapInfo.currencyAmountsUSDValue
 
-  if (!trade || !isUniswapX(trade) || !trade.quote.quote.classicGasUseEstimateUSD || !inputUSD || !outputUSD) {
+  if (
+    !trade ||
+    !isUniswapX(trade) ||
+    !trade.quote.quote.classicGasUseEstimateUSD ||
+    !inputUSD ||
+    !outputUSD
+  ) {
     return undefined
   }
 
-  const classicGasEstimateUSD = stringToUSDAmount(trade.quote.quote.classicGasUseEstimateUSD, inputUSD.currency)
+  const classicGasEstimateUSD = stringToUSDAmount(
+    trade.quote.quote.classicGasUseEstimateUSD,
+    inputUSD.currency,
+  )
   const swapFeeUSDString = getSwapFeeUsdFromDerivedSwapInfo(derivedSwapInfo)
   const swapFeeUSD =
-    stringToUSDAmount(swapFeeUSDString, inputUSD.currency) ?? CurrencyAmount.fromRawAmount(inputUSD.currency, '0')
+    stringToUSDAmount(swapFeeUSDString, inputUSD.currency) ??
+    CurrencyAmount.fromRawAmount(inputUSD.currency, '0')
 
   if (!classicGasEstimateUSD) {
     return undefined

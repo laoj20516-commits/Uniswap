@@ -15,11 +15,25 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export function useAllSignatures(): { [id: string]: SignatureDetails } {
   const account = useAccount()
-  const signatures = useAppSelector((state) => state.signatures) ?? {}
-  if (!account.address || !signatures[account.address]) {
+  const signaturesState = useAppSelector((state) => state.signatures)
+  return useMemo(() => {
+    const signatures = signaturesState ?? {}
+    if (!account.address) {
+      return {}
+    }
+    const direct = signatures[account.address]
+    if (direct) {
+      return direct
+    }
+    // Production hardening: quote/order `swapper` casing can differ from wagmi checksummed address.
+    const normalized = account.address.toLowerCase()
+    for (const [offerer, byId] of Object.entries(signatures)) {
+      if (offerer.toLowerCase() === normalized) {
+        return byId
+      }
+    }
     return {}
-  }
-  return signatures[account.address]
+  }, [account.address, signaturesState])
 }
 
 export function usePendingOrders(): UniswapXOrderDetails[] {

@@ -7,5 +7,12 @@ export function SuccessNotification({
 }: {
   notification: Pick<AppNotificationDefault, 'title' | 'hideDelay'>
 }): JSX.Element | null {
-  return <NotificationToast smallToast hideDelay={hideDelay} icon={<CheckmarkCircle size="$icon.16" />} title={title} />
+  return (
+    <NotificationToast
+      smallToast
+      hideDelay={hideDelay}
+      icon={<CheckmarkCircle size="$icon.16" />}
+      title={title}
+    />
+  )
 }

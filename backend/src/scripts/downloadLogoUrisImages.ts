@@ -125,8 +125,9 @@ function getUniswapAssetsLogoUrl(chainId: number, address: string): string | nul
     7777777: 'zora',
     81457: 'blast',
     101: 'solana',
+    143: 'monad',
     11155111: 'ethereum-sepolia',
-    1301: 'monad-testnet',
+    1301: 'unichain',
   }
   const slug = chainSlug[chainId]
   if (!slug) {return null}

@@ -9,16 +9,22 @@ import { useInsufficientNativeTokenWarning } from 'uniswap/src/features/transact
 export function InsufficientNativeTokenBaseComponent({
   parsedInsufficientNativeTokenWarning,
 }: {
-  parsedInsufficientNativeTokenWarning: NonNullable<ReturnType<typeof useInsufficientNativeTokenWarning>>
+  parsedInsufficientNativeTokenWarning: NonNullable<
+    ReturnType<typeof useInsufficientNativeTokenWarning>
+  >
 }): JSX.Element | null {
   const { nativeCurrency, networkColors, networkName, flow } = parsedInsufficientNativeTokenWarning
 
   const currencySymbol = nativeCurrency.symbol
 
-  const shouldShowNetworkName = nativeCurrency.symbol === 'ETH' && nativeCurrency.chainId !== UniverseChainId.Mainnet
+  const shouldShowNetworkName =
+    nativeCurrency.symbol === 'ETH' && nativeCurrency.chainId !== UniverseChainId.Mainnet
 
   const textComponentWithNetworkColor = (
-    <Text style={{ color: networkColors.foreground }} variant={INSUFFICIENT_NATIVE_TOKEN_TEXT_VARIANT} />
+    <Text
+      style={{ color: networkColors.foreground }}
+      variant={INSUFFICIENT_NATIVE_TOKEN_TEXT_VARIANT}
+    />
   )
 
   return (

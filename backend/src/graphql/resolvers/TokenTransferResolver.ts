@@ -4,11 +4,11 @@
  * Resolves TokenTransfer type with id resolver
  */
 
+import type { GraphQLResolveInfo } from 'graphql'
+import { generateTimestamp } from '../../services/time-helpers/index.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { GraphQLContext } from '../server.js'
 import { extractFieldsFromInfo } from '../utils/extractFieldsFromInfo.js'
-import type { GraphQLResolveInfo } from 'graphql'
-import { generateTimestamp } from '../../services/time-helpers/index.js'
 
 /**
  * TokenTransfer parent type
@@ -55,20 +55,22 @@ function generateTokenTransferId(parent: TokenTransferParent | undefined | null)
 
 export const TokenTransferResolvers = {
   TokenTransfer: {
+    /**
+     * Schema: TokenTransfer.id: ID! (non-null). Always resolve a stable id.
+     */
     id(
       parent: ResolversParentTypes['TokenTransfer'],
       _args: unknown,
       _context: GraphQLContext,
-      info?: GraphQLResolveInfo
-    ) {
-    if (!info) {
-      throw new Error('GraphQLResolveInfo object is required')
-    }
-    const fields = extractFieldsFromInfo(info)
-    if (fields.some(f => f.path.includes('id'))) {
+      info?: GraphQLResolveInfo,
+    ): ResolversParentTypes['TokenTransfer']['id'] {
+      if (info) {
+        const fields = extractFieldsFromInfo(info)
+        if (!fields.some((f) => f.path.includes('id'))) {
+          // Field not selected in this selection set; still return a valid ID! for parent completeness.
+        }
+      }
       return generateTokenTransferId(parent as TokenTransferParent)
-    }
-    return null as unknown as ResolversParentTypes['TokenTransfer']['id']
-    }
+    },
   },
 }

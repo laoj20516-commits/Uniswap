@@ -14,7 +14,8 @@ import type { Logger } from 'utilities/src/logger/logger'
 
 // this will be in swapService
 export function createPrepareSwap(
-  ctx: HandleEventActionContext & GetActionContext & { warningService: WarningService; logger?: Logger },
+  ctx: HandleEventActionContext &
+    GetActionContext & { warningService: WarningService; logger?: Logger },
 ): () => void {
   function prepareSwap(): void {
     try {
@@ -84,7 +85,10 @@ type ReviewAction =
   | { type: typeof ReviewActionType.SHOW_LOW_BALANCE; payload: LowBalanceActionPayload }
   | { type: typeof ReviewActionType.PROCEED_TO_REVIEW }
 
-type CallbackArgs = Record<'skipBridgingWarning' | 'skipTokenProtectionWarning' | 'skipMaxTransferWarning', boolean>
+type CallbackArgs = Record<
+  'skipBridgingWarning' | 'skipTokenProtectionWarning' | 'skipMaxTransferWarning',
+  boolean
+>
 
 function createGetAction(ctx: GetActionContext): (args: CallbackArgs) => ReviewAction {
   const {

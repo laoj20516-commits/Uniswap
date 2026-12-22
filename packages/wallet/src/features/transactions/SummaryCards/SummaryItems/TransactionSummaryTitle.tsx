@@ -1,6 +1,9 @@
 import React from 'react'
 import { Flex, Text, UniversalImage, useIsDarkMode } from 'ui/src'
-import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 
 interface TransactionSummaryTitleProps {
   transaction: TransactionDetails
@@ -9,7 +12,10 @@ interface TransactionSummaryTitleProps {
 
 const ICON_SIZE = 14
 
-export const TransactionSummaryTitle: React.FC<TransactionSummaryTitleProps> = ({ transaction, title }) => {
+export const TransactionSummaryTitle: React.FC<TransactionSummaryTitleProps> = ({
+  transaction,
+  title,
+}) => {
   const isDarkMode = useIsDarkMode()
   const onRampLogo =
     transaction.typeInfo.type === TransactionType.OffRampSale ||

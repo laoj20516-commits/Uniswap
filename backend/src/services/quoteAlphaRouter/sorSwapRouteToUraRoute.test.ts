@@ -6,7 +6,6 @@ import { CurrencyAmount, Token } from '@laotl5342/sdk-core'
 import { Protocol } from '@laotl5342/router-sdk'
 import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool as V3Pool, TickMath } from '@laotl5342/v3-sdk'
-import type { V3Route } from '@uniswap/smart-order-router'
 
 jest.mock('@uniswap/smart-order-router', () => {
   const actual = jest.requireActual('@uniswap/smart-order-router') as Record<string, unknown>
@@ -25,10 +24,14 @@ import {
 } from './sorSwapRouteToUraRoute.js'
 
 /**
- * 无效池或非 `Pool` 实例无法满足 `new V3Route` 的不变量；映射逻辑只读 `.pools`，用结构体 + 断言对齐 SOR 类型。
+ * 无效池或非 `Pool` 实例无法满足 `new V3Route` 的不变量；映射逻辑只读 `.pools`。
  */
-function v3RouteTestDouble(pools: unknown[]): V3Route {
-  return { pools } as unknown as V3Route
+function v3RouteTestDouble(pools: unknown[]): { pools: unknown[] } {
+  return { pools }
+}
+
+function v4RouteTestDouble(pools: unknown[]): { pools: unknown[] } {
+  return { pools }
 }
 
 function createTestTokens(): { tokenA: Token; tokenB: Token } {
@@ -75,6 +78,44 @@ describe('sorSwapRouteToUraRoute', () => {
       expect(out.route[0][0].address?.toLowerCase()).toBe(expectedPairAddr.toLowerCase())
       expect(out.route[0][0].tokenIn.address).toBe(tokenA.wrapped.address)
       expect(out.route[0][0].tokenOut.address).toBe(tokenB.wrapped.address)
+    }
+  })
+
+  it('maps duck-typed V2 pair when instanceof Pair fails (cross-package SOR copy)', () => {
+    const { tokenA, tokenB } = createTestTokens()
+    const reserve0 = CurrencyAmount.fromRawAmount(tokenA, '1000000000000000000')
+    const reserve1 = CurrencyAmount.fromRawAmount(tokenB, '3000000000')
+    // Mimic SOR-bundled Pair: own keys liquidityToken/tokenAmounts; getters for token*/reserve*.
+    const pairLike = {
+      liquidityToken: { address: '0x0000000000000000000000000000000000000001' },
+      tokenAmounts: [reserve0, reserve1],
+      get token0() {
+        return tokenA
+      },
+      get token1() {
+        return tokenB
+      },
+      get reserve0() {
+        return reserve0
+      },
+      get reserve1() {
+        return reserve1
+      },
+    }
+    const swapRoute = swapRouteForClassicRouteMapperTests([
+      {
+        protocol: Protocol.V2,
+        route: { pairs: [pairLike] },
+        ...quotientPair('100', '200'),
+        tokenPath: [tokenA, tokenB],
+      },
+    ])
+    const out = sorSwapRouteToUraRoute(swapRoute, 1, 'exactIn')
+    expect(out.route).toHaveLength(1)
+    expect(out.route[0][0].type).toBe('v2-pool')
+    if (out.route[0][0].type === 'v2-pool') {
+      expect(out.route[0][0].reserve0.quotient).toBe('1000000000000000000')
+      expect(out.route[0][0].reserve1.quotient).toBe('3000000000')
     }
   })
 
@@ -129,6 +170,37 @@ describe('sorSwapRouteToUraRoute', () => {
       expect(out.route[0][0].fee).toBe('3000')
       const expectedPoolAddr = V3Pool.getAddress(tokenA, tokenB, FeeAmount.MEDIUM)
       expect(out.route[0][0].address?.toLowerCase()).toBe(expectedPoolAddr.toLowerCase())
+    }
+  })
+
+  it('maps v4 pool-like object even when instanceof check does not match', () => {
+    const { tokenA, tokenB } = createTestTokens()
+    const poolLike = {
+      poolId: '0x' + '11'.repeat(32),
+      hooks: { toString: () => '0x0000000000000000000000000000000000000000' },
+      tickSpacing: 60,
+      fee: 3000,
+      liquidity: { toString: () => '999' },
+      sqrtRatioX96: { toString: () => '12345' },
+      tickCurrent: 0,
+      token0: tokenA,
+      token1: tokenB,
+    }
+    const swapRoute = swapRouteForClassicRouteMapperTests([
+      {
+        protocol: Protocol.V4,
+        route: v4RouteTestDouble([poolLike]),
+        ...quotientPair('100', '200'),
+        tokenPath: [tokenA, tokenB],
+      },
+    ])
+
+    const out = sorSwapRouteToUraRoute(swapRoute, 1, 'exactIn')
+    expect(out.route).toHaveLength(1)
+    expect(out.route[0][0].type).toBe('v4-pool')
+    if (out.route[0][0].type === 'v4-pool') {
+      expect(out.route[0][0].address).toBe(poolLike.poolId)
+      expect(out.route[0][0].fee).toBe('3000')
     }
   })
 

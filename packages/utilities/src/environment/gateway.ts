@@ -1,4 +1,8 @@
-import { readReactAppEnvVar, readReactAppEnvVarRequired } from 'utilities/src/environment/reactAppRuntimeEnv'
+import {
+  readReactAppEnvVar,
+  readReactAppEnvVarRequired,
+} from 'utilities/src/environment/reactAppRuntimeEnv'
+import { coerceLoopbackBackendUrlToSameOriginPath } from 'utilities/src/format/backendAffixedPath'
 
 const UNISWAP_GATEWAY_DNS_KEY = 'REACT_APP_UNISWAP_GATEWAY_DNS'
 
@@ -7,13 +11,17 @@ const UNISWAP_GATEWAY_DNS_KEY = 'REACT_APP_UNISWAP_GATEWAY_DNS'
  * 来源：根目录 .env.defaults 中的 REACT_APP_UNISWAP_GATEWAY_DNS。
  * 开发与集成测试可设为 http://127.0.0.1:4000/api 直连本地后端。
  *
+ * 浏览器在 `localhost`/`127.0.0.1` 上运行时，loopback 绝对 URL 会收敛为同源路径
+ *（如 `/api`），由 CRA setupProxy 转发，避免 CSP `connect-src 'self'` 拦掉跨端口报价请求。
+ *
  * 通过 {@link readReactAppEnvVarRequired} 读取，与 `utilities/src/environment/reactAppRuntimeEnv` 统一。
  */
 export function getUniswapGatewayDnsUrl(): string {
-  return readReactAppEnvVarRequired(
+  const raw = readReactAppEnvVarRequired(
     UNISWAP_GATEWAY_DNS_KEY,
     'REACT_APP_UNISWAP_GATEWAY_DNS must be defined in environment',
   )
+  return coerceLoopbackBackendUrlToSameOriginPath(raw)
 }
 
 /**
@@ -23,7 +31,6 @@ export function getUniswapGatewayDnsUrl(): string {
 export function isRoutingIntegration(): boolean {
   const url = readReactAppEnvVar(UNISWAP_GATEWAY_DNS_KEY)
   return (
-    typeof url === 'string' &&
-    (url.includes('localhost:4000') || url.includes('127.0.0.1:4000'))
+    typeof url === 'string' && (url.includes('localhost:4000') || url.includes('127.0.0.1:4000'))
   )
 }

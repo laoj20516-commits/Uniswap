@@ -8,10 +8,7 @@ describe("receiptLogsForFillSegment", () => {
       { logIndex: 6, address: "0xc" },
       { logIndex: 7, address: "0xd" },
     ];
-    expect(receiptLogsForFillSegment(logs as never, -1, 5)).toEqual([
-      logs[0],
-      logs[1],
-    ]);
+    expect(receiptLogsForFillSegment(logs as never, -1, 5)).toEqual([logs[0], logs[1]]);
     expect(receiptLogsForFillSegment(logs as never, 5, 7)).toEqual([logs[2]]);
     expect(receiptLogsForFillSegment(logs as never, 7, 99)).toEqual([]);
   });

@@ -163,7 +163,10 @@ export default function PoolDetailsPage() {
 
   useEffect(() => {
     if (poolNotFound) {
-      navigate(`/explore/pools?type=${ExploreTab.Pools}&result=${ModalName.NotFound}`)
+      // Silent not-found redirect must replace — default push marks history skippable (Chrome Issues).
+      navigate(`/explore/pools?type=${ExploreTab.Pools}&result=${ModalName.NotFound}`, {
+        replace: true,
+      })
     }
   }, [poolNotFound, navigate])
 

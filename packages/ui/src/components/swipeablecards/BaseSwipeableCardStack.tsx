@@ -15,7 +15,9 @@ export function BaseSwipeableCardStack<T extends PickedCardProps>({
   const firstCard = cards[0]
   const [activeKey, setActiveKey] = useState(firstCard ? keyExtractor(firstCard) : '')
 
-  const [containerHeight, setContainerHeight] = useState(minCardHeight + (cards.length - 1) * SWIPEABLE_CARD_Y_OFFSET)
+  const [containerHeight, setContainerHeight] = useState(
+    minCardHeight + (cards.length - 1) * SWIPEABLE_CARD_Y_OFFSET,
+  )
   const [cardHeight, setCardHeight] = useState(minCardHeight)
 
   // Uses active key to track first card for when cards are removed

@@ -15,7 +15,9 @@ export function createDecorateSwapTxInfoServiceWithEVMLogging(ctx: {
   const { trace, transactionSettings } = ctx
   const logSwapRequestErrors = createLogSwapRequestErrors({ trace })
 
-  return function decorateService<T extends Trade>(service: SwapTxAndGasInfoService<T>): SwapTxAndGasInfoService<T> {
+  return function decorateService<T extends Trade>(
+    service: SwapTxAndGasInfoService<T>,
+  ): SwapTxAndGasInfoService<T> {
     const decoratedService: SwapTxAndGasInfoService<T> = {
       async getSwapTxAndGasInfo(params) {
         const result = await service.getSwapTxAndGasInfo(params)

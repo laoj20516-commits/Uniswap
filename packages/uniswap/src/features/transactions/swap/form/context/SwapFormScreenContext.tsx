@@ -63,7 +63,9 @@ export interface SwapFormScreenContextState {
   hoverStyles: ReturnType<typeof useSwapFormHoverStyles>
 }
 
-export const SwapFormScreenContext = createContext<SwapFormScreenContextState | undefined>(undefined)
+export const SwapFormScreenContext = createContext<SwapFormScreenContextState | undefined>(
+  undefined,
+)
 
 export function useSwapFormScreenState(): SwapFormScreenContextState {
   const context = useContext(SwapFormScreenContext)

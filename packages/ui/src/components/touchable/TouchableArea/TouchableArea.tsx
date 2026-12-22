@@ -15,23 +15,33 @@ import type { ColorTokens } from 'tamagui'
 import { withStaticProperties, type TamaguiElement, type YStackProps } from 'tamagui'
 import { ThemedIcon } from 'ui/src/components/buttons/Button/components/ThemedIcon'
 import { withAnimated } from 'ui/src/components/factories/animated'
+import { isUniswapUiIconComponent } from 'ui/src/components/factories/uniswapUiIconMarker'
 import { Text, type TextProps } from 'ui/src/components/text'
 import { TouchableAreaFrame } from 'ui/src/components/touchable/TouchableArea/TouchableAreaFrame'
 import type { TouchableAreaProps } from 'ui/src/components/touchable/TouchableArea/types'
 import { useAutoDimensions } from 'ui/src/components/touchable/TouchableArea/useAutoDimensions'
 import { useAutoHitSlop } from 'ui/src/components/touchable/TouchableArea/useAutoHitSlop'
 import { getMaybeHoverColor, zIndexes } from 'ui/src/theme'
-import { coalesceTestIdProps, getHostTestId } from 'ui/src/utils/coalesceTestIdProps'
+import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime'
 import { isIOS, isMobileApp } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
 export type TouchableAreaEvent = GestureResponderEvent
 
-const DEFAULT_ANIMATION_PROPS: Partial<YStackProps> = {
-  animation: 'simple',
-  animateOnly: ['transform', 'opacity'],
+// Upstream parity (MOB-2826): the Tamagui animation driver injects an extra animated style entry that
+// makes snapshots non-deterministic, so animations are dropped in unit-test runtimes only. Product
+// behavior (including components that pass a `testID`) keeps the default press animation.
+const DEFAULT_ANIMATION_PROPS: Partial<YStackProps> = isUnitTestRuntime()
+  ? {}
+  : {
+      animation: 'simple',
+      animateOnly: ['transform', 'opacity'],
+    }
+const blurViewStyle: BlurViewProps['style'] = {
+  ...StyleSheet.absoluteFillObject,
+  zIndex: zIndexes.negative,
 }
-const blurViewStyle: BlurViewProps['style'] = { ...StyleSheet.absoluteFillObject, zIndex: zIndexes.negative }
 
 const WithInjectedColors = memo(
   ({
@@ -48,6 +58,10 @@ const WithInjectedColors = memo(
         return child
       }
 
+      if (!isUniswapUiIconComponent(child.type)) {
+        return child
+      }
+
       // We don't want to override this if it's already set
       let groupHover: TextProps['$group-hover'] = child.props['$group-hover']
 
@@ -56,7 +70,10 @@ const WithInjectedColors = memo(
       const maybeBackgroundColor: string | ColorTokens = child.props.backgroundColor
 
       // if we don't have a group hover, and we have a color or background color, we can get a hover color
-      if (!groupHover && [maybeColor, maybeBackgroundColor].some((val) => typeof val === 'string')) {
+      if (
+        !groupHover &&
+        [maybeColor, maybeBackgroundColor].some((val) => typeof val === 'string')
+      ) {
         const maybeColorHover = getMaybeHoverColor(maybeColor)
         const maybeBackgroundColorHover = getMaybeHoverColor(maybeBackgroundColor)
 
@@ -68,7 +85,9 @@ const WithInjectedColors = memo(
 
       // `disabled` overrides `maybeBackgroundColor` if it's already set
       const backgroundColorConsideringDisabled: string | ColorTokens =
-        disabled && (variant === 'filled' || maybeBackgroundColor) ? '$surface2' : maybeBackgroundColor
+        disabled && (variant === 'filled' || maybeBackgroundColor)
+          ? '$surface2'
+          : maybeBackgroundColor
 
       // `disabled` overrides `maybeColor` if it's already set
       const colorConsideringDisabled: string | ColorTokens = disabled ? '$neutral2' : maybeColor
@@ -82,114 +101,146 @@ const WithInjectedColors = memo(
   },
 )
 
-const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAreaProps>(function TouchableArea(
-  {
-    children,
-    hoverable = true,
-    onLayout: onLayoutProp,
-    shouldConsiderMinimumDimensions = false,
-    width: widthProp,
-    height: heightProp,
-    scaleTo,
-    pressStyle: pressStyleProp,
-    activeOpacity = 0.75,
-    animation: animationProp,
-    animateOnly: animateOnlyProp,
-    variant = 'unstyled',
-    shouldStopPropagation = true,
-    onPress,
-    onPressIn,
-    onPressOut,
-    ...restProps
-  },
-  ref,
-): JSX.Element {
-  const restPropsForFrame = coalesceTestIdProps(restProps)
-  const hostTestId = getHostTestId(restPropsForFrame as Record<string, unknown>)
-  const [hitSlop, onLayoutWithHitSlop] = useAutoHitSlop(onLayoutProp)
+const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAreaProps>(
+  function TouchableArea(
+    {
+      children,
+      hoverable = true,
+      onLayout: onLayoutProp,
+      shouldConsiderMinimumDimensions = false,
+      width: widthProp,
+      height: heightProp,
+      scaleTo,
+      pressStyle: pressStyleProp,
+      activeOpacity = 0.75,
+      animation: animationProp,
+      animateOnly: animateOnlyProp,
+      variant = 'unstyled',
+      shouldStopPropagation = true,
+      onPress,
+      onPressIn,
+      onPressOut,
+      ...restProps
+    },
+    ref,
+  ): JSX.Element {
+    const restPropsForFrame = coalesceTestIdProps(restProps)
+    const [hitSlop, onLayoutWithHitSlop] = useAutoHitSlop(onLayoutProp)
 
-  const { onLayout, width, height } = useAutoDimensions({
-    onLayout: onLayoutWithHitSlop,
-    shouldConsiderMinimumDimensions,
-    width: widthProp,
-    height: heightProp,
-  })
+    const { onLayout, width, height } = useAutoDimensions({
+      onLayout: onLayoutWithHitSlop,
+      shouldConsiderMinimumDimensions,
+      width: widthProp,
+      height: heightProp,
+    })
 
-  const pressStyle: YStackProps['pressStyle'] = useMemo(() => {
-    const maybeScaleStyle = scaleTo ? { scale: scaleTo } : undefined
-    const maybeActiveOpacityStyle = activeOpacity ? { opacity: activeOpacity } : undefined
+    const pressStyle: YStackProps['pressStyle'] = useMemo(() => {
+      const maybeScaleStyle = scaleTo ? { scale: scaleTo } : undefined
+      const maybeActiveOpacityStyle = activeOpacity ? { opacity: activeOpacity } : undefined
 
-    return StyleSheet.flatten([maybeScaleStyle, maybeActiveOpacityStyle, pressStyleProp].filter(Boolean))
-  }, [scaleTo, activeOpacity, pressStyleProp])
+      return StyleSheet.flatten(
+        [maybeScaleStyle, maybeActiveOpacityStyle, pressStyleProp].filter(Boolean),
+      )
+    }, [scaleTo, activeOpacity, pressStyleProp])
 
-  const touchableAnimationProps =
-    animationProp !== undefined
-      ? {
-          animation: animationProp,
-          animateOnly:
-            animationProp == null ? undefined : animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly,
-        }
-      : hostTestId
-        ? {}
-        : {
-            animation: DEFAULT_ANIMATION_PROPS.animation,
-            animateOnly: animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly,
-          }
+    const touchableAnimationProps: Pick<YStackProps, 'animation' | 'animateOnly'> = useMemo(() => {
+      // `animation={null}` is the caller-facing opt out; `DEFAULT_ANIMATION_PROPS` is empty in tests.
+      const animation =
+        animationProp === null ? undefined : animationProp ?? DEFAULT_ANIMATION_PROPS.animation
 
-  // Wrap onPress to stop propagation if needed
-  const handlePress = useEvent((event: TouchableAreaEvent): void => {
-    if (!shouldStopPropagation) {
+      // `@tamagui/web` decides `hasAnimationProp` from `'animation' in props`, so the key has to be
+      // absent (not `undefined`) to keep the non-animated driver.
+      if (animation === undefined) {
+        return {}
+      }
+
+      return { animation, animateOnly: animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly }
+    }, [animationProp, animateOnlyProp])
+
+    // Wrap onPress to stop propagation if needed
+    const handlePress = useEvent((event: TouchableAreaEvent): void => {
+      if (!shouldStopPropagation) {
+        onPress?.(event)
+        return
+      }
+
+      if (typeof event?.stopPropagation === 'function') {
+        event.stopPropagation()
+      }
+
       onPress?.(event)
-      return
-    }
+    })
 
-    if (typeof event?.stopPropagation === 'function') {
-      event.stopPropagation()
-    }
+    // Wrap onPress to stop propagation if needed
+    const handlePressIn = useEvent((event: TouchableAreaEvent): void => {
+      if (!shouldStopPropagation) {
+        onPressIn?.(event)
+        return
+      }
 
-    onPress?.(event)
-  })
+      if (typeof event?.stopPropagation === 'function') {
+        event.stopPropagation()
+      }
 
-  // Wrap onPress to stop propagation if needed
-  const handlePressIn = useEvent((event: TouchableAreaEvent): void => {
-    if (!shouldStopPropagation) {
       onPressIn?.(event)
-      return
-    }
+    })
 
-    if (typeof event?.stopPropagation === 'function') {
-      event.stopPropagation()
-    }
+    const handlePressOut = useEvent((event: TouchableAreaEvent): void => {
+      if (!shouldStopPropagation) {
+        onPressOut?.(event)
+        return
+      }
 
-    onPressIn?.(event)
-  })
+      if (typeof event?.stopPropagation === 'function') {
+        event.stopPropagation()
+      }
 
-  const handlePressOut = useEvent((event: TouchableAreaEvent): void => {
-    if (!shouldStopPropagation) {
       onPressOut?.(event)
-      return
+    })
+
+    if (variant === 'floating' && isMobileApp) {
+      return (
+        <TouchableAreaFrame
+          ref={ref}
+          hoverable={hoverable}
+          hitSlop={hitSlop}
+          {...touchableAnimationProps}
+          variant={variant}
+          pressStyle={pressStyle}
+          onLayout={onLayout}
+          onPress={onPress ? handlePress : undefined}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...restPropsForFrame}
+          width={width}
+          height={height}
+        >
+          <WithInjectedColors variant={variant} disabled={restPropsForFrame.disabled}>
+            {children}
+          </WithInjectedColors>
+          <BlurView
+            experimentalBlurMethod="dimezisBlurView"
+            style={blurViewStyle}
+            intensity={30}
+            tint={isIOS ? 'light' : 'default'}
+          />
+        </TouchableAreaFrame>
+      )
     }
 
-    if (typeof event?.stopPropagation === 'function') {
-      event.stopPropagation()
-    }
-
-    onPressOut?.(event)
-  })
-
-  if (variant === 'floating' && isMobileApp) {
+    // Web uses CSS for blur, so we don't need to use `expo-blur`'s `BlurView` for the `floating` variant
     return (
       <TouchableAreaFrame
         ref={ref}
         hoverable={hoverable}
-        hitSlop={hitSlop}
         {...touchableAnimationProps}
         variant={variant}
+        hitSlop={hitSlop}
         pressStyle={pressStyle}
         onLayout={onLayout}
         onPress={onPress ? handlePress : undefined}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
+        onPressIn={onPressIn ? handlePressIn : undefined}
+        onPressOut={onPressOut ? handlePressOut : undefined}
         {...restPropsForFrame}
         width={width}
         height={height}
@@ -197,39 +248,10 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
         <WithInjectedColors variant={variant} disabled={restPropsForFrame.disabled}>
           {children}
         </WithInjectedColors>
-        <BlurView
-          experimentalBlurMethod="dimezisBlurView"
-          style={blurViewStyle}
-          intensity={30}
-          tint={isIOS ? 'light' : 'default'}
-        />
       </TouchableAreaFrame>
     )
-  }
-
-  // Web uses CSS for blur, so we don't need to use `expo-blur`'s `BlurView` for the `floating` variant
-  return (
-    <TouchableAreaFrame
-      ref={ref}
-      hoverable={hoverable}
-      {...touchableAnimationProps}
-      variant={variant}
-      hitSlop={hitSlop}
-      pressStyle={pressStyle}
-      onLayout={onLayout}
-      onPress={onPress ? handlePress : undefined}
-      onPressIn={onPressIn ? handlePressIn : undefined}
-      onPressOut={onPressOut ? handlePressOut : undefined}
-      {...restPropsForFrame}
-      width={width}
-      height={height}
-    >
-      <WithInjectedColors variant={variant} disabled={restPropsForFrame.disabled}>
-        {children}
-      </WithInjectedColors>
-    </TouchableAreaFrame>
-  )
-})
+  },
+)
 
 const TouchableAreaComponent = memo(TouchableAreaComponentWithoutMemo)
 
@@ -267,7 +289,10 @@ export const TouchableArea = withStaticProperties(TouchableAreaComponent, {
   Icon: ThemedIcon,
 })
 
-type TouchableAreaReanimatedLayoutProps = Pick<AnimateProps<object>, 'entering' | 'exiting' | 'layout'>
+type TouchableAreaReanimatedLayoutProps = Pick<
+  AnimateProps<object>,
+  'entering' | 'exiting' | 'layout'
+>
 
 /** Reanimated-wrapped touchable; `style` accepts animated styles; supports layout `entering` / `exiting` / `layout`. */
 export type AnimatedTouchableAreaProps = TouchableAreaProps & TouchableAreaReanimatedLayoutProps

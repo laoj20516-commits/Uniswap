@@ -14,7 +14,7 @@ describe('EmptyWalletContent.tsx', () => {
     )
     // Wait for ConnectionProvider and child effects to settle so no "not wrapped in act" update
     await waitFor(() => {
-      expect(screen.getAllByTestId('nft-explore-nfts-button').length).toBeGreaterThan(0)
+      expect(screen.getAllByRole('button', { name: /Explore NFTs/i }).length).toBeGreaterThan(0)
     })
     expect(asFragment()).toMatchSnapshot()
   })

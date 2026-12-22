@@ -10,35 +10,51 @@ const FRACTION_OF_DAI = CurrencyAmount.fromRawAmount(DAI, '1000000000000000')
 
 describe(getCurrencyAmount, () => {
   it('handle undefined inputs', () => {
-    expect(getCurrencyAmount({ value: undefined, valueType: ValueType.Raw, currency: undefined })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: undefined, valueType: ValueType.Raw, currency: undefined }),
+    ).toBeUndefined()
   })
 
   it('handle undefined float value', () => {
-    expect(getCurrencyAmount({ value: undefined, valueType: ValueType.Exact, currency: DAI })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: undefined, valueType: ValueType.Exact, currency: DAI }),
+    ).toBeUndefined()
   })
 
   it('handle undefined uin5256 value', () => {
-    expect(getCurrencyAmount({ value: undefined, valueType: ValueType.Raw, currency: DAI })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: undefined, valueType: ValueType.Raw, currency: DAI }),
+    ).toBeUndefined()
   })
 
   it('handle undefined Currency wit defined float value', () => {
-    expect(getCurrencyAmount({ value: '1.6', valueType: ValueType.Exact, currency: undefined })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: '1.6', valueType: ValueType.Exact, currency: undefined }),
+    ).toBeUndefined()
   })
 
   it('handle undefined Currency with defined uint256 value', () => {
-    expect(getCurrencyAmount({ value: '1000000000', valueType: ValueType.Exact, currency: undefined })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: '1000000000', valueType: ValueType.Exact, currency: undefined }),
+    ).toBeUndefined()
   })
 
   it('return 0 when float value is 0', () => {
-    expect(getCurrencyAmount({ value: '0', valueType: ValueType.Exact, currency: DAI })).toEqual(ZERO_DAI)
+    expect(getCurrencyAmount({ value: '0', valueType: ValueType.Exact, currency: DAI })).toEqual(
+      ZERO_DAI,
+    )
   })
 
   it('return undefined when float value is undefined', () => {
-    expect(getCurrencyAmount({ value: undefined, valueType: ValueType.Exact, currency: DAI })).toBeUndefined()
+    expect(
+      getCurrencyAmount({ value: undefined, valueType: ValueType.Exact, currency: DAI }),
+    ).toBeUndefined()
   })
 
   it('parse standard float amount', () => {
-    expect(getCurrencyAmount({ value: '1', valueType: ValueType.Exact, currency: DAI })).toEqual(ONE_DAI)
+    expect(getCurrencyAmount({ value: '1', valueType: ValueType.Exact, currency: DAI })).toEqual(
+      ONE_DAI,
+    )
   })
 
   it('parse standard raw amount', () => {
@@ -63,7 +79,9 @@ describe(getCurrencyAmount, () => {
   })
 
   it('parse decimal float amount', () => {
-    expect(getCurrencyAmount({ value: '0.5', valueType: ValueType.Exact, currency: DAI })).toEqual(HALF_DAI)
+    expect(getCurrencyAmount({ value: '0.5', valueType: ValueType.Exact, currency: DAI })).toEqual(
+      HALF_DAI,
+    )
   })
 
   it('parse fractional raw amount', () => {

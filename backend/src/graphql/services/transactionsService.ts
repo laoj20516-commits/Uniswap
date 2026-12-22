@@ -13,35 +13,40 @@ import { createChainApolloClient } from '../client.js'
 import {
   GET_TOKEN_V2_PAIRS_TOKEN0_QUERY,
   GET_TOKEN_V2_PAIRS_TOKEN1_QUERY,
-  GET_V2_PAIRS_SWAPS_BATCH_QUERY,
-  GET_V2_PAIRS_MINTS_BATCH_QUERY,
-  GET_V2_PAIRS_BURNS_BATCH_QUERY,
-  GET_TOKEN_V3_SWAPS_TOKEN0_QUERY,
-  GET_TOKEN_V3_SWAPS_TOKEN1_QUERY,
-  GET_TOKEN_V3_MINTS_TOKEN0_QUERY,
-  GET_TOKEN_V3_MINTS_TOKEN1_QUERY,
   GET_TOKEN_V3_BURNS_TOKEN0_QUERY,
   GET_TOKEN_V3_BURNS_TOKEN1_QUERY,
-  GET_TOKEN_V4_SWAPS_TOKEN0_QUERY,
-  GET_TOKEN_V4_SWAPS_TOKEN1_QUERY,
+  GET_TOKEN_V3_MINTS_TOKEN0_QUERY,
+  GET_TOKEN_V3_MINTS_TOKEN1_QUERY,
+  GET_TOKEN_V3_SWAPS_TOKEN0_QUERY,
+  GET_TOKEN_V3_SWAPS_TOKEN1_QUERY,
   GET_TOKEN_V4_MODIFY_LIQUIDITY_TOKEN0_QUERY,
   GET_TOKEN_V4_MODIFY_LIQUIDITY_TOKEN1_QUERY,
+  GET_TOKEN_V4_SWAPS_TOKEN0_QUERY,
+  GET_TOKEN_V4_SWAPS_TOKEN1_QUERY,
+  GET_V2_PAIRS_BURNS_BATCH_QUERY,
+  GET_V2_PAIRS_MINTS_BATCH_QUERY,
+  GET_V2_PAIRS_SWAPS_BATCH_QUERY,
 } from '../queries/tokenQueries.js'
 // ✅ 完全基于 GraphQL Schema 的类型定义
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 // Import types and enums from frontend generated types for consistency
 import type { Chain } from '../../types/chain.js'
-import type { ProtocolVersion, PoolTransactionType, Currency } from '../../types/graphql.js'
+import type { Currency, PoolTransactionType, ProtocolVersion } from '../../types/graphql.js'
 // Import enums from re-export file to ensure runtime availability
 import {
-  ProtocolVersion as ProtocolVersionEnum,
-  PoolTransactionType as PoolTransactionTypeEnum,
   Currency as CurrencyEnum,
   GraphQLTypename,
+  PoolTransactionType as PoolTransactionTypeEnum,
+  ProtocolVersion as ProtocolVersionEnum,
 } from '../../types/graphql.js'
 // Import data source types
 import type { LocalTransactionDataSource } from '../../types/dataSource.types.js'
 import { filterSortAndTake } from '../utils/poolTransactionCursor.js'
+import {
+  localTransactionTokenMatchesQueryAddress,
+  resolveLocalTransactionTokenAddressForChain,
+  resolveSubgraphPoolTokenAddressForChain,
+} from './localTransactionTokenAddress.js'
 // Disabled import due to missing module
 // import type { V2PairSwapFromSubgraph } from '../../subgraph-types/generated/v2PairSwaps.graphql.ts'
 // import type { V2PairFromSubgraph } from '../../subgraph-types/generated/v2Pairs.graphql.ts'
@@ -172,6 +177,34 @@ export interface SubgraphV4ModifyLiquidity {
   pool?: SubgraphPairOrPool | null
 }
 
+function isSubgraphRowWithId(value: unknown): value is { id: string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === 'string'
+  )
+}
+
+/** Narrow raw Apollo/subgraph rows to SubgraphV3V4Swap (transform reads fields optionally). */
+export function isSubgraphV3V4Swap(value: unknown): value is SubgraphV3V4Swap {
+  return isSubgraphRowWithId(value)
+}
+
+/** Narrow raw Apollo/subgraph rows to SubgraphV3Mint. */
+export function isSubgraphV3Mint(value: unknown): value is SubgraphV3Mint {
+  return isSubgraphRowWithId(value)
+}
+
+/** Narrow raw Apollo/subgraph rows to SubgraphV3Burn. */
+export function isSubgraphV3Burn(value: unknown): value is SubgraphV3Burn {
+  return isSubgraphRowWithId(value)
+}
+
+/** Narrow raw Apollo/subgraph rows to SubgraphV4ModifyLiquidity. */
+export function isSubgraphV4ModifyLiquidity(value: unknown): value is SubgraphV4ModifyLiquidity {
+  return isSubgraphRowWithId(value)
+}
+
 // 本地数据源交易数据结构
 export interface LocalTransaction {
   id?: string
@@ -227,7 +260,10 @@ export type PoolTransaction = ResolversParentTypes['PoolTransaction']
 /**
  * ✅ 创建 Amount 对象 - 完全基于 GraphQL schema: type Amount
  */
-function createAmount(value: number, currency: Currency = CurrencyEnum.Usd): ResolversParentTypes['Amount'] {
+function createAmount(
+  value: number,
+  currency: Currency = CurrencyEnum.Usd,
+): ResolversParentTypes['Amount'] {
   return {
     id: `amount-${value}-${currency}`,
     value,
@@ -245,7 +281,7 @@ function createToken(
   address: string,
   symbol?: string | null,
   name?: string | null,
-  decimals?: number | null
+  decimals?: number | null,
 ): ResolversParentTypes['Token'] {
   return {
     id,
@@ -331,7 +367,11 @@ function getToken1Quantity(tx: LocalTransactionDataSource): string {
 /**
  * Transform V2 swap data to PoolTransaction
  */
-export function transformV2Swap(swap: SubgraphV2Swap, chain: Chain, pairData?: SubgraphPairOrPool): PoolTransaction {
+export function transformV2Swap(
+  swap: SubgraphV2Swap,
+  chain: Chain,
+  pairData?: SubgraphPairOrPool,
+): PoolTransaction {
   // V2 swaps have amount0In/amount0Out and amount1In/amount1Out
   // Net amount = In - Out (positive means token went in, negative means token went out)
   const amount0In = parseFloat(swap.amount0In?.toString() || '0')
@@ -347,8 +387,8 @@ export function transformV2Swap(swap: SubgraphV2Swap, chain: Chain, pairData?: S
   const token1 = pair?.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: swap.id,
@@ -359,9 +399,23 @@ export function transformV2Swap(swap: SubgraphV2Swap, chain: Chain, pairData?: S
     timestamp: parseInt(swap.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(swap.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: swap.from || swap.sender || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: amount0 || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: amount1 || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -370,14 +424,18 @@ export function transformV2Swap(swap: SubgraphV2Swap, chain: Chain, pairData?: S
 /**
  * Transform V2 mint data to PoolTransaction
  */
-export function transformV2Mint(mint: SubgraphV2Mint, chain: Chain, pairData?: SubgraphPairOrPool): PoolTransaction {
+export function transformV2Mint(
+  mint: SubgraphV2Mint,
+  chain: Chain,
+  pairData?: SubgraphPairOrPool,
+): PoolTransaction {
   const pair = mint.pair || pairData
   const token0 = pair?.token0 || {}
   const token1 = pair?.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: mint.id,
@@ -388,9 +446,23 @@ export function transformV2Mint(mint: SubgraphV2Mint, chain: Chain, pairData?: S
     timestamp: parseInt(mint.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(mint.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: mint.to || mint.sender || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: mint.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: mint.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -399,14 +471,18 @@ export function transformV2Mint(mint: SubgraphV2Mint, chain: Chain, pairData?: S
 /**
  * Transform V2 burn data to PoolTransaction
  */
-export function transformV2Burn(burn: SubgraphV2Burn, chain: Chain, pairData?: SubgraphPairOrPool): PoolTransaction {
+export function transformV2Burn(
+  burn: SubgraphV2Burn,
+  chain: Chain,
+  pairData?: SubgraphPairOrPool,
+): PoolTransaction {
   const pair = burn.pair || pairData
   const token0 = pair?.token0 || {}
   const token1 = pair?.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: burn.id,
@@ -417,9 +493,23 @@ export function transformV2Burn(burn: SubgraphV2Burn, chain: Chain, pairData?: S
     timestamp: parseInt(burn.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(burn.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: burn.to || burn.sender || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: burn.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: burn.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -431,15 +521,15 @@ export function transformV2Burn(burn: SubgraphV2Burn, chain: Chain, pairData?: S
 export function transformV3V4Swap(
   swap: SubgraphV3V4Swap,
   chain: Chain,
-  protocolVersion: ProtocolVersion
+  protocolVersion: ProtocolVersion,
 ): PoolTransaction {
   const pool = swap.pool || {}
   const token0 = pool.token0 || {}
   const token1 = pool.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: swap.id,
@@ -450,9 +540,23 @@ export function transformV3V4Swap(
     timestamp: parseInt(swap.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(swap.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: swap.origin || swap.sender || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: swap.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: swap.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -467,8 +571,8 @@ export function transformV3Mint(mint: SubgraphV3Mint, chain: Chain): PoolTransac
   const token1 = pool.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: mint.id,
@@ -479,9 +583,23 @@ export function transformV3Mint(mint: SubgraphV3Mint, chain: Chain): PoolTransac
     timestamp: parseInt(mint.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(mint.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: mint.owner || mint.origin || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: mint.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: mint.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -496,8 +614,8 @@ export function transformV3Burn(burn: SubgraphV3Burn, chain: Chain): PoolTransac
   const token1 = pool.token1 || {}
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: burn.id,
@@ -508,9 +626,23 @@ export function transformV3Burn(burn: SubgraphV3Burn, chain: Chain): PoolTransac
     timestamp: parseInt(burn.timestamp?.toString() || '0'),
     usdValue: createAmount(parseFloat(burn.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
     account: burn.owner || burn.origin || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: burn.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: burn.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -520,7 +652,10 @@ export function transformV3Burn(burn: SubgraphV3Burn, chain: Chain): PoolTransac
  * Transform V4 modifyLiquidity data to PoolTransaction
  * V4 uses modifyLiquidity events for both ADD and REMOVE
  */
-export function transformV4ModifyLiquidity(modifyLiquidity: SubgraphV4ModifyLiquidity, chain: Chain): PoolTransaction {
+export function transformV4ModifyLiquidity(
+  modifyLiquidity: SubgraphV4ModifyLiquidity,
+  chain: Chain,
+): PoolTransaction {
   const pool = modifyLiquidity.pool || {}
   const token0 = pool.token0 || {}
   const token1 = pool.token1 || {}
@@ -528,11 +663,12 @@ export function transformV4ModifyLiquidity(modifyLiquidity: SubgraphV4ModifyLiqu
   // Determine type based on amount sign (positive = ADD, negative = REMOVE)
   // V4 modifyLiquidity uses 'amount' field to determine if it's ADD or REMOVE
   const amount = modifyLiquidity.amount ? BigInt(modifyLiquidity.amount.toString()) : 0n
-  const type: PoolTransactionType = amount > 0n ? PoolTransactionTypeEnum.Add : PoolTransactionTypeEnum.Remove
+  const type: PoolTransactionType =
+    amount > 0n ? PoolTransactionTypeEnum.Add : PoolTransactionTypeEnum.Remove
 
   // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-  const token0Id = token0.id?.toLowerCase() || ''
-  const token1Id = token1.id?.toLowerCase() || ''
+  const token0Address = resolveSubgraphPoolTokenAddressForChain(chain, token0)
+  const token1Address = resolveSubgraphPoolTokenAddressForChain(chain, token1)
 
   return {
     id: modifyLiquidity.id,
@@ -541,11 +677,28 @@ export function transformV4ModifyLiquidity(modifyLiquidity: SubgraphV4ModifyLiqu
     type,
     hash: modifyLiquidity.transaction?.id || '',
     timestamp: parseInt(modifyLiquidity.timestamp?.toString() || '0'),
-    usdValue: createAmount(parseFloat(modifyLiquidity.amountUSD?.toString() || '0'), CurrencyEnum.Usd),
+    usdValue: createAmount(
+      parseFloat(modifyLiquidity.amountUSD?.toString() || '0'),
+      CurrencyEnum.Usd,
+    ),
     account: modifyLiquidity.origin || modifyLiquidity.sender || '',
-    token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ? parseInt(token0.decimals.toString()) : null),
+    token0: createToken(
+      token0Address,
+      chain,
+      token0Address,
+      token0.symbol,
+      token0.name,
+      token0.decimals ? parseInt(token0.decimals.toString()) : null,
+    ),
     token0Quantity: modifyLiquidity.amount0?.toString() || '0',
-    token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ? parseInt(token1.decimals.toString()) : null),
+    token1: createToken(
+      token1Address,
+      chain,
+      token1Address,
+      token1.symbol,
+      token1.name,
+      token1.decimals ? parseInt(token1.decimals.toString()) : null,
+    ),
     token1Quantity: modifyLiquidity.amount1?.toString() || '0',
     __typename: GraphQLTypename.PoolTransaction,
   }
@@ -577,13 +730,10 @@ function getErrorMessage(reason: unknown): string {
  * Helper function to extract fulfilled results from Promise.allSettled
  * Returns an array of results, using defaultData for rejected promises
  */
-function extractFulfilledResults<T extends { data?: unknown; loading?: boolean; networkStatus?: number }>(
-  results: PromiseSettledResult<T>[],
-  defaultData: T
-): T[] {
-  return results.map((result) =>
-    result.status === 'fulfilled' ? result.value : defaultData
-  )
+function extractFulfilledResults<
+  T extends { data?: unknown; loading?: boolean; networkStatus?: number },
+>(results: PromiseSettledResult<T>[], defaultData: T): T[] {
+  return results.map((result) => (result.status === 'fulfilled' ? result.value : defaultData))
 }
 
 /**
@@ -593,7 +743,7 @@ async function fetchV2TokenTransactions(
   chainClient: ApolloClient<NormalizedCacheObject>,
   tokenAddress: string,
   chain: Chain,
-  options: TransactionOptions
+  options: TransactionOptions,
 ): Promise<PoolTransaction[]> {
   const { first, timestampCursor } = options
   const timestampFilter = timestampCursor || 9999999999
@@ -638,21 +788,23 @@ async function fetchV2TokenTransactions(
     }
   })
 
-  const pairsToken0Result = pairsResults[0].status === 'fulfilled' ? pairsResults[0].value : { data: { pairs: [] } }
-  const pairsToken1Result = pairsResults[1].status === 'fulfilled' ? pairsResults[1].value : { data: { pairs: [] } }
+  const pairsToken0Result =
+    pairsResults[0].status === 'fulfilled' ? pairsResults[0].value : { data: { pairs: [] } }
+  const pairsToken1Result =
+    pairsResults[1].status === 'fulfilled' ? pairsResults[1].value : { data: { pairs: [] } }
 
-  const pairs = [
-    ...(pairsToken0Result.data?.pairs || []),
-    ...(pairsToken1Result.data?.pairs || []),
-  ]
+  const pairs = [...(pairsToken0Result.data?.pairs || []), ...(pairsToken1Result.data?.pairs || [])]
 
   if (pairs.length === 0) {
     // Only log if we had non-network errors (network errors are expected fallback scenarios)
     if (hasNonNetworkErrors) {
-      getLogger().debug('TransactionsService.fetchV2TokenTransactions: No pairs found (subgraph query failed)', {
-        tokenAddress,
-        chain,
-      })
+      getLogger().debug(
+        'TransactionsService.fetchV2TokenTransactions: No pairs found (subgraph query failed)',
+        {
+          tokenAddress,
+          chain,
+        },
+      )
     }
     // Don't log if it's just network errors or no data - these are expected scenarios
     return []
@@ -670,7 +822,9 @@ async function fetchV2TokenTransactions(
 
   // Step 2: Batch query transactions for all pairs using _in operator
   const timestampFilterInt = parseInt(timestampFilter.toString())
-  const pairIds = uniquePairs.map((pair: SubgraphPairOrPool) => pair.id).filter((id): id is string => !!id)
+  const pairIds = uniquePairs
+    .map((pair: SubgraphPairOrPool) => pair.id)
+    .filter((id): id is string => !!id)
 
   // ✅ Create a map of pair ID to pair data for quick lookup during transformation
   const pairDataMap = new Map<string, SubgraphPairOrPool>()
@@ -717,41 +871,53 @@ async function fetchV2TokenTransactions(
     if (result.status === 'rejected') {
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        getLogger().debug('TransactionsService.fetchV2TokenTransactions: Failed to fetch transactions', {
-          tokenAddress,
-          chain,
-          transactionType: index === 0 ? 'swaps' : index === 1 ? 'mints' : 'burns',
-          error: getErrorMessage(result.reason),
-        })
+        getLogger().debug(
+          'TransactionsService.fetchV2TokenTransactions: Failed to fetch transactions',
+          {
+            tokenAddress,
+            chain,
+            transactionType: index === 0 ? 'swaps' : index === 1 ? 'mints' : 'burns',
+            error: getErrorMessage(result.reason),
+          },
+        )
       }
     }
   })
 
-  const swapsResult = transactionsResults[0].status === 'fulfilled' ? transactionsResults[0].value : { data: {} }
-  const mintsResult = transactionsResults[1].status === 'fulfilled' ? transactionsResults[1].value : { data: {} }
-  const burnsResult = transactionsResults[2].status === 'fulfilled' ? transactionsResults[2].value : { data: {} }
+  const swapsResult =
+    transactionsResults[0].status === 'fulfilled' ? transactionsResults[0].value : { data: {} }
+  const mintsResult =
+    transactionsResults[1].status === 'fulfilled' ? transactionsResults[1].value : { data: {} }
+  const burnsResult =
+    transactionsResults[2].status === 'fulfilled' ? transactionsResults[2].value : { data: {} }
 
   // Extract transactions and enrich with pair data
-  const swaps = ((swapsResult.data?.swaps as SubgraphV2Swap[]) || []).map((swap: SubgraphV2Swap) => {
-    const pairId = swap.pair?.id || ''
-    const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
-    const pair = pairFromMap || swap.pair || undefined
-    return transformV2Swap(swap, chain, pair)
-  })
+  const swaps = ((swapsResult.data?.swaps as SubgraphV2Swap[]) || []).map(
+    (swap: SubgraphV2Swap) => {
+      const pairId = swap.pair?.id || ''
+      const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
+      const pair = pairFromMap || swap.pair || undefined
+      return transformV2Swap(swap, chain, pair)
+    },
+  )
 
-  const mints = ((mintsResult.data?.mints as SubgraphV2Mint[]) || []).map((mint: SubgraphV2Mint) => {
-    const pairId = mint.pair?.id || ''
-    const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
-    const pair = pairFromMap || mint.pair || undefined
-    return transformV2Mint(mint, chain, pair)
-  })
+  const mints = ((mintsResult.data?.mints as SubgraphV2Mint[]) || []).map(
+    (mint: SubgraphV2Mint) => {
+      const pairId = mint.pair?.id || ''
+      const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
+      const pair = pairFromMap || mint.pair || undefined
+      return transformV2Mint(mint, chain, pair)
+    },
+  )
 
-  const burns = ((burnsResult.data?.burns as SubgraphV2Burn[]) || []).map((burn: SubgraphV2Burn) => {
-    const pairId = burn.pair?.id || ''
-    const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
-    const pair = pairFromMap || burn.pair || undefined
-    return transformV2Burn(burn, chain, pair)
-  })
+  const burns = ((burnsResult.data?.burns as SubgraphV2Burn[]) || []).map(
+    (burn: SubgraphV2Burn) => {
+      const pairId = burn.pair?.id || ''
+      const pairFromMap = pairId ? pairDataMap.get(pairId) : undefined
+      const pair = pairFromMap || burn.pair || undefined
+      return transformV2Burn(burn, chain, pair)
+    },
+  )
 
   return [...swaps, ...mints, ...burns]
 }
@@ -763,7 +929,7 @@ async function fetchV3TokenTransactions(
   chainClient: ApolloClient<NormalizedCacheObject>,
   tokenAddress: string,
   chain: Chain,
-  options: TransactionOptions
+  options: TransactionOptions,
 ): Promise<PoolTransaction[]> {
   const { first, timestampCursor } = options
   const timestampFilter = timestampCursor || 9999999999
@@ -831,26 +997,46 @@ async function fetchV3TokenTransactions(
   // Handle errors gracefully - log but continue with successful results
   v3Results.forEach((result, index) => {
     if (result.status === 'rejected') {
-      const queryTypes = ['swapsToken0', 'swapsToken1', 'mintsToken0', 'mintsToken1', 'burnsToken0', 'burnsToken1']
+      const queryTypes = [
+        'swapsToken0',
+        'swapsToken1',
+        'mintsToken0',
+        'mintsToken1',
+        'burnsToken0',
+        'burnsToken1',
+      ]
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        getLogger().debug('TransactionsService.fetchV3TokenTransactions: Failed to fetch transactions', {
-          tokenAddress,
-          chain,
-          queryType: queryTypes[index],
-          error: getErrorMessage(result.reason),
-        })
+        getLogger().debug(
+          'TransactionsService.fetchV3TokenTransactions: Failed to fetch transactions',
+          {
+            tokenAddress,
+            chain,
+            queryType: queryTypes[index],
+            error: getErrorMessage(result.reason),
+          },
+        )
       }
     }
   })
 
   const defaultResult = {
-    data: { swaps: [] as SubgraphV3V4Swap[], mints: [] as SubgraphV3Mint[], burns: [] as SubgraphV3Burn[] },
+    data: {
+      swaps: [] as SubgraphV3V4Swap[],
+      mints: [] as SubgraphV3Mint[],
+      burns: [] as SubgraphV3Burn[],
+    },
     loading: false,
     networkStatus: 7,
   } as const
-  const [swapsToken0Result, swapsToken1Result, mintsToken0Result, mintsToken1Result, burnsToken0Result, burnsToken1Result] =
-    extractFulfilledResults(v3Results, defaultResult)
+  const [
+    swapsToken0Result,
+    swapsToken1Result,
+    mintsToken0Result,
+    mintsToken1Result,
+    burnsToken0Result,
+    burnsToken1Result,
+  ] = extractFulfilledResults(v3Results, defaultResult)
 
   const swaps = [
     ...((swapsToken0Result.data?.swaps as SubgraphV3V4Swap[]) || []),
@@ -877,7 +1063,7 @@ async function fetchV4TokenTransactions(
   chainClient: ApolloClient<NormalizedCacheObject>,
   tokenAddress: string,
   chain: Chain,
-  options: TransactionOptions
+  options: TransactionOptions,
 ): Promise<PoolTransaction[]> {
   const { first, timestampCursor } = options
   const timestampFilter = timestampCursor || 9999999999
@@ -927,15 +1113,23 @@ async function fetchV4TokenTransactions(
   // Handle errors gracefully - log but continue with successful results
   v4Results.forEach((result, index) => {
     if (result.status === 'rejected') {
-      const queryTypes = ['swapsToken0', 'swapsToken1', 'modifyLiquidityToken0', 'modifyLiquidityToken1']
+      const queryTypes = [
+        'swapsToken0',
+        'swapsToken1',
+        'modifyLiquidityToken0',
+        'modifyLiquidityToken1',
+      ]
       // Only log non-network errors, as network errors are expected fallback scenarios
       if (!isNetworkError(result.reason)) {
-        getLogger().debug('TransactionsService.fetchV4TokenTransactions: Failed to fetch transactions', {
-          tokenAddress,
-          chain,
-          queryType: queryTypes[index],
-          error: getErrorMessage(result.reason),
-        })
+        getLogger().debug(
+          'TransactionsService.fetchV4TokenTransactions: Failed to fetch transactions',
+          {
+            tokenAddress,
+            chain,
+            queryType: queryTypes[index],
+            error: getErrorMessage(result.reason),
+          },
+        )
       }
     }
   })
@@ -945,8 +1139,12 @@ async function fetchV4TokenTransactions(
     loading: false,
     networkStatus: 7,
   } as const
-  const [swapsToken0Result, swapsToken1Result, modifyLiquidityToken0Result, modifyLiquidityToken1Result] =
-    extractFulfilledResults(v4Results, defaultResult)
+  const [
+    swapsToken0Result,
+    swapsToken1Result,
+    modifyLiquidityToken0Result,
+    modifyLiquidityToken1Result,
+  ] = extractFulfilledResults(v4Results, defaultResult)
 
   const swaps = [
     ...((swapsToken0Result.data?.swaps as SubgraphV3V4Swap[]) || []),
@@ -956,7 +1154,9 @@ async function fetchV4TokenTransactions(
   const modifyLiquiditys = [
     ...((modifyLiquidityToken0Result.data?.modifyLiquiditys as SubgraphV4ModifyLiquidity[]) || []),
     ...((modifyLiquidityToken1Result.data?.modifyLiquiditys as SubgraphV4ModifyLiquidity[]) || []),
-  ].map((modifyLiquidity: SubgraphV4ModifyLiquidity) => transformV4ModifyLiquidity(modifyLiquidity, chain))
+  ].map((modifyLiquidity: SubgraphV4ModifyLiquidity) =>
+    transformV4ModifyLiquidity(modifyLiquidity, chain),
+  )
 
   return [...swaps, ...modifyLiquiditys]
 }
@@ -966,14 +1166,12 @@ async function fetchV4TokenTransactions(
  */
 function processTransactions(
   transactions: PoolTransaction[],
-  options: TransactionOptions
+  options: TransactionOptions,
 ): PoolTransaction[] {
   const { first, timestampCursor, orderBy, asc, after } = options
 
   // Remove duplicates (same transaction ID)
-  const uniqueTransactions = Array.from(
-    new Map(transactions.map((tx) => [tx.id, tx])).values()
-  )
+  const uniqueTransactions = Array.from(new Map(transactions.map((tx) => [tx.id, tx])).values())
 
   let filtered = uniqueTransactions
   if (timestampCursor !== undefined) {
@@ -985,9 +1183,164 @@ function processTransactions(
   }
 
   // Legacy: sort by timestamp desc and limit
-  return filtered
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .slice(0, first)
+  return filtered.sort((a, b) => b.timestamp - a.timestamp).slice(0, first)
+}
+
+function extractLocalTransactionPoolAddress(tx: LocalTransactionDataSource): string {
+  const poolId = tx.pool?.id?.toLowerCase() ?? ''
+  if (!poolId) {
+    return ''
+  }
+  if (poolId.includes(':')) {
+    const suffix = poolId.split(':').pop() ?? poolId
+    if (suffix.length === 42 || suffix.length === 66) {
+      return suffix
+    }
+  }
+  if (poolId.length === 42 || poolId.length === 66) {
+    return poolId
+  }
+  return poolId
+}
+
+function localTransactionMatchesPool(
+  chain: Chain,
+  tx: LocalTransactionDataSource,
+  poolAddressLower: string,
+  token0Lower?: string,
+  token1Lower?: string,
+): boolean {
+  const txPoolAddress = extractLocalTransactionPoolAddress(tx)
+  if (txPoolAddress) {
+    if (txPoolAddress === poolAddressLower) {
+      return true
+    }
+    if (
+      txPoolAddress.length === 66 &&
+      poolAddressLower.length === 42 &&
+      txPoolAddress.endsWith(poolAddressLower.slice(2))
+    ) {
+      return true
+    }
+  }
+
+  if (!token0Lower || !token1Lower) {
+    return false
+  }
+
+  const addr0 = resolveLocalTransactionTokenAddressForChain(chain, tx.token0)
+  const addr1 = resolveLocalTransactionTokenAddressForChain(chain, tx.token1)
+  if (!addr0 || !addr1) {
+    return false
+  }
+
+  return (
+    (addr0 === token0Lower && addr1 === token1Lower) ||
+    (addr0 === token1Lower && addr1 === token0Lower)
+  )
+}
+
+function mapLocalTransactionToPoolTransaction(
+  tx: LocalTransactionDataSource,
+  chain: Chain,
+  protocolVersion: ProtocolVersion,
+): PoolTransaction {
+  const token0 = tx.token0 || {}
+  const token1 = tx.token1 || {}
+  const token0Id = resolveLocalTransactionTokenAddressForChain(chain, token0)
+  const token1Id = resolveLocalTransactionTokenAddressForChain(chain, token1)
+  const usdValueStr =
+    typeof tx.usdValue === 'object' && tx.usdValue !== null && 'value' in tx.usdValue
+      ? String(tx.usdValue.value)
+      : tx.amountUSD?.toString() || '0'
+
+  return {
+    id: tx.id || `${tx.hash || tx.transactionHash || ''}-0`,
+    chain,
+    protocolVersion,
+    type: (tx.type || PoolTransactionTypeEnum.Swap) as PoolTransactionType,
+    hash: tx.hash || tx.transactionHash || '',
+    timestamp: tx.timestamp || 0,
+    usdValue: createAmount(parseFloat(usdValueStr), CurrencyEnum.Usd),
+    account: tx.account || tx.from || tx.sender || '',
+    token0: createToken(
+      token0Id,
+      chain,
+      token0Id,
+      token0.symbol,
+      token0.name,
+      token0.decimals ?? null,
+    ),
+    token0Quantity: getToken0Quantity(tx),
+    token1: createToken(
+      token1Id,
+      chain,
+      token1Id,
+      token1.symbol,
+      token1.name,
+      token1.decimals ?? null,
+    ),
+    token1Quantity: getToken1Quantity(tx),
+    __typename: GraphQLTypename.PoolTransaction,
+  }
+}
+
+/**
+ * Fetch pool-scoped transactions from local data (unifiedDataSource + localTransactions.json).
+ * Matches pool address when stored on the row; otherwise falls back to the pool token pair.
+ */
+export async function fetchPoolTransactionsFromLocalData(
+  chain: Chain,
+  poolAddress: string,
+  protocolVersion: ProtocolVersion,
+  options: TransactionOptions,
+  token0Address?: string,
+  token1Address?: string,
+): Promise<PoolTransaction[]> {
+  try {
+    const { getLocalDataSourceApi, getLocalTransactionsByChainAndVersion } = await import(
+      './localDataService.js'
+    )
+    const txType =
+      protocolVersion === 'V2'
+        ? 'v2Transactions'
+        : protocolVersion === 'V3'
+        ? 'v3Transactions'
+        : 'v4Transactions'
+    const raw = getLocalDataSourceApi().getDataSource(txType, chain)
+    const localTransactions: LocalTransactionDataSource[] = Array.isArray(raw)
+      ? (raw as LocalTransactionDataSource[])
+      : getLocalTransactionsByChainAndVersion(chain, protocolVersion)
+
+    if (localTransactions.length === 0) {
+      return []
+    }
+
+    const poolAddressLower = poolAddress.toLowerCase()
+    const token0Lower = token0Address?.toLowerCase()
+    const token1Lower = token1Address?.toLowerCase()
+    const fetchLimit = options.after ? Math.min(options.first * 5, 500) : options.first
+
+    const poolTransactions = localTransactions.filter((tx) =>
+      localTransactionMatchesPool(chain, tx, poolAddressLower, token0Lower, token1Lower),
+    )
+
+    const mapped = poolTransactions.map((tx) =>
+      mapLocalTransactionToPoolTransaction(tx, chain, protocolVersion),
+    )
+    return processTransactions(mapped, { ...options, first: fetchLimit })
+  } catch (error) {
+    getLogger().debug(
+      'TransactionsService: Error fetching pool transactions from local data source',
+      {
+        error: error instanceof Error ? error.message : String(error),
+        chain,
+        poolAddress,
+        protocolVersion,
+      },
+    )
+    return []
+  }
 }
 
 /**
@@ -1001,13 +1354,22 @@ async function fetchTransactionsFromLocalData(
   chain: Chain,
   tokenAddress: string,
   protocolVersion: ProtocolVersion,
-  options: TransactionOptions
+  options: TransactionOptions,
 ): Promise<PoolTransaction[]> {
   try {
-    const { getLocalDataSourceApi, getLocalTransactionsByChainAndVersion } = await import('./localDataService.js')
-    const txType = protocolVersion === 'V2' ? 'v2Transactions' : protocolVersion === 'V3' ? 'v3Transactions' : 'v4Transactions'
+    const { getLocalDataSourceApi, getLocalTransactionsByChainAndVersion } = await import(
+      './localDataService.js'
+    )
+    const txType =
+      protocolVersion === 'V2'
+        ? 'v2Transactions'
+        : protocolVersion === 'V3'
+        ? 'v3Transactions'
+        : 'v4Transactions'
     const raw = getLocalDataSourceApi().getDataSource(txType, chain)
-    const localTransactions: LocalTransactionDataSource[] = Array.isArray(raw) ? (raw as LocalTransactionDataSource[]) : getLocalTransactionsByChainAndVersion(chain, protocolVersion)
+    const localTransactions: LocalTransactionDataSource[] = Array.isArray(raw)
+      ? (raw as LocalTransactionDataSource[])
+      : getLocalTransactionsByChainAndVersion(chain, protocolVersion)
 
     if (localTransactions.length === 0) {
       return []
@@ -1015,12 +1377,11 @@ async function fetchTransactionsFromLocalData(
 
     const lowerAddress = tokenAddress.toLowerCase()
 
-    // ✅ Filter transactions for this token (match by token0/token1 address or id like "chainId:address")
-    const tokenTransactions = localTransactions.filter((tx: LocalTransactionDataSource) => {
-      const addr0 = tx.token0?.address?.toLowerCase() || (tx.token0?.id && tx.token0.id.includes(':') ? tx.token0.id.split(':')[1]?.toLowerCase() : tx.token0?.id?.toLowerCase()) || ''
-      const addr1 = tx.token1?.address?.toLowerCase() || (tx.token1?.id && tx.token1.id.includes(':') ? tx.token1.id.split(':')[1]?.toLowerCase() : tx.token1?.id?.toLowerCase()) || ''
-      return addr0 === lowerAddress || addr1 === lowerAddress
-    })
+    const tokenTransactions = localTransactions.filter(
+      (tx: LocalTransactionDataSource) =>
+        localTransactionTokenMatchesQueryAddress(chain, tx.token0, lowerAddress) ||
+        localTransactionTokenMatchesQueryAddress(chain, tx.token1, lowerAddress),
+    )
 
     // Apply timestamp filter if provided (older transactions: timestamp < cursor)
     let filteredTransactions = tokenTransactions
@@ -1035,41 +1396,10 @@ async function fetchTransactionsFromLocalData(
     const limit = options.first
     const limitedTransactions = filteredTransactions.slice(0, limit)
 
-    // ✅ 转换为 GraphQL schema 类型（完全基于 GraphQL schema）
-    // 处理 LocalTransactionDataSource 的 usdValue 可能是 Amount 类型的情况
-    const transformedTransactions: PoolTransaction[] = limitedTransactions.map((tx: LocalTransactionDataSource) => {
-      const token0 = tx.token0 || {}
-      const token1 = tx.token1 || {}
-
-      const token0Id = token0.address || token0.id || ''
-      const token1Id = token1.address || token1.id || ''
-
-      // 处理 usdValue 可能是 Amount 类型的情况
-      const usdValueStr = typeof tx.usdValue === 'object' && tx.usdValue !== null && 'value' in tx.usdValue
-        ? String(tx.usdValue.value)
-        : tx.amountUSD?.toString() || '0'
-
-      // ✅ 计算 token0Quantity 和 token1Quantity
-      // 根据交易类型和协议版本，从不同字段获取或计算数量
-      const token0Quantity = getToken0Quantity(tx)
-      const token1Quantity = getToken1Quantity(tx)
-
-      return {
-        id: tx.id || `${tx.hash || tx.transactionHash || ''}-0`,
-        chain,
-        protocolVersion,
-        type: (tx.type || PoolTransactionTypeEnum.Swap) as PoolTransactionType,
-        hash: tx.hash || tx.transactionHash || '',
-        timestamp: tx.timestamp || 0,
-        usdValue: createAmount(parseFloat(usdValueStr), CurrencyEnum.Usd),
-        account: tx.account || tx.from || tx.sender || '',
-        token0: createToken(token0Id, chain, token0Id, token0.symbol, token0.name, token0.decimals ?? null),
-        token0Quantity,
-        token1: createToken(token1Id, chain, token1Id, token1.symbol, token1.name, token1.decimals ?? null),
-        token1Quantity,
-        __typename: GraphQLTypename.PoolTransaction,
-      }
-    })
+    const transformedTransactions: PoolTransaction[] = limitedTransactions.map(
+      (tx: LocalTransactionDataSource) =>
+        mapLocalTransactionToPoolTransaction(tx, chain, protocolVersion),
+    )
 
     getLogger().debug('TransactionsService: Fetched transactions from local data source', {
       chain,
@@ -1091,12 +1421,57 @@ async function fetchTransactionsFromLocalData(
   }
 }
 
+async function withTransactionsSubgraphTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('TransactionsService: subgraph timeout')),
+          timeoutMs,
+        )
+      }),
+    ])
+  } finally {
+    if (timer) {
+      clearTimeout(timer)
+    }
+  }
+}
+
+async function fetchTokenTransactionsFromSubgraph(
+  chain: Chain,
+  lowerAddress: string,
+  protocolVersion: ProtocolVersion,
+  effectiveOptions: TransactionOptions,
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions,
+): Promise<PoolTransaction[]> {
+  const chainClient = createChainApolloClient(chain, protocolVersion, clientOptions)
+  switch (protocolVersion) {
+    case ProtocolVersionEnum.V2:
+      return fetchV2TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
+    case ProtocolVersionEnum.V3:
+      return fetchV3TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
+    case ProtocolVersionEnum.V4:
+      return fetchV4TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
+    default:
+      getLogger().warn('TransactionsService.getTokenTransactions: Unsupported protocol version', {
+        protocolVersion,
+      })
+      return []
+  }
+}
+
 export async function getTokenTransactions(
   chain: Chain,
   tokenAddress: string,
   protocolVersion: ProtocolVersion,
   options: TransactionOptions,
-  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions,
 ): Promise<PoolTransaction[]> {
   const lowerAddress = tokenAddress.toLowerCase()
   const config = loadTransactionsConfig()
@@ -1104,8 +1479,9 @@ export async function getTokenTransactions(
   const { getTimestampCursorFromAfter } = await import('../utils/poolTransactionCursor.js')
   const effectiveOptions: TransactionOptions = {
     ...options,
-    timestampCursor:
-      options.after ? getTimestampCursorFromAfter(options.after) : options.timestampCursor,
+    timestampCursor: options.after
+      ? getTimestampCursorFromAfter(options.after)
+      : options.timestampCursor,
   }
 
   try {
@@ -1114,52 +1490,56 @@ export async function getTokenTransactions(
       ...effectiveOptions,
       first: options.after ? Math.min(options.first * 5, 500) : options.first,
     }
-    let transactions = await fetchTransactionsFromLocalData(chain, tokenAddress, protocolVersion, fetchOptions)
+    let transactions = await fetchTransactionsFromLocalData(
+      chain,
+      tokenAddress,
+      protocolVersion,
+      fetchOptions,
+    )
 
     if (transactions.length > 0) {
       return processTransactions(transactions, effectiveOptions)
     }
 
-    // 2) When local returns empty and useSubgraph is enabled, fallback to subgraph
+    // 2) When local returns empty and useSubgraph is enabled, fallback to subgraph (bounded wait)
     if (config.useSubgraph) {
       try {
-        const chainClient = createChainApolloClient(chain, protocolVersion, clientOptions)
-        switch (protocolVersion) {
-          case ProtocolVersionEnum.V2:
-            transactions = await fetchV2TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
-            break
-          case ProtocolVersionEnum.V3:
-            transactions = await fetchV3TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
-            break
-          case ProtocolVersionEnum.V4:
-            transactions = await fetchV4TokenTransactions(chainClient, lowerAddress, chain, effectiveOptions)
-            break
-          default:
-            getLogger().warn('TransactionsService.getTokenTransactions: Unsupported protocol version', {
-              protocolVersion,
-            })
-            return []
-        }
+        transactions = await withTransactionsSubgraphTimeout(
+          fetchTokenTransactionsFromSubgraph(
+            chain,
+            lowerAddress,
+            protocolVersion,
+            effectiveOptions,
+            clientOptions,
+          ),
+          config.subgraphTimeoutMs,
+        )
 
         if (transactions.length > 0) {
-          getLogger().debug('TransactionsService.getTokenTransactions: Fetched from subgraph (fallback)', {
-            chain,
-            tokenAddress: lowerAddress,
-            protocolVersion,
-            count: transactions.length,
-          })
+          getLogger().debug(
+            'TransactionsService.getTokenTransactions: Fetched from subgraph (fallback)',
+            {
+              chain,
+              tokenAddress: lowerAddress,
+              protocolVersion,
+              count: transactions.length,
+            },
+          )
           return processTransactions(transactions, options)
         }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error)
+        const isTimeout = errorMessage.includes('subgraph timeout')
         const isNetworkError =
+          isTimeout ||
           errorMessage.includes('fetch failed') ||
           errorMessage.includes('ECONNREFUSED') ||
           errorMessage.includes('timeout') ||
           errorMessage.includes('AbortSignal') ||
           errorMessage.includes('NetworkError') ||
           errorMessage.includes('Failed to fetch')
-        const isGraphQlError = errorMessage.includes('GraphQL error') || errorMessage.includes('GraphQLError')
+        const isGraphQlError =
+          errorMessage.includes('GraphQL error') || errorMessage.includes('GraphQLError')
 
         if (isNetworkError) {
           getLogger().debug('TransactionsService.getTokenTransactions: Subgraph network error', {
@@ -1169,19 +1549,25 @@ export async function getTokenTransactions(
             error: errorMessage,
           })
         } else if (isGraphQlError) {
-          getLogger().debug('TransactionsService.getTokenTransactions: Subgraph schema/query error', {
-            chain,
-            tokenAddress: lowerAddress,
-            protocolVersion,
-            error: errorMessage,
-          })
+          getLogger().debug(
+            'TransactionsService.getTokenTransactions: Subgraph schema/query error',
+            {
+              chain,
+              tokenAddress: lowerAddress,
+              protocolVersion,
+              error: errorMessage,
+            },
+          )
         } else {
-          getLogger().warn('TransactionsService.getTokenTransactions: Subgraph error (returning empty)', {
-            chain,
-            tokenAddress: lowerAddress,
-            protocolVersion,
-            error: errorMessage,
-          })
+          getLogger().warn(
+            'TransactionsService.getTokenTransactions: Subgraph error (returning empty)',
+            {
+              chain,
+              tokenAddress: lowerAddress,
+              protocolVersion,
+              error: errorMessage,
+            },
+          )
         }
         // Graceful degradation: do not rethrow, return [] so frontend can show empty state
       }
@@ -1198,7 +1584,12 @@ export async function getTokenTransactions(
     })
 
     // Final fallback: try local again on error
-    const localTransactions = await fetchTransactionsFromLocalData(chain, tokenAddress, protocolVersion, options)
+    const localTransactions = await fetchTransactionsFromLocalData(
+      chain,
+      tokenAddress,
+      protocolVersion,
+      options,
+    )
     if (localTransactions.length > 0) {
       return processTransactions(localTransactions, options)
     }
@@ -1206,4 +1597,3 @@ export async function getTokenTransactions(
     return []
   }
 }
-

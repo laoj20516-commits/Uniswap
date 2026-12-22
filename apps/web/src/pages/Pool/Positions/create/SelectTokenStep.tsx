@@ -18,6 +18,15 @@ import { ZERO_ADDRESS } from 'constants/misc'
 import { PrefetchBalancesWrapper } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { SUPPORTED_V2POOL_CHAIN_IDS } from 'hooks/useNetworkSupportsV2'
 import { AddHook } from 'pages/Pool/Positions/create/AddHook'
+import {
+  needsHookApprovalBeforeContinue,
+  normalizeHookAddress,
+  toHookModalAddress,
+} from 'pages/Pool/Positions/create/hookAddressUtils'
+import {
+  getWrappedNativeWarning,
+  type WrappedNativeWarning,
+} from 'pages/Pool/Positions/create/selectTokenStepWarnings'
 import { useCreatePositionContext } from 'pages/Pool/Positions/create/CreatePositionContext'
 import { AdvancedButton, Container } from 'pages/Pool/Positions/create/shared'
 import { DEFAULT_POSITION_STATE, FeeData } from 'pages/Pool/Positions/create/types'
@@ -25,9 +34,9 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
-import { serializeSwapStateToURLParameters } from 'state/swap/hooks'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { PositionField } from 'types/position'
+import { usePrevious } from 'utilities/src/react/hooks'
 import {
   Button,
   DropdownButton,
@@ -44,7 +53,6 @@ import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { Search } from 'ui/src/components/icons/Search'
 import { iconSizes } from 'ui/src/theme'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
-import { WRAPPED_NATIVE_CURRENCY, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -59,11 +67,6 @@ import { useFormatter } from 'utils/formatNumbers'
 import { isV4UnsupportedChain } from 'utils/networkSupportsV4'
 
 type Maybe<T> = T | null | undefined
-interface WrappedNativeWarning {
-  wrappedToken: Currency
-  nativeToken: Currency
-  swapUrlParams: string
-}
 
 export const CurrencySelector = ({
   currencyInfo,
@@ -185,7 +188,15 @@ export function SelectTokensStep({
   const { t } = useTranslation()
   const { setSelectedChainId } = useMultichainContext()
   const trace = useTrace()
-  const [hookModalOpen, setHookModalOpen] = useState(false)
+  const [hookModalOpen, setHookModalOpenState] = useState(false)
+  const [hookModalSource, setHookModalSource] = useState<'stepContinue' | null>(null)
+
+  const setHookModalOpen = useCallback((open: boolean) => {
+    setHookModalOpenState(open)
+    if (!open) {
+      setHookModalSource(null)
+    }
+  }, [])
   const isLpIncentivesEnabled = useFeatureFlag(FeatureFlags.LpIncentives)
 
   const {
@@ -193,6 +204,7 @@ export function SelectTokensStep({
     setPositionState,
     derivedPositionInfo,
     setFeeTierSearchModalOpen,
+    setSelectedHookEntry,
   } = useCreatePositionContext()
 
   const [token0, token1] = derivedPositionInfo.currencies
@@ -300,6 +312,12 @@ export function SelectTokensStep({
   )
 
   const [defaultFeeTierSelected, setDefaultFeeTierSelected] = useState(false)
+  const previousHook = usePrevious(hook)
+  useEffect(() => {
+    if (previousHook !== hook) {
+      setDefaultFeeTierSelected(false)
+    }
+  }, [hook, previousHook])
   const mostUsedFeeTier = useMemo(() => {
     if (hasExistingFeeTiers && feeTierData && Object.keys(feeTierData).length > 0) {
       return Object.values(feeTierData).reduce((highest, current) => {
@@ -335,51 +353,31 @@ export function SelectTokensStep({
   }, [protocolVersion, chains])
 
   const handleOnContinue = () => {
-    if (hook !== userApprovedHook) {
-      setHookModalOpen(true)
+    if (needsHookApprovalBeforeContinue(hook, userApprovedHook)) {
+      setHookModalSource('stepContinue')
+      setHookModalOpenState(true)
     } else {
       onContinue()
     }
   }
 
-  const wrappedNativeWarning = useMemo((): WrappedNativeWarning | undefined => {
-    if (protocolVersion !== ProtocolVersion.V4) {
-      return undefined
-    }
+  const wrappedNativeWarning = useMemo(
+    () => getWrappedNativeWarning(protocolVersion, token0, token1),
+    [protocolVersion, token0, token1],
+  )
 
-    const wethToken0 = token0 && WRAPPED_NATIVE_CURRENCY[token0?.chainId]
-    if (token0 && wethToken0?.equals(token0)) {
-      const nativeToken = nativeOnChain(token0.chainId)
-      return {
-        wrappedToken: token0,
-        nativeToken,
-        swapUrlParams: serializeSwapStateToURLParameters({
-          chainId: token0.chainId,
-          inputCurrency: token0,
-          outputCurrency: nativeToken,
-        }),
-      }
-    }
-
-    const wethToken1 = token1 && WRAPPED_NATIVE_CURRENCY[token1?.chainId]
-    if (token1 && wethToken1?.equals(token1)) {
-      const nativeToken = nativeOnChain(token1.chainId)
-      return {
-        wrappedToken: token1,
-        nativeToken,
-        swapUrlParams: serializeSwapStateToURLParameters({
-          chainId: token1.chainId,
-          inputCurrency: token1,
-          outputCurrency: nativeToken,
-        }),
-      }
-    }
-
-    return undefined
-  }, [token0, token1, protocolVersion])
-
-  const token0CurrencyInfo = useCurrencyInfo(currencyId(token0))
-  const token1CurrencyInfo = useCurrencyInfo(currencyId(token1))
+  const token0GraphqlCurrencyInfo = useCurrencyInfo(currencyId(token0))
+  const token1GraphqlCurrencyInfo = useCurrencyInfo(currencyId(token1))
+  const token0RestCurrencyInfo =
+    derivedPositionInfo.protocolVersion === ProtocolVersion.V4
+      ? derivedPositionInfo.token0RestCurrencyInfo
+      : undefined
+  const token1RestCurrencyInfo =
+    derivedPositionInfo.protocolVersion === ProtocolVersion.V4
+      ? derivedPositionInfo.token1RestCurrencyInfo
+      : undefined
+  const token0CurrencyInfo = token0RestCurrencyInfo ?? token0GraphqlCurrencyInfo
+  const token1CurrencyInfo = token1RestCurrencyInfo ?? token1GraphqlCurrencyInfo
 
   const token0FoTError = hasLPFoTTransferError(token0CurrencyInfo, protocolVersion)
   const token1FoTError = hasLPFoTTransferError(token1CurrencyInfo, protocolVersion)
@@ -404,15 +402,32 @@ export function SelectTokensStep({
 
   return (
     <>
-      {hook && (
+      {toHookModalAddress(hook) && (
         <HookModal
           isOpen={hookModalOpen}
-          address={hook as `0x${string}`}
+          address={toHookModalAddress(hook)!}
           onClose={() => setHookModalOpen(false)}
-          onClearHook={() => setPositionState((state) => ({ ...state, hook: undefined }))}
+          onClearHook={() => {
+            setSelectedHookEntry(undefined)
+            setPositionState((state) => ({
+              ...state,
+              hook: undefined,
+              userApprovedHook: undefined,
+              fee: DEFAULT_POSITION_STATE.fee,
+            }))
+          }}
           onContinue={() => {
-            setPositionState((state) => ({ ...state, userApprovedHook: hook }))
-            onContinue()
+            const normalizedHook = normalizeHookAddress(hook)
+            const shouldAdvanceStep = hookModalSource === 'stepContinue'
+            setPositionState((state) => ({
+              ...state,
+              hook: normalizedHook,
+              userApprovedHook: normalizedHook,
+            }))
+            setHookModalOpen(false)
+            if (shouldAdvanceStep) {
+              onContinue()
+            }
           }}
         />
       )}

@@ -14,12 +14,16 @@ export const useSwapFormHoverStyles = (): HoverStyles => {
   return useMemo<HoverStyles>(
     () => ({
       input: {
-        borderColor: focusOnCurrencyField === CurrencyField.INPUT ? '$surface3Hovered' : '$transparent',
-        backgroundColor: focusOnCurrencyField === CurrencyField.INPUT ? '$surface1' : '$surface2Hovered',
+        borderColor:
+          focusOnCurrencyField === CurrencyField.INPUT ? '$surface3Hovered' : '$transparent',
+        backgroundColor:
+          focusOnCurrencyField === CurrencyField.INPUT ? '$surface1' : '$surface2Hovered',
       },
       output: {
-        borderColor: focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface3Hovered' : '$transparent',
-        backgroundColor: focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface1' : '$surface2Hovered',
+        borderColor:
+          focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface3Hovered' : '$transparent',
+        backgroundColor:
+          focusOnCurrencyField === CurrencyField.OUTPUT ? '$surface1' : '$surface2Hovered',
       },
     }),
     [focusOnCurrencyField],

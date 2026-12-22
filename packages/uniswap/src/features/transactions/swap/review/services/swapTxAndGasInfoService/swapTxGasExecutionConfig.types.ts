@@ -1,5 +1,5 @@
-import type { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { GasStrategy } from 'uniswap/src/data/tradingApi/types'
+import type { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 /**
  * Inputs needed to build EVM swap instructions and gas strategies (classic / bridge / wrap).
@@ -9,5 +9,6 @@ export interface SwapTxGasExecutionConfig {
   v4SwapEnabled: boolean
   activeGasStrategy: GasStrategy
   shadowGasStrategies: GasStrategy[]
-  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean
+  /** `undefined` while wallet EIP-5792 capabilities are still Unknown. */
+  getCanBatchTransactions?: (chainId?: UniverseChainId) => boolean | undefined
 }

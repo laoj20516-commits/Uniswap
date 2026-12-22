@@ -3,7 +3,10 @@ import { useCallback, useMemo } from 'react'
 import { useTokenProjectsQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GqlResult } from 'uniswap/src/data/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { currencyIdToContractInput, tokenProjectToCurrencyInfos } from 'uniswap/src/features/dataApi/utils'
+import {
+  currencyIdToContractInput,
+  tokenProjectToCurrencyInfos,
+} from 'uniswap/src/features/dataApi/utils'
 import { CurrencyId } from 'uniswap/src/types/currency'
 
 /**
@@ -11,7 +14,10 @@ import { CurrencyId } from 'uniswap/src/types/currency'
  * with Suspense.
  */
 export function useTokenProjects(currencyIds: CurrencyId[]): GqlResult<CurrencyInfo[]> {
-  const contracts = useMemo(() => currencyIds.map((id) => currencyIdToContractInput(id)), [currencyIds])
+  const contracts = useMemo(
+    () => currencyIds.map((id) => currencyIdToContractInput(id)),
+    [currencyIds],
+  )
 
   const { data, loading, error, refetch } = useTokenProjectsQuery({
     variables: { contracts },
@@ -25,8 +31,12 @@ export function useTokenProjects(currencyIds: CurrencyId[]): GqlResult<CurrencyI
     return tokenProjectToCurrencyInfos(data.tokenProjects)
   }, [data])
 
-  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+  const retry: (
+    variables?: Partial<OperationVariables>,
+  ) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
       await refetch({ contracts })
       // Return a result that matches the expected type
       return {
@@ -45,7 +55,7 @@ export function useTokenProjects(currencyIds: CurrencyId[]): GqlResult<CurrencyI
         loading,
         refetch: retry,
         error,
-      }) as GqlResult<CurrencyInfo[]>,
+      } as GqlResult<CurrencyInfo[]>),
     [formattedData, loading, retry, error],
   )
 }

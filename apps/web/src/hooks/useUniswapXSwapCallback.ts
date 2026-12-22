@@ -63,7 +63,9 @@ const isErrorResponse = (
   order: DutchAuctionOrderResponse,
 ): order is DutchAuctionOrderError => res.status < 200 || res.status > 202
 
-const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
+function uniswapGatewayDnsUrl(): string {
+  return getUniswapGatewayDnsUrl()
+}
 
 // getUpdatedNonce queries the UniswapX service for the most up-to-date nonce for a user.
 // The `nonce` exists as part of the Swap quote response already, but if a user submits back-to-back
@@ -73,7 +75,7 @@ async function getUpdatedNonce(swapper: string, chainId: number): Promise<BigNum
   try {
     // endpoint fetches current nonce
     const res = await fetch(
-      `${UNISWAP_GATEWAY_DNS_URL}/nonce?address=${swapper.toLowerCase()}&chainId=${chainId}`,
+      `${uniswapGatewayDnsUrl()}/nonce?address=${swapper.toLowerCase()}&chainId=${chainId}`,
     )
     const { nonce } = await res.json()
     return BigNumber.from(nonce).add(1)
@@ -287,7 +289,7 @@ export function useUniswapXSwapCallback({
             }
           }
 
-          const res = await fetch(`${UNISWAP_GATEWAY_DNS_URL}/${endpoint}`, {
+          const res = await fetch(`${uniswapGatewayDnsUrl()}/${endpoint}`, {
             method: 'POST',
             body: JSON.stringify(body),
           })

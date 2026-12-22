@@ -1,0 +1,16 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0x1efbb78c8b917f67986bce54ce575069c0143681",
+      "address": "0x1eFBB78C8b917f67986BcE54cE575069c0143681",
+      "chain": "ETHEREUM",
+      "market": {
+        "id": "market-token-warning",
+        "price": null,
+        "ohlc": [],
+        "__typename": "TokenMarket"
+      },
+      "__typename": "Token"
+    }
+  }
+}

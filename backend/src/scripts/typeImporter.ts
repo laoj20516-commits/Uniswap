@@ -13,6 +13,7 @@
 // 使用动态导入，避免类型导入问题
 import path from 'path'
 import fs from 'fs'
+import { createRequire } from 'node:module'
 import { getPackagesDir } from '../utils/runtimePaths.js'
 
 // 动态导入类型模块（延迟加载）
@@ -53,9 +54,22 @@ async function loadTypes() {
 
     // 检查文件是否存在
     if (fs.existsSync(frontendTypesPath)) {
-      // 使用动态 import 导入前端类型
-      const normalizedPath = frontendTypesPath.replace(/\\/g, '/')
-      FrontendTypes = await import(normalizedPath)
+      const resolvedPath = path.resolve(frontendTypesPath)
+      const expectedPath = path.resolve(
+        getPackagesDir(),
+        'uniswap',
+        'src',
+        'data',
+        'graphql',
+        'uniswap-data-api',
+        '__generated__',
+        'types-and-hooks.ts',
+      )
+      if (resolvedPath !== expectedPath) {
+        throw new Error('Refusing dynamic import: frontend types path mismatch')
+      }
+      const require = createRequire(import.meta.url)
+      FrontendTypes = require(resolvedPath)
       FrontendChainEnum = FrontendTypes.Chain
       hasFrontendTypes = true
     }
@@ -96,7 +110,6 @@ export async function getTypeImporter(config: TypeImportConfig = {}) {
   const {
     source = TypeSource.AUTO,
     preferFrontend = true,
-    fallbackToBackend = true,
   } = config
 
   return {
@@ -177,7 +190,6 @@ export async function getTypeImporter(config: TypeImportConfig = {}) {
 
       // 找出共同类型
       const backendSet = new Set(backendTypes)
-      const frontendSet = new Set(frontendTypes)
       for (const type of frontendTypes) {
         if (backendSet.has(type) || backendSet.has(typeMapping[type] || '')) {
           commonTypes.push(type)
@@ -334,7 +346,7 @@ export async function getRecommendedImports(requiredTypes: string[]): Promise<{
  */
 export async function validateTypeCompatibility(
   typeName: string,
-  data: any
+  _data: any
 ): Promise<{ compatible: boolean; missingFields: string[]; extraFields: string[] }> {
   const importer = await getTypeImporter()
   const type = importer.getType(typeName)

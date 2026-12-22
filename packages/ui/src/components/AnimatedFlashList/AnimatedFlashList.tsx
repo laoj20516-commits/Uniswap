@@ -1,11 +1,13 @@
 import { BottomSheetFlashList, useBottomSheetInternal } from '@gorhom/bottom-sheet'
 import { FlashList, FlashListProps } from '@shopify/flash-list'
-import { forwardRef } from 'react'
 import type { ComponentType, Ref } from 'react'
+import { forwardRef } from 'react'
 import type { FlatListProps } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 type AnimatedFlashListRef<T> = FlashList<T>
+
+export type { AnimatedFlashListRef }
 
 // BottomSheetFlashList already wires FlashList → BottomSheetScrollView (gorhom v5+).
 // Reanimated wrapper preserves animated style/prop parity with plain AnimatedFlashList.
@@ -34,11 +36,12 @@ type AnimatedListComponent<T> = ComponentType<
 const TypedReanimatedFlashList: AnimatedListComponent<unknown> = ReanimatedFlashList
 const TypedBottomSheetFlashList = BottomSheetFlashList as unknown as AnimatedListComponent<unknown>
 
-const AnimatedFlashListBase = forwardRef<AnimatedFlashListRef<unknown>, AnimatedFlashListProps<unknown>>(
-  function _AnimatedFlashList(props, ref) {
-    return <TypedReanimatedFlashList ref={ref} label="ReanimatedFlashList" {...props} />
-  },
-)
+const AnimatedFlashListBase = forwardRef<
+  AnimatedFlashListRef<unknown>,
+  AnimatedFlashListProps<unknown>
+>(function _AnimatedFlashList(props, ref) {
+  return <TypedReanimatedFlashList ref={ref} label="ReanimatedFlashList" {...props} />
+})
 
 const AnimatedBottomSheetFlashListBase = forwardRef<
   AnimatedFlashListRef<unknown>,

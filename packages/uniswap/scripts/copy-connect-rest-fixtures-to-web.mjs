@@ -43,6 +43,7 @@ const repoRoot = getRepoRoot()
 const MANIFEST_PATH = join(pkgRoot, 'src/data/rest/fixtures/connectRestFixtures.manifest.json')
 const GENERATED_DIR = join(pkgRoot, 'src/data/rest/fixtures/generated')
 const WEB_PUBLIC_FIXTURES = join(repoRoot, 'apps/web/public/connect-rest-fixtures')
+const BACKEND_PUBLIC_FIXTURES = join(repoRoot, 'backend/public/web/connect-rest-fixtures')
 
 function parseArgs(argv) {
   let onlyEnabled = false
@@ -64,10 +65,20 @@ function main() {
   const entries = manifest.entries ?? []
 
   mkdirSync(WEB_PUBLIC_FIXTURES, { recursive: true })
+  mkdirSync(BACKEND_PUBLIC_FIXTURES, { recursive: true })
 
   let copied = 0
   let skipped = 0
   const missing = []
+
+  const copyToDestinations = (name, src) => {
+    for (const destRoot of [WEB_PUBLIC_FIXTURES, BACKEND_PUBLIC_FIXTURES]) {
+      const dest = join(destRoot, name)
+      copyFileSync(src, dest)
+    }
+    console.log(`[copy-connect-rest-fixtures-to-web] ${name}`)
+    copied++
+  }
 
   for (const entry of entries) {
     if (onlyEnabled && entry.enabled !== true) {
@@ -78,25 +89,19 @@ function main() {
       continue
     }
     const src = join(GENERATED_DIR, name)
-    const dest = join(WEB_PUBLIC_FIXTURES, name)
     if (!existsSync(src)) {
       missing.push(name)
       console.warn(`[copy-connect-rest-fixtures-to-web] skip (not found): ${src}`)
       skipped++
       continue
     }
-    copyFileSync(src, dest)
-    console.log(`[copy-connect-rest-fixtures-to-web] ${name}`)
-    copied++
+    copyToDestinations(name, src)
   }
 
   const indexName = '_fixture-index.json'
   const indexSrc = join(GENERATED_DIR, indexName)
-  const indexDest = join(WEB_PUBLIC_FIXTURES, indexName)
   if (existsSync(indexSrc)) {
-    copyFileSync(indexSrc, indexDest)
-    console.log(`[copy-connect-rest-fixtures-to-web] ${indexName}`)
-    copied++
+    copyToDestinations(indexName, indexSrc)
   }
 
   console.log(

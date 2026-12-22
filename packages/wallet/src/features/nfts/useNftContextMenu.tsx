@@ -5,7 +5,10 @@ import { ContextMenuAction, ContextMenuOnPressNativeEvent } from 'react-native-c
 import { useDispatch, useSelector } from 'react-redux'
 import { GeneratedIcon, isWeb } from 'ui/src'
 import { Eye, EyeOff, Flag } from 'ui/src/components/icons'
-import { TokenReportEventType, submitTokenReport } from 'uniswap/src/data/apiClients/dataApi/DataApiClient'
+import {
+  TokenReportEventType,
+  submitTokenReport,
+} from 'uniswap/src/data/apiClients/dataApi/DataApiClient'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { useBlockExplorerLogo } from 'uniswap/src/features/chains/logos'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -72,11 +75,16 @@ export function useNFTContextMenu({
 
   const onPressReport = useCallback(async () => {
     if (!nftKey || !chainId || !contractAddress) {
-      getLogger().warn('useNftContextMenu', 'onPressReport', 'Missing required parameters for reporting', {
-        nftKey,
-        chainId,
-        contractAddress,
-      })
+      getLogger().warn(
+        'useNftContextMenu',
+        'onPressReport',
+        'Missing required parameters for reporting',
+        {
+          nftKey,
+          chainId,
+          contractAddress,
+        },
+      )
       return
     }
 
@@ -174,7 +182,9 @@ export function useNFTContextMenu({
             ...(isWeb && chainId
               ? [
                   {
-                    title: t('tokens.nfts.action.viewOnExplorer', { blockExplorerName: getExplorerName(chainId) }),
+                    title: t('tokens.nfts.action.viewOnExplorer', {
+                      blockExplorerName: getExplorerName(chainId),
+                    }),
                     onPress: onPressNavigateToExplorer,
                     Icon: ExplorerLogo,
                     destructive: false,
@@ -184,7 +194,9 @@ export function useNFTContextMenu({
             ...(!isWeb && chainId
               ? [
                   {
-                    title: t('tokens.nfts.action.viewOnExplorer', { blockExplorerName: getExplorerName(chainId) }),
+                    title: t('tokens.nfts.action.viewOnExplorer', {
+                      blockExplorerName: getExplorerName(chainId),
+                    }),
                     systemIcon: 'link',
                     onPress: openExplorerLink,
                   },
@@ -227,7 +239,9 @@ export function useNFTContextMenu({
             ...(isLocalAccount
               ? [
                   {
-                    title: isVisible ? t('tokens.nfts.hidden.action.hide') : t('tokens.nfts.hidden.action.unhide'),
+                    title: isVisible
+                      ? t('tokens.nfts.hidden.action.hide')
+                      : t('tokens.nfts.hidden.action.unhide'),
                     ...(isWeb
                       ? {
                           Icon: isVisible ? EyeOff : Eye,

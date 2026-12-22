@@ -26,6 +26,7 @@ import { UniswapXOrderStatus } from 'types/uniswapx'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { Flex } from 'ui/src'
 
@@ -181,7 +182,7 @@ export function Pending({
             <ThemedText.SubHeader
               width="100%"
               textAlign="center"
-              data-testid="pending-modal-content-title"
+              data-testid={TestID.PendingModalContentTitle}
             >
               {getTitle({ t, trade: initialTrade, swapPending, swapConfirmed })}
             </ThemedText.SubHeader>

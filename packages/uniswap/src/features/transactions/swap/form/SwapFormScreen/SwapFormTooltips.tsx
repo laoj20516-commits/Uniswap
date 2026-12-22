@@ -51,16 +51,23 @@ export function YouReceiveDetailsTooltip({
     : undefined
   const formattedSwapFee =
     swapFee &&
-    getFormattedCurrencyAmount(derivedSwapInfo.currencies[CurrencyField.OUTPUT]?.currency, swapFee.amount, formatter) +
-      getSymbolDisplayText(derivedSwapInfo.currencies[CurrencyField.OUTPUT]?.currency.symbol)
+    getFormattedCurrencyAmount(
+      derivedSwapInfo.currencies[CurrencyField.OUTPUT]?.currency,
+      swapFee.amount,
+      formatter,
+    ) + getSymbolDisplayText(derivedSwapInfo.currencies[CurrencyField.OUTPUT]?.currency.symbol)
   const formattedSwapFeeAmountFiat =
-    swapFeeUsd && !isNaN(swapFeeUsd) ? convertFiatAmountFormatted(swapFeeUsd, NumberType.FiatGasPrice) : undefined
+    swapFeeUsd && !isNaN(swapFeeUsd)
+      ? convertFiatAmountFormatted(swapFeeUsd, NumberType.FiatGasPrice)
+      : undefined
 
   return (
     <SwapDetailsTooltip.Outer>
       <SwapDetailsTooltip.Header
         title={{
-          title: t('swap.bestPrice.through', { provider: isUniswapXContext ? 'UniswapX' : 'Uniswap API' }),
+          title: t('swap.bestPrice.through', {
+            provider: isUniswapXContext ? 'UniswapX' : 'Uniswap API',
+          }),
         }}
         Icon={isUniswapXContext ? UniswapX : UniswapLogo}
         iconColor="$accent1"
@@ -69,7 +76,9 @@ export function YouReceiveDetailsTooltip({
         {feeOnTransferProps?.inputTokenInfo.fee.greaterThan(0) && (
           <SwapDetailsTooltip.Row>
             <SwapDetailsTooltip.LineItemLabel
-              label={`${t('swap.details.feeOnTransfer', { tokenSymbol: feeOnTransferProps.inputTokenInfo.tokenSymbol })} (${formatPercent(feeOnTransferProps.inputTokenInfo.fee.toFixed(8))})`}
+              label={`${t('swap.details.feeOnTransfer', {
+                tokenSymbol: feeOnTransferProps.inputTokenInfo.tokenSymbol,
+              })} (${formatPercent(feeOnTransferProps.inputTokenInfo.fee.toFixed(8))})`}
             />
             <SwapDetailsTooltip.LineItemValue
               value={feeOnTransferProps.inputTokenInfo.formattedAmount}
@@ -80,7 +89,9 @@ export function YouReceiveDetailsTooltip({
         {feeOnTransferProps?.outputTokenInfo.fee.greaterThan(0) && (
           <SwapDetailsTooltip.Row>
             <SwapDetailsTooltip.LineItemLabel
-              label={`${t('swap.details.feeOnTransfer', { tokenSymbol: feeOnTransferProps.outputTokenInfo.tokenSymbol })} (${formatPercent(feeOnTransferProps.outputTokenInfo.fee.toFixed(8))})`}
+              label={`${t('swap.details.feeOnTransfer', {
+                tokenSymbol: feeOnTransferProps.outputTokenInfo.tokenSymbol,
+              })} (${formatPercent(feeOnTransferProps.outputTokenInfo.fee.toFixed(8))})`}
             />
             <SwapDetailsTooltip.LineItemValue
               value={feeOnTransferProps.outputTokenInfo.formattedAmount}
@@ -89,12 +100,20 @@ export function YouReceiveDetailsTooltip({
           </SwapDetailsTooltip.Row>
         )}
         <SwapDetailsTooltip.Row>
-          <SwapDetailsTooltip.LineItemLabel label={t('fee.uniswap', { percent: formatPercent(0.25) })} />
-          <SwapDetailsTooltip.LineItemValue value={formattedSwapFee} usdValue={formattedSwapFeeAmountFiat} />
+          <SwapDetailsTooltip.LineItemLabel
+            label={t('fee.uniswap', { percent: formatPercent(0.25) })}
+          />
+          <SwapDetailsTooltip.LineItemValue
+            value={formattedSwapFee}
+            usdValue={formattedSwapFeeAmountFiat}
+          />
         </SwapDetailsTooltip.Row>
         <SwapDetailsTooltip.Row>
           <SwapDetailsTooltip.LineItemLabel label={t('common.youReceive')} />
-          <SwapDetailsTooltip.LineItemValue value={receivedAmount} usdValue={formattedOutputCurrencyUSDValue} />
+          <SwapDetailsTooltip.LineItemValue
+            value={receivedAmount}
+            usdValue={formattedOutputCurrencyUSDValue}
+          />
         </SwapDetailsTooltip.Row>
       </SwapDetailsTooltip.Content>
       <SwapDetailsTooltip.Separator />
@@ -205,7 +224,10 @@ export function MaxSlippageTooltip({
               p="$spacing4"
               style={{ animation: 'shield-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
             >
-              <Flex opacity={0.6} style={{ animation: 'shield-icon-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
+              <Flex
+                opacity={0.6}
+                style={{ animation: 'shield-icon-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
+              >
                 <ShieldCheck size="$icon.12" color="$uniswapXPurple" />
               </Flex>
             </Flex>
@@ -241,7 +263,10 @@ export function MaxSlippageTooltip({
 export function BestRouteTooltip(): JSX.Element | null {
   const { t } = useTranslation()
   const { trade } = useSwapTxContext()
-  const routes = useMemo(() => (trade && isClassic(trade) ? getRoutingDiagramEntries(trade) : []), [trade])
+  const routes = useMemo(
+    () => (trade && isClassic(trade) ? getRoutingDiagramEntries(trade) : []),
+    [trade],
+  )
 
   if (!trade || !isClassic(trade)) {
     return null
@@ -261,7 +286,11 @@ export function BestRouteTooltip(): JSX.Element | null {
       <SwapDetailsTooltip.Content>
         <SwapDetailsTooltip.Row>
           <Flex width="100%">
-            <RoutingDiagram routes={routes} currencyIn={inputAmount.currency} currencyOut={outputAmount.currency} />
+            <RoutingDiagram
+              routes={routes}
+              currencyIn={inputAmount.currency}
+              currencyOut={outputAmount.currency}
+            />
           </Flex>
         </SwapDetailsTooltip.Row>
       </SwapDetailsTooltip.Content>
@@ -289,7 +318,11 @@ export function BestRouteUniswapXTooltip(): JSX.Element {
       <SwapDetailsTooltip.Content>
         <SwapDetailsTooltip.Row>
           <SwapDetailsTooltip.LineItemLabel label={t('swap.settings.protection.title')} />
-          <SwapDetailsTooltip.LineItemValue Icon={ShieldCheck} value={t('common.active')} iconColor="$uniswapXPurple" />
+          <SwapDetailsTooltip.LineItemValue
+            Icon={ShieldCheck}
+            value={t('common.active')}
+            iconColor="$uniswapXPurple"
+          />
         </SwapDetailsTooltip.Row>
       </SwapDetailsTooltip.Content>
       <SwapDetailsTooltip.Description
@@ -307,7 +340,11 @@ export function NetworkCostTooltipClassic(): JSX.Element {
   return (
     <SwapDetailsTooltip.Outer>
       <SwapDetailsTooltip.Header
-        title={{ title: t('common.chain.networkCost', { chain: getChainInfo(derivedSwapInfo.chainId).name }) }}
+        title={{
+          title: t('common.chain.networkCost', {
+            chain: getChainInfo(derivedSwapInfo.chainId).name,
+          }),
+        }}
         logo={<NetworkLogo chainId={derivedSwapInfo.chainId} size={16} />}
       />
       <SwapDetailsTooltip.Description
@@ -324,7 +361,8 @@ export function NetworkCostTooltipUniswapX({
   uniswapXGasFeeInfo: FormattedUniswapXGasFeeInfo
 }): JSX.Element {
   const { t } = useTranslation()
-  const { approvalFeeFormatted, wrapFeeFormatted, swapFeeFormatted, inputTokenSymbol } = uniswapXGasFeeInfo
+  const { approvalFeeFormatted, wrapFeeFormatted, swapFeeFormatted, inputTokenSymbol } =
+    uniswapXGasFeeInfo
 
   return (
     <SwapDetailsTooltip.Outer>
@@ -351,7 +389,9 @@ export function NetworkCostTooltipUniswapX({
         {approvalFeeFormatted && (
           <SwapDetailsTooltip.Row>
             <SwapDetailsTooltip.LineItemLabel
-              label={t('swap.warning.networkFee.allow', { inputTokenSymbol: inputTokenSymbol ?? '' })}
+              label={t('swap.warning.networkFee.allow', {
+                inputTokenSymbol: inputTokenSymbol ?? '',
+              })}
             />
             <SwapDetailsTooltip.LineItemValue value={approvalFeeFormatted} />
           </SwapDetailsTooltip.Row>
@@ -436,8 +476,12 @@ export function SwapFeeOnTransferTooltip(props: FeeOnTransferFeeGroupProps): JSX
           />
         )}
       </SwapDetailsTooltip.Content>
-      {hasBuyFee && <FeeDetails tokenSymbol={props.outputTokenInfo.tokenSymbol} feePercent={buyFeePercent} />}
-      {hasSellFee && <FeeDetails tokenSymbol={props.inputTokenInfo.tokenSymbol} feePercent={sellFeePercent} />}
+      {hasBuyFee && (
+        <FeeDetails tokenSymbol={props.outputTokenInfo.tokenSymbol} feePercent={buyFeePercent} />
+      )}
+      {hasSellFee && (
+        <FeeDetails tokenSymbol={props.inputTokenInfo.tokenSymbol} feePercent={sellFeePercent} />
+      )}
     </SwapDetailsTooltip.Outer>
   )
 }

@@ -30,27 +30,23 @@
  * 3. 若涉及新链或 Chain 枚举：backend/src/constants/chainAddresses.ts 的 CHAIN_ID_TO_CHAIN / mapGraphqlChainToTradingApiChainId
  */
 
-import {
-  GQL_MAINNET_CHAIN_IDS,
-  GQL_TESTNET_CHAIN_IDS,
-  getGqlChainName,
-} from './universeChains.js'
 import { Chain, type GqlChainId } from '../types/chain.js'
-import { ChainId } from '../types/tradingApi.js'
 import { NetworkLayer } from '../types/chainInfo.types.js'
+import { ChainId } from '../types/tradingApi.js'
 import {
   MAINNET_CHAIN_ID,
   SUPPORTED_CHAIN_IDS,
   SUPPORTED_TESTNET_CHAIN_IDS,
   isUniverseChainId,
+  mapGraphqlChainToTradingApiChainId,
 } from './chainAddresses.js'
-import { mapGraphqlChainToTradingApiChainId } from './chainAddresses.js'
+import { GQL_MAINNET_CHAIN_IDS, GQL_TESTNET_CHAIN_IDS, getGqlChainName } from './universeChains.js'
 
 /** GQL chain name (e.g. ETHEREUM) → Chain enum，用于从 token-list-bridge-utils 的 gqlChainName 得到 Chain */
 const GQL_CHAIN_NAME_TO_CHAIN: Record<string, Chain> = Object.fromEntries(
   (Object.entries(Chain) as Array<[string, string | number]>)
     .filter(([, v]) => typeof v === 'string')
-    .map(([_, v]) => [v as string, v as Chain])
+    .map(([_, v]) => [v as string, v as Chain]),
 ) as Record<string, Chain>
 
 // ============================================================================
@@ -64,7 +60,7 @@ const GQL_CHAIN_NAME_TO_CHAIN: Record<string, Chain> = Object.fromEntries(
  * chainId → NetworkLayer（与 packages/uniswap/src/features/chains/chainInfo.ts UNIVERSE_CHAIN_INFO[id].networkLayer 一一对应）
  *
  * 前端 chainInfo.ts 每链 networkLayer：
- * - L1：Mainnet, Polygon, Bnb, Avalanche, Celo, MonadTestnet, Sepolia, Goerli
+ * - L1：Mainnet, Polygon, Bnb, Avalanche, Celo, Monad, Sepolia, Goerli
  * - L2：ArbitrumOne, Base, Blast, Optimism, Soneium, Unichain, UnichainSepolia, WorldChain, Zksync, Zora, Solana, BaseSepolia, ArbitrumSepolia
  *
  * 用于 REST/GraphQL/Trading API 等需要 L1/L2 语义时与前端一致。
@@ -72,27 +68,28 @@ const GQL_CHAIN_NAME_TO_CHAIN: Record<string, Chain> = Object.fromEntries(
 export const NETWORK_LAYER_BY_CHAIN_ID: Partial<Record<number, NetworkLayer>> = {
   // L1（chainInfo.ts networkLayer: NetworkLayer.L1）
   [MAINNET_CHAIN_ID]: NetworkLayer.L1, // Mainnet
-  56: NetworkLayer.L1,                 // Bnb
-  137: NetworkLayer.L1,                // Polygon
-  42220: NetworkLayer.L1,              // Celo
-  43114: NetworkLayer.L1,              // Avalanche
-  11155111: NetworkLayer.L1,           // Sepolia
-  1301: NetworkLayer.L1,               // MonadTestnet
-  5: NetworkLayer.L1,                  // Goerli (deprecated)
+  56: NetworkLayer.L1, // Bnb
+  137: NetworkLayer.L1, // Polygon
+  42220: NetworkLayer.L1, // Celo
+  43114: NetworkLayer.L1, // Avalanche
+  11155111: NetworkLayer.L1, // Sepolia
+  1301: NetworkLayer.L2, // Unichain Sepolia (AstrochainSepolia)
+  143: NetworkLayer.L1, // Monad
+  5: NetworkLayer.L1, // Goerli (deprecated)
   // L2（chainInfo.ts networkLayer: NetworkLayer.L2）
-  10: NetworkLayer.L2,                // Optimism
-  130: NetworkLayer.L2,               // Unichain
-  324: NetworkLayer.L2,               // Zksync
-  480: NetworkLayer.L2,                // WorldChain
-  1868: NetworkLayer.L2,              // Soneium
-  42161: NetworkLayer.L2,             // ArbitrumOne
-  8453: NetworkLayer.L2,              // Base
-  81457: NetworkLayer.L2,             // Blast
-  7777777: NetworkLayer.L2,           // Zora
-  101: NetworkLayer.L2,               // Solana
-  196: NetworkLayer.L2,               // UnichainSepolia (AstrochainSepolia)
-  84532: NetworkLayer.L2,             // Base Sepolia
-  421614: NetworkLayer.L2,             // Arbitrum Sepolia
+  10: NetworkLayer.L2, // Optimism
+  130: NetworkLayer.L2, // Unichain
+  324: NetworkLayer.L2, // Zksync
+  480: NetworkLayer.L2, // WorldChain
+  1868: NetworkLayer.L2, // Soneium
+  42161: NetworkLayer.L2, // ArbitrumOne
+  8453: NetworkLayer.L2, // Base
+  81457: NetworkLayer.L2, // Blast
+  7777777: NetworkLayer.L2, // Zora
+  101: NetworkLayer.L2, // Solana
+  196: NetworkLayer.L2, // UnichainSepolia (AstrochainSepolia)
+  84532: NetworkLayer.L2, // Base Sepolia
+  421614: NetworkLayer.L2, // Arbitrum Sepolia
 } as const
 
 /**
@@ -134,7 +131,9 @@ function chainIdsToGqlChains(chainIds: readonly number[]): GqlChainId[] {
   return chainIds
     .map((id) => getGqlChainName(id))
     .map((name) => (name ? GQL_CHAIN_NAME_TO_CHAIN[name] : undefined))
-    .filter((c): c is GqlChainId => c != null && c !== Chain.UnknownChain && c !== Chain.EthereumGoerli)
+    .filter(
+      (c): c is GqlChainId => c != null && c !== Chain.UnknownChain && c !== Chain.EthereumGoerli,
+    )
 }
 
 /**
@@ -171,12 +170,14 @@ export const ALL_NETWORKS_AGGREGATION_CHAINS: readonly Chain[] = GQL_MAINNET_CHA
  * - 未传、null、undefined、空字符串、或等于 ALL_NETWORKS_ARG → 返回 ALL_NETWORKS_ARG（走「全部网络」聚合）
  * - number 或非空 string → 返回 String(chainId)（单链）
  */
-export function normalizeChainIdForRest(
-  chainId: string | number | null | undefined
-): string {
-  if (chainId == null) {return ALL_NETWORKS_ARG}
+export function normalizeChainIdForRest(chainId: string | number | null | undefined): string {
+  if (chainId == null) {
+    return ALL_NETWORKS_ARG
+  }
   const s = typeof chainId === 'number' ? String(chainId) : String(chainId).trim()
-  if (s === '' || s === ALL_NETWORKS_ARG) {return ALL_NETWORKS_ARG}
+  if (s === '' || s === ALL_NETWORKS_ARG) {
+    return ALL_NETWORKS_ARG
+  }
   return s
 }
 
@@ -230,7 +231,9 @@ export function getEnabledChains(options: {
   const { isTestnetModeEnabled, featureFlaggedChainIds, connectedWalletChainIds } = options
   const featureFlagged = featureFlaggedChainIds
   const includeChain = (chainId: ChainId) => {
-    if (!featureFlagged.some((id) => Number(id) === Number(chainId))) {return false}
+    if (!featureFlagged.some((id) => Number(id) === Number(chainId))) {
+      return false
+    }
     if (connectedWalletChainIds != null && connectedWalletChainIds.length > 0) {
       return connectedWalletChainIds.some((id) => Number(id) === Number(chainId))
     }
@@ -239,7 +242,7 @@ export function getEnabledChains(options: {
 
   if (isTestnetModeEnabled) {
     const supportedTestnetChainIds = (SUPPORTED_TESTNET_CHAIN_IDS as readonly ChainId[]).filter(
-      (chainId) => isUniverseChainId(chainId) && includeChain(chainId)
+      (chainId) => isUniverseChainId(chainId) && includeChain(chainId),
     )
     return {
       chains: supportedTestnetChainIds,
@@ -250,7 +253,7 @@ export function getEnabledChains(options: {
   }
 
   const supportedChainIds = (SUPPORTED_CHAIN_IDS as readonly ChainId[]).filter(
-    (chainId) => isUniverseChainId(chainId) && includeChain(chainId)
+    (chainId) => isUniverseChainId(chainId) && includeChain(chainId),
   )
   const supportedGqlChains = GQL_MAINNET_CHAINS.filter((chain) => {
     const chainId = mapGraphqlChainToTradingApiChainId(chain)

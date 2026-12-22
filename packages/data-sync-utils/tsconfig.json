@@ -10,12 +10,8 @@
     "resolveJsonModule": true,
     "outDir": "dist",
     "declaration": true,
-    "types": ["node", "mocha"],
-    "paths": {
-      "@nomicfoundation/hardhat-viem": ["./node_modules/@nomicfoundation/hardhat-viem"],
-      "viem": ["./node_modules/viem"]
-    }
+    "types": ["node", "mocha"]
   },
-  "include": ["./scripts", "./test", "./hardhat.config.ts"],
-  "files": ["./hardhat.config.ts"]
+  "include": ["./scripts", "./test", "./hardhat.config.ts", "./hardhat-env.d.ts"],
+  "files": ["./hardhat.config.ts", "./hardhat-env.d.ts"]
 }

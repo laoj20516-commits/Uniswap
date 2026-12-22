@@ -7,10 +7,11 @@ declare const it: (name: string, fn: () => void | Promise<void>) => void
 declare const expect: (value: unknown) => {
   toContain: (s: string) => void
   not: { toContain: (s: string) => void }
+  toBe: (v: unknown) => void
 }
 
 import type { Data } from '../types.js'
-import { buildMetaTags } from './helpers.js'
+import { buildMetaTags, clearFetchIndexHtmlCacheForTests, fetchIndexHtml, isProcessedSpaIndexHtml } from './helpers.js'
 
 type MetaPayload = Data & { description?: string }
 
@@ -69,5 +70,34 @@ describe('buildMetaTags', () => {
     )
     expect(html).not.toContain('name="description"')
     expect(html).not.toContain('property="og:description"')
+  })
+})
+
+describe('isProcessedSpaIndexHtml', () => {
+  it('should reject CRA public template with %PUBLIC_URL%', () => {
+    expect(isProcessedSpaIndexHtml('%PUBLIC_URL%/legacy-path-redirect.js')).toBe(false)
+  })
+
+  it('should accept webpack shell with root mount point', () => {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div id="root"></div><script src="/static/js/bundle.js"></script></body></html>`
+    expect(isProcessedSpaIndexHtml(html)).toBe(true)
+  })
+})
+
+describe('fetchIndexHtml cache', () => {
+  it('should return the same shell string on back-to-back calls within TTL', async () => {
+    clearFetchIndexHtmlCacheForTests()
+    process.env.META_INDEX_HTML_CACHE_TTL_MS = '60000'
+    process.env.META_INDEX_HTML_FETCH_TIMEOUT_MS = '500'
+    // Force disk fallback: unreachable origin with short timeout.
+    process.env.META_PAGE_BASE_URL = 'http://127.0.0.1:9'
+    const a = await fetchIndexHtml()
+    const b = await fetchIndexHtml()
+    expect(a).toBe(b)
+    expect(a.length > 100).toBe(true)
+    clearFetchIndexHtmlCacheForTests()
+    delete process.env.META_INDEX_HTML_CACHE_TTL_MS
+    delete process.env.META_INDEX_HTML_FETCH_TIMEOUT_MS
+    delete process.env.META_PAGE_BASE_URL
   })
 })

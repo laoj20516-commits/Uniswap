@@ -24,14 +24,17 @@ export function SwapFee({
   const { convertFiatAmountFormatted, formatPercent, formatNumberOrString } = formatter
 
   const formattedAmountFiat =
-    swapFeeUsd && !isNaN(swapFeeUsd) ? convertFiatAmountFormatted(swapFeeUsd, NumberType.FiatGasPrice) : undefined
+    swapFeeUsd && !isNaN(swapFeeUsd)
+      ? convertFiatAmountFormatted(swapFeeUsd, NumberType.FiatGasPrice)
+      : undefined
 
   const swapFeeInfo = swapFee
     ? {
         noFeeCharged: swapFee.percent.equalTo(0),
         formattedPercent: formatPercent(swapFee.percent.toFixed()),
         formattedAmount:
-          getFormattedCurrencyAmount(currency, swapFee.amount, formatter) + getSymbolDisplayText(currency.symbol),
+          getFormattedCurrencyAmount(currency, swapFee.amount, formatter) +
+          getSymbolDisplayText(currency.symbol),
         formattedAmountFiat,
       }
     : undefined

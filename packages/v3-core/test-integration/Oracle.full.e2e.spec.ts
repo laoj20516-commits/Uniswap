@@ -9,7 +9,7 @@ import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { OracleTest } from '../typechain/test/OracleTest'
 import { expect } from '../test/shared/expect'
-import snapshotGasCost from '../test/shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { TEST_POOL_START_TIME } from '../test/shared/fixtures'
 
 describe('Oracle — full oracle (max cardinality)', function () {

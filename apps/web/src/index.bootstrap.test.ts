@@ -25,13 +25,15 @@ describe('index bootstrap ordering', () => {
     const createRootMock = jest.fn(() => ({ render: renderMock }))
 
     jest.doMock('sideEffects', () => ({}))
-    jest.doMock('utils/polyfills', () => ({}))
     jest.doMock('utils/serviceWorker', () => ({ unregister: jest.fn() }))
     jest.doMock('utils/blockedPaths', () => ({ primeBlockedPathsSnapshot: jest.fn() }))
     jest.doMock('uniswap/src/components/modals/ScrollLock.web', () => ({ initializeScrollWatcher: jest.fn() }))
     jest.doMock('indexEntryPreamble', () => ({ configureInterfaceEntryPreamble: jest.fn() }))
     jest.doMock('indexRoot', () => ({ InterfaceApplicationRoot: () => null }))
     jest.doMock('setupRive', () => ({ riveWasmReady: deferred.promise }))
+    jest.doMock('connection/bootstrapWalletPersistence', () => ({
+      bootstrapWalletPersistence: jest.fn().mockResolvedValue(undefined),
+    }))
     jest.doMock('react-dom/client', () => ({ createRoot: createRootMock }))
 
     await jest.isolateModulesAsync(async () => {

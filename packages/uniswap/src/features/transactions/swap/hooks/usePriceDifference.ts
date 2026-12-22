@@ -19,7 +19,9 @@ export type UsePriceDifferenceReturnType =
       priceDifferenceColor: ColorTokens
     }
 
-export function usePriceDifference(derivedSwapInfo?: DerivedSwapInfo): UsePriceDifferenceReturnType {
+export function usePriceDifference(
+  derivedSwapInfo?: DerivedSwapInfo,
+): UsePriceDifferenceReturnType {
   const inputPrice = derivedSwapInfo?.currencyAmountsUSDValue[CurrencyField.INPUT]?.toFixed()
   const outputPrice = derivedSwapInfo?.currencyAmountsUSDValue[CurrencyField.OUTPUT]?.toFixed()
 
@@ -41,7 +43,9 @@ export function usePriceDifference(derivedSwapInfo?: DerivedSwapInfo): UsePriceD
         priceDifferencePercentage,
         showPriceDifferenceWarning,
         priceDifferenceColor:
-          priceDifferencePercentage * -1 > PRICE_DIFFERENCE_THRESHOLD_CRITICAL ? '$statusCritical' : '$statusWarning',
+          priceDifferencePercentage * -1 > PRICE_DIFFERENCE_THRESHOLD_CRITICAL
+            ? '$statusCritical'
+            : '$statusWarning',
       }
     }
 

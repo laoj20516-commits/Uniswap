@@ -1,14 +1,13 @@
 /* eslint-env node */
-/* eslint-disable security/detect-child-process */
 // CRA 环境加载：由 Yarn patch（.yarn/patches/react-scripts-*.patch）改写 config/env.js，仅加载 monorepo 根 .env.defaults
 
 const CaseSensitivePathsPlugin = require('case-sensitive-paths-webpack-plugin')
-const { execSync } = require('child_process')
 const { readFileSync } = require('fs')
 const path = require('path')
 const { resolveDevGraphqlHttpMountPath } = require('./src/setupProxy.utils.js')
 const { resolveWebJestCacheDirectory } = require('../../config/jest-presets/jest/web-jest-cache-directory.cjs')
 const { getTamaguiWebJestModuleNameMapper } = require('../../config/jest-presets/jest/tamagui-web-jest-moduleNameMapper.cjs')
+const { getPlaywrightAppJestModuleNameMapper } = require('../../config/jest-presets/jest/playwright-app-jest-moduleNameMapper.cjs')
 const { getJestGlobalsInner } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
 const {
   REPO_PACKAGES_DIR,
@@ -22,8 +21,10 @@ const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer')
 const {
   getProductionWebpackPublicPathFromPublicUrl,
   resolveCraOneOfContainer,
+  prependAppSrcToWebpackResolveModules,
+  shouldExcludeUniswapSrcFromRnBabel,
 } = require('./craco.config.utils.cjs')
-const { createCracoNodeEnvContext } = require('./cracoNodeEnv.cjs')
+const { createCracoNodeEnvContext, applyMonorepoEnvFileOverridesToProcessEnv, applyReactAppEnvDefinePluginContract, resolveReactAppGitCommitHash, syncReactAppGitCommitHashToProcessEnv, isNodeDevelopmentEnv, isNodeProductionEnv, isStorybookWebpackBuild, EXPO_OS_WEB_DEFINE_PLUGIN_VALUE, readNodeProcessEnv } = require('./cracoNodeEnv.cjs')
 
 // Node 侧合并读取（与浏览器 `readReactAppEnvVar` 分离）；`envDefaults` 供 DefinePlugin 遍历。
 const { envDefaults, getEnvValue } = createCracoNodeEnvContext()
@@ -37,25 +38,9 @@ function getProductionWebpackPublicPath() {
   return getProductionWebpackPublicPathFromPublicUrl(getEnvValue('PUBLIC_URL'))
 }
 
-let commitHash = getEnvValue('REACT_APP_GIT_COMMIT_HASH') || 'unknown'
-if (commitHash === 'unknown') {
-  try {
-    commitHash = execSync('git rev-parse HEAD', {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      maxBuffer: 1024 * 1024,
-    })
-      .toString()
-      .trim()
-  } catch {
-    // Do not log the full Error object (execSync embeds noisy stderr); CI / Windows PATH 无 git 为常见情况。
-    console.warn(
-      '[BUILD] Unable to read git commit hash, using "unknown". Put `git` on PATH or set REACT_APP_GIT_COMMIT_HASH for reproducible builds.',
-    )
-  }
-}
-const isProduction = process.env.NODE_ENV === 'production'
-const isDev =  process.env.NODE_ENV === 'development'
+const commitHash = resolveReactAppGitCommitHash(getEnvValue)
+const isProduction = isNodeProductionEnv()
+const isDev = isNodeDevelopmentEnv()
 /** Playwright 起的 dev server：关闭 error overlay，避免拦截点击（eslint 警告也会挡交互） */
 const isPlaywrightE2E =
   process.env.PLAYWRIGHT_E2E === '1' || process.env.PLAYWRIGHT_E2E === 'true'
@@ -77,7 +62,7 @@ if (isDev) {
   process.env.WDS_SOCKET_PORT = String(devServerListenPort)
 }
 
-process.env.REACT_APP_GIT_COMMIT_HASH = commitHash
+syncReactAppGitCommitHashToProcessEnv(commitHash)
 
 // Static analyses (linting and type check) are only necessary as part of local development.
 // E2E 自起 dev server 时一并关掉：避免与 CRA 的 DISABLE_ESLINT_PLUGIN 打架（控制台 “Cannot find ESLint plugin”），并加快编译。
@@ -154,7 +139,7 @@ module.exports = {
         },
         // Default timeout: set via CLI (`craco test --testTimeout=…`) or `config/jest-presets/jest/web-root.config.cjs`.
         // Not set here — Jest 29 rejects `testTimeout` on **project** configs (repo root `projects`).
-        cacheDirectory: resolveWebJestCacheDirectory(getCacheDirectory('jest')),
+        cacheDirectory: resolveWebJestCacheDirectory(__dirname),
         transform: {
           ...Object.entries(jestConfig.transform).reduce((transform, [key, value]) => {
             if (value.match(/babel/)) {return transform}
@@ -171,12 +156,19 @@ module.exports = {
           '\\.permit2-integration\\.test\\.',
           '\\.wagmi-connectors\\.test\\.',
           'useRoutingAPITrade\\.integration\\.test',
+          // Needs local Anvil fork: `yarn test:position-token-uri:anvil` + `jest.config.position-token-uri-anvil.cjs`.
+          'usePositionTokenURI\\.anvil\\.integration\\.test',
+          // Needs local Anvil fork: `yarn test:swap-e2e-fork-gas` + `jest.config.swap-e2e-fork-gas.cjs`.
+          'swapE2eForkGas\\.integration\\.test',
           // Real local TCP (Node + express + supertest); run via `jest.config.node-http-smoke.cjs` — not with setupTests/nock.
           '\\.smoke\\.test\\.js$',
         ],
         testEnvironmentOptions: {
           url: 'http://localhost/',
         },
+        // CRA derives modulePaths from cwd; craco `createJestConfig` leaves it empty when Jest
+        // starts from the monorepo root — bare `src/*` imports then fail. Parity with jest.config.cjs.
+        modulePaths: [path.join(__dirname, 'src')],
         // 与 package.json 里的 `jest.moduleNameMapper` 合并。monorepo 短路径（如 hooks/foo）必须用 ^...$ 锚定，
         // 否则正则会匹配 node_modules 内任意包含该子串的路径（例：wagmi/.../hooks/useConnect.js → 错指到应用层 hook）。
         // 约定见 .cursor/rules/writing-tests.mdc「Jest moduleNameMapper short paths」。
@@ -185,10 +177,15 @@ module.exports = {
         moduleNameMapper: {
           ...(jestConfig.moduleNameMapper || {}),
           ...getMonorepoSdkJestModuleNameMapper(packagesDir),
+          // Upstream web alias: bare `uniswap/src/i18n` → index.web-app (no wallet i18n-setup).
+          [`^uniswap/src/i18n$`]: path.join(packagesDir, 'uniswap/src/i18n/index.web-app.ts'),
+          // NodeNext `.js` bare imports from packages/utilities (e.g. correlation → jsonObject.js)
+          [`^utilities/src/(.+)\\.js$`]: `${path.join(packagesDir, 'utilities', 'src').replace(/\\/g, '/')}/$1.ts`,
           '^react-native-reanimated$': require.resolve(
             '../../config/jest-presets/jest/jest-react-native-reanimated-shim.cjs',
             { paths: [__dirname] },
           ),
+          '^~/(.*)$': '<rootDir>/src/$1',
           'd3-array': '<rootDir>/../../node_modules/d3-array/dist/d3-array.min.js',
           '^react-native$': 'react-native-web',
           'react-native-gesture-handler': require.resolve('react-native-gesture-handler'),
@@ -197,6 +194,11 @@ module.exports = {
           '^@mswjs/interceptors/ClientRequest$': path.join(mswInterceptorsNodeDir, 'ClientRequest', 'index.js'),
           '^@mswjs/interceptors/XMLHttpRequest$': path.join(mswInterceptorsNodeDir, 'XMLHttpRequest', 'index.js'),
           '^@mswjs/interceptors/fetch$': path.join(mswInterceptorsNodeDir, 'fetch', 'index.js'),
+          // App-local `playwright/{fixtures,mocks,anvil,utils,selectors}` — same contract as
+          // register-module-aliases.cjs (npm `playwright` otherwise shadows baseUrl: src).
+          ...getPlaywrightAppJestModuleNameMapper(),
+          // Cypress fixture JSON under `apps/web/cypress/fixtures` (tsconfig.paths.json baseUrl is app root).
+          '^cypress/fixtures/(.*)$': '<rootDir>/cypress/fixtures/$1',
           ...tamaguiWebMapper,
         },
         // 相对路径 `./foo.js` → `foo.ts` 只能靠 resolver（moduleNameMapper 匹配不到不含包名的 request），见 jest-permit2-resolver.cjs
@@ -207,51 +209,11 @@ module.exports = {
   },
   webpack: {
     plugins: [
-      // 从 .env.defaults 注入环境变量到 DefinePlugin（统一配置源）
-      // process.env 优先，然后是 .env.defaults 中的值
-
-      // 自动收集所有 REACT_APP_* 变量（统一从 env.defaults 获取）
-      // 如果用户需要覆盖，可以通过设置 process.env 来实现（但通常不需要）
-      (() => {
-        const reactAppEnvVars = {}
-
-        // 从 env.defaults 收集所有 REACT_APP_* 变量（统一配置源）
-        // 如果 process.env 中存在同名变量，则使用 process.env（允许临时覆盖）
-        Object.keys(envDefaults).forEach((key) => {
-          if (key.startsWith('REACT_APP_')) {
-            // 与顶部 getEnvValue（cracoNodeEnv）一致：process.env 声明优先（含空字符串），否则 env.defaults
-            const value = getEnvValue(key)
-            // 即使值为空字符串也注入，因为某些变量可能是有意设置为空字符串
-            if (value !== undefined) {
-              reactAppEnvVars[`process.env.${key}`] = JSON.stringify(value)
-            }
-          }
-        })
-
-        // 处理 process.env 中存在但 env.defaults 中不存在的 REACT_APP_* 变量
-        // （这种情况很少见，但为了兼容性保留）
-        Object.keys(process.env).forEach((key) => {
-          if (key.startsWith('REACT_APP_') && !envDefaults[key]) {
-            reactAppEnvVars[`process.env.${key}`] = JSON.stringify(process.env[key])
-          }
-        })
-
-        // 显式设置特殊变量（有默认值的或需要特殊处理的）
-        // REACT_APP_SPENDER_ADDRESS: 如果不存在，使用 env.defaults 或硬编码默认值
-        if (!reactAppEnvVars['process.env.REACT_APP_SPENDER_ADDRESS']) {
-          const value = envDefaults['REACT_APP_SPENDER_ADDRESS'] || '0x000000000022d473030f116ddee9f6b43ac78ba3'
-          reactAppEnvVars['process.env.REACT_APP_SPENDER_ADDRESS'] = JSON.stringify(value)
-        }
-        // REACT_APP_GIT_COMMIT_HASH: 总是使用计算出的 commitHash
-        reactAppEnvVars['process.env.REACT_APP_GIT_COMMIT_HASH'] = JSON.stringify(commitHash)
-
-        return new DefinePlugin({
-          __DEV__: isDev,
-          'process.env.EXPO_OS': '"web"',
-          // 自动注入所有 REACT_APP_* 变量（统一从 env.defaults 或 process.env 读取）
-          ...reactAppEnvVars,
-        })
-      })(),
+      // REACT_APP_* 在 webpack.configure 中合并进 CRA 的 DefinePlugin（env.js 加载后再注入，避免与 .env.defaults 冲突）
+      new DefinePlugin({
+        __DEV__: isDev,
+        'process.env.EXPO_OS': EXPO_OS_WEB_DEFINE_PLUGIN_VALUE,
+      }),
       // Webpack 5 does not polyfill node globals, so we do so for those necessary:
       new ProvidePlugin({
         // - react-markdown requires process.cwd
@@ -284,6 +246,14 @@ module.exports = {
       }),
     ],
     configure: (webpackConfig) => {
+      // CRA env.js 仅加载 .env.defaults；在此应用 .env.local 后再 patch DefinePlugin，避免重复/冲突注入。
+      applyMonorepoEnvFileOverridesToProcessEnv()
+      applyReactAppEnvDefinePluginContract(webpackConfig, {
+        envDefaults,
+        getEnvValue,
+        commitHash,
+      })
+
       // 配置 output.publicPath 以确保 chunk 文件正确加载
       // 开发环境：使用相对路径或空字符串（webpack dev server 会自动处理）
       // 生产环境：使用相对路径，确保 chunk 文件可以从正确的位置加载
@@ -295,14 +265,19 @@ module.exports = {
         webpackConfig.output.publicPath = isProduction ? getProductionWebpackPublicPath() : '/'
       }
 
+      // Match upstream Vite: `.web-app` before `.web` so web-app-specific modules win.
       webpackConfig.resolve.extensions.unshift('.web.tsx')
       webpackConfig.resolve.extensions.unshift('.web.ts')
       webpackConfig.resolve.extensions.unshift('.web.js')
+      webpackConfig.resolve.extensions.unshift('.web-app.tsx')
+      webpackConfig.resolve.extensions.unshift('.web-app.ts')
+      webpackConfig.resolve.extensions.unshift('.web-app.js')
 
       // Storybook runs `webpack` in production mode for static output; skip default analyzer noise.
-      if (isProduction && process.env.STORYBOOK !== '1') {
+      if (isProduction && !isStorybookWebpackBuild()) {
         // Configure bundle analysis based on environment variable
-        const analyzerMode = process.env.UNISWAP_ANALYZE_BUNDLE_SIZE === 'static' ? 'static' : 'json'
+        const bundleAnalyzeMode = readNodeProcessEnv('UNISWAP_ANALYZE_BUNDLE_SIZE')
+        const analyzerMode = bundleAnalyzeMode === 'static' ? 'static' : 'json'
         const analyzerConfig = {
           analyzerMode,
           ...(analyzerMode === 'static' && {
@@ -316,7 +291,7 @@ module.exports = {
         webpackConfig.plugins.push(new BundleAnalyzerPlugin(analyzerConfig))
 
         // Only include stats configuration if not in static analyzer mode
-        if (process.env.UNISWAP_ANALYZE_BUNDLE_SIZE !== 'static') {
+        if (bundleAnalyzeMode !== 'static') {
           webpackConfig.profile = true
           webpackConfig.stats = {
             usedExports: true,
@@ -369,6 +344,19 @@ module.exports = {
           return true
         })
 
+      // Node-only Jest helpers (`*.node.ts`, `undici`) must never enter the CRA graph.
+      // Babel strips `webpackIgnore` magic comments, so dynamic `require('./foo.node')` still bundles.
+      webpackConfig.plugins.push(
+        new IgnorePlugin({
+          resourceRegExp: /[/\\][^/\\]+\.node\.tsx?$/,
+        }),
+        new IgnorePlugin({
+          checkResource(resource) {
+            return resource === 'undici' || resource.startsWith('undici/')
+          },
+        }),
+      )
+
       // Configure webpack externals to handle react-native-web
       webpackConfig.externals = webpackConfig.externals || {}
       if (typeof webpackConfig.externals === 'object') {
@@ -389,7 +377,8 @@ module.exports = {
       })
 
       // TypeScript ESM 源码常用 `import './x.js'`，磁盘上实为 `x.ts`。不配置则 webpack 找不到模块，
-      // 会表现为整包 “module has no exports”（v3-sdk 等仍 alias 到 src 时必现；permit2 经 @uniswap/permit2-sdk shim dist 再 re-export @laotl5342）。
+      // 会表现为整包 “module has no exports”（v3-sdk 等仍 alias 到 src 时必现）。
+      // permit2：官方 Uniswap/sdks 布局 dist/esm/src（与 package exports.import 一致）。
       //
       // **顺序必须是 `.js` 优先**：若写成 `['.ts', '.tsx', '.js']`，在同时存在 `dist/foo.js` 与 `src/foo.ts`
       //（例如 `@tamagui/static`）时会错误命中源码，`tamagui-loader` → `@tamagui/static` 会走到 `src/*.ts` + esbuild-register 崩。
@@ -405,6 +394,17 @@ module.exports = {
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {
         alias: {
           ...webpackConfig.resolve.alias,
+          // Match Uniswap/interface `~/` → `src/` for features/Liquidity chart sync.
+          '~': path.resolve(__dirname, 'src'),
+          // Upstream: exact alias so web does not import wallet `i18n-setup` (mobile/extension keep default index.ts).
+          'uniswap/src/i18n$': path.resolve(__dirname, '../../packages/uniswap/src/i18n/index.web-app.ts'),
+          // Webpack: package `types` is index.d.mts re-exporting missing ./index.js (Tamagui extractor avoids the package via Button Trans detection).
+          'react-i18next$': path.join(
+            path.dirname(require.resolve('react-i18next/package.json')),
+            'dist',
+            'es',
+            'index.js',
+          ),
           // Userland punycode (align with idna-uts46-hx patch). Vite/Rspack: config/bundler-punycode-alias.examples.md
           punycode: require.resolve('punycode/punycode.js'),
           /** 与根 resolutions 一致，强制单一物理包，避免控制台 “Detected multiple Jotai instances” */
@@ -494,7 +494,7 @@ module.exports = {
         components: ['ui'],
         // add files here that should be parsed by the compiler from within any of the apps/*
         importsWhitelist: ['constants.js'],
-        disableExtraction: process.env.NODE_ENV === 'development',
+        disableExtraction: isDev,
       }
 
       /** Reanimated Babel plugin entry — must stay last in any `plugins` array that includes other plugins. */
@@ -554,12 +554,7 @@ module.exports = {
         // Babel transpiles to cjs so any code that requires tree-shaking of it's dependencies
         // must be excluded here and processed by swc instead.
         // The downstream dependency that we need to be tree-shaken is listed next to each exclude.
-        exclude: (path) => [
-          'chains', // viem chains
-          'transactions/swap/types', // uniswap sdks
-          'data/rest', // connectrpc
-          'i18n' // i18next
-        ].some(p => path.includes(p)),
+        exclude: shouldExcludeUniswapSrcFromRnBabel,
         options: {
           presets: ['module:@react-native/babel-preset'],
           plugins: [
@@ -722,21 +717,31 @@ module.exports = {
 
       // App bundle only: drop stories from `craco build`. Storybook applies the same `configure()`
       // hook — must not ignore stories there (set `STORYBOOK=1` in `.storybook/main.ts`).
-      if (process.env.STORYBOOK !== '1') {
+      if (!isStorybookWebpackBuild()) {
         webpackConfig.module.rules.push({
           test: /\.stories\.[tj]sx?$|\.mdx$/,
           use: 'ignore-loader',
         })
       }
 
-      if (process.env.UNISWAP_ANALYZE_BUNDLE_SIZE) {
+      const bundleAnalyzeMode = readNodeProcessEnv('UNISWAP_ANALYZE_BUNDLE_SIZE')
+      if (bundleAnalyzeMode) {
         webpackConfig.plugins.push(
           new BundleAnalyzerPlugin({
-            analyzerMode: process.env.UNISWAP_ANALYZE_BUNDLE_SIZE,
+            analyzerMode: bundleAnalyzeMode,
             openAnalyzer: true,
             reportFilename: 'bundle-report.html',
           })
         );
+      }
+
+      // Last: `baseUrl: "."` must not strip CRA-style `src/` short imports. ESM graph uses
+      // `resolve.byDependency.esm` (see overlay: only node_modules). Keep baseUrl as app root.
+      const resolveModules = prependAppSrcToWebpackResolveModules(webpackConfig, __dirname)
+      if (isDev) {
+        // Prove cold start picked up craco resolve (HMR does not reload this file).
+        // eslint-disable-next-line no-console -- intentional one-shot boot signal
+        console.log('[CRACO] resolve.modules[0] (app src):', resolveModules[0])
       }
 
       return webpackConfig
@@ -750,6 +755,7 @@ module.exports = {
         pathname: wdsSocketPath,
         port: devServerListenPort,
       },
+      // Playwright: disable overlay so it does not intercept clicks. Otherwise use CRA default overlay.
       ...(isPlaywrightE2E ? { overlay: false } : {}),
     },
     // 配置 devMiddleware.publicPath 以确保 chunk 文件正确加载
@@ -757,18 +763,13 @@ module.exports = {
     devMiddleware: {
       publicPath: '/',
     },
-    // 配置 historyApiFallback，排除 API 路径，避免拦截 /v2/ 等 API 请求
-    // 注意：setupProxy.js 会在 historyApiFallback 之前处理 API 请求
-    // 但为了双重保险，我们在 rewrites 中明确排除这些路径
+    // SPA fallback 必须指向 webpack 内存中的入口（`/`），不能写 `/index.html`：
+    // 否则会直出 public/index.html 模板，EJS / %PUBLIC_URL% 未替换 → 页面白屏。
     historyApiFallback: {
       disableDotRule: true,
-      // 使用 rewrites 明确排除 API 路径
-      // 如果路径匹配 API 路径，不进行 fallback（让代理处理或返回 404）
-      // 其他路径 fallback 到 index.html（用于 SPA 路由）
+      index: '/',
       rewrites: [
-        // 不匹配 API 路径，让它们自然返回 404（由代理处理）
-        // 只匹配非 API 路径，fallback 到 index.html
-        { from: /^(?!\/v2\/|\/v1\/|\/api\/|\/wc-relay).*$/, to: '/index.html' }
+        { from: /^(?!\/v2\/|\/v1\/|\/api\/|\/wc-relay).*$/, to: '/' },
       ],
     },
     // GraphQL 订阅：graphql-ws 走 ws://localhost:PORT/v1/graphql，须把 HTTP upgrade 转到后端（与 setupProxy 同一代理实例）。

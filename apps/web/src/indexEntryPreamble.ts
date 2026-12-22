@@ -1,5 +1,10 @@
 import { configureReanimatedLogger } from 'react-native-reanimated'
-import { isTestEnv } from 'utilities/src/environment/env'
+import {
+  isLoopbackBrowserHostname,
+  isLocalWebDevServerPage,
+  isSecureBrowserPage,
+} from 'utilities/src/environment/browserDom'
+import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 import { getLogger } from 'utilities/src/logger/logger'
 import { matchRecoverableWsInterruptionError } from 'graphql/data/isRecoverableWsInterruptionError'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
@@ -46,7 +51,7 @@ export function serializeUnknownReasonForDev(reason: unknown): string {
  * CRA/webpack dev overlay displays non-{@link Error} rejection reasons as `[object Object]`.
  * When we must surface the rejection, wrap plain objects in an {@link Error} with a serialized message.
  */
-export function coercePlainUnhandledRejectionToError(reason: unknown): Error | null {
+function coercePlainUnhandledRejectionToError(reason: unknown): Error | null {
   if (reason === null || typeof reason !== 'object' || reason instanceof Error) {
     return null
   }
@@ -249,15 +254,23 @@ export function configureInterfaceEntryPreamble(): void {
     window.ethereum.autoRefreshOnNetworkChange = false
   }
 
-  if (
-    process.env.NODE_ENV === 'development' &&
-    window.location.protocol === 'https:' &&
-    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
-    window.location.port === '3000'
-  ) {
-    const next = new URL(window.location.href)
-    next.protocol = 'http:'
-    window.location.replace(next.toString())
+  // Local CRA (`yarn web start`): canonicalize to http://localhost:3000 for WebAuthn rpId.
+  // Env / loopback / default port all come from `utilities/src/environment` (same as the rest of web).
+  if (isDevEnv() && isLocalWebDevServerPage()) {
+    if (isSecureBrowserPage() && isLoopbackBrowserHostname(window.location.hostname)) {
+      // WebAuthn accepts localhost as a secure context over HTTP. Local HTTPS is unsupported by
+      // the official dev stack and can also leave the browser on an origin different from rpId.
+      // Preserve the host on this hop; an IP-literal URL is normalized after the HTTP reload.
+      const next = new URL(window.location.href)
+      next.protocol = 'http:'
+      window.location.replace(next.toString())
+    } else if (window.location.protocol === 'http:' && window.location.hostname === '127.0.0.1') {
+      // Chromium rejects IP-literal WebAuthn rpIds. The backend challenge and all official local
+      // entry points use `localhost`, so canonicalize the browser origin before React mounts.
+      const next = new URL(window.location.href)
+      next.hostname = 'localhost'
+      window.location.replace(next.toString())
+    }
   }
 
   if (__DEV__ && !isTestEnv()) {

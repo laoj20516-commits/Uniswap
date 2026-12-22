@@ -1,7 +1,11 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import axios from '@laotl5342/axios'
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FOR_API_HEADERS } from 'uniswap/src/features/fiatOnRamp/constants'
+import {
+  FOR_GATEWAY_POST_SEGMENT,
+  forApiRelativePostUrl,
+} from 'uniswap/src/features/fiatOnRamp/forApiGatewayPaths'
 import {
   FORGetCountryResponse,
   FORQuote,
@@ -24,7 +28,6 @@ import {
   OffRampWidgetUrlRequest,
   RampDirection,
 } from 'uniswap/src/features/fiatOnRamp/types'
-import { FOR_GATEWAY_POST_SEGMENT, forApiRelativePostUrl } from 'uniswap/src/features/fiatOnRamp/forApiGatewayPaths'
 import { transformPaymentMethods } from 'uniswap/src/features/fiatOnRamp/utils'
 
 /**
@@ -125,7 +128,10 @@ export const fiatOnRampAggregatorApi = createApi({
     fetchFn: fiatOnRampFetchFn,
   }),
   endpoints: (builder) => ({
-    fiatOnRampAggregatorCountryList: builder.query<FORSupportedCountriesResponse, FORSupportedCountriesRequest>({
+    fiatOnRampAggregatorCountryList: builder.query<
+      FORSupportedCountriesResponse,
+      FORSupportedCountriesRequest
+    >({
       query: (request) => ({
         url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.SupportedCountries),
         body: withDefaultOnRampRampDirection(request),
@@ -165,7 +171,10 @@ export const fiatOnRampAggregatorApi = createApi({
       }),
       keepUnusedDataFor: 60 * 60, // 1 hour
     }),
-    fiatOnRampAggregatorSupportedTokens: builder.query<FORSupportedTokensResponse, FORSupportedTokensRequest>({
+    fiatOnRampAggregatorSupportedTokens: builder.query<
+      FORSupportedTokensResponse,
+      FORSupportedTokensRequest
+    >({
       query: (request) => ({
         url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.SupportedTokens),
         body: withDefaultOnRampRampDirection(request),
@@ -189,7 +198,10 @@ export const fiatOnRampAggregatorApi = createApi({
         method: 'POST',
       }),
     }),
-    fiatOnRampAggregatorTransferWidget: builder.query<FORWidgetUrlResponse, FORTransferWidgetUrlRequest>({
+    fiatOnRampAggregatorTransferWidget: builder.query<
+      FORWidgetUrlResponse,
+      FORTransferWidgetUrlRequest
+    >({
       query: (request) => ({
         url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.TransferWidgetUrl),
         body: request,
@@ -199,23 +211,22 @@ export const fiatOnRampAggregatorApi = createApi({
     /**
      * Fetches a fiat onramp transaction by its ID. sessionId is required.
      */
-    fiatOnRampAggregatorTransaction: builder.query<
-      FORTransactionResponse,
-      FORTransactionRequest
-    >({
+    fiatOnRampAggregatorTransaction: builder.query<FORTransactionResponse, FORTransactionRequest>({
       query: (request) => ({
         url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.Transaction),
         body: request,
         method: 'POST',
       }),
     }),
-    fiatOnRampAggregatorOffRampWidget: builder.query<FORWidgetUrlResponse, OffRampWidgetUrlRequest>({
-      query: (request) => ({
-        url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.OffRampWidgetUrl),
-        body: request,
-        method: 'POST',
-      }),
-    }),
+    fiatOnRampAggregatorOffRampWidget: builder.query<FORWidgetUrlResponse, OffRampWidgetUrlRequest>(
+      {
+        query: (request) => ({
+          url: forApiRelativePostUrl(FOR_GATEWAY_POST_SEGMENT.OffRampWidgetUrl),
+          body: request,
+          method: 'POST',
+        }),
+      },
+    ),
     fiatOnRampAggregatorOffRampTransferDetails: builder.query<
       OffRampTransferDetailsResponse,
       OffRampTransferDetailsRequest

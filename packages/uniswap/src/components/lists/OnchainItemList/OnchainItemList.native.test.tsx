@@ -1,22 +1,28 @@
+import { act, screen, waitFor } from '@testing-library/react-native'
+import { Token } from '@uniswap/sdk-core'
 import type { MutableRefObject } from 'react'
 import { Text } from 'react-native'
-import { Token } from '@uniswap/sdk-core'
-import { act, screen, waitFor } from '@testing-library/react-native'
 import type { ReactTestInstance } from 'react-test-renderer'
-import { getStickyHeaderIndicesForProcessedRows } from 'uniswap/src/components/lists/OnchainItemList/getStickyHeaderIndicesForProcessedRows'
-import { OnchainItemList } from 'uniswap/src/components/lists/OnchainItemList/OnchainItemList.native'
-import {
-  ProcessedRowType,
-  processSectionsToRows,
-} from 'uniswap/src/components/lists/OnchainItemList/processSectionsToRows'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
 import {
   OnchainItemListOptionType,
   type OnchainItemListOption,
   type TokenOption,
 } from 'uniswap/src/components/lists/items/types'
+import { getStickyHeaderIndicesForProcessedRows } from 'uniswap/src/components/lists/OnchainItemList/getStickyHeaderIndicesForProcessedRows'
+import type {
+  ItemRowInfo,
+  OnchainItemListRef,
+} from 'uniswap/src/components/lists/OnchainItemList/OnchainItemList'
+import { OnchainItemList } from 'uniswap/src/components/lists/OnchainItemList/OnchainItemList.native'
+import {
+  ProcessedRowType,
+  processSectionsToRows,
+} from 'uniswap/src/components/lists/OnchainItemList/processSectionsToRows'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import type { ItemRowInfo, OnchainItemListRef } from 'uniswap/src/components/lists/OnchainItemList/OnchainItemList'
 import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
 import { renderWithProviders } from 'uniswap/src/test/render'
 
@@ -35,7 +41,8 @@ function findOnchainFlashListInstance(root: ReactTestInstance): ReactTestInstanc
       props.estimatedItemSize === 64 &&
       Array.isArray(data) &&
       data.some(
-        (row: { type?: string }) => row?.type === ProcessedRowType.Header || row?.type === ProcessedRowType.Item,
+        (row: { type?: string }) =>
+          row?.type === ProcessedRowType.Header || row?.type === ProcessedRowType.Item,
       )
     ) {
       return node
@@ -124,7 +131,11 @@ describe('OnchainItemList (native)', () => {
     const view = renderWithProviders(
       <OnchainItemList
         sections={sections}
-        keyExtractor={(item) => (!Array.isArray(item) && item.type === OnchainItemListOptionType.Token ? item.currencyInfo.currencyId : 'x')}
+        keyExtractor={(item) =>
+          !Array.isArray(item) && item.type === OnchainItemListOptionType.Token
+            ? item.currencyInfo.currencyId
+            : 'x'
+        }
         renderItem={(info) =>
           !Array.isArray(info.item) && info.item.type === OnchainItemListOptionType.Token ? (
             <Text>{info.item.currencyInfo.currencyId}</Text>
@@ -138,7 +149,9 @@ describe('OnchainItemList (native)', () => {
     await waitFor(() => {
       const list = view.UNSAFE_root && findOnchainFlashListInstance(view.UNSAFE_root)
       expect(list).toBeTruthy()
-      const itemRow = list!.props.data.find((row: { type: ProcessedRowType }) => row.type === ProcessedRowType.Item)
+      const itemRow = list!.props.data.find(
+        (row: { type: ProcessedRowType }) => row.type === ProcessedRowType.Item,
+      )
       expect(itemRow).toBeDefined()
       const index = list!.props.data.indexOf(itemRow)
       expect(list!.props.keyExtractor(itemRow, index)).toContain(mockCurrencyInfo.currencyId)
@@ -186,7 +199,9 @@ describe('OnchainItemList (native)', () => {
     const sections = [tokenSection(OnchainItemSectionName.YourTokens, [mockTokenOption], 'Hdr')]
     const processed = processSectionsToRows(sections)
 
-    const view = renderWithProviders(<OnchainItemList sections={sections} renderItem={() => <Text>t</Text>} />)
+    const view = renderWithProviders(
+      <OnchainItemList sections={sections} renderItem={() => <Text>t</Text>} />,
+    )
 
     await waitFor(() => {
       const list = view.UNSAFE_root && findOnchainFlashListInstance(view.UNSAFE_root)
@@ -200,7 +215,9 @@ describe('OnchainItemList (native)', () => {
       flashList.props.overrideItemLayout(layoutHeader, headerRow)
       expect(layoutHeader.size).toBe(52)
 
-      const suggestedSection = tokenSection(OnchainItemSectionName.SuggestedTokens, [mockTokenOption])
+      const suggestedSection = tokenSection(OnchainItemSectionName.SuggestedTokens, [
+        mockTokenOption,
+      ])
       const suggestedProcessed = processSectionsToRows([suggestedSection])
       const suggestedHeader = suggestedProcessed.find((r) => r.type === ProcessedRowType.Header)
       expect(suggestedHeader).toBeDefined()

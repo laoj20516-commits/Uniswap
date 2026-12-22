@@ -12,7 +12,11 @@ import {
   TransactionListQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { FORMAT_DATE_MONTH, FORMAT_DATE_MONTH_YEAR, LocalizedDayjs } from 'uniswap/src/features/language/localizedDayjs'
+import {
+  FORMAT_DATE_MONTH,
+  FORMAT_DATE_MONTH_YEAR,
+  LocalizedDayjs,
+} from 'uniswap/src/features/language/localizedDayjs'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
@@ -54,7 +58,9 @@ export function formatTransactionsByDate(
   // Segment by time periods.
   const [pending, todayTransactionList, yesterdayTransactionList, olderThan24HTransactionList] = (
     transactions ?? []
-  ).reduce<[TransactionDetails[], TransactionDetails[], TransactionDetails[], TransactionDetails[]]>(
+  ).reduce<
+    [TransactionDetails[], TransactionDetails[], TransactionDetails[], TransactionDetails[]]
+  >(
     (accum, item) => {
       if (
         // Want all incomplete transactions
@@ -236,8 +242,8 @@ export function deriveCurrencyAmountFromAssetResponse(
     tokenStandard === TokenStandard.Native
       ? NativeCurrency.onChain(chainId)
       : address && decimals
-        ? new Token(chainId, address, decimals)
-        : undefined
+      ? new Token(chainId, address, decimals)
+      : undefined
 
   const currencyAmount = getCurrencyAmount({
     value: quantity,
@@ -277,7 +283,9 @@ export function getAddressFromAsset({
  * @param transactedValue Transacted value amount from TokenTransfer API response
  * @returns parsed USD value as a number if currency is of type USD
  */
-export function parseUSDValueFromAssetChange(transactedValue: Maybe<Partial<Amount>>): number | undefined {
+export function parseUSDValueFromAssetChange(
+  transactedValue: Maybe<Partial<Amount>>,
+): number | undefined {
   return transactedValue?.currency === Currency.Usd ? transactedValue.value ?? undefined : undefined
 }
 

@@ -27,15 +27,20 @@ export function BaseQuoteFiatAmount({
     <>
       <Text variant={variant ?? 'body3'} color="$neutral1">
         {formatPrice({ price, type: NumberType.TokenTx })} {quote?.symbol} = 1 {base?.symbol}
-      </Text>{' '}
-      <Text variant={variant ?? 'body3'} color="$neutral2">
-        (
-        {formatCurrencyAmount({
-          amount: usdPrice,
-          type: NumberType.FiatTokenPrice,
-        })}
-        )
       </Text>
+      {usdPrice != null ? (
+        <>
+          {' '}
+          <Text variant={variant ?? 'body3'} color="$neutral2">
+            (
+            {formatCurrencyAmount({
+              amount: usdPrice,
+              type: NumberType.FiatTokenPrice,
+            })}
+            )
+          </Text>
+        </>
+      ) : null}
     </>
   )
 }

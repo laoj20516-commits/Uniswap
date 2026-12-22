@@ -48,7 +48,9 @@ export function TransactionModalInnerContainer({
   return <Flex fill={fullscreen}>{children}</Flex>
 }
 
-export function TransactionModalFooterContainer({ children }: TransactionModalFooterContainerProps): JSX.Element {
+export function TransactionModalFooterContainer({
+  children,
+}: TransactionModalFooterContainerProps): JSX.Element {
   return (
     <Flex animation="fast" animateEnter="fadeInDown" position="relative" pt="$spacing24">
       {children}

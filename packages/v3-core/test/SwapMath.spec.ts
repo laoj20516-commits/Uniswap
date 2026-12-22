@@ -3,7 +3,7 @@ import { ethers } from 'hardhat'
 import { SwapMathTest } from '../typechain/test/SwapMathTest'
 
 import { expect } from './shared/expect'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { encodePriceSqrt, expandTo18Decimals } from './shared/utilities'
 import { SqrtPriceMathTest } from '../typechain/test/SqrtPriceMathTest'
 

@@ -117,14 +117,16 @@ export function usePoolData(
     skip: !isLikelyAddress,
     errorPolicy: 'all',
   })
+  const v4PoolResolved = !loadingV4 && Boolean(dataV4?.v4Pool)
+  const v3PoolResolved = !loadingV3 && Boolean(dataV3?.v3Pool)
   const {
     loading: loadingV2,
     error: errorV2,
     data: dataV2,
   } = useV2PairQuery({
     variables: { chain, address: poolIdOrAddress },
-    // Align with V3: `chain` already uses `defaultChainId` when `chainId` is omitted.
-    skip: !isLikelyAddress,
+    // Skip when a higher protocol version already resolved — avoids redundant v2Pair work on v3 PDP URLs.
+    skip: !isLikelyAddress || v4PoolResolved || v3PoolResolved,
     errorPolicy: 'all',
   })
 

@@ -1,5 +1,8 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { ensip11EvmCoinType, universeChainIdToEnsAddrCoinType } from 'uniswap/src/features/ens/ensCoinType'
+import {
+  ensip11EvmCoinType,
+  universeChainIdToEnsAddrCoinType,
+} from 'uniswap/src/features/ens/ensCoinType'
 import { SLIP44_SOLANA_ENS_COIN_TYPE } from 'uniswap/src/features/ens/ensSlip44Solana'
 
 describe('ensCoinType', () => {
@@ -17,7 +20,9 @@ describe('ensCoinType', () => {
     })
 
     it('should return SLIP-44 501 for Solana', () => {
-      expect(universeChainIdToEnsAddrCoinType(UniverseChainId.Solana)).toBe(SLIP44_SOLANA_ENS_COIN_TYPE)
+      expect(universeChainIdToEnsAddrCoinType(UniverseChainId.Solana)).toBe(
+        SLIP44_SOLANA_ENS_COIN_TYPE,
+      )
     })
 
     it('should return ENSIP-11 coin type for Base', () => {

@@ -1,0 +1,27 @@
+{
+  "extends": "../tsconfig.paths.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowJs": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ESNext"],
+    "types": ["@cloudflare/workers-types", "jest"]
+  },
+  "include": [
+    "./**/*.ts",
+    "./**/*.tsx",
+    "types.d.ts",
+    "../src/shared-cloud/**/*.ts",
+    "../src/constants/tokens.ts",
+    "../src/test-utils/mocked.tsx"
+  ],
+  "exclude": ["**/node_modules", "**/.wrangler"]
+}

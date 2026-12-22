@@ -1,29 +1,31 @@
+import { waitFor } from '@testing-library/react-native'
 import { CurrencyAmount, TradeType, WETH9 } from '@uniswap/sdk-core'
-import { encodeSqrtRatioX96 } from '@uniswap/v3-sdk'
-import { act, waitFor } from '@testing-library/react-native'
-import { notifyManager } from '@tanstack/query-core'
-import * as TradingApiClient from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { encodeSqrtRatioX96 } from '@laotl5342/v3-sdk'
+import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
+import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
 import type {
   ClassicQuoteResponse,
   DiscriminatedQuoteResponse,
 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import * as TradingApiClient from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import {
   ChainId,
   ProtocolItems,
   Routing,
   TradeType as TradingApiTradeType,
 } from 'uniswap/src/data/tradingApi/__generated__/index'
-import { FeeType, type GasEstimateEip1559 } from 'uniswap/src/data/tradingApi/types'
-import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
-import { DEFAULT_GAS_STRATEGY } from 'uniswap/src/features/gas/hooks'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
-import { NATIVE_ADDRESS_FOR_TRADING_API } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { useTrade } from 'uniswap/src/features/transactions/swap/hooks/useTrade'
-import { renderHook } from 'uniswap/src/test/test-utils'
-import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
 import type { V3PoolInRoute } from 'uniswap/src/data/tradingApi/__generated__/models/V3PoolInRoute'
+import { FeeType, type GasEstimateEip1559 } from 'uniswap/src/data/tradingApi/types'
 import type { TradingApiClassicQuote } from 'uniswap/src/data/tradingApi/types/tradingApiClassicQuote'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { DEFAULT_GAS_STRATEGY } from 'uniswap/src/features/gas/hooks'
+import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
+import { STABLECOIN_AMOUNT_OUT } from 'uniswap/src/features/transactions/hooks/spotPrice'
+import { useTrade } from 'uniswap/src/features/transactions/swap/hooks/useTrade'
+import { ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
+import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
+import { NATIVE_ADDRESS_FOR_TRADING_API } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import { renderHook } from 'uniswap/src/test/test-utils'
 
 const CHAIN = UniverseChainId.Mainnet
 const ETH = NativeCurrency.onChain(CHAIN)
@@ -32,6 +34,10 @@ const WETH = WETH9[1]!
 
 const INPUT_RAW = '1000000000000000000'
 const OUTPUT_RAW = '2000000000'
+/** Matches {@link createMockClassicEthUsdcPriceTrade} / USD spot API legs (1 ETH → 3000 USDC). */
+const USD_SPOT_ETH_IN_RAW = '1000000000000000000'
+const USD_SPOT_USDC_OUT_RAW = '3000000000'
+const USD_SPOT_STABLE_OUT = STABLECOIN_AMOUNT_OUT[CHAIN]
 
 function buildGasEstimate(): GasEstimateEip1559 {
   return {
@@ -60,13 +66,13 @@ function buildV3EthToUsdcHop(): V3PoolInRoute {
       address: WETH.address,
       chainId: CHAIN,
       symbol: 'WETH',
-      decimals: 18,
+      decimals: '18',
     },
     tokenOut: {
       address: USDC.address,
       chainId: CHAIN,
       symbol: 'USDC',
-      decimals: 6,
+      decimals: '6',
     },
     amountIn: INPUT_RAW,
     amountOut: OUTPUT_RAW,
@@ -78,7 +84,8 @@ function buildClassicQuoteBase(tradeType: TradingApiTradeType): TradingApiClassi
     chainId: ChainId._1,
     route: [[buildV3EthToUsdcHop()]],
     routeString: 'WETH -> USDC',
-    quoteId: tradeType === TradingApiTradeType.EXACT_INPUT ? 'test-quote-1' : 'test-quote-exact-out',
+    quoteId:
+      tradeType === TradingApiTradeType.EXACT_INPUT ? 'test-quote-1' : 'test-quote-exact-out',
     blockNumber: '1',
     gasUseEstimate: '150000',
     gasPrice: '30000000000',
@@ -123,26 +130,32 @@ function buildClassicEmptyRouteQuote(): ClassicQuoteResponse {
   }
 }
 
+/** Empty `route`, amounts on quote body — same shape as production USD spot / {@link useUSDCPrice}. */
+function buildUsdSpotEthUsdcQuoteExactOutput(): ClassicQuoteResponse {
+  return {
+    requestId: 'usd-spot-exact-out',
+    routing: Routing.CLASSIC,
+    permitData: null,
+    quote: {
+      chainId: ChainId._1,
+      route: [],
+      quoteId: 'usd-spot-exact-out',
+      blockNumber: '1',
+      input: { amount: USD_SPOT_ETH_IN_RAW, token: NATIVE_ADDRESS_FOR_TRADING_API },
+      output: { amount: USD_SPOT_USDC_OUT_RAW, token: USDC.address },
+      tradeType: TradingApiTradeType.EXACT_OUTPUT,
+    },
+  }
+}
+
 describe('useTrade', () => {
   let fetchQuoteSpy: jest.SpyInstance
 
-  beforeAll(() => {
-    notifyManager.setNotifyFunction((fn) => {
-      act(() => {
-        fn()
-      })
-    })
-  })
-
-  afterAll(() => {
-    notifyManager.setNotifyFunction((fn) => {
-      fn()
-    })
-  })
-
   beforeEach(() => {
     SharedQueryClient.clear()
-    fetchQuoteSpy = jest.spyOn(TradingApiClient, 'fetchQuote').mockResolvedValue(buildClassicEthToUsdcQuote())
+    fetchQuoteSpy = jest
+      .spyOn(TradingApiClient, 'fetchQuote')
+      .mockResolvedValue(buildClassicEthToUsdcQuote())
   })
 
   afterEach(() => {
@@ -360,5 +373,57 @@ describe('useTrade', () => {
     expect(quoteParams).not.toHaveProperty('hooksOptions')
     expect(result.current.error).toBeNull()
     expect(result.current.isIndicativeLoading).toBe(false)
+  })
+
+  it('should return validated synthetic classic trade for isUSDQuote EXACT_OUTPUT (same wiring as useUSDCPrice)', async () => {
+    fetchQuoteSpy.mockResolvedValue(buildUsdSpotEthUsdcQuoteExactOutput())
+
+    const { result } = renderHook(() =>
+      useTrade({
+        amountSpecified: USD_SPOT_STABLE_OUT,
+        otherCurrency: ETH,
+        tradeType: TradeType.EXACT_OUTPUT,
+        skip: false,
+        selectedProtocols: undefined,
+        isDebouncing: false,
+        isUSDQuote: true,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(result.current.trade).not.toBeNull()
+    })
+
+    const quoteParams = fetchQuoteSpy.mock.calls[0]?.[0]
+    expect(quoteParams).toEqual(
+      expect.objectContaining({
+        isUSDQuote: true,
+        type: TradingApiTradeType.EXACT_OUTPUT,
+        amount: USD_SPOT_STABLE_OUT.quotient.toString(),
+        tokenIn: NATIVE_ADDRESS_FOR_TRADING_API,
+        tokenOut: USDC.address,
+      }),
+    )
+    expect([...(quoteParams?.protocols ?? [])].sort()).toEqual(
+      [ProtocolItems.V2, ProtocolItems.V3, ProtocolItems.V4].sort(),
+    )
+    expect(quoteParams).not.toHaveProperty('autoSlippage')
+    expect(quoteParams).not.toHaveProperty('slippageTolerance')
+    expect(quoteParams).not.toHaveProperty('hooksOptions')
+
+    expect(result.current.error).toBeNull()
+    expect(result.current.isIndicativeLoading).toBe(false)
+    expect(result.current.trade?.tradeType).toBe(TradeType.EXACT_OUTPUT)
+    expect(isClassic(result.current.trade!)).toBe(true)
+    expect(result.current.trade).toBeInstanceOf(ClassicTrade)
+    const classicTrade = result.current.trade as ClassicTrade
+    expect(classicTrade.inputAmount.quotient.toString()).toBe(USD_SPOT_ETH_IN_RAW)
+    expect(classicTrade.outputAmount.quotient.toString()).toBe(USD_SPOT_USDC_OUT_RAW)
+    expect(classicTrade.routes[0]?.midPrice.baseCurrency.equals(ETH)).toBe(true)
+    expect(classicTrade.routes[0]?.midPrice.quoteCurrency.equals(USDC)).toBe(true)
+    const oneEth = CurrencyAmount.fromRawAmount(ETH, USD_SPOT_ETH_IN_RAW)
+    expect(classicTrade.routes[0]?.midPrice.quote(oneEth)?.quotient.toString()).toBe(
+      USD_SPOT_USDC_OUT_RAW,
+    )
   })
 })

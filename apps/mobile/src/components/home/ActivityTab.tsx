@@ -3,7 +3,10 @@ import { FlatList, RefreshControl } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
 import { useAdaptiveFooter } from 'src/components/home/hooks'
-import { AnimatedBottomSheetFlatList, AnimatedFlatList } from 'src/components/layout/AnimatedFlatList'
+import {
+  AnimatedBottomSheetFlatList,
+  AnimatedFlatList,
+} from 'src/components/layout/AnimatedFlatList'
 import { TAB_BAR_HEIGHT, TabProps } from 'src/components/layout/TabHelpers'
 import { useBiometricAppSettings } from 'src/features/biometrics/useBiometricAppSettings'
 import { useBiometricPrompt } from 'src/features/biometricsSettings/hooks'
@@ -44,12 +47,16 @@ export const ActivityTab = memo(
     const { trigger: biometricsTrigger } = useBiometricPrompt()
     const { requiredForTransactions: requiresBiometrics } = useBiometricAppSettings()
 
-    const { onContentSizeChange, adaptiveFooter } = useAdaptiveFooter(containerProps?.contentContainerStyle)
+    const { onContentSizeChange, adaptiveFooter } = useAdaptiveFooter(
+      containerProps?.contentContainerStyle,
+    )
 
     const onPressReceive = (): void => {
       // in case we received a pending session from a previous scan after closing modal
       dispatch(removePendingSession())
-      dispatch(openModal({ name: ModalName.WalletConnectScan, initialState: ScannerModalState.WalletQr }))
+      dispatch(
+        openModal({ name: ModalName.WalletConnectScan, initialState: ScannerModalState.WalletQr }),
+      )
     }
 
     const { maybeEmptyComponent, renderActivityItem, sectionData, keyExtractor } = useActivityData({
@@ -65,9 +72,11 @@ export const ActivityTab = memo(
     const refreshControl = useMemo(() => {
       return (
         <RefreshControl
-          progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
+          progressViewOffset={
+            insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)
+          }
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3!.get()}
+          tintColor={colors.neutral3.get()}
           onRefresh={onRefresh}
         />
       )

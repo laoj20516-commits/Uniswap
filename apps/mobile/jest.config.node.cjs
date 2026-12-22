@@ -12,7 +12,9 @@
  */
 const path = require('path')
 const presetShared = require('../../config/jest-presets/jest/jest-preset-shared')
-const { resolveMobileAppJestCacheDirectory } = require('../../config/jest-presets/jest/mobile-jest-cache-directory.cjs')
+const {
+  resolveMobileAppJestCacheDirectory,
+} = require('../../config/jest-presets/jest/mobile-jest-cache-directory.cjs')
 
 const mobileRoot = __dirname
 const repoRoot = path.join(mobileRoot, '../..')
@@ -44,7 +46,7 @@ module.exports = {
     '^react-native-gesture-handler$': '<rootDir>/src/test/mocks/react-native-gesture-handler.ts',
     '^expo-blur$': path.join(mobileRoot, '../../config/build-mocks/expo-blur.web.cjs'),
     '^expo-linear-gradient$': '<rootDir>/src/test/mocks/expo-linear-gradient.ts',
-    '^ui/src/components/icons$': '<rootDir>/src/test/mocks/ui-icons.ts',
+    '^ui/src/components/icons$': '<rootDir>/src/test/mocks/ui-icons.cjs',
     '^uniswap/(.*)$': '<rootDir>/../../packages/uniswap/$1',
     '^utilities/(.*)$': '<rootDir>/../../packages/utilities/$1',
     '^wallet/(.*)$': '<rootDir>/../../packages/wallet/$1',

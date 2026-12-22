@@ -1,12 +1,12 @@
+import { recordE2eTraceSpan } from 'tracing/e2eTraceCollector'
 import { TraceContext } from 'tracing/types'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime'
 
 /**
  * Zone.js patches timers and the microtask queue; in Jest that often leaves active handles and triggers
  * "A worker process has failed to exit gracefully". Production / Cypress / browser builds still load it.
  */
-const shouldLoadZoneJs =
-  typeof process === 'undefined' ||
-  (process.env.NODE_ENV !== 'test' && process.env.JEST_WORKER_ID === undefined)
+const shouldLoadZoneJs = typeof process === 'undefined' || !isUnitTestRuntime()
 
 if (shouldLoadZoneJs) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- conditional CJS side effect; avoids zone in Jest
@@ -52,9 +52,17 @@ async function datadogAdaptor<T>(context: TraceContext, callback: TraceCallback<
   try {
     return await callback(callbackContext)
   } finally {
+    const durationMs = performance.now() - start
     // Do not measure http ops, as they are already measured by DevTools as network calls.
     if (!context.op.startsWith('http')) {
-      performance.measure(context.op, { start })
+      try {
+        if (typeof performance.measure === 'function') {
+          performance.measure(context.op, { start })
+        }
+      } catch {
+        // Jest / some browsers throw when User Timing is unavailable; tracing must still resolve.
+      }
+      recordE2eTraceSpan(context, durationMs)
     }
   }
 }

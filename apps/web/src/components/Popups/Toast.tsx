@@ -7,6 +7,7 @@ type ToastProps = {
   children: React.ReactNode
   className?: string
   onPress?: () => void
+  testID?: string
 }
 
 type ToastIconProps = {
@@ -43,33 +44,40 @@ export const Toast = Object.assign(ToastRoot, {
   Close: ToastClose,
 })
 
-function ToastRoot({ children, onPress, className }: ToastProps): JSX.Element {
+function ToastRoot({ children, onPress, className, testID }: ToastProps): JSX.Element {
   const shadowProps = useShadowPropsMedium()
   return (
     <Flex
-      row
-      alignItems="flex-start"
-      animation="300ms"
-      backgroundColor="$surface1"
-      borderColor="$surface3"
-      borderRadius="$rounded16"
-      borderWidth="$spacing1"
-      justifyContent="space-between"
-      left={0}
-      mx={0}
-      {...shadowProps}
-      position="relative"
-      width="100%"
-      maxWidth={POPUP_MAX_WIDTH}
-      opacity={1}
-      $sm={{ width: 'max-content', mx: 'auto' }}
+      role="status"
       className={className}
+      testID={testID}
+      maxWidth={POPUP_MAX_WIDTH}
+      width="100%"
     >
-      <TouchableArea onPress={onPress} flexShrink={1} width="100%">
-        <Flex row alignItems="center" gap={20} flexShrink={1} p="$spacing16">
-          {children}
-        </Flex>
-      </TouchableArea>
+      <Flex
+        row
+        alignItems="flex-start"
+        animation="300ms"
+        backgroundColor="$surface1"
+        borderColor="$surface3"
+        borderRadius="$rounded16"
+        borderWidth="$spacing1"
+        justifyContent="space-between"
+        left={0}
+        mx={0}
+        {...shadowProps}
+        position="relative"
+        width="100%"
+        maxWidth={POPUP_MAX_WIDTH}
+        opacity={1}
+        $sm={{ width: 'max-content', mx: 'auto' }}
+      >
+        <TouchableArea onPress={onPress} flexShrink={1} width="100%">
+          <Flex row alignItems="center" gap={20} flexShrink={1} p="$spacing16">
+            {children}
+          </Flex>
+        </TouchableArea>
+      </Flex>
     </Flex>
   )
 }
@@ -99,8 +107,18 @@ function ToastDescription({ children }: ToastDescriptionProps): JSX.Element {
 }
 
 function ToastAction({ children, onPress }: ToastActionProps): JSX.Element {
+  // Match ToastClose: Action sits inside the root TouchableArea. Without stopPropagation,
+  // MismatchToastItem (root onPress === Action onPress) fires learn-more + dismiss twice.
+  // Upstream main only stops propagation on Close; extend the same pattern here.
   return (
-    <Text variant="body3" color="$accent1" onPress={onPress}>
+    <Text
+      variant="body3"
+      color="$accent1"
+      onPress={(e) => {
+        e.stopPropagation()
+        onPress()
+      }}
+    >
       {children}
     </Text>
   )
@@ -109,6 +127,7 @@ function ToastAction({ children, onPress }: ToastActionProps): JSX.Element {
 function ToastClose({ onPress }: ToastCloseProps): JSX.Element {
   return (
     <TouchableArea
+      aria-label="Close"
       onPress={(e) => {
         e.stopPropagation()
         onPress()

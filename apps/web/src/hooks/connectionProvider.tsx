@@ -1,12 +1,24 @@
 import { InterfaceEventName, WalletConnectionResult } from 'uniswap/src/features/telemetry/events'
+import { markCoinbaseSessionHint } from 'components/Web3Provider/coinbaseSessionHint'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { walletTypeToAmplitudeWalletType } from 'components/Web3Provider/walletConnect'
+import {
+  clearPermit2Cache,
+  clearWagmiConnectedSnapshotOnConnectSuccess,
+  setPermit2ClearedFlag,
+} from 'connection/walletSessionCleanup'
+import {
+  closeWalletConnectionBroadcastChannel,
+  ensureWalletConnectionBroadcastChannel,
+  postWalletDisconnectedToPermitChannel,
+} from 'connection/walletConnectionChannel'
 import {
   useMultiAptosApprove,
   useMultiSolanaApprove,
   useMultiTronApprove,
   usePermitAfterConnect,
 } from 'hooks/usePermitAfterConnect'
+import { useFundLocalAnvilWalletOnConnect } from 'hooks/useFundLocalAnvilWalletOnConnect'
 import {
   PropsWithChildren,
   createContext,
@@ -18,6 +30,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { useWagmiConnect } from 'hooks/wagmiHooks'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { isLocalAnvilForkEnabled } from 'uniswap/src/features/providers/localAnvilRpc'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getLogger } from 'utilities/src/logger/logger'
 import { getCurrentPageFromLocation } from 'utils/urlRoutes'
@@ -36,6 +49,8 @@ export enum ConnectionLoggerTag {
   Connect = 'useConnect',
   Provider = 'ConnectionProvider',
 }
+
+export { postWalletDisconnectedToPermitChannel }
 
 function isMetamaskPendingRequestError(error: unknown): boolean {
   return (
@@ -58,112 +73,57 @@ function isUserRejectedWalletError(error: unknown): boolean {
   return Number.isFinite(code) && code === 4001
 }
 
+function getWalletConnectErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error ?? '')
+}
+
 /** WalletConnect v2: session proposal TTL elapsed before approval (handled here, not in global unhandledrejection). */
 function isWalletConnectProposalExpiredError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? '')
-  return message.toLowerCase().includes('proposal expired')
+  return getWalletConnectErrorMessage(error).toLowerCase().includes('proposal expired')
 }
 
-let walletConnectionBC: BroadcastChannel | null = null
-let walletConnectionBeforeUnloadRegistered = false
+/** WalletConnect v2: stale pairing cleared mid-handshake — retry path lives in runWalletConnectUserConnect. */
+function isWalletConnectConnectionResetError(error: unknown): boolean {
+  return getWalletConnectErrorMessage(error).toLowerCase().includes('connection request reset')
+}
 
 /**
- * 懒创建：避免在 Jest 执行 `setupTests.core` 的 BroadcastChannel polyfill **之前** 就执行模块顶层 `new BroadcastChannel`，
- * 导致 `permit2BC` 一直为 null 或拿到不可用的实现。
+ * Coinbase Wallet SDK Smart Wallet: `window.open` returned null (blocked / lost user activation).
+ * Handled at the connect mutation boundary so the UI can reset; do not open popups from mount reconnect.
  */
-function ensureWalletConnectionBroadcastChannel(): BroadcastChannel | null {
-  if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
-    return walletConnectionBC
-  }
-  walletConnectionBC = null
-  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) {
-    return null
-  }
-  try {
-    walletConnectionBC = new BroadcastChannel('wallet-connection')
-  } catch {
-    return null
-  }
-  if (!walletConnectionBeforeUnloadRegistered) {
-    walletConnectionBeforeUnloadRegistered = true
-    window.addEventListener('beforeunload', () => {
-      try {
-        if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
-          walletConnectionBC.close()
-        }
-      } catch {
-        // Ignore close errors
-      }
-    })
-  }
-  return walletConnectionBC
+function isCoinbasePopupFailedError(error: unknown): boolean {
+  return getWalletConnectErrorMessage(error).toLowerCase().includes('pop up window failed to open')
 }
 
-export function postWalletDisconnectedToPermitChannel(): void {
-  const ch = ensureWalletConnectionBroadcastChannel()
-  if (ch) {
-    ch.postMessage({ type: 'walletDisconnected' })
-  }
+/** Permit / multi-chain approve side effects — isolated so ConnectionProvider render stays context-only. */
+function ConnectionProviderPermitEffects(): null {
+  usePermitAfterConnect()
+  useMultiTronApprove()
+  useMultiSolanaApprove()
+  useMultiAptosApprove()
+  return null
 }
 
-function safeIdle(cb: () => void, timeout = 2000) {
-  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-    ;(
-      window as Window & {
-        requestIdleCallback?: (cb: IdleRequestCallback, options?: { timeout: number }) => void
-      }
-    ).requestIdleCallback?.(cb, { timeout })
-  } else {
-    setTimeout(cb, 0)
-  }
+/** Local Anvil: fund connected EOA after connect (Portfolio eth_getBalance parity). */
+function ConnectionProviderLocalAnvilEffects(): null {
+  useFundLocalAnvilWalletOnConnect()
+  return null
 }
 
 export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   const idRef = useRef(Math.random().toString(36).slice(2))
   const lastErrTS = useRef(0)
-  getLogger().debug(
-    ConnectionLoggerTag.Connect,
-    ConnectionLoggerTag.Provider,
-    '[ConnectionProvider] mount ctxId=',
-    idRef.current,
-  )
+  useEffect(() => {
+    getLogger().debug(
+      ConnectionLoggerTag.Connect,
+      ConnectionLoggerTag.Provider,
+      '[ConnectionProvider] mount ctxId=',
+      idRef.current,
+    )
+  }, [])
   const { pathname } = useLocation()
   const accountDrawer = useAccountDrawer()
   const page = useMemo(() => getCurrentPageFromLocation(pathname), [pathname])
-
-  function clearWagmiStore() {
-    const storeRaw = localStorage.getItem('wagmi.store')
-    if (storeRaw) {
-      try {
-        const store = JSON.parse(storeRaw)
-        if (store.state?.connected) {
-          delete store.state.connected
-          localStorage.setItem('wagmi.store', JSON.stringify(store))
-        }
-      } catch (e) {
-        getLogger().debug(
-          ConnectionLoggerTag.Connect,
-          ConnectionLoggerTag.Provider,
-          '[useConnect] Failed to parse wagmi.store, removing store',
-          e,
-        )
-        localStorage.removeItem('wagmi.store')
-      }
-    }
-  }
-
-  function clearPermit2Cache() {
-    Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith('permit2Status:')) {
-        localStorage.removeItem(key)
-      }
-    })
-  }
-
-  function setPermit2ClearedFlag() {
-    safeIdle(() => sessionStorage.setItem('permit2Cleared', '1'))
-    setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000)
-  }
 
   function getConnectorFromArgs(args: unknown[]): Connector | undefined {
     for (const arg of args) {
@@ -205,6 +165,9 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
       }
       getLogger().debug(ConnectionLoggerTag.Connect, ConnectionLoggerTag.Provider, `Activated: ${connector.name}`)
       reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED)
+      if (connector.id === CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID) {
+        markCoinbaseSessionHint()
+      }
       if (connector.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID) {
         accountDrawer.open()
       } else {
@@ -217,7 +180,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   const handleLocalStorageCleanup = useCallback(
     (...args: unknown[]) => {
       try {
-        clearWagmiStore()
+        clearWagmiConnectedSnapshotOnConnectSuccess()
         clearPermit2Cache()
         setPermit2ClearedFlag()
       } catch (e) {
@@ -256,6 +219,24 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
           )
           return
         }
+        if (isWalletConnectConnectionResetError(error)) {
+          connectionRef.current?.reset?.()
+          getLogger().info(
+            ConnectionLoggerTag.Connect,
+            ConnectionLoggerTag.Provider,
+            `[useConnect] WalletConnect connection request reset (stale pairing): ${connector.name}`,
+          )
+          return
+        }
+        if (isCoinbasePopupFailedError(error)) {
+          connectionRef.current?.reset?.()
+          getLogger().warn(
+            ConnectionLoggerTag.Connect,
+            ConnectionLoggerTag.Provider,
+            `[useConnect] Coinbase Wallet popup failed to open. Local dev: allow popups for ${typeof window !== 'undefined' ? window.location.origin : 'this origin'}, or connect via MetaMask / injected wallet / Anvil mock connector (REACT_APP_LOCAL_ANVIL_FORK). Retry from a direct click on Connect.`,
+          )
+          return
+        }
         if (isMetamaskPendingRequestError(error)) {
           getLogger().info(
             ConnectionLoggerTag.Connect,
@@ -277,11 +258,6 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   const connection = useWagmiConnect({ mutation })
   connectionRef.current = connection
 
-  usePermitAfterConnect()
-  useMultiTronApprove()
-  useMultiSolanaApprove()
-  useMultiAptosApprove()
-
   useEffect(() => {
     const ch = ensureWalletConnectionBroadcastChannel()
     if (!ch) {
@@ -300,18 +276,17 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
 
   useEffect(() => {
     return () => {
-      try {
-        if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
-          walletConnectionBC.close()
-        }
-        walletConnectionBC = null
-      } catch (e) {
-        getLogger().debug('BroadcastChannel close error', ConnectionLoggerTag.Provider, e)
-      }
+      closeWalletConnectionBroadcastChannel()
     }
   }, [])
 
   const value = useMemo(() => ({ ...connection, __ctxId: idRef.current }), [connection])
 
-  return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>
+  return (
+    <ConnectionContext.Provider value={value}>
+      <ConnectionProviderPermitEffects />
+      {isLocalAnvilForkEnabled() ? <ConnectionProviderLocalAnvilEffects /> : null}
+      {children}
+    </ConnectionContext.Provider>
+  )
 }

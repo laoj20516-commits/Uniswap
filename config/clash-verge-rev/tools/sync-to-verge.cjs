@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Copy `profiles/Script.js` + `profiles/swmqCVqEyh6Z.js` into Clash Verge Rev's on-disk `profiles` folder
+ * Copy `profiles/Merge.yaml` + `profiles/Script.js` + `profiles/swmqCVqEyh6Z.js` into Clash Verge Rev's on-disk `profiles` folder
  * (same default as `sync-to-verge.ps1`). After run: Verge → refresh subscription / re-merge profile so Mihomo reloads rules.
  *
  * Usage:
@@ -14,7 +14,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const FILES = ['swmqCVqEyh6Z.js', 'Script.js']
+const FILES = ['Merge.yaml', 'swmqCVqEyh6Z.js', 'Script.js']
 
 function defaultVergeProfilesDir() {
   const h = os.homedir()

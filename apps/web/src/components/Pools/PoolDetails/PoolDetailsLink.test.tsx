@@ -10,6 +10,7 @@ import {
 import { directNonEmptyTextNodes } from 'test-utils/directNonEmptyTextNodes'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
@@ -84,7 +85,7 @@ describe('PoolDetailsHeader', () => {
         tokens={[validBEPoolToken0]}
       />,
     )
-    const row = screen.getByTestId('pool-details-token-symbol-row')
+    const row = screen.getByTestId(TestID.PoolDetailsTokenSymbolRow)
     expect(directNonEmptyTextNodes(row)).toHaveLength(0)
     expect(screen.getByText('USDC')).toBeInTheDocument()
   })

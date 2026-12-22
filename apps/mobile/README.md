@@ -226,6 +226,18 @@ Use the environment variables defined in the `.env.defaults.local` file to run t
 
 You can use the command `yarn mobile env:local:download` if you have the 1password CLI to copy that file to your root folder.
 
+### Scantastic (mobile → Extension OTP) against local backend
+
+With `SCANTASTIC_LOCAL_STUB=true` (repo `.env.defaults`), the backend hosts the full uuid/blob/otp protocol on `/v2/scantastic`. Point mobile at the machine running backend:
+
+| Runtime | Suggested override |
+|---------|-------------------|
+| Android emulator | `SCANTASTIC_API_URL_OVERRIDE=http://10.0.2.2:4000/v2/scantastic` |
+| Physical device (same Wi‑Fi) | `SCANTASTIC_API_URL_OVERRIDE=http://<LAN-IP>:4000/v2/scantastic` |
+| iOS simulator (same Mac as backend) | default `http://127.0.0.1:4000/v2/scantastic` via `BACKEND_BASE_URL` is fine |
+
+Android already includes `ScantasticEncryption` (RSA-OAEP-SHA256) registered in `MainApplication`. Extension stays on `127.0.0.1:4000`; both must share one backend process. See `apps/extension/README.md` for the end-to-end checklist.
+
 ### Compile contract ABI types
 
 This is done in bootstrap but good to know about. Before the code will compile you need to generate types for the smart contracts the wallet interacts with. Run `yarn g:prepare` at the top level. Re-run this if the ABIs are ever changed.

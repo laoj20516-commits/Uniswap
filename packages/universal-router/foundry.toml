@@ -3,19 +3,36 @@ src = 'contracts'
 out = 'out'
 libs = ['lib']
 via_ir = true
-solc_version = '0.8.28'
+solc_version = '0.8.26'
 evm_version = "cancun"
 
-optimizer_runs = 44444444
+# Each top-level call is its own tx (production EVM semantics for transient storage / gas).
+# Same-tx MaxInputAmount coverage uses SameTxRouterHarness (external call), not disabled isolate.
+isolate = true
+
+optimizer_runs = 4444
 fs_permissions = [{ access = "read", path = "./script/deployParameters/"}]
+
+# Keep RPC storage caching on (do not set no_storage_caching).
+# forge cache: ~/.foundry/cache/rpc/<chain>/<block> as a **file**.
+# anvil cache: apps/web/cache/foundry-home (FOUNDRY_DIR) — separate home, no path conflict.
+[profile.default.rpc_storage_caching]
+chains = "all"
+endpoints = "remote"
 
 additional_compiler_profiles = [
   { name = "manager", via_ir = true, optimizer_runs = 30000 },
+  { name = "universal-router", via_ir = true, optimizer_runs = 1 },
 ]
 
 compilation_restrictions = [
   { paths = "lib/v4-periphery/src/PositionManager.sol", optimizer_runs = 30000 },
+  { paths = "contracts/UniversalRouter.sol", optimizer_runs = 1 },
 ]
+
+# Match Uniswap/universal-router: do not run forge-lint on every build (notes ≠ failures).
+[lint]
+lint_on_build = false
 
 [fmt]
 line_length = 120
@@ -25,9 +42,16 @@ quote_style = 'single'
 optimizerSteps = ''
 
 [rpc_endpoints]
+monad = "https://rpc.monad.xyz"
+mainnet = "${MAINNET_RPC_URL}"
 sepolia = "https://rpc.sepolia.org"
 unichain_sepolia = "https://sepolia.unichain.org"
 base_sepolia = "https://sepolia.base.org"
 op_sepolia = "https://sepolia.optimism.io"
+
+# Required by forge traces (avoids `traces::etherscan: etherscan config not found`).
+# Key from env / .env via resolve-hardhat-env; empty key is fine for fork tests.
+[etherscan]
+mainnet = { key = "${ETHERSCAN_API_KEY}" }
 
 # See more config options https://github.com/foundry-rs/foundry/tree/master/config

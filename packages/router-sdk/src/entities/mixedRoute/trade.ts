@@ -2,17 +2,12 @@ import { Currency, Fraction, Percent, Price, sortedInsert, CurrencyAmount, Trade
 import { Pair } from '@laotl5342/v2-sdk'
 import { BestTradeOptions, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
-import { invariant } from '../../utils/invariant.js'
+import JSBI from 'jsbi'
+import invariant from 'tiny-invariant'
 import { ONE, ZERO } from '../../constants.js'
-import { MixedRoutePool, MixedRouteSDK } from './route.js'
-
-function hasErrorFlag(error: unknown, flag: 'isInsufficientInputAmountError' | 'isInsufficientReservesError'): boolean {
-  return typeof error === 'object' && error !== null && flag in error
-}
-
-function toWrappedToken(currency: Currency): Token {
-  return currency.wrapped as Token
-}
+import { MixedRouteSDK } from './route.js'
+import { amountWithPathCurrency } from '../../utils/pathCurrency.js'
+import { TPool } from '../../utils/TPool.js'
 
 /**
  * Trades comparator, an extension of the input output comparator that also considers other dimensions of the trade in ranking them
@@ -66,11 +61,7 @@ export function tradeComparator<TInput extends Currency, TOutput extends Currenc
  * @template TOutput The output token, either Ether or an ERC-20
  * @template TTradeType The trade type, either exact input or exact output
  */
-export class MixedRouteTrade<
-  TInput extends Currency,
-  TOutput extends Currency,
-  TTradeType extends TradeType
-> {
+export class MixedRouteTrade<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType> {
   /**
    * @deprecated Deprecated in favor of 'swaps' property. If the trade consists of multiple routes
    * this will return an error.
@@ -79,7 +70,7 @@ export class MixedRouteTrade<
    * i.e. which pools the trade goes through.
    */
   public get route(): MixedRouteSDK<TInput, TOutput> {
-    invariant(this.swaps.length == 1, 'MULTIPLE_ROUTES')
+    invariant(this.swaps.length === 1, 'MULTIPLE_ROUTES')
     return this.swaps[0].route
   }
 
@@ -210,35 +201,24 @@ export class MixedRouteTrade<
     let inputAmount: CurrencyAmount<TInput>
     let outputAmount: CurrencyAmount<TOutput>
 
-    if (tradeType === TradeType.EXACT_INPUT) {
-      invariant(amount.currency.equals(route.input), 'INPUT')
-      amounts[0] = amount.wrapped
-      for (let i = 0; i < route.path.length - 1; i++) {
-        const pool = route.pools[i]
-        const [outputAmount] = await pool.getOutputAmount(amounts[i] as CurrencyAmount<Token>)
-        amounts[i + 1] = outputAmount
-      }
-      inputAmount = CurrencyAmount.fromFractionalAmount(route.input, amount.numerator, amount.denominator)
-      outputAmount = CurrencyAmount.fromFractionalAmount(
-        route.output,
-        amounts[amounts.length - 1].numerator,
-        amounts[amounts.length - 1].denominator
+    invariant(tradeType === TradeType.EXACT_INPUT, 'TRADE_TYPE')
+    invariant(amount.currency.equals(route.input), 'INPUT')
+
+    amounts[0] = amountWithPathCurrency(amount, route.pools[0])
+    for (let i = 0; i < route.path.length - 1; i++) {
+      const pool = route.pools[i]
+      const [outputAmount] = await pool.getOutputAmount(
+        amountWithPathCurrency(amounts[i], pool) as CurrencyAmount<Token>
       )
-    } else {
-      invariant(amount.currency.equals(route.output), 'OUTPUT')
-      amounts[amounts.length - 1] = amount.wrapped
-      for (let i = route.path.length - 1; i > 0; i--) {
-        const pool = route.pools[i - 1]
-        const [nextInputAmount] = await pool.getInputAmount(amounts[i] as CurrencyAmount<Token>)
-        amounts[i - 1] = nextInputAmount
-      }
-      inputAmount = CurrencyAmount.fromFractionalAmount(
-        route.input,
-        amounts[0].numerator,
-        amounts[0].denominator
-      )
-      outputAmount = CurrencyAmount.fromFractionalAmount(route.output, amount.numerator, amount.denominator)
+      amounts[i + 1] = outputAmount
     }
+
+    inputAmount = CurrencyAmount.fromFractionalAmount(route.input, amount.numerator, amount.denominator)
+    outputAmount = CurrencyAmount.fromFractionalAmount(
+      route.output,
+      amounts[amounts.length - 1].numerator,
+      amounts[amounts.length - 1].denominator
+    )
 
     return new MixedRouteTrade({
       routes: [{ inputAmount, outputAmount, route }],
@@ -269,48 +249,30 @@ export class MixedRouteTrade<
       outputAmount: CurrencyAmount<TOutput>
     }[] = []
 
+    invariant(tradeType === TradeType.EXACT_INPUT, 'TRADE_TYPE')
+
     for (const { route, amount } of routes) {
       const amounts: CurrencyAmount<Currency>[] = new Array(route.path.length)
       let inputAmount: CurrencyAmount<TInput>
       let outputAmount: CurrencyAmount<TOutput>
 
-      if (tradeType === TradeType.EXACT_INPUT) {
-        invariant(amount.currency.equals(route.input), 'INPUT')
-        inputAmount = CurrencyAmount.fromFractionalAmount(route.input, amount.numerator, amount.denominator)
-        amounts[0] = CurrencyAmount.fromFractionalAmount(toWrappedToken(route.input), amount.numerator, amount.denominator)
+      invariant(amount.currency.equals(route.input), 'INPUT')
+      inputAmount = CurrencyAmount.fromFractionalAmount(route.input, amount.numerator, amount.denominator)
+      amounts[0] = CurrencyAmount.fromFractionalAmount(route.pathInput, amount.numerator, amount.denominator)
 
-        for (let i = 0; i < route.path.length - 1; i++) {
-          const pool = route.pools[i]
-          const [nextOutputAmount] = await pool.getOutputAmount(amounts[i] as CurrencyAmount<Token>)
-          amounts[i + 1] = nextOutputAmount
-        }
-
-        outputAmount = CurrencyAmount.fromFractionalAmount(
-          route.output,
-          amounts[amounts.length - 1].numerator,
-          amounts[amounts.length - 1].denominator
+      for (let i = 0; i < route.path.length - 1; i++) {
+        const pool = route.pools[i]
+        const [outputAmount] = await pool.getOutputAmount(
+          amountWithPathCurrency(amounts[i], pool) as CurrencyAmount<Token>
         )
-      } else {
-        invariant(amount.currency.equals(route.output), 'OUTPUT')
-        outputAmount = CurrencyAmount.fromFractionalAmount(route.output, amount.numerator, amount.denominator)
-        amounts[amounts.length - 1] = CurrencyAmount.fromFractionalAmount(
-          toWrappedToken(route.output),
-          amount.numerator,
-          amount.denominator
-        )
-
-        for (let i = route.path.length - 1; i > 0; i--) {
-          const pool = route.pools[i - 1]
-          const [nextInputAmount] = await pool.getInputAmount(amounts[i] as CurrencyAmount<Token>)
-          amounts[i - 1] = nextInputAmount
-        }
-
-        inputAmount = CurrencyAmount.fromFractionalAmount(
-          route.input,
-          amounts[0].numerator,
-          amounts[0].denominator
-        )
+        amounts[i + 1] = outputAmount
       }
+
+      outputAmount = CurrencyAmount.fromFractionalAmount(
+        route.output,
+        amounts[amounts.length - 1].numerator,
+        amounts[amounts.length - 1].denominator
+      )
 
       populatedRoutes.push({ route, inputAmount, outputAmount })
     }
@@ -395,29 +357,34 @@ export class MixedRouteTrade<
     const inputCurrency = routes[0].inputAmount.currency
     const outputCurrency = routes[0].outputAmount.currency
     invariant(
-      routes.every(({ route }) => toWrappedToken(inputCurrency).equals(toWrappedToken(route.input))),
+      routes.every(({ route }) => inputCurrency.wrapped.equals(route.input.wrapped)),
       'INPUT_CURRENCY_MATCH'
     )
     invariant(
-      routes.every(({ route }) => toWrappedToken(outputCurrency).equals(toWrappedToken(route.output))),
+      routes.every(({ route }) => outputCurrency.wrapped.equals(route.output.wrapped)),
       'OUTPUT_CURRENCY_MATCH'
     )
 
     const numPools = routes.map(({ route }) => route.pools.length).reduce((total, cur) => total + cur, 0)
-    const poolAddressSet = new Set<string>()
+    const poolIdentifierSet = new Set<string>()
     for (const { route } of routes) {
       for (const pool of route.pools) {
         if (pool instanceof V4Pool) {
-          poolAddressSet.add(pool.poolId)
+          poolIdentifierSet.add(pool.poolId)
         } else if (pool instanceof V3Pool) {
-          poolAddressSet.add(V3Pool.getAddress(pool.token0, pool.token1, pool.fee))
+          poolIdentifierSet.add(V3Pool.getAddress(pool.token0, pool.token1, pool.fee))
+        } else if (pool instanceof Pair) {
+          const pair = pool
+          poolIdentifierSet.add(Pair.getAddress(pair.token0, pair.token1))
         } else {
-          poolAddressSet.add(Pair.getAddress(pool.token0, pool.token1))
+          throw new Error('Unexpected pool type in route when constructing trade object')
         }
       }
     }
 
-    invariant(numPools == poolAddressSet.size, 'POOLS_DUPLICATED')
+    invariant(numPools === poolIdentifierSet.size, 'POOLS_DUPLICATED')
+
+    invariant(tradeType === TradeType.EXACT_INPUT, 'TRADE_TYPE')
 
     this.swaps = routes
     this.tradeType = tradeType
@@ -430,11 +397,14 @@ export class MixedRouteTrade<
    */
   public minimumAmountOut(slippageTolerance: Percent, amountOut = this.outputAmount): CurrencyAmount<TOutput> {
     invariant(!slippageTolerance.lessThan(ZERO), 'SLIPPAGE_TOLERANCE')
-    if (this.tradeType === TradeType.EXACT_OUTPUT) {
-      return amountOut
-    }
-    const slippageAdjustedAmountOut = new Fraction(ONE).add(slippageTolerance).invert().multiply(amountOut.quotient).quotient
-    return CurrencyAmount.fromRawAmount(amountOut.currency, slippageAdjustedAmountOut)
+    /// does not support exactOutput, as enforced in the constructor
+    const slippageAdjustedAmountOut = new Fraction(ONE)
+      .subtract(slippageTolerance)
+      .multiply(amountOut.quotient).quotient
+    const clampedAmount = JSBI.greaterThan(slippageAdjustedAmountOut, JSBI.BigInt(0))
+      ? slippageAdjustedAmountOut
+      : JSBI.BigInt(0)
+    return CurrencyAmount.fromRawAmount(amountOut.currency, clampedAmount)
   }
 
   /**
@@ -444,11 +414,8 @@ export class MixedRouteTrade<
    */
   public maximumAmountIn(slippageTolerance: Percent, amountIn = this.inputAmount): CurrencyAmount<TInput> {
     invariant(!slippageTolerance.lessThan(ZERO), 'SLIPPAGE_TOLERANCE')
-    if (this.tradeType === TradeType.EXACT_INPUT) {
-      return amountIn
-    }
-    const slippageAdjustedAmountIn = new Fraction(ONE).add(slippageTolerance).multiply(amountIn.quotient).quotient
-    return CurrencyAmount.fromRawAmount(amountIn.currency, slippageAdjustedAmountIn)
+    return amountIn
+    /// does not support exactOutput
   }
 
   /**
@@ -481,12 +448,12 @@ export class MixedRouteTrade<
    * @returns The exact in trade
    */
   public static async bestTradeExactIn<TInput extends Currency, TOutput extends Currency>(
-    pools: MixedRoutePool[],
+    pools: TPool[],
     currencyAmountIn: CurrencyAmount<TInput>,
     currencyOut: TOutput,
     { maxNumResults = 3, maxHops = 3 }: BestTradeOptions = {},
     // used in recursion.
-    currentPools: MixedRoutePool[] = [],
+    currentPools: TPool[] = [],
     nextAmountIn: CurrencyAmount<Currency> = currencyAmountIn,
     bestTrades: MixedRouteTrade<TInput, TOutput, TradeType.EXACT_INPUT>[] = []
   ): Promise<MixedRouteTrade<TInput, TOutput, TradeType.EXACT_INPUT>[]> {
@@ -494,28 +461,32 @@ export class MixedRouteTrade<
     invariant(maxHops > 0, 'MAX_HOPS')
     invariant(currencyAmountIn === nextAmountIn || currentPools.length > 0, 'INVALID_RECURSION')
 
-    const amountIn = nextAmountIn.wrapped.currency
-    const tokenOut = toWrappedToken(currencyOut)
+    const amountIn = nextAmountIn
     for (let i = 0; i < pools.length; i++) {
       const pool = pools[i]
+      const amountInAdjusted = pool instanceof V4Pool ? amountIn : amountIn.wrapped
       // pool irrelevant
-      if (!pool.token0.equals(amountIn) && !pool.token1.equals(amountIn)) continue
+      if (!pool.token0.equals(amountInAdjusted.currency) && !pool.token1.equals(amountInAdjusted.currency)) continue
       if (pool instanceof Pair) {
         if ((pool as Pair).reserve0.equalTo(ZERO) || (pool as Pair).reserve1.equalTo(ZERO)) continue
       }
 
       let amountOut: CurrencyAmount<Currency>
       try {
-        ;[amountOut] = await pool.getOutputAmount(nextAmountIn.wrapped)
+        ;[amountOut] =
+          pool instanceof V4Pool
+            ? await pool.getOutputAmount(amountInAdjusted)
+            : await pool.getOutputAmount(amountInAdjusted.wrapped)
       } catch (error) {
         // input too low
-        if (hasErrorFlag(error, 'isInsufficientInputAmountError')) {
+        // @ts-ignore[2571] error is unknown
+        if (error.isInsufficientInputAmountError) {
           continue
         }
         throw error
       }
       // we have arrived at the output token, so this is the final trade of one of the paths
-      if (amountOut.currency.isToken && amountOut.currency.equals(tokenOut)) {
+      if (amountOut.currency.wrapped.equals(currencyOut.wrapped)) {
         sortedInsert(
           bestTrades,
           await MixedRouteTrade.fromRoute(
@@ -549,15 +520,15 @@ export class MixedRouteTrade<
   }
 
   /**
-   * Given a list of pools, and a fixed amount out, returns the top `maxNumResults` trades that go from an input token
-   * to an output token amount, making at most `maxHops` hops.
+   * Local extension (not in upstream router-sdk@2.11.2): Exact-out search for LocalGraphRouteProvider.
+   * Mirrors `bestTradeExactIn` V4-aware pool handling.
    */
   public static async bestTradeExactOut<TInput extends Currency, TOutput extends Currency>(
-    pools: MixedRoutePool[],
+    pools: TPool[],
     currencyIn: TInput,
     currencyAmountOut: CurrencyAmount<TOutput>,
     { maxNumResults = 3, maxHops = 3 }: BestTradeOptions = {},
-    currentPools: MixedRoutePool[] = [],
+    currentPools: TPool[] = [],
     nextAmountOut: CurrencyAmount<Currency> = currencyAmountOut,
     bestTrades: MixedRouteTrade<TInput, TOutput, TradeType.EXACT_OUTPUT>[] = []
   ): Promise<MixedRouteTrade<TInput, TOutput, TradeType.EXACT_OUTPUT>[]> {
@@ -565,26 +536,30 @@ export class MixedRouteTrade<
     invariant(maxHops > 0, 'MAX_HOPS')
     invariant(currencyAmountOut === nextAmountOut || currentPools.length > 0, 'INVALID_RECURSION')
 
-    const amountOut = nextAmountOut.wrapped
-    const tokenIn = toWrappedToken(currencyIn)
+    const amountOut = nextAmountOut
     for (let i = 0; i < pools.length; i++) {
       const pool = pools[i]
-      if (!pool.token0.equals(amountOut.currency) && !pool.token1.equals(amountOut.currency)) continue
+      const amountOutAdjusted = pool instanceof V4Pool ? amountOut : amountOut.wrapped
+      if (!pool.token0.equals(amountOutAdjusted.currency) && !pool.token1.equals(amountOutAdjusted.currency)) continue
       if (pool instanceof Pair) {
-        if (pool.reserve0.equalTo(ZERO) || pool.reserve1.equalTo(ZERO)) continue
+        if ((pool as Pair).reserve0.equalTo(ZERO) || (pool as Pair).reserve1.equalTo(ZERO)) continue
       }
 
       let amountIn: CurrencyAmount<Currency>
       try {
-        ;[amountIn] = await pool.getInputAmount(amountOut)
+        ;[amountIn] =
+          pool instanceof V4Pool
+            ? await pool.getInputAmount(amountOutAdjusted)
+            : await pool.getInputAmount(amountOutAdjusted.wrapped)
       } catch (error) {
-        if (hasErrorFlag(error, 'isInsufficientReservesError')) {
+        // @ts-ignore[2571] error is unknown
+        if (error.isInsufficientReservesError) {
           continue
         }
         throw error
       }
 
-      if (amountIn.currency.equals(tokenIn)) {
+      if (amountIn.currency.wrapped.equals(currencyIn.wrapped)) {
         sortedInsert(
           bestTrades,
           await MixedRouteTrade.fromRoute(

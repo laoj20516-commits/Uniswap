@@ -131,6 +131,7 @@ const CHAIN_QUOTE_DEFAULTS: Partial<Record<number, ChainQuoteDefaults>> = {
   },
   [ChainId._196]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 1500000, defaultGasPriceWei: '100000' },
   [ChainId._1301]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 2000000, defaultGasPriceWei: '100000' },
+  [ChainId._143]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 2000000, defaultGasPriceWei: '100000' },
   [ChainId._10143]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 2000000, defaultGasPriceWei: '100000' },
 }
 

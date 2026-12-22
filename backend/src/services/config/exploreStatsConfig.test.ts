@@ -73,31 +73,55 @@ describe('exploreStatsConfig', () => {
 })
 
 describe('mergeExploreStatsConfigForChainId', () => {
-  const skipKey = 'EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY' as const
-  let prevSkip: string | undefined
+  const skipAllKey = 'EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY' as const
+  const skipPerChainKey = 'EXPLORE_STATS_PER_CHAIN_SKIP_HEAVY' as const
+  let prevSkipAll: string | undefined
+  let prevSkipPerChain: string | undefined
 
   afterEach(() => {
-    if (prevSkip === undefined) {
-      delete process.env[skipKey]
+    if (prevSkipAll === undefined) {
+      delete process.env[skipAllKey]
     } else {
-      process.env[skipKey] = prevSkip
+      process.env[skipAllKey] = prevSkipAll
+    }
+    if (prevSkipPerChain === undefined) {
+      delete process.env[skipPerChainKey]
+    } else {
+      process.env[skipPerChainKey] = prevSkipPerChain
     }
   })
 
-  it('should not strip heavy options for a numeric chain id', () => {
-    prevSkip = process.env[skipKey]
-    delete process.env[skipKey]
+  it('should strip GraphQL price fallback and boosted APR for a numeric chain id by default', () => {
+    prevSkipAll = process.env[skipAllKey]
+    prevSkipPerChain = process.env[skipPerChainKey]
+    delete process.env[skipAllKey]
+    delete process.env[skipPerChainKey]
     const c = mergeExploreStatsConfigForChainId('1', DEFAULT_EXPLORE_STATS_CONFIG, {
       includePriceHistory: true,
+      fetchPriceHistoryFromGraphQL: true,
+      includeBoostedApr: true,
+    })
+    expect(c.includePriceHistory).toBe(false)
+    expect(c.fetchPriceHistoryFromGraphQL).toBe(false)
+    expect(c.includeBoostedApr).toBe(false)
+  })
+
+  it('should keep heavy options for a numeric chain id when EXPLORE_STATS_PER_CHAIN_SKIP_HEAVY=false', () => {
+    prevSkipPerChain = process.env[skipPerChainKey]
+    process.env[skipPerChainKey] = 'false'
+    const c = mergeExploreStatsConfigForChainId('10', DEFAULT_EXPLORE_STATS_CONFIG, {
+      includePriceHistory: true,
+      fetchPriceHistoryFromGraphQL: true,
       includeBoostedApr: true,
     })
     expect(c.includePriceHistory).toBe(true)
+    expect(c.fetchPriceHistoryFromGraphQL).toBe(true)
     expect(c.includeBoostedApr).toBe(true)
   })
 
   it('should strip price history and boosted APR for ALL_NETWORKS when skip-heavy defaults on', () => {
-    prevSkip = process.env[skipKey]
-    delete process.env[skipKey]
+    prevSkipAll = process.env[skipAllKey]
+    delete process.env[skipAllKey]
     const c = mergeExploreStatsConfigForChainId(ALL_NETWORKS_ARG, DEFAULT_EXPLORE_STATS_CONFIG, {
       includePriceHistory: true,
       fetchPriceHistoryFromGraphQL: true,
@@ -109,8 +133,8 @@ describe('mergeExploreStatsConfigForChainId', () => {
   })
 
   it('should keep heavy options for ALL_NETWORKS when EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY=false', () => {
-    prevSkip = process.env[skipKey]
-    process.env[skipKey] = 'false'
+    prevSkipAll = process.env[skipAllKey]
+    process.env[skipAllKey] = 'false'
     const c = mergeExploreStatsConfigForChainId(ALL_NETWORKS_ARG, DEFAULT_EXPLORE_STATS_CONFIG, {})
     expect(c.includePriceHistory).toBe(DEFAULT_EXPLORE_STATS_CONFIG.includePriceHistory)
     expect(c.includeBoostedApr).toBe(DEFAULT_EXPLORE_STATS_CONFIG.includeBoostedApr)

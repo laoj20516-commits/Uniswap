@@ -22,6 +22,9 @@ const REACT_APP_ENV_FALLBACKS: Record<string, string> = {
   REACT_APP_LOCAL_ANVIL_RPC_1: 'http://127.0.0.1:8545',
   REACT_APP_LOCAL_ANVIL_RPC_8453: 'http://127.0.0.1:8546',
   REACT_APP_IS_UNISWAP_INTERFACE: 'true',
+  REACT_APP_GATING_USE_LOCAL: '1',
+  GATING_USE_LOCAL: '1',
+  REACT_APP_STATSIG_PROXY_URL_OVERRIDE: '/v1/statsig-proxy',
 }
 
 /** Keys merged into `defineConfig({ env })` — read in specs with `cy.env(key)` (see `primeMergedCyEnv`). */

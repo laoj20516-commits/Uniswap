@@ -10,6 +10,9 @@ module.exports = {
     '**/*.cjs',
     'scripts/**',
   ],
+  rules: {
+    'check-file/no-index': 'off',
+  },
   parserOptions: {
     project: 'tsconfig.json',
     tsconfigRootDir: __dirname,

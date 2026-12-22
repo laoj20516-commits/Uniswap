@@ -1,11 +1,26 @@
 import { useFocusEffect } from '@react-navigation/core'
-import React, { RefObject, forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react'
+import React, {
+  RefObject,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { NativeSyntheticEvent, TextInput, TextInputSelectionChangeEventData } from 'react-native'
 import { TouchableOpacity } from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useFiatOnRampContext } from 'src/features/fiatOnRamp/FiatOnRampContext'
-import { ColorTokens, Flex, FlexReanimated, Text, TouchableArea, useIsShortMobileDevice, useSporeColors } from 'ui/src'
+import {
+  ColorTokens,
+  Flex,
+  FlexReanimated,
+  Text,
+  TouchableArea,
+  useIsShortMobileDevice,
+  useSporeColors,
+} from 'ui/src'
 import { errorShakeAnimation } from 'ui/src/animations/errorShakeAnimation'
 import { ArrowUpDown } from 'ui/src/components/icons/ArrowUpDown'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
@@ -36,7 +51,13 @@ const PREDEFINED_OFFRAMP_PERCENTAGES = [25, 50, 75, 100]
 
 type OnChangeAmount = (amount: string, newIsTokenInputMode?: boolean) => void
 
-function OnRampError({ errorText, color }: { errorText?: string; color: ColorTokens }): JSX.Element {
+function OnRampError({
+  errorText,
+  color,
+}: {
+  errorText?: string
+  color: ColorTokens
+}): JSX.Element {
   return (
     <Text color={color} lineHeight={spacing.spacing32} textAlign="center" variant="body3">
       {errorText}
@@ -70,202 +91,217 @@ export type FiatOnRampAmountSectionRef = {
   triggerShakeAnimation: () => void
 }
 
-export const FiatOnRampAmountSection = forwardRef<FiatOnRampAmountSectionRef, FiatOnRampAmountSectionProps>(
-  function _FiatOnRampAmountSection(
-    {
-      disabled,
-      value,
-      onSelectionChange: selectionChange,
-      errorText,
-      onEnterAmount,
-      onChoosePredefinedValue,
-      onToggleIsTokenInputMode,
-      predefinedAmountsSupported,
-      appFiatCurrencySupported,
-      notAvailableInThisRegion,
-      fiatCurrencyInfo,
-      quoteAmount,
-      sourceAmount,
-      currency,
-      selectTokenLoading,
-      portfolioBalance,
-    },
-    forwardedRef,
-  ): JSX.Element {
-    const { t } = useTranslation()
-    const isShortMobileDevice = useIsShortMobileDevice()
-    const {
-      onLayout: onInputLayout,
-      fontSize,
-      onSetFontSize,
-    } = useDynamicFontSizing(MAX_CHAR_PIXEL_WIDTH, MAX_INPUT_FONT_SIZE, MIN_INPUT_FONT_SIZE)
-    const prevErrorText = usePrevious(errorText)
-    const { fullHeight } = useDeviceDimensions()
+export const FiatOnRampAmountSection = forwardRef<
+  FiatOnRampAmountSectionRef,
+  FiatOnRampAmountSectionProps
+>(function _FiatOnRampAmountSection(
+  {
+    disabled,
+    value,
+    onSelectionChange: selectionChange,
+    errorText,
+    onEnterAmount,
+    onChoosePredefinedValue,
+    onToggleIsTokenInputMode,
+    predefinedAmountsSupported,
+    appFiatCurrencySupported,
+    notAvailableInThisRegion,
+    fiatCurrencyInfo,
+    quoteAmount,
+    sourceAmount,
+    currency,
+    selectTokenLoading,
+    portfolioBalance,
+  },
+  forwardedRef,
+): JSX.Element {
+  const { t } = useTranslation()
+  const isShortMobileDevice = useIsShortMobileDevice()
+  const {
+    onLayout: onInputLayout,
+    fontSize,
+    onSetFontSize,
+  } = useDynamicFontSizing(MAX_CHAR_PIXEL_WIDTH, MAX_INPUT_FONT_SIZE, MIN_INPUT_FONT_SIZE)
+  const prevErrorText = usePrevious(errorText)
+  const { fullHeight } = useDeviceDimensions()
 
-    const { isTokenInputMode, isOffRamp } = useFiatOnRampContext()
+  const { isTokenInputMode, isOffRamp } = useFiatOnRampContext()
 
-    const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInput>(null)
 
-    useImperativeHandle(forwardedRef, () => ({
-      textInputRef: inputRef,
-      triggerShakeAnimation,
-    }))
+  useImperativeHandle(forwardedRef, () => ({
+    textInputRef: inputRef,
+    triggerShakeAnimation,
+  }))
 
-    // This is needed to ensure that the text resizes when modified from outside the component (e.g. custom numpad)
-    useEffect(() => {
-      if (value) {
-        onSetFontSize(value)
-        // Always set font size if focused to format placeholder size, we need to pass in a non-empty string to avoid formatting crash
-      } else {
-        onSetFontSize('0')
-      }
-    }, [onSetFontSize, value])
+  // This is needed to ensure that the text resizes when modified from outside the component (e.g. custom numpad)
+  useEffect(() => {
+    if (value) {
+      onSetFontSize(value)
+      // Always set font size if focused to format placeholder size, we need to pass in a non-empty string to avoid formatting crash
+    } else {
+      onSetFontSize('0')
+    }
+  }, [onSetFontSize, value])
 
-    const onSelectionChange = useCallback(
-      ({
-        nativeEvent: {
-          selection: { start, end },
-        },
-      }: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => selectionChange?.(start, end),
-      [selectionChange],
-    )
-
-    const inputShakeX = useSharedValue(0)
-    const inputAnimatedStyle = useAnimatedStyle(() => ({
-      transform: [{ translateX: inputShakeX.value }],
-    }))
-
-    const triggerShakeAnimation = useCallback(() => {
-      inputShakeX.value = errorShakeAnimation(inputShakeX)
-    }, [inputShakeX])
-
-    useEffect(() => {
-      async function shake(): Promise<void> {
-        triggerShakeAnimation()
-      }
-      if (errorText && prevErrorText !== errorText) {
-        shake().catch(() => undefined)
-      }
-    }, [errorText, inputShakeX, prevErrorText, triggerShakeAnimation])
-
-    // Design has asked to make it around 100ms and DEFAULT_DELAY is 200ms
-    const debouncedErrorText = useDebounce(errorText, DEFAULT_DELAY / 2)
-
-    // we want to always focus amount input
-    const isTextInputRefActuallyFocused = inputRef.current?.isFocused()
-    useFocusEffect(
-      useCallback(() => {
-        if (!isTextInputRefActuallyFocused) {
-          inputRef.current?.focus()
-        }
-      }, [inputRef, isTextInputRefActuallyFocused]),
-    )
-
-    const derivedFiatAmount = isOffRamp ? quoteAmount : sourceAmount
-    const derivedTokenAmount = useFormatExactCurrencyAmount(
-      isOffRamp ? sourceAmount.toString() : quoteAmount.toString(),
-      currency.currencyInfo?.currency,
-    )
-
-    const derivedAmount = isTokenInputMode ? derivedFiatAmount.toString() : derivedTokenAmount
-    const formattedDerivedAmount = isTokenInputMode
-      ? `${fiatCurrencyInfo.symbol}${derivedAmount}`
-      : `${derivedAmount}${currency.currencyInfo?.currency.symbol}`
-
-    // Workaround to avoid incorrect input width calculations by react-native
-    // Decimal numbers were manually calculated for Basel Grotesk fonts and will
-    // require an adjustment when the font is changed
-    const calculatedInputWidth = [...value].reduce(
-      (acc, numStr) => {
-        switch (numStr) {
-          case '1':
-            return acc + fontSize * 0.393
-          case '2':
-          case '6':
-          case '8':
-            return acc + fontSize * 0.596
-          case '3':
-            return acc + fontSize * 0.595
-          case '4':
-          case '0':
-            return acc + fontSize * 0.62
-          case '5':
-          case '7':
-            return acc + fontSize * 0.602
-          case '9':
-            return acc + fontSize * 0.607
-          case '.':
-          case ',':
-            return acc + fontSize * 0.25
-          default:
-            return acc + fontSize * 0.62
-        }
+  const onSelectionChange = useCallback(
+    ({
+      nativeEvent: {
+        selection: { start, end },
       },
-      // ensures a proper width for a "0" placeholder or adds 3 points for the input caret
-      value.length === 0 ? fontSize * 0.62 : 3,
-    )
+    }: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => selectionChange?.(start, end),
+    [selectionChange],
+  )
 
-    return (
-      <Flex
-        alignItems="center"
-        gap="$spacing8"
-        justifyContent="center"
-        style={{ marginTop: (fullHeight - MIN_SCREEN_HEIGHT) / 6 }} // 6 was chosen empirically
-        onLayout={onInputLayout}
-      >
-        <Flex minHeight={spacing.spacing32}>
-          {notAvailableInThisRegion ? (
-            <OnRampError color="$neutral2" errorText={t('fiatOnRamp.error.unavailable')} />
-          ) : debouncedErrorText ? (
-            <OnRampError color="$statusCritical" errorText={debouncedErrorText} />
-          ) : !appFiatCurrencySupported ? (
-            <OnRampError color="$neutral3" errorText={t('fiatOnRamp.error.usd')} />
-          ) : null}
+  const inputShakeX = useSharedValue(0)
+  const inputAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: inputShakeX.value }],
+  }))
+
+  const triggerShakeAnimation = useCallback(() => {
+    inputShakeX.value = errorShakeAnimation(inputShakeX)
+  }, [inputShakeX])
+
+  useEffect(() => {
+    async function shake(): Promise<void> {
+      triggerShakeAnimation()
+    }
+    if (errorText && prevErrorText !== errorText) {
+      shake().catch(() => undefined)
+    }
+  }, [errorText, inputShakeX, prevErrorText, triggerShakeAnimation])
+
+  // Design has asked to make it around 100ms and DEFAULT_DELAY is 200ms
+  const debouncedErrorText = useDebounce(errorText, DEFAULT_DELAY / 2)
+
+  // we want to always focus amount input
+  const isTextInputRefActuallyFocused = inputRef.current?.isFocused()
+  useFocusEffect(
+    useCallback(() => {
+      if (!isTextInputRefActuallyFocused) {
+        inputRef.current?.focus()
+      }
+    }, [inputRef, isTextInputRefActuallyFocused]),
+  )
+
+  const derivedFiatAmount = isOffRamp ? quoteAmount : sourceAmount
+  const derivedTokenAmount = useFormatExactCurrencyAmount(
+    isOffRamp ? sourceAmount.toString() : quoteAmount.toString(),
+    currency.currencyInfo?.currency,
+  )
+
+  const derivedAmount = isTokenInputMode ? derivedFiatAmount.toString() : derivedTokenAmount
+  const formattedDerivedAmount = isTokenInputMode
+    ? `${fiatCurrencyInfo.symbol}${derivedAmount}`
+    : `${derivedAmount}${currency.currencyInfo?.currency.symbol}`
+
+  // Workaround to avoid incorrect input width calculations by react-native
+  // Decimal numbers were manually calculated for Basel Grotesk fonts and will
+  // require an adjustment when the font is changed
+  const calculatedInputWidth = [...value].reduce(
+    (acc, numStr) => {
+      switch (numStr) {
+        case '1':
+          return acc + fontSize * 0.393
+        case '2':
+        case '6':
+        case '8':
+          return acc + fontSize * 0.596
+        case '3':
+          return acc + fontSize * 0.595
+        case '4':
+        case '0':
+          return acc + fontSize * 0.62
+        case '5':
+        case '7':
+          return acc + fontSize * 0.602
+        case '9':
+          return acc + fontSize * 0.607
+        case '.':
+        case ',':
+          return acc + fontSize * 0.25
+        default:
+          return acc + fontSize * 0.62
+      }
+    },
+    // ensures a proper width for a "0" placeholder or adds 3 points for the input caret
+    value.length === 0 ? fontSize * 0.62 : 3,
+  )
+
+  return (
+    <Flex
+      alignItems="center"
+      gap="$spacing8"
+      justifyContent="center"
+      style={{ marginTop: (fullHeight - MIN_SCREEN_HEIGHT) / 6 }} // 6 was chosen empirically
+      onLayout={onInputLayout}
+    >
+      <Flex minHeight={spacing.spacing32}>
+        {notAvailableInThisRegion ? (
+          <OnRampError color="$neutral2" errorText={t('fiatOnRamp.error.unavailable')} />
+        ) : debouncedErrorText ? (
+          <OnRampError color="$statusCritical" errorText={debouncedErrorText} />
+        ) : !appFiatCurrencySupported ? (
+          <OnRampError color="$neutral3" errorText={t('fiatOnRamp.error.usd')} />
+        ) : null}
+      </Flex>
+      <FlexReanimated style={inputAnimatedStyle} width="100%">
+        <Flex
+          alignItems="center"
+          justifyContent="center"
+          flexDirection={isTokenInputMode ? 'row-reverse' : 'row'}
+        >
+          <Text
+            allowFontScaling
+            color={!value ? '$neutral3' : '$neutral1'}
+            fontSize={fontSize}
+            height={fontSize}
+            lineHeight={fontSize}
+          >
+            {isTokenInputMode
+              ? ' ' + currency.currencyInfo?.currency.symbol
+              : fiatCurrencyInfo.symbol}
+          </Text>
+          <AmountInput
+            ref={inputRef}
+            adjustWidthToContent
+            autoFocus
+            alignSelf="stretch"
+            backgroundColor="$transparent"
+            borderWidth="$none"
+            disabled={disabled}
+            fiatCurrencyInfo={fiatCurrencyInfo}
+            fontFamily="$heading"
+            fontSize={fontSize}
+            fontWeight="$book"
+            height={fontSize}
+            lineHeight={fontSize + (value ? 5 : 0)}
+            maxFontSizeMultiplier={fonts.heading2.maxFontSizeMultiplier}
+            minHeight={MAX_INPUT_FONT_SIZE}
+            placeholder="0"
+            placeholderTextColor="$neutral3"
+            px="$none"
+            py="$none"
+            minWidth={calculatedInputWidth}
+            returnKeyType={undefined}
+            showSoftInputOnFocus={false}
+            textAlign={isTokenInputMode ? 'right' : 'left'}
+            value={value}
+            onChangeText={onEnterAmount}
+            onSelectionChange={onSelectionChange}
+          />
         </Flex>
-        <FlexReanimated style={inputAnimatedStyle} width="100%">
-          <Flex alignItems="center" justifyContent="center" flexDirection={isTokenInputMode ? 'row-reverse' : 'row'}>
-            <Text
-              allowFontScaling
-              color={!value ? '$neutral3' : '$neutral1'}
-              fontSize={fontSize}
-              height={fontSize}
-              lineHeight={fontSize}
-            >
-              {isTokenInputMode ? ' ' + currency.currencyInfo?.currency.symbol : fiatCurrencyInfo.symbol}
-            </Text>
-            <AmountInput
-              ref={inputRef}
-              adjustWidthToContent
-              autoFocus
-              alignSelf="stretch"
-              backgroundColor="$transparent"
-              borderWidth="$none"
-              disabled={disabled}
-              fiatCurrencyInfo={fiatCurrencyInfo}
-              fontFamily="$heading"
-              fontSize={fontSize}
-              fontWeight="$book"
-              height={fontSize}
-              lineHeight={fontSize + (value ? 5 : 0)}
-              maxFontSizeMultiplier={fonts.heading2.maxFontSizeMultiplier}
-              minHeight={MAX_INPUT_FONT_SIZE}
-              placeholder="0"
-              placeholderTextColor="$neutral3"
-              px="$none"
-              py="$none"
-              minWidth={calculatedInputWidth}
-              returnKeyType={undefined}
-              showSoftInputOnFocus={false}
-              textAlign={isTokenInputMode ? 'right' : 'left'}
-              value={value}
-              onChangeText={onEnterAmount}
-              onSelectionChange={onSelectionChange}
-            />
-          </Flex>
-        </FlexReanimated>
-        {!value && predefinedAmountsSupported ? (
-          <Flex centered row gap="$spacing12" mt={isShortMobileDevice ? 0 : '$spacing8'} pb="$spacing4">
-            {(isOffRamp ? PREDEFINED_OFFRAMP_PERCENTAGES : PREDEFINED_ONRAMP_AMOUNTS).map((amount) => (
+      </FlexReanimated>
+      {!value && predefinedAmountsSupported ? (
+        <Flex
+          centered
+          row
+          gap="$spacing12"
+          mt={isShortMobileDevice ? 0 : '$spacing8'}
+          pb="$spacing4"
+        >
+          {(isOffRamp ? PREDEFINED_OFFRAMP_PERCENTAGES : PREDEFINED_ONRAMP_AMOUNTS).map(
+            (amount) => (
               <PredefinedAmount
                 key={amount}
                 isOffRamp={isOffRamp}
@@ -279,35 +315,35 @@ export const FiatOnRampAmountSection = forwardRef<FiatOnRampAmountSectionRef, Fi
                 portfolioBalance={portfolioBalance}
                 onPress={onChoosePredefinedValue}
               />
-            ))}
-          </Flex>
-        ) : (
-          <TouchableArea disabled={selectTokenLoading} onPress={onToggleIsTokenInputMode}>
-            <Flex
-              centered
-              row
-              alignItems="center"
-              gap="$spacing4"
-              justifyContent="center"
-              pb="$spacing4"
-              pt="$spacing4"
+            ),
+          )}
+        </Flex>
+      ) : (
+        <TouchableArea disabled={selectTokenLoading} onPress={onToggleIsTokenInputMode}>
+          <Flex
+            centered
+            row
+            alignItems="center"
+            gap="$spacing4"
+            justifyContent="center"
+            pb="$spacing4"
+            pt="$spacing4"
+          >
+            <Text
+              color="$neutral2"
+              maxHeight={fonts.subheading1.lineHeight}
+              loading={selectTokenLoading}
+              variant="subheading1"
             >
-              <Text
-                color="$neutral2"
-                maxHeight={fonts.subheading1.lineHeight}
-                loading={selectTokenLoading}
-                variant="subheading1"
-              >
-                {formattedDerivedAmount}
-              </Text>
-              <ArrowUpDown color="$neutral2" maxWidth={16} size="$icon.16" />
-            </Flex>
-          </TouchableArea>
-        )}
-      </Flex>
-    )
-  },
-)
+              {formattedDerivedAmount}
+            </Text>
+            <ArrowUpDown color="$neutral2" maxWidth={16} size="$icon.16" />
+          </Flex>
+        </TouchableArea>
+      )}
+    </Flex>
+  )
+})
 
 // Predefined amount is only supported for certain currencies
 function PredefinedAmount({
@@ -354,10 +390,21 @@ function PredefinedAmount({
     } else if (isMaxAmount && maxSpendableAmount && currency?.currencyInfo) {
       onPress(maxSpendableAmount.toExact())
     } else {
-      const percentOfBalance = (parseFloat(currencyBalance?.toExact() ?? '0') * (amount / 100)).toString()
+      const percentOfBalance = (
+        parseFloat(currencyBalance?.toExact() ?? '0') *
+        (amount / 100)
+      ).toString()
       onPress(percentOfBalance)
     }
-  }, [isMaxAmount, maxSpendableAmount, currency?.currencyInfo, onPress, currencyBalance, amount, isOffRamp])
+  }, [
+    isMaxAmount,
+    maxSpendableAmount,
+    currency?.currencyInfo,
+    onPress,
+    currencyBalance,
+    amount,
+    isOffRamp,
+  ])
 
   const formattedAmount = isOffRamp
     ? isMaxAmount
@@ -375,8 +422,10 @@ function PredefinedAmount({
     <TouchableOpacity disabled={disabled} onPress={handlePress}>
       <Pill
         backgroundColor={!disabled && highlighted ? '$surface2' : '$surface1'}
-        customBorderColor={disabled ? colors.surface2!.val : colors.surface3!.val}
-        foregroundColor={colors[disabled ? 'neutral3' : highlighted ? 'neutral1' : 'neutral2']!.val}
+        customBorderColor={disabled ? colors.surface2.val : colors.surface3.val}
+        foregroundColor={
+          (disabled ? colors.neutral3 : highlighted ? colors.neutral1 : colors.neutral2).val
+        }
         label={formattedAmount}
         px="$spacing16"
         textVariant="buttonLabel2"

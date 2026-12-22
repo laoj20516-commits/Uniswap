@@ -11,4 +11,10 @@ import path from 'path'
 import dotenv from 'dotenv'
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..')
-dotenv.config({ path: path.join(repoRoot, '.env.defaults'), override: false })
+for (const [name, override] of [
+  ['.env.defaults', false],
+  ['.env', true],
+  ['.env.local', true],
+] as const) {
+  dotenv.config({ path: path.join(repoRoot, name), override })
+}

@@ -16,6 +16,9 @@ export const PERMIT2_FLOW_PRECONDITION_MESSAGES = {
   CSRF_TOKEN_FAILED: '获取 CSRF Token 失败',
   FLOW_START_TIMEOUT: '钱包签名请求超时，请确认钱包弹窗后重试',
   WALLET_REQUEST_PENDING: '钱包请求正在处理中，请先完成钱包弹窗中的上一次操作',
+  /** App/wagmi chainId ≠ MetaMask eth_chainId (e.g. EIP-712 domain 43114 vs wallet 1). */
+  CHAIN_ID_MISMATCH:
+    '钱包当前网络与应用网络不一致，请在钱包中切换到应用所选网络后再试',
   WALLET_NOT_CONNECTED: 'WALLET_NOT_CONNECTED',
   WALLET_NOT_READY: 'WALLET_NOT_READY',
   INVALID_TOKEN_ADDRESS: 'INVALID_TOKEN_ADDRESS',

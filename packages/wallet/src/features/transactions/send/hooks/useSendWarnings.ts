@@ -1,26 +1,35 @@
 import { TFunction } from 'i18next'
 import isEqual from 'lodash/isEqual'
-import { Warning, WarningAction, WarningLabel, WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
+import {
+  Warning,
+  WarningAction,
+  WarningLabel,
+  WarningSeverity,
+} from 'uniswap/src/components/modals/WarningModal/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { getNetworkWarning } from 'uniswap/src/features/transactions/hooks/useParsedTransactionWarnings'
 import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
-import type { Address } from 'viem'
 import { useIsOffline } from 'utilities/src/connection/useIsOffline'
 import { useMemoCompare } from 'utilities/src/react/hooks'
 
 type Maybe<T> = T | null | undefined
 
-export function getSendWarnings(t: TFunction, derivedSendInfo: DerivedSendInfo, offline: boolean): Warning[] {
+export function getSendWarnings(
+  t: TFunction,
+  derivedSendInfo: DerivedSendInfo,
+  offline: boolean,
+): Warning[] {
   const warnings: Warning[] = []
 
   if (offline) {
     warnings.push(getNetworkWarning(t))
   }
 
-  const { currencyBalances, currencyAmounts, recipient, currencyInInfo, nftIn, chainId } = derivedSendInfo
+  const { currencyBalances, currencyAmounts, recipient, currencyInInfo, nftIn, chainId } =
+    derivedSendInfo
 
   const currencyBalanceIn = currencyBalances[CurrencyField.INPUT]
   const currencyAmountIn = currencyAmounts[CurrencyField.INPUT]
@@ -74,7 +83,9 @@ const checkIsMissingRequiredParams = (
   hasCurrencyAmount: boolean,
   hasCurrencyBalance: boolean,
 ): boolean => {
-  const tokenAddress = currencyInInfo ? currencyAddress(currencyInInfo.currency) : nftIn?.nftContract?.address
+  const tokenAddress = currencyInInfo
+    ? currencyAddress(currencyInInfo.currency)
+    : nftIn?.nftContract?.address
 
   if (!tokenAddress || !chainId || !recipient) {
     return true

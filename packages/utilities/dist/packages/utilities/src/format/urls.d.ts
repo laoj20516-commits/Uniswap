@@ -1,3 +1,4 @@
+export declare const WEB_RAW_GITHUB_MIRROR_PREFIX: string;
 type Maybe<T> = T | null | undefined;
 /**
  * Given a URI that may be ipfs, ipns, http, https, ar, or data protocol, return the fetch-able http(s) URLs for the same content
@@ -27,6 +28,8 @@ export declare function isSVGUri(uri: Maybe<string>): boolean;
  * @returns {boolean} True if the URI points to an GIF file, false otherwise.
  */
 export declare function isGifUri(uri: Maybe<string>): boolean;
+/** MSW path matcher for root-relative app URLs (matches any origin). */
+export declare function mswWildcardPathForRootRelative(rootRelativePath: string): string;
 /**
  * Formats the app url by only returning the host url. If the url is not
  * secure, the base url is shown instead. If the url is not a valid url, the
@@ -39,5 +42,9 @@ export declare function formatDappURL(url: string): string;
 export declare function extractUrlHost(url?: string): string | undefined;
 /** Returns the url origin (includes http or https) */
 export declare function extractBaseUrl(url?: string): string | undefined;
+/** `/web/raw.githubusercontent.com/...` path → `https://raw.githubusercontent.com/...`. */
+export declare function webRawGithubMirrorPathToDirectHttps(mirrorPath: string): string | undefined;
+/** Full mirror URL or path → direct GitHub raw HTTPS. */
+export declare function webRawGithubMirrorUrlToDirectHttps(urlOrPath: string): string | undefined;
 export {};
 //# sourceMappingURL=urls.d.ts.map

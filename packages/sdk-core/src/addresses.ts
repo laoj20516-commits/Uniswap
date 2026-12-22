@@ -25,6 +25,10 @@ export type ChainAddresses = {
   v4QuoterAddress?: string
   /** Optional V4SqrtLimitQuoter (packages/v4-periphery lens); set per chain after deployment for tick-bounded quotes */
   v4SqrtLimitQuoterAddress?: string
+  /** Canonical PermissionedPositionManager (v4-periphery permissioned pools). */
+  permissionedV4PositionManagerAddress?: string
+  /** Canonical PermissionedHooks (v4-hooks-public permissioned pools). */
+  permissionedV4HooksAddress?: string
 }
 
 const DEFAULT_NETWORKS = [ChainId.MAINNET, ChainId.GOERLI, ChainId.SEPOLIA]
@@ -68,6 +72,7 @@ export const V2_FACTORY_ADDRESSES: AddressMap = {
   [ChainId.UNICHAIN_SEPOLIA]: '0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f',
   [ChainId.UNICHAIN]: '0x1f98400000000000000000000000000000000002',
   [ChainId.MONAD_TESTNET]: '0x733e88f248b742db6c14c0b1713af5ad7fdd59d0',
+  [ChainId.MONAD]: '0x182a927119d56008d921126764bf884221b10f59',
   [ChainId.SONEIUM]: '0x97febbc2adbd5644ba22736e962564b23f5828ce',
 }
 /**
@@ -90,6 +95,7 @@ export const V2_ROUTER_ADDRESSES: AddressMap = {
   [ChainId.UNICHAIN_SEPOLIA]: '0x920b806E40A00E02E7D2b94fFc89860fDaEd3640',
   [ChainId.UNICHAIN]: '0x284f11109359a7e1306c3e447ef14d38400063ff',
   [ChainId.MONAD_TESTNET]: '0xfb8e1c3b833f9e67a71c859a132cf783b645e436',
+  [ChainId.MONAD]: '0x4b2ab38dbf28d31d467aa8993f6c2585981d6804',
   [ChainId.SONEIUM]: '0x273f68c234fa55b550b40e563c4a488e0d334320',
 }
 
@@ -109,6 +115,8 @@ const MAINNET_ADDRESSES: ChainAddresses = {
   v4PositionManagerAddress: '0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e',
   v4StateView: '0x7ffe42c4a5deea5b0fec41c94c136cf115597227',
   v4QuoterAddress: '0x52f0e24d1c21c8a0cb1e5a5dd6198556bd9e1203',
+  permissionedV4PositionManagerAddress: '0x63Bd7e5D4EcfAA74d82AE1dE98F476C935a81973',
+  permissionedV4HooksAddress: '0x499a724Ab630549f14C995EC41a8E04fA3fd28c0',
 }
 
 const GOERLI_ADDRESSES: ChainAddresses = {
@@ -220,6 +228,8 @@ const SEPOLIA_ADDRESSES: ChainAddresses = {
   v4PositionManagerAddress: '0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4',
   v4StateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',
   v4QuoterAddress: '0x61b3f2011a92d183c7dbadbda940a7555ccf9227',
+  permissionedV4PositionManagerAddress: '0xf99D553912084c99F6299291b75Fe9B7119Aa1A7',
+  permissionedV4HooksAddress: '0x51247E2291d290d17C08813A175AC86465EdE8c0',
 }
 
 const AVALANCHE_ADDRESSES: ChainAddresses = {
@@ -384,6 +394,21 @@ const MONAD_TESTNET_ADDRESSES: ChainAddresses = {
   swapRouter02Address: '0x4c4eabd5fb1d1a7234a48692551eaecff8194ca7',
 }
 
+/** Monad mainnet — aligned with Uniswap/sdks sdk-core MONAD_ADDRESSES + universal-router monad.chain.json */
+const MONAD_ADDRESSES: ChainAddresses = {
+  v3CoreFactoryAddress: '0x204faca1764b154221e35c0d20abb3c525710498',
+  multicallAddress: '0xd1b797d92d87b688193a2b976efc8d577d204343',
+  quoterAddress: '0x2d01411773c8c24805306e89a41f7855c3c4fe65',
+  v3MigratorAddress: '0x7078c4537c04c2b2e52ddba06074dbdacf23ca15',
+  nonfungiblePositionManagerAddress: '0x7197e214c0b767cfb76fb734ab638e2c192f4e53',
+  tickLensAddress: '0xf025e0fe9e331a0ef05c2ad3c4e9c64b625cda6f',
+  swapRouter02Address: '0xfe31f71c1b106eac32f1a19239c9a9a72ddfb900',
+  v4PoolManagerAddress: '0x188d586ddcf52439676ca21a244753fa19f9ea8e',
+  v4PositionManagerAddress: '0x5b7ec4a94ff9bedb700fb82ab09d5846972f4016',
+  v4StateView: '0x77395f3b2e73ae90843717371294fa97cc419d64',
+  v4QuoterAddress: '0xa222dd357a9076d1091ed6aa2e16c9742dd26891',
+}
+
 const SONEIUM_ADDRESSES: ChainAddresses = {
   v3CoreFactoryAddress: '0x42ae7ec7ff020412639d443e245d936429fbe717',
   multicallAddress: '0x8ad5ef2f2508288d2de66f04dd883ad5f4ef62b2',
@@ -430,10 +455,11 @@ export const CHAIN_TO_ADDRESSES_MAP: Record<ExtendedSupportedChainsType, ChainAd
   [ChainId.MONAD_TESTNET]: MONAD_TESTNET_ADDRESSES,
   [ChainId.SONEIUM]: SONEIUM_ADDRESSES,
   [ChainId.WORLDCHAIN]: WORLDCHAIN_ADDRESSES,
-  [ChainId.MONAD]: EXTENSION_EVM_DEFAULT_ADDRESSES,
+  [ChainId.MONAD]: MONAD_ADDRESSES,
   [ChainId.LINEA]: EXTENSION_EVM_DEFAULT_ADDRESSES,
   [ChainId.XLAYER]: EXTENSION_EVM_DEFAULT_ADDRESSES,
   [ChainId.TEMPO]: EXTENSION_EVM_DEFAULT_ADDRESSES,
+  [ChainId.MEGAETH]: EXTENSION_EVM_DEFAULT_ADDRESSES,
 }
 
 const ALL_CHAINS_FOR_ADDRESS_MAP: ExtendedSupportedChainsType[] = [
@@ -517,6 +543,26 @@ export const V4_POSITION_MANAGER_ADDRESSES: AddressMap = {
     const v4PositionManagerAddress = CHAIN_TO_ADDRESSES_MAP[chainId].v4PositionManagerAddress
     if (v4PositionManagerAddress) {
       memo[chainId] = v4PositionManagerAddress
+    }
+    return memo
+  }, {}),
+}
+
+export const V4_PERMISSIONED_POSITION_MANAGER_ADDRESSES: AddressMap = {
+  ...ALL_CHAINS_FOR_ADDRESS_MAP.reduce<AddressMap>((memo, chainId) => {
+    const address = CHAIN_TO_ADDRESSES_MAP[chainId].permissionedV4PositionManagerAddress
+    if (address) {
+      memo[chainId] = address
+    }
+    return memo
+  }, {}),
+}
+
+export const V4_PERMISSIONED_HOOKS_ADDRESSES: AddressMap = {
+  ...ALL_CHAINS_FOR_ADDRESS_MAP.reduce<AddressMap>((memo, chainId) => {
+    const address = CHAIN_TO_ADDRESSES_MAP[chainId].permissionedV4HooksAddress
+    if (address) {
+      memo[chainId] = address
     }
     return memo
   }, {}),

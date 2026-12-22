@@ -14,7 +14,10 @@ import type { LayoutChangeEvent } from 'react-native'
 import { Flex, useIsShortMobileDevice } from 'ui/src'
 import { TextInputProps } from 'uniswap/src/components/input/TextInput'
 import { DecimalPad } from 'uniswap/src/features/transactions/components/DecimalPadInput/DecimalPad'
-import { KeyAction, KeyLabel } from 'uniswap/src/features/transactions/components/DecimalPadInput/types'
+import {
+  KeyAction,
+  KeyLabel,
+} from 'uniswap/src/features/transactions/components/DecimalPadInput/types'
 import { maxDecimalsReached } from 'utilities/src/format/truncateToMaxDecimals'
 import { useEvent } from 'utilities/src/react/hooks'
 
@@ -97,7 +100,13 @@ export function DecimalPadCalculateSpace({
     }
   }, [decimalPadRef, id])
 
-  return <Flex fill mt={isShortMobileDevice ? '$spacing2' : '$spacing8'} onLayout={onBottomScreenLayout} />
+  return (
+    <Flex
+      fill
+      mt={isShortMobileDevice ? '$spacing2' : '$spacing8'}
+      onLayout={onBottomScreenLayout}
+    />
+  )
 }
 
 export const DecimalPadInput = memo(
@@ -293,11 +302,16 @@ export const DecimalPadInput = memo(
           const start = getCurrentSelection().start ?? valueRef.current.length
           const isCursorAtTheEnd = start === valueRef.current.length
 
-          const hasDeletedMoreThanHalfCharacters = valueRef.current.length <= initialAmountLength / 2
-          const hasDeletedMoreThanFiveCharacters = initialAmountLength - valueRef.current.length >= 5
+          const hasDeletedMoreThanHalfCharacters =
+            valueRef.current.length <= initialAmountLength / 2
+          const hasDeletedMoreThanFiveCharacters =
+            initialAmountLength - valueRef.current.length >= 5
 
           // If we haven't deleted more than half of the input or more than 5 characters, we delete one character at a time.
-          if (!isCursorAtTheEnd || !(hasDeletedMoreThanHalfCharacters || hasDeletedMoreThanFiveCharacters)) {
+          if (
+            !isCursorAtTheEnd ||
+            !(hasDeletedMoreThanHalfCharacters || hasDeletedMoreThanFiveCharacters)
+          ) {
             handleDelete()
             deletingTimeout.current = setTimeout(deleteWithTimeout, LONG_PRESS_DELETE_INTERVAL_MS)
             return
@@ -315,7 +329,10 @@ export const DecimalPadInput = memo(
             updateValue(valueRef.current.slice(0, nextDelimiterPosition))
 
             // When we delete by delimiter, we want to have a slightly longer delay so the user has enough time to stop long pressing.
-            deletingTimeout.current = setTimeout(deleteWithTimeout, LONG_PRESS_DELETE_INTERVAL_DELIMITER_MS)
+            deletingTimeout.current = setTimeout(
+              deleteWithTimeout,
+              LONG_PRESS_DELETE_INTERVAL_DELIMITER_MS,
+            )
             return
           }
 

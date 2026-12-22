@@ -1,7 +1,8 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { useCallback, useMemo } from 'react'
 import { useCurrentLocale } from 'uniswap/src/features/language/hooks'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
+import type { BridgedNumberType } from 'uniswap/src/features/language/numberTypeBridge'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- LocalizationContext SoT
 import {
   addFiatSymbolToNumber,
   formatCurrencyAmount,
@@ -9,7 +10,6 @@ import {
   formatPercent,
 } from 'utilities/src/format/localeBased'
 import { NumberType } from 'utilities/src/format/types'
-import type { BridgedNumberType } from 'uniswap/src/features/language/numberTypeBridge'
 
 export type FormatNumberOrStringInput = {
   value: Maybe<number | string>
@@ -44,8 +44,19 @@ export function useLocalizedFormatter(): LocalizedFormatter {
   const locale = useCurrentLocale()
 
   const formatNumberOrStringInner = useCallback(
-    ({ value, type = NumberType.TokenNonTx, currencyCode, placeholder }: FormatNumberOrStringInput): string =>
-      formatNumberOrString({ price: value, locale, currencyCode, type: type as NumberType, placeholder }),
+    ({
+      value,
+      type = NumberType.TokenNonTx,
+      currencyCode,
+      placeholder,
+    }: FormatNumberOrStringInput): string =>
+      formatNumberOrString({
+        price: value,
+        locale,
+        currencyCode,
+        type: type as NumberType,
+        placeholder,
+      }),
     [locale],
   )
   const formatCurrencyAmountInner = useCallback(
@@ -71,6 +82,11 @@ export function useLocalizedFormatter(): LocalizedFormatter {
       formatPercent: formatPercentInner,
       addFiatSymbolToNumber: addFiatSymbolToNumberInner,
     }),
-    [formatNumberOrStringInner, formatCurrencyAmountInner, formatPercentInner, addFiatSymbolToNumberInner],
+    [
+      formatNumberOrStringInner,
+      formatCurrencyAmountInner,
+      formatPercentInner,
+      addFiatSymbolToNumberInner,
+    ],
   )
 }

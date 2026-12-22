@@ -1,49 +1,48 @@
-import hre from 'hardhat'
-const { ethers } = hre
-import { UniversalRouter } from '../../../typechain'
+import { ethers } from 'hardhat'
+import { UniversalRouter, UniversalRouter__factory } from '../../typechain'
 import {
-  V2_FACTORY_MAINNET,
-  V3_FACTORY_MAINNET,
-  V2_INIT_CODE_HASH_MAINNET,
-  V3_INIT_CODE_HASH_MAINNET,
   PERMIT2_ADDRESS,
+  V2_FACTORY_MAINNET,
+  V2_INIT_CODE_HASH_MAINNET,
+  V3_FACTORY_MAINNET,
+  V3_INIT_CODE_HASH_MAINNET,
   V3_NFT_POSITION_MANAGER_MAINNET,
-  V4_POSITION_DESCRIPTOR_ADDRESS,
+  V4_POOL_MANAGER_MAINNET,
+  V4_POSITION_MANAGER_MAINNET,
   WETH,
 } from './constants'
-import { deployV4PoolManager, deployV4PositionManager } from './v4Helpers'
 
+/**
+ * Deploy UniversalRouter wired to **mainnet** v4 PoolManager + PositionManager by default.
+ * Local redeploy of PositionManager is intentionally avoided (compiled bytecode exceeds EIP-170).
+ *
+ * @param _owner Unused when using mainnet v4 addresses (kept for call-site compatibility).
+ * @param v4PoolManager Override PoolManager (defaults to mainnet).
+ * @param mockReentrantWETH Optional WETH mock for reentrancy tests.
+ * @param v4PositionManager Override PositionManager (defaults to mainnet).
+ */
 export async function deployRouter(
-  owner?: string,
-  v4PoolManager?: string,
-  mockReentrantWETH?: string
+  _owner?: string,
+  v4PoolManager: string = V4_POOL_MANAGER_MAINNET,
+  mockReentrantWETH?: string,
+  v4PositionManager: string = V4_POSITION_MANAGER_MAINNET
 ): Promise<UniversalRouter> {
-  let poolManager: string
-
-  if (v4PoolManager) {
-    poolManager = v4PoolManager
-  } else if (owner !== undefined) {
-    poolManager = (await deployV4PoolManager(owner)).address
-  } else {
-    throw new Error('Either v4PoolManager must be set or owner must be provided')
-  }
   const routerParameters = {
     permit2: PERMIT2_ADDRESS,
-    weth9: mockReentrantWETH ?? '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+    weth9: mockReentrantWETH ?? WETH,
     v2Factory: V2_FACTORY_MAINNET,
     v3Factory: V3_FACTORY_MAINNET,
     pairInitCodeHash: V2_INIT_CODE_HASH_MAINNET,
     poolInitCodeHash: V3_INIT_CODE_HASH_MAINNET,
-    v4PoolManager: poolManager,
+    v4PoolManager,
+    permissionsAdapterFactory: ethers.constants.AddressZero,
     v3NFTPositionManager: V3_NFT_POSITION_MANAGER_MAINNET,
-    v4PositionManager: (
-      await deployV4PositionManager(poolManager, PERMIT2_ADDRESS, V4_POSITION_DESCRIPTOR_ADDRESS, WETH)
-    ).address,
+    v4PositionManager,
+    spokePool: ethers.constants.AddressZero,
   }
 
-  const routerFactory = await ethers.getContractFactory('UniversalRouter')
-  const router = (await routerFactory.deploy(routerParameters)) as unknown as UniversalRouter
-  return router
+  const [signer] = await ethers.getSigners()
+  return new UniversalRouter__factory(signer).deploy(routerParameters)
 }
 
 export default deployRouter

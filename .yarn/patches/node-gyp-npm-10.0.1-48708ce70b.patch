@@ -1,0 +1,32 @@
+diff --git a/lib/build.js b/lib/build.js
+index 6b8d84d3ede3449dda8f041265e7920a63debe09..2b49d6d38f34dffb2492b82e17b2c7d5296edce9 100644
+--- a/lib/build.js
++++ b/lib/build.js
+@@ -80,10 +80,26 @@ async function build (gyp, argv) {
+ 
+   /**
+    * On Windows, find the first build/*.sln file.
++   *
++   * node-gyp@10 expects glob@10 (`await glob()` → string[]). Monorepos that
++   * resolution-pin `glob@8` hoist an incompatible API: `await glob()` returns a
++   * Glob object whose `[0]` is undefined → MSBuild MSB1009 (`undefined`).
++   * Fall back to readdir when the glob result is not a string array.
+    */
+ 
+   async function findSolutionFile () {
+-    const files = await glob('build/*.sln')
++    let files
++    try {
++      const result = await glob('build/*.sln')
++      files = Array.isArray(result) ? result : null
++    } catch (err) {
++      log.verbose('glob(build/*.sln) failed; falling back to readdir', err)
++      files = null
++    }
++    if (!files) {
++      const names = await fs.readdir('build').catch(() => [])
++      files = names.filter((n) => n.endsWith('.sln')).map((n) => path.join('build', n))
++    }
+     if (files.length === 0) {
+       throw new Error('Could not find *.sln file. Did you run "configure"?')
+     }

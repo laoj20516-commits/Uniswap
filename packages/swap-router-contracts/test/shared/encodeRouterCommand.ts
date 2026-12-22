@@ -1,4 +1,4 @@
-import { defaultAbiCoder, solidityPack } from '@laotl5342/ethers-v6-lib-utils'
+﻿import { defaultAbiCoder, solidityPack } from '@laotl5342/ethers-v6-lib-utils'
 import type { BaseContract } from 'ethers'
 
 /** Pack `selector || abi.encode(...)` the way legacy tests used `solidityPack` + `@ethersproject/abi`. */

@@ -3,7 +3,7 @@ import { BigNumber } from '@ethersproject/bignumber'
 
 import { ProviderConfig } from './provider'
 
-export type CallSameFunctionOnMultipleContractsParams<TFunctionParams, TAdditionalConfig = any> = {
+export type CallSameFunctionOnMultipleContractsParams<TFunctionParams, TAdditionalConfig = unknown> = {
   addresses: string[]
   contractInterface: Interface
   functionName: string
@@ -12,7 +12,7 @@ export type CallSameFunctionOnMultipleContractsParams<TFunctionParams, TAddition
   additionalConfig?: TAdditionalConfig
 }
 
-export type CallSameFunctionOnContractWithMultipleParams<TFunctionParams, TAdditionalConfig = any> = {
+export type CallSameFunctionOnContractWithMultipleParams<TFunctionParams, TAdditionalConfig = unknown> = {
   address: string
   contractInterface: Interface
   functionName: string
@@ -21,7 +21,7 @@ export type CallSameFunctionOnContractWithMultipleParams<TFunctionParams, TAddit
   additionalConfig?: TAdditionalConfig
 }
 
-export type CallMultipleFunctionsOnSameContractParams<TFunctionParams, TAdditionalConfig = any> = {
+export type CallMultipleFunctionsOnSameContractParams<TFunctionParams, TAdditionalConfig = unknown> = {
   address: string
   contractInterface: Interface
   functionNames: string[]
@@ -51,7 +51,7 @@ export type Result<TReturn> = SuccessResult<TReturn> | FailResult
  * @class IMulticallProvider
  * @template TMulticallConfig
  */
-export abstract class IMulticallProvider<TMulticallConfig = any> {
+export abstract class IMulticallProvider<TMulticallConfig = unknown> {
   /**
    * Calls the same function on multiple contracts.
    *
@@ -64,7 +64,10 @@ export abstract class IMulticallProvider<TMulticallConfig = any> {
    * @param params
    * @returns {*}
    */
-  public abstract callSameFunctionOnMultipleContracts<TFunctionParams extends any[] | undefined, TReturn = any>(
+  public abstract callSameFunctionOnMultipleContracts<
+    TFunctionParams extends unknown[] | undefined,
+    TReturn = unknown
+  >(
     params: CallSameFunctionOnMultipleContractsParams<TFunctionParams, TMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber
@@ -84,8 +87,8 @@ export abstract class IMulticallProvider<TMulticallConfig = any> {
    * @returns {*}
    */
   public abstract callSameFunctionOnContractWithMultipleParams<
-    TFunctionParams extends any[] | undefined,
-    TReturn = any
+    TFunctionParams extends unknown[] | undefined,
+    TReturn = unknown
   >(
     params: CallSameFunctionOnContractWithMultipleParams<TFunctionParams, TMulticallConfig>
   ): Promise<{
@@ -93,7 +96,10 @@ export abstract class IMulticallProvider<TMulticallConfig = any> {
     results: Result<TReturn>[]
   }>
 
-  public abstract callMultipleFunctionsOnSameContract<TFunctionParams extends any[] | undefined, TReturn = any>(
+  public abstract callMultipleFunctionsOnSameContract<
+    TFunctionParams extends unknown[] | undefined,
+    TReturn = unknown
+  >(
     params: CallMultipleFunctionsOnSameContractParams<TFunctionParams, TMulticallConfig>
   ): Promise<{
     blockNumber: BigNumber

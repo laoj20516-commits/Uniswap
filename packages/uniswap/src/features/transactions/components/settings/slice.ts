@@ -42,7 +42,9 @@ const slice = createSlice({
   reducers: {
     setTransactionSettings: (
       state,
-      { payload }: PayloadAction<Partial<TransactionSettingsState> & { settingKey: TransactionSettingKey }>,
+      {
+        payload,
+      }: PayloadAction<Partial<TransactionSettingsState> & { settingKey: TransactionSettingKey }>,
     ) => {
       if (!payload.settingKey) {
         throw new Error('TransactionSettingsState settingKey not provided')

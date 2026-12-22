@@ -15,7 +15,10 @@ type ENSAddressOptionItemProps = {
   onPress: OptionItemProps['onPress']
 }
 
-export function ENSAddressOptionItem({ ensAddressOption, onPress }: ENSAddressOptionItemProps): JSX.Element {
+export function ENSAddressOptionItem({
+  ensAddressOption,
+  onPress,
+}: ENSAddressOptionItemProps): JSX.Element {
   const { t } = useTranslation()
 
   // Use `savedPrimaryEnsName` for WalletSearchResults that are stored in the search history

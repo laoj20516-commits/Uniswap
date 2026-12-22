@@ -26,7 +26,6 @@ jest.mock('@react-navigation/native', () => {
   const actualNav = jest.requireActual('@react-navigation/native')
   return {
     ...actualNav,
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
     useNavigation: () => mockedNavigation,
   }
 })
@@ -108,7 +107,10 @@ describe(useCrossChainBalances, () => {
     })
 
     it('does not include current chain balance in other chain balances', async () => {
-      const tokenBalances = [tokenBalance({ token: usdcBaseToken() }), tokenBalance({ token: usdcArbitrumToken() })]
+      const tokenBalances = [
+        tokenBalance({ token: usdcBaseToken() }),
+        tokenBalance({ token: usdcArbitrumToken() }),
+      ]
 
       const bridgeInfo = tokenBalances.map((balance) => ({
         chain: balance.token.chain,
@@ -136,7 +138,9 @@ describe(useCrossChainBalances, () => {
       )
 
       await waitFor(() => {
-        expect(result.current).toEqual(expect.objectContaining({ currentChainBalance, otherChainBalances }))
+        expect(result.current).toEqual(
+          expect.objectContaining({ currentChainBalance, otherChainBalances }),
+        )
       })
     })
   })

@@ -58,8 +58,30 @@ type BuyInfo = {
   readonly amountOut?: string
   readonly amountOutLoading?: boolean
   readonly quotes?: FORQuoteResponse
+  /** True only when quotes apply to the selected country/fiat (not a stale prior selection). */
+  readonly quotesValidForCta: boolean
   readonly fetchingQuotes: boolean
   readonly error?: BuyFormError
+}
+
+/**
+ * Whether quote payload matches the user's current country / fiat selection.
+ * Used so RTK `currentData` can keep the UI stable without unlocking Continue for a prior country.
+ */
+export function quotesApplyToBuySelection(
+  response: FORQuoteResponse | undefined,
+  countryCode: string | undefined,
+  sourceCurrencyCode: string | undefined,
+): boolean {
+  if (!response?.quotes?.length) {
+    return false
+  }
+  return response.quotes.every((quote) => {
+    const countryOk = !countryCode || !quote.countryCode || quote.countryCode === countryCode
+    const currencyOk =
+      !sourceCurrencyCode || !quote.sourceCurrencyCode || quote.sourceCurrencyCode === sourceCurrencyCode
+    return countryOk && currencyOk
+  })
 }
 
 type BuyFormContextType = {
@@ -90,6 +112,7 @@ export const BuyFormContext = createContext<BuyFormContextType>({
     amountOut: undefined,
     amountOutLoading: false,
     quotes: undefined,
+    quotesValidForCta: false,
     fetchingQuotes: false,
     error: undefined,
   },
@@ -120,6 +143,7 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
 
   const {
     data: quotes,
+    currentData: currentQuotes,
     isFetching: fetchingQuotes,
     error: quotesError,
   } = useFiatOnRampAggregatorCryptoQuoteQuery(
@@ -141,6 +165,18 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
     {
       refetchOnMountOrArgChange: true,
     },
+  )
+
+  // Display may keep last successful quotes (currentData) during refetch to avoid UI flicker.
+  // CTA: current-args `quotes` is authoritative; `currentData` may keep Continue enabled only while
+  // refetching AND those quotes still match the selected country/fiat.
+  const quotesForDisplay = quotes ?? currentQuotes
+  const selectedCountryCode = state.selectedCountry?.countryCode
+  const selectedFiatCode = meldSupportedFiatCurrency?.code
+  const quotesValidForCta = Boolean(
+    (quotes?.quotes && quotes.quotes.length > 0) ||
+      (fetchingQuotes &&
+        quotesApplyToBuySelection(currentQuotes, selectedCountryCode, selectedFiatCode)),
   )
 
   const error = useMemo(() => {
@@ -176,7 +212,8 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
       supportedTokens,
       supportedTokensLoading,
       countryOptionsResult,
-      quotes,
+      quotes: quotesForDisplay,
+      quotesValidForCta,
       fetchingQuotes,
       error,
     }),
@@ -188,7 +225,8 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
       fetchingQuotes,
       meldSupportedFiatCurrency,
       notAvailableInThisRegion,
-      quotes,
+      quotesForDisplay,
+      quotesValidForCta,
       supportedTokens,
       supportedTokensLoading,
     ],

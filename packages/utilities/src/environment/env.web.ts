@@ -10,17 +10,55 @@ function isWebInterfaceRuntime(): boolean {
   return !isExtension && !isMobileApp
 }
 
+/**
+ * Inputs for {@link isUnitTestEnvFrom}. Exported so Jest can assert Playwright vs unit-test
+ * classification without mutating `JEST_WORKER_ID` inside the runner.
+ */
+export type UnitTestEnvInputs = {
+  jestWorkerId?: string
+  nodeEnv?: string
+  isCypress?: boolean
+}
+
+export function isUnitTestEnvFrom(inputs: UnitTestEnvInputs): boolean {
+  return !!inputs.jestWorkerId || inputs.nodeEnv === 'test' || !!inputs.isCypress
+}
+
+function readUnitTestEnvInputs(): UnitTestEnvInputs {
+  return {
+    jestWorkerId: process.env.JEST_WORKER_ID,
+    nodeEnv: process.env.NODE_ENV,
+    isCypress: typeof window !== 'undefined' && 'Cypress' in window,
+  }
+}
+
+/**
+ * In-process unit/component runners (Jest, Cypress) where Apollo cache redirects and provider
+ * shortcuts would break mock isolation. Playwright E2E is **not** a unit-test env — it loads
+ * the production app bundle and must match production GraphQL cache behavior.
+ */
+export function isUnitTestEnv(): boolean {
+  return isUnitTestEnvFrom(readUnitTestEnvInputs())
+}
+
+/**
+ * Any automated test harness (unit tests + Playwright E2E). Use for telemetry off, permit
+ * flow off, wagmi harness, etc. For production-parity Apollo cache, use `!isUnitTestEnv()`.
+ */
 export function isTestEnv(): boolean {
-  return (
-    !!process.env.JEST_WORKER_ID ||
-    process.env.NODE_ENV === 'test' ||
-    !!(typeof window !== 'undefined' && window.Cypress) ||
-    !!isPlaywrightEnv()
-  )
+  return isUnitTestEnv() || isPlaywrightEnv()
 }
 
 export function isPlaywrightEnv(): boolean {
-  return typeof window !== 'undefined' && typeof window.__playwright__binding__ !== 'undefined'
+  if (typeof window !== 'undefined' && typeof window.__playwright__binding__ !== 'undefined') {
+    return true
+  }
+  // Playwright webServer (`start-frontend-e2e.mjs`) sets REACT_APP_PLAYWRIGHT_E2E=1 so wagmi mock
+  // connector registration at module load does not depend on init-script timing vs bundle eval.
+  return (
+    readReactAppEnvVar('REACT_APP_PLAYWRIGHT_E2E') === '1' ||
+    process.env.REACT_APP_PLAYWRIGHT_E2E === '1'
+  )
 }
 
 export function isDevEnv(): boolean {
@@ -31,7 +69,9 @@ export function isDevEnv(): boolean {
       // eslint-disable-next-line no-console
       console.warn(
         'Avoid using `isDevEnv()` inside the injected script. Use `__DEV__` instead. ' +
-          '`chrome.runtime` is only available when the injected script is running inside a trusted site (' + (process.env.REACT_APP_DOMAIN || 'app.uniswap.org') + '). ' +
+          '`chrome.runtime` is only available when the injected script is running inside a trusted site (' +
+          (process.env.REACT_APP_DOMAIN || 'app.uniswap.org') +
+          '). ' +
           'This helper only works reliably when running the app locally but not when publishing the Dev build.',
       )
       return __DEV__
@@ -190,6 +230,11 @@ export function isRemoteReportingEnabled(): boolean {
 /**
  * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ *
+ * CRA/webpack `DefinePlugin` replaces the MemberExpression `process.env` with an object literal.
+ * Do **not** gate on `typeof process === 'undefined'` before reading `process.env[key]` — that
+ * short-circuits and skips the replaced object, so every `REACT_APP_*` read returns `undefined`
+ * in the browser (Limit `/api/quote`, gateway DNS, Playwright flags, etc.).
  */
 export function readReactAppEnvVar(key: string): string | undefined {
   // Storybook injects this constant at compile time for web preview bundles.
@@ -197,10 +242,11 @@ export function readReactAppEnvVar(key: string): string | undefined {
     return __RUNTIME_REACT_APP_ENV__[key]
   }
 
-  // Storybook iframe / some browser contexts may omit a global `process` polyfill.
-  if (typeof process === 'undefined' || !process.env) {
+  try {
+    const value = (process.env as Record<string, string | undefined>)[key]
+    return typeof value === 'string' ? value : undefined
+  } catch {
+    // Unbound `process` in hosts without DefinePlugin / Node polyfill (e.g. bare iframe).
     return undefined
   }
-
-  return (process.env as Record<string, string | undefined>)[key]
 }

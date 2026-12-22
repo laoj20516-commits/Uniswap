@@ -2,7 +2,7 @@ import JPEG from 'jpeg-js'
 import PNG from 'png-ts'
 import { parseToRgb } from 'polished'
 import { RgbColor, RgbaColor } from 'polished/lib/types/color'
-import { SPECIAL_CASE_TOKEN_COLORS } from 'ui/src/utils/colors'
+import { SPECIAL_CASE_TOKEN_COLORS } from 'ui/src/utils/colors/specialCaseTokenColors'
 
 const DEFAULT_COLOR = { red: 35, green: 43, blue: 43 }
 

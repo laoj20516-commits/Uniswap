@@ -126,6 +126,38 @@ describe('tamaguiWebDomSnapshotNormalizer', () => {
     expect(out).not.toMatch(/transform:/)
     expect(out).toContain('is_TouchableArea')
   })
+
+  it('should canonicalize github raw logo src to /web mirror paths', () => {
+    const raw =
+      '<img src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B/logo.png" />'
+    const out = normalizeTamaguiWebDomSnapshotString(raw)
+    expect(out).toContain(
+      'src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B/logo.png"',
+    )
+    expect(out).not.toContain('https://raw.githubusercontent.com')
+  })
+
+  it('should strip visually hidden DialogTitle accessibility nodes', () => {
+    const raw =
+      '<span class="font_unset _opacity-1e-8"><h2 class="is_DialogTitle" id="title-:r21:" role="heading" /></span><button>Swap</button>'
+    const out = normalizeTamaguiWebDomSnapshotString(raw)
+    expect(out).not.toContain('is_DialogTitle')
+    expect(out).toContain('<button>Swap</button>')
+  })
+
+  it('should canonicalize coingecko logo src to /web mirror paths', () => {
+    const raw =
+      '<img src="https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880" />'
+    const out = normalizeTamaguiWebDomSnapshotString(raw)
+    expect(out).toContain('src="/web/assets.coingecko.com/coins/images/279/large/ethereum.png"')
+    expect(out).not.toContain('https://assets.coingecko.com')
+  })
+
+  it('should leave already-mirrored logo src unchanged aside from query strip', () => {
+    const raw = '<img src="/web/assets.coingecko.com/coins/images/1/large/x.png?v=1" />'
+    const out = normalizeTamaguiWebDomSnapshotString(raw)
+    expect(out).toContain('src="/web/assets.coingecko.com/coins/images/1/large/x.png"')
+  })
 })
 
 describe('tamaguiWebDomSnapshotSerializer', () => {

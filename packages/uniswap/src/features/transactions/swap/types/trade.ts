@@ -1,9 +1,19 @@
 /* eslint-disable max-lines */
 import { MixedRouteSDK, Trade as RouterSDKTrade, ZERO_PERCENT } from '@uniswap/router-sdk'
-import { Currency, CurrencyAmount, Percent, Price, TradeType } from '@uniswap/sdk-core'
+import { Currency, CurrencyAmount, Percent, Price, Token, TradeType } from '@uniswap/sdk-core'
 import { UnsignedV2DutchOrderInfo, V2DutchOrderTrade, PriorityOrderTrade as IPriorityOrderTrade, UnsignedPriorityOrderInfo, V3DutchOrderTrade, UnsignedV3DutchOrderInfo } from '@uniswap/uniswapx-sdk'
 import { Route as V2RouteSDK } from '@laotl5342/v2-sdk'
-import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
+import {
+  FACTORY_ADDRESS,
+  FeeAmount,
+  POOL_INIT_CODE_HASH,
+  Pool as V3Pool,
+  Route as V3RouteSDK,
+  TickMath,
+  computePoolAddress,
+  encodeSqrtRatioX96,
+} from '@laotl5342/v3-sdk'
+import JSBI from 'jsbi'
 import { Route as V4RouteSDK } from '@uniswap/v4-sdk'
 import { BridgeQuoteResponse, ClassicQuoteResponse, DutchQuoteResponse, DutchV3QuoteResponse, PriorityQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { BigNumber, providers } from 'ethers/lib/ethers'
@@ -25,6 +35,19 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { WrapTrade } from 'uniswap/src/features/transactions/swap/types/wrapTrade'
 
 type Maybe<T> = T | null | undefined
+
+/**
+ * Trading API OpenAPI types say number, but live/fixture payloads often send string
+ * (e.g. `"0.5"`). Coerce at the UniswapX trade boundary so analytics/UI never call
+ * `.toFixed` on a string (that crashed SwapFormContextProvider).
+ */
+export function normalizeSlippageTolerance(value: unknown, fallback = 0): number {
+  if (value === null || value === undefined || value === '') {
+    return fallback
+  }
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : fallback
+}
 
 type QuoteResponseWithAggregatedOutputs = ClassicQuoteResponse | DutchQuoteResponse | DutchV3QuoteResponse | PriorityQuoteResponse
 
@@ -93,7 +116,7 @@ export class UniswapXV2Trade extends V2DutchOrderTrade<Currency, Currency, Trade
     const orderInfo = transformToV2DutchOrderInfo(quote.quote.orderInfo)
     super({ currencyIn, currenciesOut: [currencyOut], orderInfo, tradeType })
     this.quote = quote
-    this.slippageTolerance = this.quote.quote.slippageTolerance ?? 0
+    this.slippageTolerance = normalizeSlippageTolerance(this.quote.quote.slippageTolerance)
     this.swapFee = getSwapFee(quote)
   }
 
@@ -147,7 +170,7 @@ export class UniswapXV3Trade extends V3DutchOrderTrade<Currency, Currency, Trade
     super({ currencyIn, currenciesOut: [currencyOut], orderInfo, tradeType, expectedAmounts })
 
     this.quote = quote
-    this.slippageTolerance = this.quote.quote.slippageTolerance ?? 0
+    this.slippageTolerance = normalizeSlippageTolerance(this.quote.quote.slippageTolerance)
     this.swapFee = getSwapFee(quote)
   }
 
@@ -201,7 +224,7 @@ export class PriorityOrderTrade extends IPriorityOrderTrade<Currency, Currency, 
     super({ currencyIn, currenciesOut: [currencyOut], orderInfo, tradeType, expectedAmounts })
 
     this.quote = quote
-    this.slippageTolerance = this.quote.quote.slippageTolerance ?? 0
+    this.slippageTolerance = normalizeSlippageTolerance(this.quote.quote.slippageTolerance)
     this.swapFee = getSwapFee(quote)
   }
 
@@ -227,6 +250,52 @@ export class PriorityOrderTrade extends IPriorityOrderTrade<Currency, Currency, 
 
   public get quoteOutputAmountUserWillReceive(): CurrencyAmount<Currency> {
     return getQuoteOutputAmountUserWillReceive(this.quote, this.outputAmount.currency, this.quote.quote.orderInfo.swapper)
+  }
+}
+
+function getTickAtSqrtRatioWithinBounds(sqrtRatioX96: JSBI): number | null {
+  if (
+    JSBI.lessThan(sqrtRatioX96, TickMath.MIN_SQRT_RATIO) ||
+    JSBI.greaterThanOrEqual(sqrtRatioX96, TickMath.MAX_SQRT_RATIO)
+  ) {
+    return null
+  }
+  try {
+    return TickMath.getTickAtSqrtRatio(sqrtRatioX96)
+  } catch {
+    return null
+  }
+}
+
+function getUsdSpotPoolToken(currency: Currency): Token {
+  if (currency.isToken) {
+    return currency as Token
+  }
+  return currency.wrapped
+}
+
+/** RouterSDK Trade dedupes pools via `Pool.getAddress`; delegate to v3-sdk `computePoolAddress` (EVM + Solana mints). */
+function withUsdSpotPoolAddressEncoding<T>(fn: () => T): T {
+  const originalGetAddress = V3Pool.getAddress.bind(V3Pool)
+  V3Pool.getAddress = (
+    tokenA,
+    tokenB,
+    fee,
+    initCodeHashManualOverride?,
+    factoryAddressOverride?,
+  ): string => {
+    return computePoolAddress({
+      factoryAddress: factoryAddressOverride ?? FACTORY_ADDRESS,
+      tokenA,
+      tokenB,
+      fee,
+      initCodeHashManualOverride: initCodeHashManualOverride ?? POOL_INIT_CODE_HASH,
+    })
+  }
+  try {
+    return fn()
+  } finally {
+    V3Pool.getAddress = originalGetAddress
   }
 }
 
@@ -296,6 +365,77 @@ export class ClassicTrade<
 
   public get quoteOutputAmountUserWillReceive(): CurrencyAmount<Currency> {
     return getQuoteOutputAmountUserWillReceive(this.quote, this.outputAmount.currency, this.quote?.quote.swapper)
+  }
+
+  /** Synthetic classic trade from USD spot quote legs (empty route, amounts on quote body). */
+  static fromUsdSpotQuoteLegs<TInput extends Currency, TOutput extends Currency>({
+    quoteResponse,
+    deadline,
+    currencyIn,
+    currencyOut,
+    tradeType,
+  }: {
+    quoteResponse: ClassicQuoteResponse
+    deadline: number
+    currencyIn: TInput
+    currencyOut: TOutput
+    tradeType: TradeType
+  }): ClassicTrade<TInput, TOutput, typeof tradeType> | null {
+    const inputRaw = quoteResponse.quote?.input?.amount
+    const outputRaw = quoteResponse.quote?.output?.amount
+    if (!inputRaw || !outputRaw) {
+      return null
+    }
+
+    const inputAmount = CurrencyAmount.fromRawAmount(currencyIn, inputRaw)
+    const outputAmount = CurrencyAmount.fromRawAmount(currencyOut, outputRaw)
+
+    const tokenIn: Token = currencyIn.isToken ? currencyIn : getUsdSpotPoolToken(currencyIn)
+    const tokenOut: Token = currencyOut.isToken ? currencyOut : getUsdSpotPoolToken(currencyOut)
+    const [token0, token1] = tokenIn.sortsBefore(tokenOut) ? [tokenIn, tokenOut] : [tokenOut, tokenIn]
+    const amount0 = token0.equals(tokenIn) ? inputAmount : outputAmount
+    const amount1 = token1.equals(tokenIn) ? inputAmount : outputAmount
+    if (
+      JSBI.equal(amount0.quotient, JSBI.BigInt(0)) ||
+      JSBI.equal(amount1.quotient, JSBI.BigInt(0))
+    ) {
+      return null
+    }
+    const sqrtRatioX96 = encodeSqrtRatioX96(amount1.quotient, amount0.quotient)
+    const tick = getTickAtSqrtRatioWithinBounds(sqrtRatioX96)
+    if (tick === null) {
+      return null
+    }
+    const pool = new V3Pool(
+      token0,
+      token1,
+      FeeAmount.HIGH,
+      sqrtRatioX96,
+      JSBI.BigInt('10272714736694327408'),
+      tick,
+    )
+
+    const routeCurrencyIn = currencyIn
+    const routeCurrencyOut = currencyOut
+
+    return withUsdSpotPoolAddressEncoding(
+      () =>
+        new ClassicTrade({
+          quote: quoteResponse,
+          deadline,
+          tradeType,
+          v2Routes: [],
+          v3Routes: [
+            {
+              routev3: new V3RouteSDK([pool], routeCurrencyIn, routeCurrencyOut),
+              inputAmount,
+              outputAmount,
+            },
+          ],
+          mixedRoutes: [],
+          v4Routes: [],
+        }),
+    )
   }
 }
 
@@ -460,7 +600,11 @@ export type ValidatedIndicativeQuoteResponse = IndicativeQuoteResponse & {
 export function validateIndicativeQuoteResponse(response: IndicativeQuoteResponse): ValidatedIndicativeQuoteResponse | undefined {
   const { input, output } = response
   if (response.input && response.output && response.requestId && response.type && input.amount && input.chainId && input.token && output.amount && output.chainId && output.token) {
-    return { ...response, input:  { amount: input.amount, chainId: input.chainId, token: output.token }, output:  { amount: output.amount, chainId: output.chainId, token: output.token } }
+    return {
+      ...response,
+      input: { amount: input.amount, chainId: input.chainId, token: input.token },
+      output: { amount: output.amount, chainId: output.chainId, token: output.token },
+    }
   }
   return undefined
 }
@@ -504,6 +648,7 @@ export class BridgeTrade {
   quote: BridgeQuoteResponse
   inputAmount: CurrencyAmount<Currency>
   outputAmount: CurrencyAmount<Currency>
+  /** Derived from quote input/output amounts — Bridge quotes have no pool `route` (unlike ClassicTrade.routes). */
   executionPrice: Price<Currency, Currency>
 
   tradeType: TradeType
@@ -561,7 +706,7 @@ export class BridgeTrade {
     const swapFeeAmount = this.swapFee ? getCurrencyAmount({ value: this.swapFee.amount, valueType: ValueType.Raw, currency: this.outputAmount.currency }) : undefined
 
     if (swapFeeAmount) {
-      return this.outputAmount.add(swapFeeAmount)
+      return this.outputAmount.subtract(swapFeeAmount)
     }
 
     return this.outputAmount

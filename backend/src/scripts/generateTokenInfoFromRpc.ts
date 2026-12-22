@@ -15,6 +15,8 @@
  *       TOKEN_INFO_FROM_LIST_ONLY=1 时：不调 RPC，仅从 chainified list + ERC20_ADDRESSES 生成文件（无需配置 RPC）。
  *       --report-missing：仅报告当前 tokenInfoFromRpc.json 相对数据源的缺失项，不写入文件。
  *       --fill-missing：读现有 tokenInfoFromRpc.json，只对缺失项拉 RPC（或 --from-list-only 时从 list 取）并合并写回，不覆盖已有条目。
+ *       --refresh-placeholders：与 --fill-missing 联用时，重新拉取 symbol/name 仍为占位符（含 T+hex / Unknown Token）的已有条目。
+ *       --local-tokens-placeholders：仅重刷 localTokens.json 中占位符 token（推荐用于修复 Unknown Token）。
  * Output: server/src/web/tokenInfoFromRpc.json
  *
  * 生成后可运行 yarn enrich:local-tokens-from-rpc，用本文件回写 localTokens.json 中的占位符 symbol/name/decimals。
@@ -22,14 +24,31 @@
 
 import fs from 'fs'
 import path from 'path'
-import { Contract } from '@ethersproject/contracts'
+import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 import type { TokenList } from '@laotl5342/token-lists'
-import { getRpcProviderByChainId } from '../utils/rpc.js'
-import { ERC20_ABI } from '../constants/abis.js'
+import { getRpcUrl } from '../utils/rpc.js'
 import { ERC20_ADDRESSES, DEFAULT_NATIVE_ADDRESS, NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
 import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
+import {
+  collectPlaceholderTokensFromLocalTokens,
+  getTokenInfoFromTokenList,
+  getTokenInfoFromTokenListByAddress,
+  getTokenInfoFromLocalTokensByAddress,
+  isLowQualityTokenInfoRpcEntry,
+  isPlaceholderName,
+  isPlaceholderSymbol,
+  isTrustworthyRpcName,
+  isTrustworthyRpcSymbol,
+  normalizeRpcTokenInfo,
+  pruneAndRepairTokenInfoRpcMap,
+  repairTokenInfoRpcEntry,
+  resolveCompliantOfficialTokenMetadata,
+  resolveProductionLogoUrl,
+} from './tokenMetadataFromRpc.js'
+import { getTokenInfoFromCoinGecko } from './addTokenToLocalTokens.js'
+import { SUPPORTED_CHAIN_IDS } from '../constants/universeChains.js'
 
 const DEFAULT_CONCURRENCY = 8
 const CONCURRENCY = Math.min(
@@ -37,6 +56,49 @@ const CONCURRENCY = Math.min(
   Math.max(1, parseInt(process.env.TOKEN_INFO_FROM_RPC_CONCURRENCY ?? String(DEFAULT_CONCURRENCY), 10) || DEFAULT_CONCURRENCY)
 )
 const DELAY_MS_BETWEEN_BATCHES = 100
+const COINGECKO_MIN_INTERVAL_MS = Math.max(
+  500,
+  parseInt(process.env.TOKEN_INFO_COINGECKO_INTERVAL_MS ?? '1500', 10) || 1500,
+)
+let coinGeckoLastCallMs = 0
+
+async function getTokenInfoFromCoinGeckoRateLimited(
+  chainId: number,
+  address: string,
+): Promise<{ symbol: string; name: string; decimals: number; logoUrl?: string } | null> {
+  const now = Date.now()
+  const waitMs = Math.max(0, COINGECKO_MIN_INTERVAL_MS - (now - coinGeckoLastCallMs))
+  if (waitMs > 0) {
+    await new Promise((r) => setTimeout(r, waitMs))
+  }
+  coinGeckoLastCallMs = Date.now()
+  return getTokenInfoFromCoinGecko(chainId, address)
+}
+
+async function probeTokenInfoAcrossMainnetChains(
+  address: string,
+  preferredChainId?: number,
+): Promise<TokenInfoTriple | null> {
+  const chainOrder = preferredChainId
+    ? [preferredChainId, ...SUPPORTED_CHAIN_IDS.filter((id) => id !== preferredChainId)]
+    : [...SUPPORTED_CHAIN_IDS]
+  for (const chainId of chainOrder) {
+    const rpcUrl = getRpcUrl(chainId)
+    if (!rpcUrl) {
+      continue
+    }
+    try {
+      const info = await getTokenInfoFromRpcUrl(rpcUrl, address, 8000)
+      const normalized = normalizeRpcTokenInfo(info ?? {})
+      if (normalized && !isLowQualityTokenInfoRpcEntry(normalized)) {
+        return normalized
+      }
+    } catch {
+      // try next chain
+    }
+  }
+  return null
+}
 const DEFAULT_OUTPUT_FILE = path.join(getBackendWebDir(), 'tokenInfoFromRpc.json')
 
 /** 从本地路径读取 token list JSON，不依赖 token-list-bridge-utils/axios，避免加载 Node 内置 punycode。 */
@@ -66,6 +128,47 @@ function getTokenListPath(): string | null {
 
 function toKey(chainId: number, address: string): string {
   return `${chainId}_${(address || '').toLowerCase()}`
+}
+
+type TokenInfoTriple = { decimals: number; symbol: string; name: string; logoUrl?: string }
+
+function withProductionLogo(chainId: number, address: string, data: TokenInfoTriple): TokenInfoTriple {
+  const logoUrl = data.logoUrl ?? resolveProductionLogoUrl(chainId, address)
+  return logoUrl ? { ...data, logoUrl } : data
+}
+
+function assignRepairedListOnlyEntry(
+  result: Record<string, TokenInfoTriple>,
+  key: string,
+  raw: { decimals?: number; symbol?: string; name?: string },
+): void {
+  if (result[key]) {
+    return
+  }
+  const repaired = repairTokenInfoRpcEntry(raw)
+  if (repaired) {
+    result[key] = repaired
+  }
+}
+
+function writeTokenInfoFromRpcResult(
+  outputPath: string,
+  map: Record<string, TokenInfoTriple>,
+): Record<string, TokenInfoTriple> {
+  const pruned = pruneAndRepairTokenInfoRpcMap(map, {
+    resolveOfficial: resolveCompliantOfficialTokenMetadata,
+  })
+  if (pruned.repaired > 0 || pruned.resolvedOfficial > 0 || pruned.removed > 0) {
+    console.log(
+      `   占位符清理: repaired=${pruned.repaired}, official=${pruned.resolvedOfficial}, removed=${pruned.removed}`,
+    )
+  }
+  const outDir = path.dirname(outputPath)
+  if (!fs.existsSync(outDir)) {
+    fs.mkdirSync(outDir, { recursive: true })
+  }
+  fs.writeFileSync(outputPath, JSON.stringify(pruned.map, null, 2), 'utf-8')
+  return pruned.map
 }
 
 /** 从 chainAddresses（ERC20_ADDRESSES）收集 (chainId, address)，仅 EVM 0x 地址且非原生占位。 */
@@ -343,12 +446,11 @@ function mergeChain196WebPoolTokensIntoResult(
         if (!address || address === zeroLower || address === nativeLower) {continue}
         if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
         const key = toKey(chainId, address)
-        if (result[key]) {continue}
-        result[key] = {
+        assignRepairedListOnlyEntry(result, key, {
           decimals: typeof token.decimals === 'number' ? token.decimals : 18,
           symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-          name: (token.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-        }
+          name: (token.name ?? '').toString().trim(),
+        })
       }
     }
   }
@@ -359,74 +461,118 @@ function getErrorMessage(err: unknown): string {
   return String(err)
 }
 
-type TokenInfoTriple = { decimals: number; symbol: string; name: string }
+function resolveListFallback(
+  chainId: number,
+  address: string,
+  fallbackByKey?: TokenInfoTriple,
+): TokenInfoTriple | undefined {
+  if (fallbackByKey && !isLowQualityTokenInfoRpcEntry(fallbackByKey)) {
+    return fallbackByKey
+  }
+  const sameChain = getTokenInfoFromTokenList(chainId, address)
+  if (sameChain && !isLowQualityTokenInfoRpcEntry(sameChain)) {
+    return sameChain
+  }
+  const crossChain = getTokenInfoFromTokenListByAddress(address)
+  if (crossChain && !isLowQualityTokenInfoRpcEntry(crossChain)) {
+    return crossChain
+  }
+  const fromLocal = getTokenInfoFromLocalTokensByAddress(address)
+  if (fromLocal && !isLowQualityTokenInfoRpcEntry(fromLocal)) {
+    return fromLocal
+  }
+  return undefined
+}
 
-async function callOptional<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+async function tryExternalMetadataResolvers(
+  chainId: number,
+  address: string,
+): Promise<TokenInfoTriple | null> {
+  const coinGeckoInfo = await getTokenInfoFromCoinGeckoRateLimited(chainId, address)
+  if (coinGeckoInfo && !isLowQualityTokenInfoRpcEntry(coinGeckoInfo)) {
+    return coinGeckoInfo
+  }
+  const probed = await probeTokenInfoAcrossMainnetChains(address, chainId)
+  if (probed) {
+    return probed
+  }
+  return null
+}
+
+async function fetchTokenInfoFromRpc(
+  chainId: number,
+  address: string,
+  fallback?: TokenInfoTriple,
+): Promise<{ ok: true; data: TokenInfoTriple; source: 'rpc' | 'fallback' | 'mixed' | 'coingecko' } | { ok: false; error: string }> {
+  const listFallback = resolveListFallback(chainId, address, fallback)
+  if (listFallback) {
+    return { ok: true, data: withProductionLogo(chainId, address, listFallback), source: 'fallback' }
+  }
+
+  const rpcUrl = getRpcUrl(chainId)
+  if (!rpcUrl) {
+    const external = await tryExternalMetadataResolvers(chainId, address)
+    if (external) {
+      return { ok: true, data: withProductionLogo(chainId, address, external), source: 'coingecko' }
+    }
+    return { ok: false, error: 'no rpc url' }
+  }
+
   try {
-    const value = await fn()
-    return { ok: true, value }
+    const info = await getTokenInfoFromRpcUrl(rpcUrl, address, 15000)
+    if (!info) {
+      const external = await tryExternalMetadataResolvers(chainId, address)
+      if (external) {
+        return { ok: true, data: withProductionLogo(chainId, address, external), source: 'coingecko' }
+      }
+      return { ok: false, error: 'getTokenInfoFromRpcUrl returned null' }
+    }
+
+    const normalized = normalizeRpcTokenInfo(info, listFallback)
+    if (!normalized) {
+      const external = await tryExternalMetadataResolvers(chainId, address)
+      if (external) {
+        return { ok: true, data: withProductionLogo(chainId, address, external), source: 'coingecko' }
+      }
+      return { ok: false, error: 'rpc returned placeholder metadata' }
+    }
+
+    const usedFallback =
+      (isPlaceholderSymbol(info.symbol) && isTrustworthyRpcSymbol(normalized.symbol)) ||
+      (isPlaceholderName(info.name) && isTrustworthyRpcName(normalized.name))
+
+    return {
+      ok: true,
+      data: withProductionLogo(chainId, address, normalized),
+      source: usedFallback ? (listFallback ? 'mixed' : 'rpc') : 'rpc',
+    }
   } catch (err) {
+    const external = await tryExternalMetadataResolvers(chainId, address)
+    if (external) {
+      return { ok: true, data: withProductionLogo(chainId, address, external), source: 'coingecko' }
+    }
     return { ok: false, error: getErrorMessage(err) }
   }
 }
 
-async function fetchTokenInfoFromRpc(
-  _chainId: number,
+export type RefreshTokenMetadataResult =
+  | { ok: true; data: TokenInfoTriple; source: 'rpc' | 'fallback' | 'mixed' | 'coingecko' | 'manual' }
+  | { ok: false; error: string }
+
+/** Resolve one token via tokenlist → RPC → CoinGecko → cross-chain probe (same as generateTokenInfoFromRpc). */
+export async function refreshTokenMetadataFromNetwork(
+  chainId: number,
   address: string,
-  provider: ReturnType<typeof getRpcProviderByChainId>,
-  fallback?: TokenInfoTriple
-): Promise<{ ok: true; data: TokenInfoTriple; source: 'rpc' | 'fallback' | 'mixed' } | { ok: false; error: string }> {
-  if (!provider || !address) {
-    if (fallback) {
-      return { ok: true, data: fallback, source: 'fallback' }
-    }
-    return { ok: false, error: !provider ? 'no provider' : 'no address' }
+): Promise<RefreshTokenMetadataResult> {
+  const addressLower = address.trim().toLowerCase()
+  if (!/^0x[a-f0-9]{40}$/i.test(addressLower)) {
+    return { ok: false, error: 'invalid evm address' }
   }
-  try {
-    const contract = new Contract(address, ERC20_ABI, provider)
-    const [decimals, symbol, name] = await Promise.all([
-      contract.decimals(),
-      contract.symbol(),
-      contract.name(),
-    ])
-    const d = typeof decimals === 'number' ? decimals : (decimals as { toNumber?: () => number })?.toNumber?.() ?? 18
-    const s = (symbol ?? '').toString().trim() || 'UNKNOWN'
-    const n = (name ?? '').toString().trim() || 'Unknown Token'
-    return { ok: true, data: { decimals: d, symbol: s, name: n }, source: 'rpc' }
-  } catch (err) {
-    // Fallback: attempt each field independently so partial ABI failures don't become hard fails.
-    const contract = new Contract(address, ERC20_ABI, provider)
-    const [decimalsRes, symbolRes, nameRes] = await Promise.all([
-      callOptional(() => contract.decimals()),
-      callOptional(() => contract.symbol()),
-      callOptional(() => contract.name()),
-    ])
-
-    const onchainDecimals =
-      decimalsRes.ok
-        ? typeof decimalsRes.value === 'number'
-          ? decimalsRes.value
-          : (decimalsRes.value as { toNumber?: () => number })?.toNumber?.()
-        : undefined
-    const onchainSymbol = symbolRes.ok ? (symbolRes.value ?? '').toString().trim() : ''
-    const onchainName = nameRes.ok ? (nameRes.value ?? '').toString().trim() : ''
-
-    const resolvedDecimals = Number.isFinite(onchainDecimals as number) ? Number(onchainDecimals) : fallback?.decimals ?? 18
-    const resolvedSymbol = onchainSymbol || fallback?.symbol || 'UNKNOWN'
-    const resolvedName = onchainName || fallback?.name || 'Unknown Token'
-
-    const hasOnchainField = decimalsRes.ok || symbolRes.ok || nameRes.ok
-    const hasFallback = !!fallback
-    if (hasOnchainField || hasFallback) {
-      return {
-        ok: true,
-        data: { decimals: resolvedDecimals, symbol: resolvedSymbol, name: resolvedName },
-        source: hasOnchainField && hasFallback ? 'mixed' : hasOnchainField ? 'rpc' : 'fallback',
-      }
-    }
-
-    return { ok: false, error: getErrorMessage(err) }
+  const res = await fetchTokenInfoFromRpc(chainId, addressLower)
+  if (res.ok) {
+    return res
   }
+  return { ok: false, error: res.error }
 }
 
 /**
@@ -572,11 +718,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
       const address = (t.address ?? '').trim().toLowerCase()
       if (!address || address === (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase() || !/^0x[a-f0-9]{40}$/i.test(address)) {continue}
       const key = toKey(chainId, address)
-      result[key] = {
+      assignRepairedListOnlyEntry(result, key, {
         decimals: typeof t.decimals === 'number' ? t.decimals : 18,
         symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-        name: (t.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-      }
+        name: (t.name ?? '').toString().trim(),
+      })
     }
   }
   if (ERC20_ADDRESSES && typeof ERC20_ADDRESSES === 'object') {
@@ -608,11 +754,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
           if (result[key]) {continue}
-          result[key] = {
+          assignRepairedListOnlyEntry(result, key, {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-            name: (t.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-          }
+            name: (t.name ?? '').toString().trim(),
+          })
         }
       }
     } catch {
@@ -639,12 +785,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
             if (!address || address === zeroLower || address === nativeLower) {continue}
             if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
             const key = toKey(chainId, address)
-            if (result[key]) {continue}
-            result[key] = {
+            assignRepairedListOnlyEntry(result, key, {
               decimals: typeof token.decimals === 'number' ? token.decimals : 18,
               symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-              name: (token.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-            }
+              name: (token.name ?? '').toString().trim(),
+            })
           }
         }
       }
@@ -666,12 +811,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
           if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) {continue}
-          result[key] = {
+          assignRepairedListOnlyEntry(result, key, {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-            name: (t.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-          }
+            name: (t.name ?? '').toString().trim(),
+          })
         }
       }
     } catch {
@@ -691,12 +835,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           if (chainId == null || !address || address === zeroLower || address === nativeLower) {continue}
           if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) {continue}
-          result[key] = {
+          assignRepairedListOnlyEntry(result, key, {
             decimals: typeof t.decimals === 'number' ? t.decimals : 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-            name: (t.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-          }
+            name: (t.name ?? '').toString().trim(),
+          })
         }
       }
     } catch {
@@ -717,12 +860,11 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           if (chainId == null || isNaN(chainId) || !address || address === zeroLower || address === nativeLower) {continue}
           if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) {continue}
-          result[key] = {
+          assignRepairedListOnlyEntry(result, key, {
             decimals: 18,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-            name: (t.displayName ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-          }
+            name: (t.displayName ?? '').toString().trim(),
+          })
         }
       }
     } catch {
@@ -743,13 +885,12 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
           if (!address || address === zeroLower || address === nativeLower) {continue}
           if (!/^0x[a-f0-9]{40}$/i.test(address)) {continue}
           const key = toKey(chainId, address)
-          if (result[key]) {continue}
           const dec = t.decimals != null ? (typeof t.decimals === 'number' ? t.decimals : parseInt(String(t.decimals), 10)) : 18
-          result[key] = {
+          assignRepairedListOnlyEntry(result, key, {
             decimals: Number.isNaN(dec) ? 18 : dec,
             symbol: (t.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-            name: (t.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-          }
+            name: (t.name ?? '').toString().trim(),
+          })
         }
       }
     } catch {
@@ -775,11 +916,9 @@ async function generateFromListOnly(): Promise<void> {
   }
   const result = await getListOnlyData()
   const outputPath = process.env.TOKEN_INFO_FROM_RPC_OUTPUT ?? DEFAULT_OUTPUT_FILE
-  const outDir = path.dirname(outputPath)
-  if (!fs.existsSync(outDir)) {fs.mkdirSync(outDir, { recursive: true })}
-  fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
+  const written = writeTokenInfoFromRpcResult(outputPath, result)
   console.log(`   Output: ${outputPath}`)
-  console.log(`   Entries: ${Object.keys(result).length} (from list only, no RPC)`)
+  console.log(`   Entries: ${Object.keys(written).length} (from list only, no RPC)`)
   console.log('\n✅ Done. 运行时 getTokenInfo 将优先使用此文件。\n')
 }
 
@@ -793,8 +932,10 @@ async function main(): Promise<void> {
     process.env.TOKEN_INFO_FROM_LIST_ONLY === '1' ||
     process.env.TOKEN_INFO_FROM_LIST_ONLY === 'true'
   const fillMissing = process.argv.includes('--fill-missing')
+  const refreshPlaceholders = process.argv.includes('--refresh-placeholders')
+  const localTokensPlaceholdersOnly = process.argv.includes('--local-tokens-placeholders')
 
-  if (fromListOnly && !fillMissing) {
+  if (fromListOnly && !fillMissing && !refreshPlaceholders && !localTokensPlaceholdersOnly) {
     console.log('🚀 generateTokenInfoFromRpc: 仅从 token list 生成数据文件（不调 RPC）\n')
     await generateFromListOnly()
     return
@@ -802,7 +943,7 @@ async function main(): Promise<void> {
 
   const outputPath = process.env.TOKEN_INFO_FROM_RPC_OUTPUT ?? DEFAULT_OUTPUT_FILE
   let result: Record<string, { decimals: number; symbol: string; name: string }> = {}
-  if (fillMissing && fs.existsSync(outputPath)) {
+  if ((fillMissing || refreshPlaceholders || localTokensPlaceholdersOnly) && fs.existsSync(outputPath)) {
     try {
       const raw = fs.readFileSync(outputPath, 'utf-8')
       const parsed = JSON.parse(raw) as Record<string, { decimals: number; symbol: string; name: string }>
@@ -811,8 +952,10 @@ async function main(): Promise<void> {
       console.error('❌ 读取现有 tokenInfoFromRpc.json 失败:', e instanceof Error ? e.message : e)
       process.exit(1)
     }
-    console.log(`🚀 generateTokenInfoFromRpc: 补齐缺失（已加载现有 ${Object.keys(result).length} 条）\n`)
-  } else if (!fillMissing) {
+    console.log(
+      `🚀 generateTokenInfoFromRpc: ${localTokensPlaceholdersOnly ? 'localTokens 占位符重刷' : ''}${fillMissing ? '补齐缺失' : ''}${fillMissing && refreshPlaceholders ? ' + ' : ''}${refreshPlaceholders ? '重刷占位符' : ''}（已加载现有 ${Object.keys(result).length} 条）\n`,
+    )
+  } else if (!fillMissing && !refreshPlaceholders && !localTokensPlaceholdersOnly) {
     console.log('🚀 generateTokenInfoFromRpc: 从链上 RPC/合约拉取 token 信息并写入数据源文件\n')
   }
   // 合并 rpcs.json 的 nativeCurrency 数据（chainId_0x0000...）
@@ -919,18 +1062,38 @@ async function main(): Promise<void> {
     uniqueEntries.push(e)
   }
 
-  if (uniqueEntries.length === 0) {
+  if (uniqueEntries.length === 0 && !localTokensPlaceholdersOnly) {
     console.error('❌ 无待拉取 token（请提供 chainified token list 或确保 ERC20_ADDRESSES 含 EVM 地址）。')
     process.exit(1)
   }
 
   let entriesToFetch = uniqueEntries
-  if (fillMissing) {
+  if (localTokensPlaceholdersOnly) {
+    entriesToFetch = collectPlaceholderTokensFromLocalTokens()
+    console.log(`   localTokens 占位符待重刷: ${entriesToFetch.length}`)
+    if (entriesToFetch.length === 0) {
+      console.log('\n✅ localTokens 无占位符 token，无需重刷。\n')
+      return
+    }
+  } else if (fillMissing || refreshPlaceholders) {
     const missing = uniqueEntries.filter((e) => !result[toKey(e.chainId, e.address)])
-    entriesToFetch = missing
-    console.log(`   数据源应有: ${uniqueEntries.length}，已有: ${Object.keys(result).length}，缺失: ${missing.length}`)
-    if (missing.length === 0) {
-      console.log('\n✅ 无缺失，无需补齐。\n')
+    const placeholderRefresh = refreshPlaceholders
+      ? uniqueEntries.filter((e) => {
+          const key = toKey(e.chainId, e.address)
+          const existing = result[key]
+          return existing != null && isLowQualityTokenInfoRpcEntry(existing)
+        })
+      : []
+    const byKey = new Map<string, { chainId: number; address: string }>()
+    for (const e of [...missing, ...placeholderRefresh]) {
+      byKey.set(toKey(e.chainId, e.address), e)
+    }
+    entriesToFetch = Array.from(byKey.values())
+    console.log(
+      `   数据源应有: ${uniqueEntries.length}，已有: ${Object.keys(result).length}，缺失: ${missing.length}，占位符重刷: ${placeholderRefresh.length}`,
+    )
+    if (entriesToFetch.length === 0) {
+      console.log('\n✅ 无缺失/占位符，无需补齐。\n')
       return
     }
     if (fromListOnly) {
@@ -945,10 +1108,10 @@ async function main(): Promise<void> {
       }
       const outDir = path.dirname(outputPath)
       if (!fs.existsSync(outDir)) {fs.mkdirSync(outDir, { recursive: true })}
-      fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
+      const written = writeTokenInfoFromRpcResult(outputPath, result)
       console.log(`   从 list 补齐: +${added} 条`)
       console.log(`   Output: ${outputPath}`)
-      console.log(`   Entries: ${Object.keys(result).length}`)
+      console.log(`   Entries: ${Object.keys(written).length}`)
       console.log('\n✅ Done. 运行时 getTokenInfo 将优先使用此文件。\n')
       return
     }
@@ -963,19 +1126,13 @@ async function main(): Promise<void> {
   const maxLoggedFailures = 5
   let loggedFailures = 0
 
-  // Build provider whitelist before processing batches (entry-level pre-filter).
+  // Build RPC URL whitelist before processing batches (entry-level pre-filter).
   const fallbackInfoByKey = await getListOnlyData()
   const uniqueChainIds = Array.from(new Set(entriesToFetch.map((e) => e.chainId)))
-  const providerByChain = new Map<number, ReturnType<typeof getRpcProviderByChainId>>()
-  for (const chainId of uniqueChainIds) {
-    providerByChain.set(chainId, getRpcProviderByChainId(chainId))
-  }
-  const allowedChainIds = new Set<number>(
-    uniqueChainIds.filter((chainId) => !!providerByChain.get(chainId))
-  )
+  const allowedChainIds = new Set<number>(uniqueChainIds.filter((chainId) => !!getRpcUrl(chainId)))
   const disallowedChainIds = uniqueChainIds.filter((chainId) => !allowedChainIds.has(chainId))
   if (disallowedChainIds.length > 0) {
-    console.log(`   RPC 白名单链过滤: 跳过无 provider 的链 ${disallowedChainIds.join(', ')}`)
+    console.log(`   RPC URL 过滤: 跳过无 RPC 的链 ${disallowedChainIds.join(', ')}`)
   }
 
   const preFilteredEntries: { chainId: number; address: string }[] = []
@@ -985,7 +1142,7 @@ async function main(): Promise<void> {
       continue
     }
     const key = toKey(entry.chainId, entry.address)
-    const fallback = fallbackInfoByKey[key]
+    const fallback = resolveListFallback(entry.chainId, entry.address, fallbackInfoByKey[key])
     if (fallback) {
       result[key] = fallback
       done += 1
@@ -995,7 +1152,7 @@ async function main(): Promise<void> {
       failed += 1
       skippedByNoProvider += 1
       if (loggedFailures < maxLoggedFailures) {
-        console.error(`   [fail] chainId=${entry.chainId} address=${entry.address} error=no provider (no fallback)`)
+        console.error(`   [fail] chainId=${entry.chainId} address=${entry.address} error=no rpc url (no fallback)`)
         loggedFailures += 1
       }
     }
@@ -1006,10 +1163,9 @@ async function main(): Promise<void> {
     const batch = entriesToFetch.slice(i, i + CONCURRENCY)
     const outcomes = await Promise.all(
       batch.map(async ({ chainId, address }) => {
-        const provider = providerByChain.get(chainId) ?? getRpcProviderByChainId(chainId)
         const key = toKey(chainId, address)
         const fallback = fallbackInfoByKey[key]
-        const res = await fetchTokenInfoFromRpc(chainId, address, provider, fallback)
+        const res = await fetchTokenInfoFromRpc(chainId, address, fallback)
         if (res.ok) {
           result[key] = res.data
           return { status: 'ok' as const, source: res.source }
@@ -1043,8 +1199,7 @@ async function main(): Promise<void> {
     console.error('   4. 上方已打印前 5 条失败原因，根据 error 信息进一步排查')
   }
 
-  const entryCount = Object.keys(result).length
-  if (entryCount === 0) {
+  if (Object.keys(result).length === 0) {
     const existingPath = fs.existsSync(outputPath)
     if (existingPath) {
       console.error(`\n⚠️ RPC 全部失败，未写入文件，已保留原有 ${outputPath}（避免覆盖）。`)
@@ -1057,11 +1212,9 @@ async function main(): Promise<void> {
     }
     return
   }
-  const outDir = path.dirname(outputPath)
-  if (!fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true })
-  }
-  fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
+
+  const written = writeTokenInfoFromRpcResult(outputPath, result)
+  const entryCount = Object.keys(written).length
   console.log(`   Output: ${outputPath}`)
   console.log(
     `   Entries: ${entryCount} (failed: ${failed}, fallbackOnly: ${fallbackOnly}, fallbackMixed: ${fallbackMixed}, skippedNoProvider: ${skippedByNoProvider})`
@@ -1069,7 +1222,14 @@ async function main(): Promise<void> {
   console.log('\n✅ Done. 运行时 getTokenInfo 将优先使用此文件。\n')
 }
 
-main().catch((e) => {
-  console.error(e)
-  process.exit(1)
-})
+const isMain =
+  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}` ||
+  process.argv[1]?.endsWith('generateTokenInfoFromRpc.ts') ||
+  process.argv[1]?.endsWith('generateTokenInfoFromRpc.js')
+
+if (isMain) {
+  main().catch((e) => {
+    console.error(e)
+    process.exit(1)
+  })
+}

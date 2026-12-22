@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react'
 import { forwardRef, useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
@@ -6,8 +7,16 @@ import type {
   TextInput as NativeTextInput,
   TextInputFocusEventData,
 } from 'react-native'
-import type { ComponentRef } from 'react'
-import { AnimatePresence, Flex, Input, InputProps, SpaceTokens, Text, TouchableArea, useComposedRefs } from 'ui/src'
+import {
+  AnimatePresence,
+  Flex,
+  Input,
+  InputProps,
+  SpaceTokens,
+  Text,
+  TouchableArea,
+  useComposedRefs,
+} from 'ui/src'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { Search } from 'ui/src/components/icons/Search'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
@@ -52,7 +61,7 @@ export type SearchTextInputProps = InputProps & {
 }
 
 export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>(
-  // eslint-disable-next-line complexity
+   
   function _SearchTextInput(props, ref) {
     const dimensions = useDeviceDimensions()
     const { t } = useTranslation()
@@ -113,7 +122,8 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
       [onChangeText],
     )
 
-    const animationDirection = cancelBehaviorType === CancelBehaviorType.BackChevron ? 'marginLeft' : 'marginRight'
+    const animationDirection =
+      cancelBehaviorType === CancelBehaviorType.BackChevron ? 'marginLeft' : 'marginRight'
 
     return (
       <Flex row shrink alignItems="center" mx={mx}>
@@ -128,7 +138,12 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
             x={CANCEL_CHEVRON_X_OFFSET}
           >
             <TouchableArea hitSlop={16} onPress={onPressCancel}>
-              <RotatableChevron color="$neutral1" direction="left" height={iconSizes.icon20} width={iconSizes.icon20} />
+              <RotatableChevron
+                color="$neutral1"
+                direction="left"
+                height={iconSizes.icon20}
+                width={iconSizes.icon20}
+              />
             </TouchableArea>
           </Flex>
         )}
@@ -143,7 +158,11 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
           borderRadius="$roundedFull"
           gap="$spacing8"
           minHeight={minHeight}
-          ml={showBackChevron && isFocus ? cancelChevronWidth + spacing.spacing8 + spacing.spacing2 : 0}
+          ml={
+            showBackChevron && isFocus
+              ? cancelChevronWidth + spacing.spacing8 + spacing.spacing2
+              : 0
+          }
           mr={showCancelButton && isFocus ? cancelButtonWidth + spacing.spacing12 : 0}
           my={my}
           px={px}
@@ -177,6 +196,7 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
                 fontFamily="$body"
                 fontWeight="$book"
                 height="100%"
+                id={TestID.ExploreSearchInput}
                 maxFontSizeMultiplier={fonts.body1.maxFontSizeMultiplier}
                 outlineColor="transparent"
                 outlineWidth={0}
@@ -210,7 +230,9 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
             </ViewGestureHandler>
           </Flex>
 
-          <AnimatePresence>{endAdornment ? <Flex animation="quick">{endAdornment}</Flex> : null}</AnimatePresence>
+          <AnimatePresence>
+            {endAdornment ? <Flex animation="quick">{endAdornment}</Flex> : null}
+          </AnimatePresence>
           <AnimatePresence>
             {showCloseButton && (
               <TouchableArea
@@ -220,7 +242,12 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
                 exitStyle={{ opacity: 0, scale: 0 }}
                 onPress={onClose}
               >
-                <RotatableChevron color="$neutral3" direction="up" height={iconSizes.icon20} width={iconSizes.icon20} />
+                <RotatableChevron
+                  color="$neutral3"
+                  direction="up"
+                  height={iconSizes.icon20}
+                  width={iconSizes.icon20}
+                />
               </TouchableArea>
             )}
           </AnimatePresence>

@@ -6,7 +6,11 @@
  */
 
 import { getLogger } from '../../../utils/logger.js'
+import { withAnvilE2eLocalRpcGate } from '../../../utils/anvilE2eLocalRpcGate.js'
+import { withRpcOperationTimeout, withServiceDeadline } from '../../../utils/rpcOperationTimeout.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
+import { isLocalAnvilForkExclusiveQuoteMode } from '../../../services/config/quoteDataSourceConfig.js'
+import { readErc20Allowance, readErc20ApprovalInputs, readErc20Decimals } from './approvalOnChainReads.js'
 import { Contract } from '@ethersproject/contracts'
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits, formatUnits } from '@ethersproject/units'
@@ -22,8 +26,9 @@ import type {
 // Extract ChainId type from TransactionRequest type (ensures type matching)
 type FrontendChainId = TransactionRequest['chainId']
 import { getChainAddresses } from '../../../services/quoteService.addresses.js'
-import { isValidAddress } from '../../../graphql/utils/validation.js'
-import { getCurrentTimestamp } from '../../../services/time-helpers/index.js'
+import { isValidAddress, isNativeTokenAddress } from '../../../graphql/utils/validation.js'
+import { getChainFromChainId } from '../../../constants/chainAddresses.js'
+import { generateRequestId } from '../../../services/hash-helpers.js'
 import {
   loadApprovalConfig,
   type ApprovalConfig,
@@ -31,31 +36,103 @@ import {
 import { ERC20_APPROVAL_ABI } from '../../../constants/abis.js'
 import {
   DEFAULT_GAS_STRATEGY,
+  FeeType,
   generateGasEstimates,
+  generateGasEstimatesWithBaseGasLimit,
   type GasEstimate,
   type GasStrategy,
 } from './gasEstimates.js'
+import { shouldAttemptLiveEstimateGas, shouldSkipLiveFeeDataRpc, buildApprovalGasEstimatesFromLocalFallback } from './quoteGasEstimate.js'
+import { encodePermit2ApproveCalldata } from 'utilities/src/calldata/encodePermit2ApproveCalldata.js'
+
+/** Conservative ERC-20 approve gas floor (matches frontend `DEFAULT_APPROVE_FALLBACK_GAS_UNITS`). */
+const DEFAULT_APPROVE_FALLBACK_GAS_UNITS = 65_000
 
 /**
- * Create timeout promise with cleanup
+ * Embed gasLimit (+ fee fields) on approve/cancel calldata — same contract as
+ * {@link attachLpTransactionGas} / classic swap: wallet `sendTransaction` must be
+ * broadcast-ready so the browser does not re-run `eth_estimateGas` via `/api/rpc`
+ * (Anvil E2E: live estimate is skipped; without embedded gas, saga stalls after
+ * TokenApproval initiated with zero `eth_sendTransaction`).
  */
-function createTimeoutPromise(
-  timeoutMs: number,
-  message: string
-): { promise: Promise<never>; cleanup: () => void } {
-  let timeoutId: NodeJS.Timeout | null = null
-  const promise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new Error(message))
-    }, timeoutMs)
-  })
-  const cleanup = () => {
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-      timeoutId = null
+function applyGasEstimateToApprovalTransaction(
+  transaction: TransactionRequest,
+  estimate: GasEstimate,
+): TransactionRequest {
+  const next: TransactionRequest = {
+    ...transaction,
+    gasLimit: estimate.gasLimit as TransactionRequest['gasLimit'],
+  }
+
+  if (estimate.type === FeeType.EIP1559) {
+    next.maxFeePerGas = estimate.maxFeePerGas as TransactionRequest['maxFeePerGas']
+    next.maxPriorityFeePerGas =
+      estimate.maxPriorityFeePerGas as TransactionRequest['maxPriorityFeePerGas']
+  } else {
+    next.gasPrice = estimate.gasPrice as TransactionRequest['gasPrice']
+  }
+
+  return next
+}
+
+/**
+ * Approval gas estimates — same official order as {@link resolveClassicGasEstimates} in quoteGasEstimate.ts:
+ * 1) live eth_estimateGas when allowed (real wallet + non-local RPC)
+ * 2) generateGasEstimatesWithBaseGasLimit(approve fallback units) + live fee data
+ */
+async function resolveApprovalGasEstimates(
+  transaction: TransactionRequest,
+  fromAddress: string,
+  chainId: number,
+  gasStrategies: GasStrategy[],
+): Promise<GasEstimate[]> {
+  if (shouldAttemptLiveEstimateGas(fromAddress)) {
+    const live = await generateGasEstimates(
+      transaction,
+      fromAddress,
+      chainId,
+      gasStrategies,
+      'approval',
+    )
+    if (live.length > 0) {
+      return live
+    }
+  } else {
+    getLogger().debug('approvalService', 'resolveApprovalGasEstimates', 'Skip eth_estimateGas (probe sender or local RPC)', {
+      chainId,
+      fromAddress,
+    })
+  }
+
+  if (shouldSkipLiveFeeDataRpc()) {
+    const localEstimates = await buildApprovalGasEstimatesFromLocalFallback(
+      BigNumber.from(DEFAULT_APPROVE_FALLBACK_GAS_UNITS),
+      chainId,
+      gasStrategies,
+    )
+    if (localEstimates.length > 0) {
+      getLogger().debug(
+        'approvalService',
+        'resolveApprovalGasEstimates',
+        'local Anvil: approval gasEstimates from configured gas price (no fork getFeeData)',
+        {
+          chainId,
+          fromAddress,
+          baseGasLimit: DEFAULT_APPROVE_FALLBACK_GAS_UNITS,
+        },
+      )
+      return localEstimates
     }
   }
-  return { promise, cleanup }
+
+  return generateGasEstimatesWithBaseGasLimit(
+    transaction,
+    fromAddress,
+    chainId,
+    gasStrategies,
+    BigNumber.from(DEFAULT_APPROVE_FALLBACK_GAS_UNITS),
+    'approvalService',
+  )
 }
 
 /**
@@ -76,48 +153,27 @@ export async function checkTokenAllowance(
   config?: Partial<ApprovalConfig>
 ): Promise<BigNumber | null> {
   const finalConfig = { ...loadApprovalConfig(), ...config }
-  let timeoutCleanup: (() => void) | null = null
 
   try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      getLogger().debug(
-        `checkTokenAllowance: RPC provider not available for chainId ${chainId}`
-      )
+    return await readErc20Allowance(
+      tokenAddress,
+      ownerAddress,
+      spenderAddress,
+      chainId,
+      finalConfig.allowanceCheckTimeout,
+    )
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('Allowance check timeout')) {
+      getLogger().warn(`Allowance check timeout for ${tokenAddress} on chain ${chainId}`)
       return null
     }
-
-    const tokenContract = new Contract(tokenAddress, ERC20_APPROVAL_ABI, provider)
-
-    // Set timeout with cleanup mechanism
-    const { promise: timeoutPromise, cleanup } = createTimeoutPromise(
-      finalConfig.allowanceCheckTimeout,
-      'Allowance check timeout'
-    )
-    timeoutCleanup = cleanup
-
-    const allowancePromise = tokenContract.allowance(ownerAddress, spenderAddress)
-    const allowance = await Promise.race([allowancePromise, timeoutPromise])
-
-    // Cleanup timeout
-    cleanup()
-
-    return allowance
-  } catch (error) {
-    // Cleanup timeout
-    if (timeoutCleanup) {timeoutCleanup()}
-
-    if (error instanceof Error && error.message.includes('timeout')) {
-      getLogger().warn(`Allowance check timeout for ${tokenAddress} on chain ${chainId}`)
-    } else {
-      getLogger().error(`Error checking allowance for ${tokenAddress}:`, {
-        tokenAddress,
-        ownerAddress,
-        spenderAddress,
-        chainId,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
+    getLogger().error(`Error checking allowance for ${tokenAddress}:`, {
+      tokenAddress,
+      ownerAddress,
+      spenderAddress,
+      chainId,
+      error: error instanceof Error ? error.message : String(error),
+    })
     return null
   }
 }
@@ -131,21 +187,17 @@ export async function checkTokenAllowance(
  */
 export async function getTokenDecimals(
   tokenAddress: string,
-  chainId: number
+  chainId: number,
+  config?: Partial<ApprovalConfig>,
 ): Promise<number | null> {
+  const finalConfig = { ...loadApprovalConfig(), ...config }
   try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      getLogger().debug(
-        `getTokenDecimals: RPC provider not available for chainId ${chainId}`
-      )
+    return await readErc20Decimals(tokenAddress, chainId, finalConfig.allowanceCheckTimeout)
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('Token decimals read timeout')) {
+      getLogger().warn(`Token decimals fetch timeout for ${tokenAddress} on chain ${chainId}`)
       return null
     }
-
-    const tokenContract = new Contract(tokenAddress, ERC20_APPROVAL_ABI, provider)
-    const decimals = await tokenContract.decimals()
-    return decimals
-  } catch (error) {
     getLogger().error(`Error fetching decimals for ${tokenAddress}:`, {
       tokenAddress,
       chainId,
@@ -262,21 +314,36 @@ function encodeApprovalTransaction(
 async function estimateGasForTransaction(
   transaction: TransactionRequest,
   fromAddress: string,
-  chainId: number
+  chainId: number,
+  config?: Partial<ApprovalConfig>,
 ): Promise<{ gasLimit: string; gasPrice: string; gasFee: string } | null> {
+  const finalConfig = { ...loadApprovalConfig(), ...config }
   try {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
       return null
     }
 
-    const estimatedGas = await provider.estimateGas({
-      to: transaction.to,
-      data: transaction.data,
-      from: fromAddress,
-    })
-
-    const gasPrice = await provider.getGasPrice()
+    const [estimatedGas, gasPrice] = await Promise.all([
+      withAnvilE2eLocalRpcGate(() =>
+        withRpcOperationTimeout(
+          provider.estimateGas({
+            to: transaction.to,
+            data: transaction.data,
+            from: fromAddress,
+          }),
+          finalConfig.allowanceCheckTimeout,
+          'Gas estimation',
+        ),
+      ),
+      withAnvilE2eLocalRpcGate(() =>
+        withRpcOperationTimeout(
+          provider.getGasPrice(),
+          finalConfig.allowanceCheckTimeout,
+          'Gas price fetch',
+        ),
+      ),
+    ])
 
     return {
       gasLimit: estimatedGas.toHexString(),
@@ -284,12 +351,20 @@ async function estimateGasForTransaction(
       gasFee: estimatedGas.mul(gasPrice).toHexString(),
     }
   } catch (error) {
-    getLogger().warn('Failed to estimate gas for transaction:', {
-      transaction,
-      fromAddress,
-      chainId,
-      error: error instanceof Error ? error.message : String(error),
-    })
+    if (error instanceof Error && error.message.includes('timeout')) {
+      getLogger().warn('Gas estimation timed out for approval transaction:', {
+        transaction,
+        fromAddress,
+        chainId,
+      })
+    } else {
+      getLogger().warn('Failed to estimate gas for transaction:', {
+        transaction,
+        fromAddress,
+        chainId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
     return null
   }
 }
@@ -325,7 +400,24 @@ export async function checkApprovalService(
   config?: Partial<ApprovalConfig>
 ): Promise<ApprovalResponse> {
   const finalConfig = { ...loadApprovalConfig(), ...config }
+  // Anvil E2E: wait out the exclusive RPC queue *before* starting the handler deadline so
+  // queue wait behind AlphaRouter SOR does not 504 with eth_call never running.
+  // Do **not** hold the gate across the full handler (gas estimation) — that starves SOR
+  // and causes warm/UI quote 504s. Per-RPC reads already start their timers after acquire.
+  if (isLocalAnvilForkExclusiveQuoteMode()) {
+    await withAnvilE2eLocalRpcGate(async () => undefined)
+  }
+  return withServiceDeadline(
+    () => executeCheckApprovalService(request, finalConfig),
+    finalConfig.requestDeadlineMs,
+    'check_approval',
+  )
+}
 
+async function executeCheckApprovalService(
+  request: ApprovalRequestWithGasStrategies,
+  finalConfig: ApprovalConfig,
+): Promise<ApprovalResponse> {
   // Validate required fields
   if (!request.token || !request.walletAddress || !request.amount) {
     throw new Error('Missing required fields: token, walletAddress, amount')
@@ -355,14 +447,31 @@ export async function checkApprovalService(
                           AddressValidator.normalizeNative(chain || Chain.Ethereum, request.token) ||
                           request.token
 
+  const chainForNative = chain || Chain.Ethereum
+  if (
+    isNativeTokenAddress(request.token, chainForNative) ||
+    isNativeTokenAddress(normalizedToken, chainForNative)
+  ) {
+    const requestId = generateRequestId('approval')
+    getLogger().debug('Native token approval check: skipping approval (native tokens don\'t require approval)', {
+      token: request.token,
+      normalizedToken,
+      chainId,
+      chain,
+    })
+    return {
+      requestId,
+      approval: null,
+      cancel: null,
+    }
+  }
+
   const { currencyFromChainAndAddress, isNativeCurrency } = await import('../../../graphql/utils/currencyResolver.js')
   const currency = chain ? currencyFromChainAndAddress(chain, normalizedToken) : null
   const isNativeToken = currency !== null && isNativeCurrency(currency)
 
   if (isNativeToken) {
-    // ✅ 原生代币不需要审批，返回空交易
-    // Native tokens don't require approval, return empty transaction
-    const requestId = `req_${getCurrentTimestamp()}_${Math.random().toString(36).slice(2, 11)}`
+    const requestId = generateRequestId('approval')
     getLogger().debug('Native token approval check: skipping approval (native tokens don\'t require approval)', {
       token: request.token,
       normalizedToken,
@@ -370,18 +479,10 @@ export async function checkApprovalService(
       chain,
     })
 
-    // ✅ 创建空交易（原生代币不需要审批）
-    // Create empty transaction (native tokens don't require approval)
-    const emptyTransaction = createEmptyTransaction(
-      normalizedToken,
-      request.walletAddress,
-      chainId
-    )
-
     return {
       requestId,
-      approval: emptyTransaction,
-      cancel: emptyTransaction,
+      approval: null,
+      cancel: null,
     }
   }
 
@@ -391,30 +492,29 @@ export async function checkApprovalService(
     throw new Error(`Permit2 address not configured for chainId ${chainId}`)
   }
 
-  // Get token decimals
-  const decimals = await getTokenDecimals(normalizedToken, chainId)
-  if (decimals === null) {
-    throw new Error('Failed to fetch token decimals')
-  }
-
-  // Parse requested amount
-  const requestedAmount = parseUnits(request.amount, decimals)
-
-  // Check current allowance
-  const currentAllowance = await checkTokenAllowance(
-    request.token,
+  // Fetch decimals + allowance in one bounded RPC round-trip (failover-aware).
+  const approvalInputs = await readErc20ApprovalInputs(
+    normalizedToken,
     request.walletAddress,
     chainAddresses.permit2Address,
     chainId,
-    finalConfig
+    finalConfig.allowanceCheckTimeout,
   )
 
-  if (currentAllowance === null) {
+  if (!approvalInputs) {
     throw new Error('Failed to check token allowance')
   }
 
+  const { decimals, allowance: currentAllowance } = approvalInputs
+
+  if (decimals === null || decimals === undefined) {
+    throw new Error('Failed to fetch token decimals')
+  }
+
+  const requestedAmount = parseUnits(request.amount, decimals)
+
   // Generate request ID
-  const requestId = `req_${getCurrentTimestamp()}_${Math.random().toString(36).slice(2, 11)}`
+  const requestId = generateRequestId('approval')
 
   // Check if approval is needed
   const needsApproval = currentAllowance.lt(requestedAmount)
@@ -517,33 +617,32 @@ export async function checkApprovalService(
       cancel = emptyTransaction
     }
 
-      // Estimate gas if requested
-      if (request.includeGasInfo && finalConfig.includeGasInfoGasEstimation) {
+      // Legacy gasLimit/gasPrice on tx — only when live estimateGas is allowed (quoteGasEstimate parity).
+      if (
+        request.includeGasInfo &&
+        finalConfig.includeGasInfoGasEstimation &&
+        shouldAttemptLiveEstimateGas(request.walletAddress)
+      ) {
         try {
-          if (approval && approval.data !== '0x') {
-            const gasEstimate = await estimateGasForTransaction(
-              approval,
-              request.walletAddress,
-              chainId
-            )
-            if (gasEstimate) {
-              approval.gasLimit = gasEstimate.gasLimit as TransactionRequest['gasLimit']
-              approval.gasPrice = gasEstimate.gasPrice as TransactionRequest['gasPrice']
-              gasFee = gasEstimate.gasFee
-            }
+          const [approvalGasEstimate, cancelGasEstimate] = await Promise.all([
+            approval && approval.data !== '0x'
+              ? estimateGasForTransaction(approval, request.walletAddress, chainId, finalConfig)
+              : Promise.resolve(null),
+            cancel && cancel.data !== '0x'
+              ? estimateGasForTransaction(cancel, request.walletAddress, chainId, finalConfig)
+              : Promise.resolve(null),
+          ])
+
+          if (approvalGasEstimate) {
+            approval.gasLimit = approvalGasEstimate.gasLimit as TransactionRequest['gasLimit']
+            approval.gasPrice = approvalGasEstimate.gasPrice as TransactionRequest['gasPrice']
+            gasFee = approvalGasEstimate.gasFee
           }
 
-          if (cancel && cancel.data !== '0x') {
-            const gasEstimate = await estimateGasForTransaction(
-              cancel,
-              request.walletAddress,
-              chainId
-            )
-            if (gasEstimate) {
-              cancel.gasLimit = gasEstimate.gasLimit as TransactionRequest['gasLimit']
-              cancel.gasPrice = gasEstimate.gasPrice as TransactionRequest['gasPrice']
-              cancelGasFee = gasEstimate.gasFee
-            }
+          if (cancelGasEstimate) {
+            cancel.gasLimit = cancelGasEstimate.gasLimit as TransactionRequest['gasLimit']
+            cancel.gasPrice = cancelGasEstimate.gasPrice as TransactionRequest['gasPrice']
+            cancelGasFee = cancelGasEstimate.gasFee
           }
         } catch (gasError) {
           getLogger().warn('Failed to estimate gas for approval transactions:', {
@@ -563,31 +662,37 @@ export async function checkApprovalService(
 
     if (needsApproval) {
       try {
-        // Generate estimates for approval transaction
-        const approvalEstimates = await generateGasEstimates(
-          approval,
-          request.walletAddress,
-          chainId,
-          effectiveGasStrategies,
-          'approval'
-        )
-
-        // If cancel is needed, generate estimates for cancel transaction too
-        // Note: We use the same estimates for both, as they're similar transactions
-        // In practice, cancel transactions might have slightly different gas costs
-        if (cancel && cancel.data !== '0x') {
-          const cancelEstimates = await generateGasEstimates(
-            cancel,
+        const [approvalEstimates, cancelEstimates] = await Promise.all([
+          resolveApprovalGasEstimates(
+            approval,
             request.walletAddress,
             chainId,
             effectiveGasStrategies,
-            'approval'
-          )
+          ),
+          cancel && cancel.data !== '0x'
+            ? resolveApprovalGasEstimates(
+                cancel,
+                request.walletAddress,
+                chainId,
+                effectiveGasStrategies,
+              )
+            : Promise.resolve([] as GasEstimate[]),
+        ])
 
-          // Combine estimates (prefer cancel estimates if available, otherwise use approval estimates)
-          gasEstimates = cancelEstimates.length > 0 ? cancelEstimates : approvalEstimates
-        } else {
-          gasEstimates = approvalEstimates
+        // Combine estimates (prefer cancel estimates if available, otherwise use approval estimates)
+        gasEstimates = cancelEstimates.length > 0 ? cancelEstimates : approvalEstimates
+
+        // Always embed gas on approval/cancel txs when strategy estimates exist (LP/swap parity).
+        // Legacy live estimateGas above may already set gasLimit on non-Anvil; skip if present.
+        if (approvalEstimates.length > 0 && approval.data !== '0x' && !approval.gasLimit) {
+          approval = applyGasEstimateToApprovalTransaction(approval, approvalEstimates[0])
+        }
+        if (
+          cancelEstimates.length > 0 &&
+          cancel.data !== '0x' &&
+          !cancel.gasLimit
+        ) {
+          cancel = applyGasEstimateToApprovalTransaction(cancel, cancelEstimates[0])
         }
 
         // Update gasFee from the first (active) estimate if available and not already set
@@ -614,11 +719,11 @@ export async function checkApprovalService(
   const response: ApprovalResponse & { gasEstimates?: GasEstimate[] } = {
     requestId,
     // Return null when no approval needed, otherwise return the approval transaction
-    approval: needsApproval ? approval : (null as unknown as TransactionRequest),
+    approval: needsApproval ? approval : null,
     // Return null when no cancel needed, otherwise return the cancel transaction
     cancel: needsApproval && requiresResetApproval(currentAllowance, requestedAmount, finalConfig)
       ? cancel
-      : (null as unknown as TransactionRequest),
+      : null,
     ...(gasFee && { gasFee }),
     ...(cancelGasFee && { cancelGasFee }),
     ...(gasEstimates.length > 0 && { gasEstimates }),
@@ -641,6 +746,23 @@ export async function checkApprovalService(
   return response
 }
 
+function lpHooksFromApprovalRequest(request: CheckApprovalLPRequest): string | undefined {
+  const rec = request as CheckApprovalLPRequest & {
+    hooks?: unknown
+    position?: { hooks?: unknown; pool?: { hooks?: unknown } }
+  }
+  if (typeof rec.hooks === 'string' && rec.hooks.length > 0) {
+    return rec.hooks
+  }
+  if (typeof rec.position?.hooks === 'string' && rec.position.hooks.length > 0) {
+    return rec.position.hooks
+  }
+  if (typeof rec.position?.pool?.hooks === 'string' && rec.position.pool.hooks.length > 0) {
+    return rec.position.pool.hooks
+  }
+  return undefined
+}
+
 /**
  * Check if token0 and token1 (and optionally position token) need approval for LP operations.
  * Reuses checkApprovalService for each token; position token approval is left null (future).
@@ -661,32 +783,104 @@ export async function checkApprovalLPService(
   const amount0 = request.amount0 ?? maxAmount
   const amount1 = request.amount1 ?? maxAmount
   const includeGasInfo = request.simulateTransaction === true
+  const chainId = request.chainId as number
+  const chain = getChainFromChainId(chainId)
 
   const [res0, res1] = await Promise.all([
     checkApprovalService({
       walletAddress: request.walletAddress,
       token: request.token0,
       amount: amount0,
-      chainId: request.chainId as number,
+      chainId,
       includeGasInfo,
     }),
     checkApprovalService({
       walletAddress: request.walletAddress,
       token: request.token1,
       amount: amount1,
-      chainId: request.chainId as number,
+      chainId,
       includeGasInfo,
     }),
   ])
 
   const requestId = res0.requestId
 
+  // V4 PositionManager / V3 NPM pull ERC-20s via Permit2 — require Permit2→spender allowance.
+  const protocol = String((request as { protocol?: string }).protocol ?? '').toUpperCase()
+  const isV4 = protocol === 'V4' || protocol === 'PROTOCOL_VERSION_V4'
+  const { getV4PositionManagerAddress, getNPMAddress } = await import('../config/lpServiceConfig.js')
+  const lpHooks = lpHooksFromApprovalRequest(request)
+  const lpSpender = isV4 ? getV4PositionManagerAddress(chainId, lpHooks) : getNPMAddress(chainId)
+
+  // OpenAPI: generatePermitAsTransaction=false (default) → EIP-712 permitData for V4;
+  // true → on-chain Permit2.approve txs (wallet / 5792). V3 stays on-chain (FE has no batchPermitData).
+  const generatePermitAsTransaction = (request as { generatePermitAsTransaction?: boolean })
+    .generatePermitAsTransaction === true
+  const useTypedPermit = isV4 && !generatePermitAsTransaction && Boolean(lpSpender)
+
+  let token0PermitTransaction: TransactionRequest | undefined
+  let token1PermitTransaction: TransactionRequest | undefined
+  let permitData: CheckApprovalLPResponse['permitData']
+
+  if (useTypedPermit && lpSpender) {
+    const { probeLpPermit2Need, buildLpPermitTypedData } = await import('./buildLpPermitTypedData.js')
+    const [need0, need1] = await Promise.all([
+      probeLpPermit2Need({
+        walletAddress: request.walletAddress,
+        token: request.token0,
+        amountRaw: amount0,
+        chainId,
+        spender: lpSpender,
+        timeoutMs: config.allowanceCheckTimeout,
+        isNative: Boolean(chain && isNativeTokenAddress(request.token0, chain)),
+      }),
+      probeLpPermit2Need({
+        walletAddress: request.walletAddress,
+        token: request.token1,
+        amountRaw: amount1,
+        chainId,
+        spender: lpSpender,
+        timeoutMs: config.allowanceCheckTimeout,
+        isNative: Boolean(chain && isNativeTokenAddress(request.token1, chain)),
+      }),
+    ])
+    permitData = buildLpPermitTypedData({
+      chainId,
+      spender: lpSpender,
+      needs: [need0, need1],
+    })
+  } else {
+    [token0PermitTransaction, token1PermitTransaction] = await Promise.all([
+      buildLpPermit2ApproveIfNeeded({
+        walletAddress: request.walletAddress,
+        token: request.token0,
+        amountRaw: amount0,
+        chainId,
+        chain,
+        spender: lpSpender,
+        timeoutMs: config.allowanceCheckTimeout,
+      }),
+      buildLpPermit2ApproveIfNeeded({
+        walletAddress: request.walletAddress,
+        token: request.token1,
+        amountRaw: amount1,
+        chainId,
+        chain,
+        spender: lpSpender,
+        timeoutMs: config.allowanceCheckTimeout,
+      }),
+    ])
+  }
+
   const response: CheckApprovalLPResponse = {
     requestId,
-    token0Approval: res0.approval,
-    token1Approval: res1.approval,
-    token0Cancel: res0.cancel,
-    token1Cancel: res1.cancel,
+    token0Approval: res0.approval ?? undefined,
+    token1Approval: res1.approval ?? undefined,
+    token0Cancel: res0.cancel ?? undefined,
+    token1Cancel: res1.cancel ?? undefined,
+    ...(permitData != null && { permitData }),
+    ...(token0PermitTransaction != null && { token0PermitTransaction }),
+    ...(token1PermitTransaction != null && { token1PermitTransaction }),
     ...(res0.gasFee != null && { gasFeeToken0Approval: res0.gasFee }),
     ...(res1.gasFee != null && { gasFeeToken1Approval: res1.gasFee }),
     ...(res0.cancelGasFee != null && { gasFeeToken0Cancel: res0.cancelGasFee }),
@@ -694,5 +888,75 @@ export async function checkApprovalLPService(
   }
 
   return response
+}
+
+const PERMIT2_APPROVE_EXPIRATION_SECONDS = 60 * 60 * 24 * 30
+const PERMIT2_UINT160_MAX = BigNumber.from(2).pow(160).sub(1)
+
+async function buildLpPermit2ApproveIfNeeded(params: {
+  walletAddress: string
+  token: string
+  amountRaw: string
+  chainId: number
+  chain: ReturnType<typeof getChainFromChainId>
+  spender: string | null
+  timeoutMs: number
+}): Promise<TransactionRequest | undefined> {
+  const { walletAddress, token, amountRaw, chainId, chain, spender, timeoutMs } = params
+  if (!spender || !chain || isNativeTokenAddress(token, chain)) {
+    return undefined
+  }
+
+  const { readPermit2AllowanceForSpender } = await import('./approvalOnChainReads.js')
+  const { getPermit2Address } = await import('../../../utils/permit2address.js')
+
+  let requestedAmount: BigNumber
+  try {
+    requestedAmount = BigNumber.from(amountRaw)
+  } catch {
+    return undefined
+  }
+
+  let allowance
+  try {
+    allowance = await readPermit2AllowanceForSpender(
+      walletAddress,
+      token,
+      spender,
+      chainId,
+      timeoutMs,
+    )
+  } catch (error) {
+    getLogger().warn('LP Permit2 allowance check failed; returning approve tx', {
+      token,
+      spender,
+      chainId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    allowance = null
+  }
+  const nowTimestampS = Math.floor(Date.now() / 1000)
+  const sufficient =
+    allowance != null &&
+    allowance.amount.gte(requestedAmount) &&
+    allowance.expiration.gt(nowTimestampS)
+  if (sufficient) {
+    return undefined
+  }
+
+  const expiration = nowTimestampS + PERMIT2_APPROVE_EXPIRATION_SECONDS
+  const data = encodePermit2ApproveCalldata(
+    token,
+    spender,
+    BigInt(PERMIT2_UINT160_MAX.toString()),
+    expiration,
+  )
+  return {
+    to: getPermit2Address(chainId),
+    from: walletAddress,
+    data,
+    value: '0',
+    chainId: chainId as TransactionRequest['chainId'],
+  }
 }
 

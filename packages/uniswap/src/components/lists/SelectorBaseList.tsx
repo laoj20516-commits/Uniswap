@@ -98,9 +98,17 @@ function _SelectorBaseList<T extends OnchainItemListOption>({
   }
 
   return (
-    <AnimateTransition animationType="fade" currentIndex={(!sections || !sections.length) && loading ? 0 : 1}>
+    <AnimateTransition
+      animationType="fade"
+      currentIndex={(!sections || !sections.length) && loading ? 0 : 1}
+    >
       <Flex grow px="$spacing20">
-        <Flex height={ITEM_SECTION_HEADER_ROW_HEIGHT} justifyContent="center" py="$spacing12" width={80}>
+        <Flex
+          height={ITEM_SECTION_HEADER_ROW_HEIGHT}
+          justifyContent="center"
+          py="$spacing12"
+          width={80}
+        >
           <Skeleton>
             <Loader.Box height={fonts.subheading2.lineHeight} />
           </Skeleton>

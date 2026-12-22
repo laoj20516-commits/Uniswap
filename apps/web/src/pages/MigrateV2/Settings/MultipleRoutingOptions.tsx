@@ -13,6 +13,7 @@ import { ExternalLink } from 'theme/components/Links'
 import { Flex, Switch, styled, Text } from 'ui/src'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
+import { routePreferenceToggleTestId } from 'uniswap/src/test/fixtures/testIDs'
 
 const LabelWrapper = styledLib(Column)`
   height: 100%;
@@ -121,7 +122,7 @@ function RoutePreferenceToggle({
         {subheading && <ThemedText.BodySmall color="neutral2">{subheading}</ThemedText.BodySmall>}
       </LabelWrapper>
       <Switch
-        testID={`route-preference-toggle-${preference}`}
+        testID={routePreferenceToggleTestId(preference)}
         checked={isActive}
         disabled={disabled}
         variant="branded"

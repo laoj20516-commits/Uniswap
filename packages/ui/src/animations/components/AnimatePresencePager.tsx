@@ -1,5 +1,6 @@
 import { Children, ReactNode, useEffect, useState } from 'react'
-import { AnimatePresence, styled } from 'tamagui'
+import { styled } from 'tamagui'
+import { AnimatePresence } from 'ui/src/tamagui/animatePresence'
 import { Flex } from 'ui/src/components/layout'
 import { animations } from 'ui/src/theme/animations'
 import { usePrevious } from 'utilities/src/react/hooks'
@@ -66,9 +67,13 @@ export function TransitionItem({
   children?: ReactNode
 }): JSX.Element {
   return (
-    <AnimatePresence exitBeforeEnter custom={{ going: animationType }} initial={false}>
+    <AnimatePresence exitBeforeEnter={false} custom={{ going: animationType }} initial={false}>
       {children && (
-        <AnimatedItem key={childKey ?? 'animated-item'} animation={animation ?? 'fastHeavy'} going={animationType}>
+        <AnimatedItem
+          key={childKey ?? 'animated-item'}
+          animation={animation ?? 'fastHeavy'}
+          going={animationType}
+        >
           {children}
         </AnimatedItem>
       )}
@@ -87,16 +92,22 @@ export function AnimateTransition({
 }): JSX.Element {
   const childrenArray = Children.toArray(children)
 
+  // Render the active slide immediately. AnimatePresence + enterStyle opacity 0 can leave
+  // the previous index mounted (jsdom and slow clients never finish exit).
   return (
-    <AnimatePresence exitBeforeEnter custom={{ going: animationType }} initial={false}>
-      <AnimatedItem key={`slide-item-${currentIndex}`} animation="fastHeavy" going={animationType}>
-        {childrenArray[currentIndex]}
-      </AnimatedItem>
-    </AnimatePresence>
+    <AnimatedItem key={`slide-item-${currentIndex}`} animation="fastHeavy" going={animationType}>
+      {childrenArray[currentIndex]}
+    </AnimatedItem>
   )
 }
 
-export function AnimatedPager({ children, currentIndex }: { currentIndex: number; children: ReactNode }): JSX.Element {
+export function AnimatedPager({
+  children,
+  currentIndex,
+}: {
+  currentIndex: number
+  children: ReactNode
+}): JSX.Element {
   const prevIndex = usePrevious(currentIndex)
   const [direction, setDirection] = useState<TransitionDirection>('forward')
   useEffect(() => {

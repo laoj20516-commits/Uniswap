@@ -30,7 +30,8 @@ export function OnRampTransferSummaryItem({
 
   const outputCurrencyInfo = useCurrencyInfo(buildCurrencyId(chainId, destinationTokenAddress))
 
-  const cryptoPurchaseAmount = formatNumberOrString({ value: destinationTokenAmount }) + ' ' + destinationTokenSymbol
+  const cryptoPurchaseAmount =
+    formatNumberOrString({ value: destinationTokenAmount }) + ' ' + destinationTokenSymbol
 
   const formatFiatTokenPrice = (purchaseInfo: OnRampPurchaseInfo): string => {
     try {

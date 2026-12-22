@@ -1,7 +1,7 @@
 {
   "extends": "@tsconfig/recommended/tsconfig.json",
   "include": ["src", "types"],
-  "exclude": ["src/INPUT_URL"],
+  "exclude": ["src/INPUT_URL", "src/**/*.test.ts"],
   "compilerOptions": {
     "target": "ES2020",
     "module": "NodeNext",
@@ -10,6 +10,6 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": ["jest"]
+    "types": ["node"]
   }
 }

@@ -21,7 +21,7 @@ const OUTPUT_FILE = path.join(getBackendWebDir(), 'dataSourceInterfaces.generate
 /** GraphQL 对象类型名集合（用于区分标量 vs 对象） */
 const GRAPHQL_OBJECT_TYPENAMES = new Set(Object.values(GraphQLTypename))
 
-function graphqlToTs(gqlType: string, isRequired: boolean): string {
+function graphqlToTs(gqlType: string, _isRequired: boolean): string {
   const base = (gqlType.replace(/^\[|\]$|!$/g, '') || '').trim()
   const isArray = gqlType.includes('[')
   const ts = GRAPHQL_SCALAR_TO_TS[base] ?? 'unknown'

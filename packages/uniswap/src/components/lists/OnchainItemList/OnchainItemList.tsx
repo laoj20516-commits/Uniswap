@@ -31,6 +31,8 @@ export interface OnchainItemListProps<T extends OnchainItemListOption> {
   focusedRowControl?: Omit<FocusedRowControl, 'rowIndex'>
 }
 
-export function OnchainItemList<T extends OnchainItemListOption>(_props: OnchainItemListProps<T>): JSX.Element {
+export function OnchainItemList<T extends OnchainItemListOption>(
+  _props: OnchainItemListProps<T>,
+): JSX.Element {
   throw new PlatformSplitStubError('OnchainItemList')
 }

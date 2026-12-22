@@ -165,6 +165,8 @@ export const STABLECOINS: TokenInfo[] = [
       10: '0x7F5c764cBc14f9669B88837ca1490cCa17c31607', // Optimism
       42161: '0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8', // Arbitrum
       8453: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', // Base
+      // Align with `USDC_AVALANCHE` in packages/uniswap (native USDC, not USDC.e bridged).
+      43114: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E', // Avalanche
     },
     isStablecoin: true,
     priority: 1,
@@ -642,4 +644,6 @@ export function getLogoURI(token: TokenInfo): string {
 
 // eslint-disable-next-line no-restricted-syntax
 export const NATIVE_CHAIN_ID = 'NATIVE'
+/** OG / shared-cloud path segment for native tokens (matches `DEFAULT_NATIVE_ADDRESS`). */
+export { DEFAULT_NATIVE_ADDRESS as DEFAULT_NATIVE_PLACEHOLDER_ADDRESS } from 'uniswap/src/features/chains/nativeAddress'
 export const UNKNOWN_TOKEN_SYMBOL = 'UNKNOWN'

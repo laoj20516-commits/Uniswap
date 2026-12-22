@@ -3,7 +3,6 @@ import { AssetType, CurrencyAsset } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
-import { Address } from 'viem'
 
 export function getSendPrefilledState({
   chainId,

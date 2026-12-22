@@ -1,0 +1,719 @@
+import {
+  IRoute,
+  MixedRoute,
+  MixedRouteSDK,
+  MixedRouteTrade,
+  Protocol,
+  RouteV2,
+  RouteV3,
+  SwapOptions as RouterSwapOptions,
+  Trade as RouterTrade,
+  TPool,
+  encodeMixedRouteToPath,
+  getOutputOfPools,
+  partitionMixedRouteByProtocol,
+} from '@uniswap/router-sdk'
+import { Currency, CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
+import { Pair, Trade as V2Trade } from '@uniswap/v2-sdk'
+import { Pool as V3Pool, Trade as V3Trade, encodeRouteToPath } from '@uniswap/v3-sdk'
+import {
+  Actions,
+  V4Planner,
+  Pool as V4Pool,
+  Route as V4Route,
+  Trade as V4Trade,
+  encodeRouteToPath as encodeV4RouteToPath,
+} from '@uniswap/v4-sdk'
+import { BigNumber, BigNumberish } from 'ethers'
+import invariant from 'tiny-invariant'
+import {
+  CONTRACT_BALANCE,
+  ETH_ADDRESS,
+  ROUTER_AS_RECIPIENT,
+  SENDER_AS_RECIPIENT,
+  UniversalRouterVersion,
+  isAtLeastV2_1_1,
+} from '../../utils/constants'
+import { getCurrencyAddress } from '../../utils/getCurrencyAddress'
+import { Permit2Permit } from '../../utils/inputTokens'
+import { encodeFee1e18, encodeFeeBips } from '../../utils/numbers'
+import { getPathCurrency } from '../../utils/pathCurrency'
+import { CommandType, RoutePlanner } from '../../utils/routerCommands'
+import { toV4URVersion } from '../../utils/toV4URVersion'
+import { Command, RouterActionType, TradeConfig } from '../Command'
+
+export type FlatFeeOptions = {
+  amount: BigNumberish
+  recipient: string
+}
+
+// the existing router permit object doesn't include enough data for permit2
+// so we extend swap options with the permit2 permit
+// when safe mode is enabled, the SDK will add an extra ETH sweep for security
+// when useRouterBalance is enabled the SDK will use the balance in the router for the swap
+export enum TokenTransferMode {
+  Permit2 = 'Permit2',
+  ApproveProxy = 'ApproveProxy',
+}
+
+export type SwapOptions = Omit<RouterSwapOptions, 'inputTokenPermit'> & {
+  useRouterBalance?: boolean
+  /**
+   * The input Token is the chain's native gas token exposed via an ERC20 predeploy whose balance
+   * mirrors the native balance (e.g. USDC on Arc). The swap is funded by attaching
+   * msg.value = maximumAmountIn * 10^(18 - token.decimals) instead of pulling via Permit2:
+   * the router self-funds (payerIsUser = false) and unused input is swept back to the recipient
+   * on exact-output / partial-fill-risk trades. No ERC20 approval or permit is ever needed.
+   * Incompatible with native input, inputTokenPermit, and TokenTransferMode.ApproveProxy.
+   */
+  nativeErc20Input?: boolean
+  inputTokenPermit?: Permit2Permit
+  flatFee?: FlatFeeOptions
+  safeMode?: boolean
+  urVersion?: UniversalRouterVersion // Universal Router version for encoding (defaults to V2_0 for backward compatibility)
+  tokenTransferMode?: TokenTransferMode // How input tokens are transferred to the UR (defaults to Permit2). ApproveProxy uses the SwapProxy contract.
+  chainId?: number // Required when tokenTransferMode is ApproveProxy, used to resolve UR address for the proxy
+}
+
+const REFUND_ETH_PRICE_IMPACT_THRESHOLD = new Percent(50, 100)
+
+interface Swap<TInput extends Currency, TOutput extends Currency> {
+  route: IRoute<TInput, TOutput, TPool>
+  inputAmount: CurrencyAmount<TInput>
+  outputAmount: CurrencyAmount<TOutput>
+  minHopPriceX36?: bigint[] // Optional per-hop slippage protection (UR 2.1.1+)
+}
+
+// Wrapper for uniswap router-sdk trade entity to encode swaps for Universal Router
+// also translates trade objects from previous (v2, v3) SDKs
+export class UniswapTrade implements Command {
+  readonly tradeType: RouterActionType = RouterActionType.UniswapTrade
+  readonly payerIsUser: boolean
+
+  constructor(public trade: RouterTrade<Currency, Currency, TradeType>, public options: SwapOptions) {
+    if (!!options.fee && !!options.flatFee) throw new Error('Only one fee option permitted')
+
+    if (options.nativeErc20Input) {
+      // input token is the chain's native gas token exposed via an ERC20 predeploy (e.g. Arc USDC);
+      // the router is funded by msg.value instead of Permit2, so it pays pools from its own balance
+      if (this.trade.inputAmount.currency.isNative) throw new Error('nativeErc20Input requires an ERC20 input token')
+      if (options.tokenTransferMode === TokenTransferMode.ApproveProxy) {
+        throw new Error('nativeErc20Input is not supported with ApproveProxy')
+      }
+      if (options.inputTokenPermit) throw new Error('nativeErc20Input does not use Permit2; remove inputTokenPermit')
+      if (this.inputRequiresUnwrap) {
+        throw new Error(
+          'nativeErc20Input requires routes quoted against the ERC20 input (native pathInput unsupported)'
+        )
+      }
+    }
+
+    if (options.tokenTransferMode === TokenTransferMode.ApproveProxy) {
+      if (!options.recipient || options.recipient === SENDER_AS_RECIPIENT) {
+        throw new Error(
+          'Explicit recipient address required when using SwapProxy (SENDER_AS_RECIPIENT resolves to proxy)'
+        )
+      }
+      this.payerIsUser = false
+    } else if (
+      this.inputRequiresWrap ||
+      this.inputRequiresUnwrap ||
+      this.options.useRouterBalance ||
+      this.options.nativeErc20Input
+    ) {
+      this.payerIsUser = false
+    } else {
+      this.payerIsUser = true
+    }
+  }
+
+  get isAllV4(): boolean {
+    let result = true
+    for (const swap of this.trade.swaps) {
+      result = result && swap.route.protocol == Protocol.V4
+    }
+    return result
+  }
+
+  // this.trade.swaps is an array of swaps / trades.
+  // we are iterating over one swap (trade) at a time so length is 1
+  // route is either v2, v3, v4, or mixed
+  // pathInput and pathOutput are the currencies of the input and output of the route
+  // this.trade.inputAmount is the input currency of the trade (could be different from pathInput)
+  // this.trade.outputAmount is the output currency of the trade (could be different from pathOutput)
+  // each route can have multiple pools
+  get inputRequiresWrap(): boolean {
+    const swap = this.trade.swaps[0]
+    const route = swap.route
+    const firstPool = route.pools[0]
+
+    if (firstPool instanceof V4Pool) {
+      // If first pool is a v4 pool and input currency is native and the path input currency in the route is not native, we need to wrap.
+      // Use IRoute.pathInput (router-sdk@2.11.x) — no cast to V4Route needed.
+      return this.trade.inputAmount.currency.isNative && !route.pathInput.isNative
+    }
+    // If first pool is not a v4 pool and input currency is native, we need to wrap
+    return this.trade.inputAmount.currency.isNative
+  }
+
+  get inputRequiresUnwrap(): boolean {
+    const swap = this.trade.swaps[0]
+    const route = swap.route
+    const firstPool = route.pools[0]
+
+    if (firstPool instanceof V4Pool) {
+      // If the first pool is a v4 pool and input currency is not native and the path input currency is native, we need to unwrap
+      // IRoute.pathInput is typed on router-sdk@2.11.x — avoid upstream's `as unknown as V4Route` smuggle.
+      return !this.trade.inputAmount.currency.isNative && route.pathInput.isNative
+    }
+    // If the first pool is not a v4 pool, we don't need to unwrap.
+    return false
+  }
+
+  get outputRequiresWrap(): boolean {
+    const swap = this.trade.swaps[0]
+    const lastRoute = swap.route
+    const lastPool = lastRoute.pools[lastRoute.pools.length - 1]
+
+    // if last pool is v4:
+    if (lastPool instanceof V4Pool) {
+      // If output currency is not native but path currency output is native, we need to wrap
+      if (!this.trade.outputAmount.currency.isNative) {
+        if (lastRoute.pathOutput.isNative) {
+          // this means path output is native and we need to wrap
+          return true
+        } else if (lastPool.currency1.equals(lastPool.currency0.wrapped) && lastRoute.pools.length > 1) {
+          let poolBefore = lastRoute.pools[lastRoute.pools.length - 2]
+          // this means last pool is eth-weth and pool before contains weth
+          if (
+            poolBefore instanceof V4Pool &&
+            (poolBefore.currency0.equals(lastPool.currency1) || poolBefore.currency1.equals(lastPool.currency1))
+          ) {
+            return true
+          } else if (poolBefore.token0.equals(lastPool.currency1) || poolBefore.token1.equals(lastPool.currency1)) {
+            // same for v2 and v3 pools
+            return true
+          }
+        }
+      }
+    }
+    // if last pool is not v4:
+    // we do not need to wrap because v2 and v3 pools already require wrapped tokens
+    return false
+  }
+
+  get outputRequiresUnwrap(): boolean {
+    const swap = this.trade.swaps[0]
+    const lastRoute = swap.route
+    const lastPool = lastRoute.pools[lastRoute.pools.length - 1]
+
+    // if last pool is v4:
+    if (lastPool instanceof V4Pool) {
+      // If output currency is native and path currency output is not native, we need to unwrap
+      if (this.trade.outputAmount.currency.isNative) {
+        if (!lastRoute.pathOutput.isNative) {
+          // this means path output is weth and we need to unwrap
+          return true
+        } else if (
+          lastRoute.pools.length > 1 &&
+          lastRoute.pools[lastRoute.pools.length - 2] instanceof V4Pool &&
+          (lastRoute.pools[lastRoute.pools.length - 2] as V4Pool).currency0.isNative &&
+          lastPool.currency1.equals(lastPool.currency0.wrapped)
+        ) {
+          // this means last pool is eth-weth and we need to unwrap
+          return true
+        } else {
+          return false
+        }
+      }
+    }
+    // else: if path output currency is native, we need to unwrap because v2 and v3 pools already require wrapped tokens
+    return this.trade.outputAmount.currency.isNative
+  }
+
+  get outputRequiresTransition(): boolean {
+    return this.outputRequiresWrap || this.outputRequiresUnwrap
+  }
+
+  encode(planner: RoutePlanner, _config: TradeConfig): void {
+    // If the input currency is the native currency, we need to wrap it with the router as the recipient
+    if (this.inputRequiresWrap) {
+      // TODO: optimize if only one v2 pool we can directly send this to the pool
+      planner.addCommand(CommandType.WRAP_ETH, [
+        ROUTER_AS_RECIPIENT,
+        this.trade.maximumAmountIn(this.options.slippageTolerance).quotient.toString(),
+      ])
+    } else if (this.inputRequiresUnwrap) {
+      if (this.options.tokenTransferMode !== TokenTransferMode.ApproveProxy) {
+        // send wrapped token to router to unwrap via Permit2
+        planner.addCommand(CommandType.PERMIT2_TRANSFER_FROM, [
+          (this.trade.inputAmount.currency as Token).address,
+          ROUTER_AS_RECIPIENT,
+          this.trade.maximumAmountIn(this.options.slippageTolerance).quotient.toString(),
+        ])
+      }
+      // In proxy mode, the proxy already transferred tokens to the UR; just unwrap
+      planner.addCommand(CommandType.UNWRAP_WETH, [ROUTER_AS_RECIPIENT, 0])
+    }
+    // The overall recipient at the end of the trade, SENDER_AS_RECIPIENT uses the msg.sender
+    this.options.recipient = this.options.recipient ?? SENDER_AS_RECIPIENT
+
+    // flag for whether we want to perform slippage check on aggregate output of multiple routes
+    //   1. when there are >2 exact input trades. this is only a heuristic,
+    //      as it's still more gas-expensive even in this case, but has benefits
+    //      in that the reversion probability is lower
+    const performAggregatedSlippageCheck =
+      this.trade.tradeType === TradeType.EXACT_INPUT && this.trade.routes.length > 2
+    const routerMustCustody =
+      performAggregatedSlippageCheck || this.outputRequiresTransition || hasFeeOption(this.options)
+
+    for (const swap of this.trade.swaps) {
+      switch (swap.route.protocol) {
+        case Protocol.V2:
+          addV2Swap(planner, swap, this.trade.tradeType, this.options, this.payerIsUser, routerMustCustody)
+          break
+        case Protocol.V3:
+          addV3Swap(planner, swap, this.trade.tradeType, this.options, this.payerIsUser, routerMustCustody)
+          break
+        case Protocol.V4:
+          addV4Swap(planner, swap, this.trade.tradeType, this.options, this.payerIsUser, routerMustCustody)
+          break
+        case Protocol.MIXED:
+          addMixedSwap(planner, swap, this.trade.tradeType, this.options, this.payerIsUser, routerMustCustody)
+          break
+        default:
+          throw new Error('UNSUPPORTED_TRADE_PROTOCOL')
+      }
+    }
+
+    let minimumAmountOut: BigNumber = BigNumber.from(
+      this.trade.minimumAmountOut(this.options.slippageTolerance).quotient.toString()
+    )
+    // The router custodies for 3 reasons: to unwrap, to take a fee, and/or to do a slippage check
+    if (routerMustCustody) {
+      const pools = this.trade.swaps[0].route.pools
+      const pathOutputCurrencyAddress = getCurrencyAddress(
+        getPathCurrency(this.trade.outputAmount.currency, pools[pools.length - 1])
+      )
+
+      let feeDeduction = BigNumber.from(0)
+
+      // If there is a fee, that percentage is sent to the fee recipient
+      // In the case where ETH is the output currency, the fee is taken in WETH (for gas reasons)
+      if (!!this.options.fee) {
+        // UR >= V2_1_1 supports PAY_PORTION_FULL_PRECISION (1e18 precision),
+        // older versions only support PAY_PORTION (bips)
+        const useFullPrecision = isAtLeastV2_1_1(this.options.urVersion)
+
+        // Reject fractional bips fees on older UR versions to prevent silent precision loss
+        if (!useFullPrecision && !this.options.fee.fee.multiply(10_000).remainder.equalTo(0)) {
+          throw new Error('Fractional fee bips require Universal Router version V2_1_1 or higher')
+        }
+
+        if (useFullPrecision) {
+          const fee1e18 = encodeFee1e18(this.options.fee.fee)
+          planner.addCommand(
+            CommandType.PAY_PORTION_FULL_PRECISION,
+            [pathOutputCurrencyAddress, this.options.fee.recipient, fee1e18],
+            false,
+            this.options.urVersion
+          )
+          feeDeduction = minimumAmountOut.mul(fee1e18).div(BigNumber.from(10).pow(18))
+        } else {
+          const feeBips = encodeFeeBips(this.options.fee.fee)
+          planner.addCommand(CommandType.PAY_PORTION, [pathOutputCurrencyAddress, this.options.fee.recipient, feeBips])
+          feeDeduction = minimumAmountOut.mul(feeBips).div(10000)
+        }
+      }
+
+      // If there is a flat fee, that absolute amount is sent to the fee recipient
+      // In the case where ETH is the output currency, the fee is taken in WETH (for gas reasons)
+      if (!!this.options.flatFee) {
+        const feeAmount = this.options.flatFee.amount
+        if (minimumAmountOut.lt(feeAmount)) throw new Error('Flat fee amount greater than minimumAmountOut')
+
+        planner.addCommand(CommandType.TRANSFER, [pathOutputCurrencyAddress, this.options.flatFee.recipient, feeAmount])
+        feeDeduction = BigNumber.from(feeAmount)
+      }
+
+      // If the trade is exact output, and a fee was taken, we must adjust the amount out to be the amount after the fee
+      // Otherwise we continue as expected with the trade's normal expected output
+      if (this.trade.tradeType === TradeType.EXACT_OUTPUT) {
+        minimumAmountOut = minimumAmountOut.sub(feeDeduction)
+      }
+
+      // The remaining tokens that need to be sent to the user after the fee is taken will be caught
+      // by this if-else clause.
+      if (this.outputRequiresUnwrap) {
+        planner.addCommand(CommandType.UNWRAP_WETH, [this.options.recipient, minimumAmountOut])
+      } else if (this.outputRequiresWrap) {
+        planner.addCommand(CommandType.WRAP_ETH, [this.options.recipient, CONTRACT_BALANCE])
+      } else {
+        planner.addCommand(CommandType.SWEEP, [
+          getCurrencyAddress(this.trade.outputAmount.currency),
+          this.options.recipient,
+          minimumAmountOut,
+        ])
+      }
+    }
+
+    // for exactOutput swaps with native input or that perform an inputToken transition (wrap or unwrap)
+    // we need to send back the change to the user
+    if (this.trade.tradeType === TradeType.EXACT_OUTPUT || riskOfPartialFill(this.trade)) {
+      if (this.inputRequiresWrap) {
+        planner.addCommand(CommandType.UNWRAP_WETH, [this.options.recipient, 0])
+      } else if (this.inputRequiresUnwrap) {
+        planner.addCommand(CommandType.WRAP_ETH, [this.options.recipient, CONTRACT_BALANCE])
+      } else if (this.options.tokenTransferMode === TokenTransferMode.ApproveProxy) {
+        // Proxy pulled maximumAmountIn into the UR; sweep any unused input back to the user
+        planner.addCommand(CommandType.SWEEP, [
+          getCurrencyAddress(this.trade.inputAmount.currency),
+          this.options.recipient,
+          0,
+        ])
+      } else if (this.options.nativeErc20Input || this.trade.inputAmount.currency.isNative) {
+        // must refund extra native currency sent along (nativeErc20Input or native v4 trades).
+        // For nativeErc20Input the leftover lives in the router's native balance (18 decimals), so
+        // sweep it as native: an ERC20 sweep would floor to the token's decimals and strand dust.
+        planner.addCommand(CommandType.SWEEP, [ETH_ADDRESS, this.options.recipient, 0])
+      }
+    }
+
+    if (this.options.safeMode) planner.addCommand(CommandType.SWEEP, [ETH_ADDRESS, this.options.recipient, 0])
+  }
+}
+
+// encode a uniswap v2 swap
+function addV2Swap<TInput extends Currency, TOutput extends Currency>(
+  planner: RoutePlanner,
+  { route, inputAmount, outputAmount, minHopPriceX36 }: Swap<TInput, TOutput>,
+  tradeType: TradeType,
+  options: SwapOptions,
+  payerIsUser: boolean,
+  routerMustCustody: boolean
+): void {
+  if (minHopPriceX36?.length && minHopPriceX36.length !== route.pools.length) {
+    throw new Error(
+      `minHopPriceX36 length (${minHopPriceX36.length}) must equal route.pools.length (${route.pools.length})`
+    )
+  }
+
+  const trade = new V2Trade(
+    route as RouteV2<TInput, TOutput>,
+    tradeType == TradeType.EXACT_INPUT ? inputAmount : outputAmount,
+    tradeType
+  )
+
+  const useV2_1_1 = isAtLeastV2_1_1(options.urVersion)
+
+  if (tradeType == TradeType.EXACT_INPUT) {
+    const params: any[] = [
+      // if native, we have to unwrap so keep in the router for now
+      routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient,
+      trade.maximumAmountIn(options.slippageTolerance).quotient.toString(),
+      // if router will custody funds, we do aggregated slippage check from router
+      routerMustCustody ? 0 : trade.minimumAmountOut(options.slippageTolerance).quotient.toString(),
+      route.path.map((token) => token.wrapped.address),
+      payerIsUser,
+    ]
+    if (useV2_1_1) params.push(minHopPriceX36 ?? [])
+    planner.addCommand(CommandType.V2_SWAP_EXACT_IN, params, false, options.urVersion)
+  } else if (tradeType == TradeType.EXACT_OUTPUT) {
+    const params: any[] = [
+      routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient,
+      trade.minimumAmountOut(options.slippageTolerance).quotient.toString(),
+      trade.maximumAmountIn(options.slippageTolerance).quotient.toString(),
+      route.path.map((token) => token.wrapped.address),
+      payerIsUser,
+    ]
+    if (useV2_1_1) params.push(minHopPriceX36 ?? [])
+    planner.addCommand(CommandType.V2_SWAP_EXACT_OUT, params, false, options.urVersion)
+  }
+}
+
+// encode a uniswap v3 swap
+function addV3Swap<TInput extends Currency, TOutput extends Currency>(
+  planner: RoutePlanner,
+  { route, inputAmount, outputAmount, minHopPriceX36 }: Swap<TInput, TOutput>,
+  tradeType: TradeType,
+  options: SwapOptions,
+  payerIsUser: boolean,
+  routerMustCustody: boolean
+): void {
+  if (minHopPriceX36?.length && minHopPriceX36.length !== route.pools.length) {
+    throw new Error(
+      `minHopPriceX36 length (${minHopPriceX36.length}) must equal route.pools.length (${route.pools.length})`
+    )
+  }
+
+  const trade = V3Trade.createUncheckedTrade({
+    route: route as RouteV3<TInput, TOutput>,
+    inputAmount,
+    outputAmount,
+    tradeType,
+  })
+
+  const useV2_1_1 = isAtLeastV2_1_1(options.urVersion)
+  const path = encodeRouteToPath(route as RouteV3<TInput, TOutput>, trade.tradeType === TradeType.EXACT_OUTPUT)
+
+  if (tradeType == TradeType.EXACT_INPUT) {
+    const params: any[] = [
+      routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient,
+      trade.maximumAmountIn(options.slippageTolerance).quotient.toString(),
+      routerMustCustody ? 0 : trade.minimumAmountOut(options.slippageTolerance).quotient.toString(),
+      path,
+      payerIsUser,
+    ]
+    if (useV2_1_1) params.push(minHopPriceX36 ?? [])
+    planner.addCommand(CommandType.V3_SWAP_EXACT_IN, params, false, options.urVersion)
+  } else if (tradeType == TradeType.EXACT_OUTPUT) {
+    const params: any[] = [
+      routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient,
+      trade.minimumAmountOut(options.slippageTolerance).quotient.toString(),
+      trade.maximumAmountIn(options.slippageTolerance).quotient.toString(),
+      path,
+      payerIsUser,
+    ]
+    if (useV2_1_1) params.push(minHopPriceX36 ?? [])
+    planner.addCommand(CommandType.V3_SWAP_EXACT_OUT, params, false, options.urVersion)
+  }
+}
+
+function addV4Swap<TInput extends Currency, TOutput extends Currency>(
+  planner: RoutePlanner,
+  { inputAmount, outputAmount, route, minHopPriceX36 }: Swap<TInput, TOutput>,
+  tradeType: TradeType,
+  options: SwapOptions,
+  payerIsUser: boolean,
+  routerMustCustody: boolean
+): void {
+  if (minHopPriceX36?.length && minHopPriceX36.length !== route.pools.length) {
+    throw new Error(
+      `minHopPriceX36 length (${minHopPriceX36.length}) must equal route.pools.length (${route.pools.length})`
+    )
+  }
+
+  // create a deep copy of pools since v4Planner encoding tampers with array
+  const pools = route.pools.map((p) => p) as V4Pool[]
+  const v4Route = new V4Route(pools, inputAmount.currency, outputAmount.currency)
+  const trade = V4Trade.createUncheckedTrade({
+    route: v4Route,
+    inputAmount,
+    outputAmount,
+    tradeType,
+  })
+
+  const slippageToleranceOnSwap =
+    routerMustCustody && tradeType == TradeType.EXACT_INPUT ? undefined : options.slippageTolerance
+
+  const perHopSlippage = minHopPriceX36?.map((s) => BigNumber.from(s)) ?? []
+
+  const v4Planner = new V4Planner()
+  v4Planner.addTrade(trade, slippageToleranceOnSwap, perHopSlippage, toV4URVersion(options.urVersion))
+  v4Planner.addSettle(trade.route.pathInput, payerIsUser)
+
+  // Handle split route output consistency:
+  // - If output is ETH and some routes output WETH: force all to output WETH, then unwrap
+  // - If output is WETH and some routes output ETH: force all to output ETH, then wrap
+  let pathOutputForTake = trade.route.pathOutput
+  let lastPool = v4Route.pools[v4Route.pools.length - 1]
+  let ethWethPool = lastPool.currency1.equals(lastPool.currency0.wrapped)
+
+  if (ethWethPool && v4Route.pools.length > 1) {
+    let poolBefore = v4Route.pools[v4Route.pools.length - 2]
+    if (pathOutputForTake.isNative && poolBefore.currency0.isNative) {
+      pathOutputForTake = pathOutputForTake.wrapped
+    } else if (
+      !pathOutputForTake.isNative &&
+      (poolBefore.currency0.equals(lastPool.currency1) || poolBefore.currency1.equals(lastPool.currency1))
+    ) {
+      pathOutputForTake = lastPool.currency0
+    }
+  }
+
+  // Floor exact-out delivery: TAKE the exact leg amountOut instead of OPEN_DELTA, so an
+  // under-delivering pool (e.g. liquidity exhausted at the price limit) leaves an unsettled
+  // delta and reverts at unlock instead of silently forwarding a partial fill.
+  let takeAmount: BigNumber | undefined
+  if (tradeType === TradeType.EXACT_OUTPUT) {
+    takeAmount = BigNumber.from(outputAmount.quotient.toString())
+    // amount 0 encodes as the OPEN_DELTA sentinel, which would silently drop the floor
+    invariant(!takeAmount.isZero(), 'ZERO_EXACT_OUTPUT_AMOUNT')
+  }
+
+  v4Planner.addTake(
+    pathOutputForTake,
+    routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient ?? SENDER_AS_RECIPIENT,
+    takeAmount
+  )
+  planner.addCommand(CommandType.V4_SWAP, [v4Planner.finalize()])
+}
+
+// encode a mixed route swap, i.e. including both v2 and v3 pools
+function addMixedSwap<TInput extends Currency, TOutput extends Currency>(
+  planner: RoutePlanner,
+  swap: Swap<TInput, TOutput>,
+  tradeType: TradeType,
+  options: SwapOptions,
+  payerIsUser: boolean,
+  routerMustCustody: boolean
+): void {
+  const route = swap.route as MixedRoute<TInput, TOutput>
+  if (swap.minHopPriceX36?.length && swap.minHopPriceX36.length !== route.pools.length) {
+    throw new Error(
+      `minHopPriceX36 length (${swap.minHopPriceX36.length}) must equal route.pools.length (${route.pools.length})`
+    )
+  }
+  const inputAmount = swap.inputAmount
+  const outputAmount = swap.outputAmount
+  const tradeRecipient = routerMustCustody ? ROUTER_AS_RECIPIENT : options.recipient ?? SENDER_AS_RECIPIENT
+
+  // single hop, so it can be reduced to plain swap logic for one protocol version
+  if (route.pools.length === 1) {
+    if (route.pools[0] instanceof V4Pool) {
+      return addV4Swap(planner, swap, tradeType, options, payerIsUser, routerMustCustody)
+    } else if (route.pools[0] instanceof V3Pool) {
+      return addV3Swap(planner, swap, tradeType, options, payerIsUser, routerMustCustody)
+    } else if (route.pools[0] instanceof Pair) {
+      return addV2Swap(planner, swap, tradeType, options, payerIsUser, routerMustCustody)
+    } else {
+      throw new Error('Invalid route type')
+    }
+  }
+
+  const trade = MixedRouteTrade.createUncheckedTrade({
+    route: route as MixedRoute<TInput, TOutput>,
+    inputAmount,
+    outputAmount,
+    tradeType,
+  })
+
+  const amountIn = trade.maximumAmountIn(options.slippageTolerance, inputAmount).quotient.toString()
+  const amountOut = routerMustCustody
+    ? 0
+    : trade.minimumAmountOut(options.slippageTolerance, outputAmount).quotient.toString()
+
+  // logic from
+  // https://github.com/Uniswap/router-sdk/blob/d8eed164e6c79519983844ca8b6a3fc24ebcb8f8/src/swapRouter.ts#L276
+  const sections = partitionMixedRouteByProtocol(route as MixedRoute<TInput, TOutput>)
+  const isLastSectionInRoute = (i: number) => {
+    return i === sections.length - 1
+  }
+
+  const useV2_1_1 = isAtLeastV2_1_1(options.urVersion)
+
+  let inputToken = route.pathInput
+  let hopOffset = 0
+
+  for (let i = 0; i < sections.length; i++) {
+    const section = sections[i]
+    const routePool = section[0]
+    const outputToken = getOutputOfPools(section, inputToken)
+    const subRoute = new MixedRoute(new MixedRouteSDK([...section], inputToken, outputToken))
+
+    // Slice this section's portion of minHopPriceX36 from the flat array
+    const sectionHopSlippage = swap.minHopPriceX36?.slice(hopOffset, hopOffset + section.length)
+
+    let nextInputToken
+    let swapRecipient
+
+    if (isLastSectionInRoute(i)) {
+      nextInputToken = outputToken
+      swapRecipient = tradeRecipient
+    } else {
+      const nextPool = sections[i + 1][0]
+      nextInputToken = getPathCurrency(outputToken, nextPool)
+
+      const v2PoolIsSwapRecipient = nextPool instanceof Pair && outputToken.equals(nextInputToken)
+      swapRecipient = v2PoolIsSwapRecipient ? (nextPool as Pair).liquidityToken.address : ROUTER_AS_RECIPIENT
+    }
+
+    if (routePool instanceof V4Pool) {
+      const v4Planner = new V4Planner()
+      const v4SubRoute = new V4Route(section as V4Pool[], subRoute.input, subRoute.output)
+      const v4SectionSlippage: BigNumber[] = sectionHopSlippage?.map((s) => BigNumber.from(s)) ?? []
+
+      v4Planner.addSettle(inputToken, payerIsUser && i === 0, (i == 0 ? amountIn : CONTRACT_BALANCE) as BigNumber)
+      v4Planner.addAction(
+        Actions.SWAP_EXACT_IN,
+        [
+          {
+            currencyIn: inputToken.isNative ? ETH_ADDRESS : inputToken.address,
+            path: encodeV4RouteToPath(v4SubRoute),
+            minHopPriceX36: v4SectionSlippage,
+            amountIn: 0, // denotes open delta, amount set in v4Planner.addSettle()
+            amountOutMinimum: !isLastSectionInRoute(i) ? 0 : amountOut,
+          },
+        ],
+        toV4URVersion(options.urVersion)
+      )
+
+      // Handle split route output consistency for V4 sections in mixed routes
+      let outputTokenForTake = outputToken
+      if (isLastSectionInRoute(i)) {
+        let lastPool = route.pools[route.pools.length - 1]
+        let v4Pool = lastPool instanceof V4Pool
+        let ethWethPool = v4Pool ? (lastPool as V4Pool).currency1.equals((lastPool as V4Pool).currency0.wrapped) : false
+        let poolBefore = route.pools[route.pools.length - 2]
+
+        if (ethWethPool) {
+          if (outputToken.isNative && poolBefore.token0.isNative) {
+            outputTokenForTake = outputToken.wrapped
+          } else if (
+            !outputToken.isNative &&
+            (poolBefore.token0.equals(lastPool.token1) || poolBefore.token1.equals(lastPool.token1))
+          ) {
+            outputTokenForTake = lastPool.token0
+          }
+        }
+      }
+
+      v4Planner.addTake(outputTokenForTake, swapRecipient)
+
+      planner.addCommand(CommandType.V4_SWAP, [v4Planner.finalize()])
+    } else if (routePool instanceof V3Pool) {
+      const v3Params: any[] = [
+        swapRecipient, // recipient
+        i == 0 ? amountIn : CONTRACT_BALANCE, // amountIn
+        !isLastSectionInRoute(i) ? 0 : amountOut, // amountOut
+        encodeMixedRouteToPath(subRoute), // path
+        payerIsUser && i === 0, // payerIsUser
+      ]
+      if (useV2_1_1) v3Params.push(sectionHopSlippage ?? [])
+      planner.addCommand(CommandType.V3_SWAP_EXACT_IN, v3Params, false, options.urVersion)
+    } else if (routePool instanceof Pair) {
+      const v2Params: any[] = [
+        swapRecipient, // recipient
+        i === 0 ? amountIn : CONTRACT_BALANCE, // amountIn
+        !isLastSectionInRoute(i) ? 0 : amountOut, // amountOutMin
+        subRoute.path.map((token) => token.wrapped.address), // path
+        payerIsUser && i === 0,
+      ]
+      if (useV2_1_1) v2Params.push(sectionHopSlippage ?? [])
+      planner.addCommand(CommandType.V2_SWAP_EXACT_IN, v2Params, false, options.urVersion)
+    } else {
+      throw new Error('Unexpected Pool Type')
+    }
+
+    // perform a token transition (wrap/unwrap if necessary)
+    if (!isLastSectionInRoute(i)) {
+      if (outputToken.isNative && !nextInputToken.isNative) {
+        planner.addCommand(CommandType.WRAP_ETH, [ROUTER_AS_RECIPIENT, CONTRACT_BALANCE])
+      } else if (!outputToken.isNative && nextInputToken.isNative) {
+        planner.addCommand(CommandType.UNWRAP_WETH, [ROUTER_AS_RECIPIENT, 0])
+      }
+    }
+
+    hopOffset += section.length
+    inputToken = nextInputToken
+  }
+}
+
+// if price impact is very high, there's a chance of hitting max/min prices resulting in a partial fill of the swap
+function riskOfPartialFill(trade: RouterTrade<Currency, Currency, TradeType>): boolean {
+  return trade.priceImpact.greaterThan(REFUND_ETH_PRICE_IMPACT_THRESHOLD)
+}
+
+function hasFeeOption(swapOptions: SwapOptions): boolean {
+  return !!swapOptions.fee || !!swapOptions.flatFee
+}

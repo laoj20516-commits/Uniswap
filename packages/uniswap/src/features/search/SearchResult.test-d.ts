@@ -11,8 +11,12 @@ import {
 // WEB-6283 compile-time contract: stored vs hydrated result boundaries.
 
 type Assert<T extends true> = T
-type AssertNotKey<K extends PropertyKey, O> = K extends keyof O ? [`ERROR: "${K & string}" must not be on stored pool`] : true
-type AssertKey<K extends PropertyKey, O> = K extends keyof O ? true : [`ERROR: missing "${K & string}" on hydrated pool`]
+type AssertNotKey<K extends PropertyKey, O> = K extends keyof O
+  ? [`ERROR: "${K & string}" must not be on stored pool`]
+  : true
+type AssertKey<K extends PropertyKey, O> = K extends keyof O
+  ? true
+  : [`ERROR: missing "${K & string}" on hydrated pool`]
 
 const storedPool: StoredSearchResult = {
   type: SearchResultType.Pool,
@@ -36,8 +40,9 @@ const hydratedPool: PoolSearchResultHydrated = {
 export const searchResultWeb6283FixturePair = [storedPool, hydratedPool] as const
 
 /** Intersection of compile-time checks; `true` means all branches satisfied. */
-export type SearchResultWeb6283Contract =
-  Assert<(typeof searchResultWeb6283FixturePair)[0] extends StoredSearchResult ? true : never> &
+export type SearchResultWeb6283Contract = Assert<
+  (typeof searchResultWeb6283FixturePair)[0] extends StoredSearchResult ? true : never
+> &
   Assert<(typeof searchResultWeb6283FixturePair)[1] extends HydratedSearchResult ? true : never> &
   Assert<AssertNotKey<'tvlUSD', PoolSearchResultStored>> &
   Assert<AssertNotKey<'apr24hPercent', PoolSearchResultStored>> &

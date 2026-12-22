@@ -1,5 +1,6 @@
 import { ethers } from 'hardhat'
 import { v3RouterFixture } from './externalFixtures'
+import { deployNFTDescriptorLibrary } from './deployNFTDescriptor'
 import { constants } from 'ethers'
 import type { IUniswapV3Factory } from '@laotl5342/v3-core/typechain'
 import {
@@ -28,8 +29,7 @@ const completeFixture: Fixture<{
     (await tokenFactory.deploy(constants.MaxUint256.div(2))) as TestERC20,
   ]
 
-  const nftDescriptorLibraryFactory = await ethers.getContractFactory('NFTDescriptor')
-  const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy()
+  const nftDescriptorLibrary = await deployNFTDescriptorLibrary()
   const positionDescriptorFactory = await ethers.getContractFactory('NonfungibleTokenPositionDescriptor', {
     libraries: {
       NFTDescriptor: nftDescriptorLibrary.address,

@@ -1,11 +1,18 @@
 import type { CreateTamaguiProps, InferTamaguiConfig } from '@tamagui/web'
 import { createTamagui } from 'tamagui'
+import { testTamaguiAnimationDriver } from 'ui/src/test/testTamaguiAnimationDriver'
 import { animations } from 'ui/src/theme/animations'
 import { configWithoutAnimations } from 'ui/src/theme/config'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime'
 
 // Drop package `settings` so we can apply the shared web/ui block below (differs on `allowedStyleValues`).
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `settings` intentionally discarded
 const { settings, ...configBaseWithoutSettings } = configWithoutAnimations
+
+const animationsForRuntime =
+  isUnitTestRuntime() && process.env.UI_JEST_USE_NOOP_TAMAGUI_ANIMATIONS === '1'
+    ? testTamaguiAnimationDriver
+    : animations
 
 /**
  * Single `createTamagui` input for `apps/web` and `packages/ui`.
@@ -16,7 +23,7 @@ const { settings, ...configBaseWithoutSettings } = configWithoutAnimations
  */
 export const tamaguiCreateInput = {
   ...configBaseWithoutSettings,
-  animations,
+  animations: animationsForRuntime,
   settings: {
     autocompleteSpecificTokens: 'except-special' as const,
     shouldAddPrefersColorThemes: true,

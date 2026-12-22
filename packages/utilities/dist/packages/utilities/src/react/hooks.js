@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // modified from https://usehooks.com/usePrevious/
 export function usePrevious(value) {
     // The ref object is a generic container whose current property is mutable ...
@@ -35,9 +35,9 @@ export function useAsyncData(asyncCallback, onCancel) {
             const data = await asyncCallback();
             if (isPending) {
                 lastCompletedAsyncCallbackRef.current = asyncCallback;
-                startTransition(() => {
-                    setState((prevState) => ({ ...prevState, data, isLoading: false }));
-                });
+                // Urgent update (same as the error path). Avoid `startTransition` here: transition updates
+                // are deferred and do not flush predictably under RN test renderer / `act`, and loaded data is user-visible.
+                setState((prevState) => ({ ...prevState, data, isLoading: false }));
             }
         }
         runCallback()

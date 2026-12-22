@@ -1,6 +1,5 @@
 // Type information currently gets lost after a migration
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/explicit-function-return-type */
 /* eslint-disable max-lines */
 
 import dayjs from 'dayjs'
@@ -9,6 +8,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { Language } from 'uniswap/src/features/language/constants'
+import { slimPersistedSearchHistoryState } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { TransactionsState } from 'uniswap/src/features/transactions/slice'
 import {
@@ -16,25 +16,23 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { slimPersistedSearchHistoryState } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 import { unchecksumDismissedTokenWarningKeys } from 'uniswap/src/state/uniswapMigrations'
-import type { Address } from 'viem'
 import { getNFTAssetKey } from 'wallet/src/features/nfts/utils'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 import {
   activatePendingAccounts,
   addCreatedOnboardingRedesignAccountBehaviorHistory,
-  backfillBatchedTransactionAtomic,
   addExploreAndWelcomeBehaviorHistory,
   addHapticSetting,
   addRoutingFieldToTransactions,
-  mergeOneClickSwapTransactionSettingsDefaults,
+  backfillBatchedTransactionAtomic,
   deleteBetaOnboardingState,
   deleteDefaultFavoritesFromFavoritesState,
   deleteExtensionOnboardingState,
   deleteHoldToSwapBehaviorHistory,
   deleteWelcomeWalletCardBehaviorHistory,
+  mergeOneClickSwapTransactionSettingsDefaults,
   moveCurrencySetting,
   moveDismissedTokenWarnings,
   moveLanguageSetting,
@@ -316,30 +314,36 @@ export const migrations = {
     )
 
     const transactionState: TransactionsState | undefined = newState?.transactions
-    const newTransactionState = Object.keys(transactionState ?? {}).reduce<TransactionsState>((tempState, address) => {
-      const txs = transactionState?.[address]
-      if (!txs) {
+    const newTransactionState = Object.keys(transactionState ?? {}).reduce<TransactionsState>(
+      (tempState, address) => {
+        const txs = transactionState?.[address]
+        if (!txs) {
+          return tempState
+        }
+
+        const newAddressTxState = Object.keys(txs).reduce<ChainIdToTxIdToDetails>(
+          (tempAddressState, chainIdString) => {
+            const chainId = toSupportedChainId(chainIdString)
+            if (!chainId) {
+              return tempAddressState
+            }
+
+            const txInfo = txs[chainId]
+            if (!txInfo) {
+              return tempAddressState
+            }
+
+            tempAddressState[chainId] = txInfo
+            return tempAddressState
+          },
+          {},
+        )
+
+        tempState[address] = newAddressTxState
         return tempState
-      }
-
-      const newAddressTxState = Object.keys(txs).reduce<ChainIdToTxIdToDetails>((tempAddressState, chainIdString) => {
-        const chainId = toSupportedChainId(chainIdString)
-        if (!chainId) {
-          return tempAddressState
-        }
-
-        const txInfo = txs[chainId]
-        if (!txInfo) {
-          return tempAddressState
-        }
-
-        tempAddressState[chainId] = txInfo
-        return tempAddressState
-      }, {})
-
-      tempState[address] = newAddressTxState
-      return tempState
-    }, {})
+      },
+      {},
+    )
 
     return {
       ...newState,
@@ -629,7 +633,10 @@ export const migrations = {
 
     const accountAddresses = Object.keys(state.favorites?.hiddenNfts ?? {})
 
-    type AccountToNftData = Record<string, Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>>
+    type AccountToNftData = Record<
+      string,
+      Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>
+    >
 
     const nftsData: AccountToNftData = {}
     for (const accountAddress of accountAddresses) {
@@ -841,17 +848,19 @@ export const migrations = {
   61: function flattenTokenVisibility(state: any) {
     const newState = { ...state }
 
-    type AccountToNftData = Record<Address, Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>>
+    type AccountToNftData = Record<
+      Address,
+      Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>
+    >
     type NFTKeyToVisibility = Record<string, { isVisible: boolean }>
 
     type AccountToTokenVisibility = Record<Address, Record<string, { isVisible: boolean }>>
     type CurrencyIdToVisibility = Record<string, { isVisible: boolean }>
 
     const tokenVisibilityByAccount: AccountToTokenVisibility = state.favorites.tokensVisibility
-    const flattenedTokenVisibility: CurrencyIdToVisibility = Object.values(tokenVisibilityByAccount).reduce(
-      (acc, currencyIdToVisibility) => ({ ...acc, ...currencyIdToVisibility }),
-      {},
-    )
+    const flattenedTokenVisibility: CurrencyIdToVisibility = Object.values(
+      tokenVisibilityByAccount,
+    ).reduce((acc, currencyIdToVisibility) => ({ ...acc, ...currencyIdToVisibility }), {})
 
     const nftDataByAccount: AccountToNftData = state.favorites.nftsData
     const flattenedNFTData = Object.values(nftDataByAccount).reduce(
@@ -859,16 +868,15 @@ export const migrations = {
       {},
     )
 
-    const flattenedTransformedNFTData: NFTKeyToVisibility = Object.keys(flattenedNFTData).reduce<NFTKeyToVisibility>(
-      (acc, nftKey) => {
-        const { isHidden, isSpamIgnored } = flattenedNFTData[nftKey] ?? {}
-        return {
-          ...acc,
-          [nftKey]: { isVisible: isHidden === false || isSpamIgnored === true },
-        }
-      },
-      {},
-    )
+    const flattenedTransformedNFTData: NFTKeyToVisibility = Object.keys(
+      flattenedNFTData,
+    ).reduce<NFTKeyToVisibility>((acc, nftKey) => {
+      const { isHidden, isSpamIgnored } = flattenedNFTData[nftKey] ?? {}
+      return {
+        ...acc,
+        [nftKey]: { isVisible: isHidden === false || isSpamIgnored === true },
+      }
+    }, {})
 
     newState.favorites = {
       ...state.favorites,

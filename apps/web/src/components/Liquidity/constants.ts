@@ -1,5 +1,5 @@
 import { PositionStatus } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { FeeAmount, TICK_SPACINGS } from '@uniswap/v3-sdk'
+import { FeeAmount, TICK_SPACINGS } from '@laotl5342/v3-sdk'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 interface FeeDataWithChain {

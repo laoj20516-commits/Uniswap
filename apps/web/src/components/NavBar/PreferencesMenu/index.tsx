@@ -5,6 +5,7 @@ import { LanguageSettings } from 'components/NavBar/PreferencesMenu/Language'
 import { PreferenceSettings } from 'components/NavBar/PreferencesMenu/Preferences'
 import { PreferencesView } from 'components/NavBar/PreferencesMenu/shared'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AnimateTransition, Popover, useMedia } from 'ui/src'
 import { MoreHorizontal } from 'ui/src/components/icons/MoreHorizontal'
 
@@ -20,6 +21,7 @@ export function getSettingsViewIndex(view: PreferencesView) {
 
 export function PreferenceMenu() {
   const media = useMedia()
+  const { t } = useTranslation()
 
   const [settingsView, setSettingsView] = useState<PreferencesView>(PreferencesView.SETTINGS)
   const [isOpen, setIsOpen] = useState(false)
@@ -38,9 +40,15 @@ export function PreferenceMenu() {
   )
 
   return (
-    <Popover placement="bottom" stayInFrame allowFlip onOpenChange={onOpenChange}>
-      <Popover.Trigger>
-        <NavIcon isActive={isOpen}>
+    <Popover
+      open={isOpen}
+      placement="bottom"
+      stayInFrame
+      allowFlip
+      onOpenChange={onOpenChange}
+    >
+      <Popover.Trigger aria-label={t('common.navigationButton')}>
+        <NavIcon isActive={isOpen} asPopoverTrigger>
           <MoreHorizontal size={20} color="$neutral2" cursor="pointer" />
         </NavIcon>
       </Popover.Trigger>

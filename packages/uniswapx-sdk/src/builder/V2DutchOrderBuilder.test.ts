@@ -1,9 +1,9 @@
 import { BigNumber, constants } from "ethers";
 
-import { CosignedV2DutchOrder } from "../order";
-import { encodeExclusiveFillerData, ValidationType } from "../order/validation";
+import { CosignedV2DutchOrder } from "../order/index.js";
+import { encodeExclusiveFillerData, ValidationType } from "../order/validation.js";
 
-import { V2DutchOrderBuilder } from "./V2DutchOrderBuilder";
+import { V2DutchOrderBuilder } from "./V2DutchOrderBuilder.js";
 
 const INPUT_TOKEN = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const OUTPUT_TOKEN = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
@@ -50,15 +50,9 @@ describe("V2DutchOrderBuilder", () => {
   it("Builds a valid order with validation", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .cosigner(constants.AddressZero)
       .cosignature("0x")
@@ -97,15 +91,9 @@ describe("V2DutchOrderBuilder", () => {
   it("Regenerates builder from order json", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .cosigner(constants.AddressZero)
       .cosignature("0x")
@@ -131,24 +119,16 @@ describe("V2DutchOrderBuilder", () => {
       .build();
 
     const json = order.toJSON();
-    const regenerated = V2DutchOrderBuilder.fromOrder(
-      CosignedV2DutchOrder.fromJSON(json, 1)
-    ).build();
+    const regenerated = V2DutchOrderBuilder.fromOrder(CosignedV2DutchOrder.fromJSON(json, 1)).build();
     expect(regenerated.toJSON()).toMatchObject(order.toJSON());
   });
 
   it("Regenerates builder allows modification", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .cosigner(constants.AddressZero)
       .cosignature("0x")
@@ -176,9 +156,7 @@ describe("V2DutchOrderBuilder", () => {
     const regenerated = V2DutchOrderBuilder.fromOrder(order)
       .decayStartTime(order.info.cosignerData.decayStartTime + 1)
       .build();
-    expect(regenerated.info.cosignerData.decayStartTime).toEqual(
-      order.info.cosignerData.decayStartTime + 1
-    );
+    expect(regenerated.info.cosignerData.decayStartTime).toEqual(order.info.cosignerData.decayStartTime + 1);
   });
 
   it("builds a valid order with multiple outputs", () => {
@@ -239,7 +217,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("Invariant failed: cosigner not set");
   });
 
@@ -266,7 +244,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("Invariant failed: swapper not set");
   });
 
@@ -292,7 +270,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("Invariant failed: deadline not set");
   });
 
@@ -319,7 +297,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("Invariant failed: nonce not set");
   });
 
@@ -347,10 +325,8 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(102).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
-    ).toThrow(
-      "Invariant failed: inputOverride larger than original input"
-    );
+        .build(),
+    ).toThrow("Invariant failed: inputOverride larger than original input");
   });
 
   it("outputOverride smaller than output", () => {
@@ -377,10 +353,8 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(98).div(100)])
-        .build()
-    ).toThrow(
-      "Invariant failed: outputOverride must be larger than or equal to original output"
-    );
+        .build(),
+    ).toThrow("Invariant failed: outputOverride must be larger than or equal to original output");
   });
 
   it("decayEndTime defaults to deadline", () => {
@@ -463,7 +437,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("startAmount must be greater than endAmount: 100");
   });
 
@@ -491,7 +465,7 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(89).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
+        .build(),
     ).toThrow("Invariant failed: Deadline must be in the future: 1234");
   });
 
@@ -519,12 +493,8 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
-    ).toThrow(
-      `Invariant failed: decayStartTime must be before or same as deadline: ${
-        deadline + 100
-      }`
-    );
+        .build(),
+    ).toThrow(`Invariant failed: decayStartTime must be before or same as deadline: ${deadline + 100}`);
   });
 
   it("decayEndTime after deadline", () => {
@@ -551,30 +521,23 @@ describe("V2DutchOrderBuilder", () => {
         })
         .inputOverride(INPUT_START_AMOUNT.mul(98).div(100))
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
-        .build()
-    ).toThrow(
-      `Invariant failed: decayEndTime must be before or same as deadline: ${
-        deadline + 100
-      }`
-    );
+        .build(),
+    ).toThrow(`Invariant failed: decayEndTime must be before or same as deadline: ${deadline + 100}`);
   });
 
   it("Does not throw before an order has not been finished building", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
-    expect(() =>
-      builder.deadline(deadline).decayStartTime(deadline + 1)
-    ).not.toThrowError();
+    expect(() => builder.deadline(deadline).decayStartTime(deadline + 1)).not.toThrowError();
   });
 
   it("Unknown chainId", () => {
     const chainId = 99999999;
-    expect(() => new V2DutchOrderBuilder(chainId)).toThrow(
-      `Missing configuration for reactor: ${chainId}`
-    );
+    expect(() => new V2DutchOrderBuilder(chainId)).toThrow(`Missing configuration for reactor: ${chainId}`);
   });
 
   describe("partial order tests", () => {
-    it("builds an unsigned partial order with default cosignerData values", () => { //TODO: partial orders don't have cosignerData...
+    it("builds an unsigned partial order with default cosignerData values", () => {
+      //TODO: partial orders don't have cosignerData...
       const deadline = Math.floor(Date.now() / 1000) + 1000;
       const order = builder
         .cosigner(constants.AddressZero)

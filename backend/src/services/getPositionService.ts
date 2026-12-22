@@ -14,6 +14,7 @@
  */
 
 import { getLogger } from '../utils/logger.js'
+import { shouldScheduleModuleCleanup } from '../utils/shouldScheduleModuleCleanup.js'
 import { GetPositionConfig, loadGetPositionConfig } from './config/getPositionConfig.js'
 import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
@@ -28,6 +29,14 @@ import { getLocalPool, getLocalPoolsForTokenPairByVersion } from '../graphql/ser
 import { fetchPositionFromSubgraph } from '../graphql/services/getPositionService.subgraph.js'
 import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
 import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
+import { normalizePoolsProtocolVersion } from './poolsProtocolVersion.js'
+import { fetchV4PositionFromPositionManager } from './listPositionsService.v4PositionManager.js'
+import {
+  resolveGetPositionApiTimeoutMs,
+  shouldFetchV4TokenIdFromPositionManagerFirst,
+  shouldUseExternalApiForGetPosition,
+  shouldUseSubgraphForGetPosition,
+} from './positionsDataSourcePolicy.js'
 import axios from 'axios'
 import { retryWithBackoff } from '../graphql/utils/retry.js'
 
@@ -148,23 +157,7 @@ function buildSyntheticEthMainnetUsdcWethV2Position(owner: string, pairAddress: 
  * Connect / manifest JSON often sends enum names (`PROTOCOL_VERSION_V2`); normalize to numeric proto enum.
  */
 function normalizeGetPositionProtocolVersion(raw: unknown): ProtocolVersion | undefined {
-  if (raw === undefined || raw === null) {
-    return undefined
-  }
-  if (typeof raw === 'number') {
-    if (raw === ProtocolVersion.V2) {return ProtocolVersion.V2}
-    if (raw === ProtocolVersion.V3) {return ProtocolVersion.V3}
-    if (raw === ProtocolVersion.V4) {return ProtocolVersion.V4}
-    return undefined
-  }
-  if (typeof raw === 'string') {
-    const u = raw.trim().toUpperCase()
-    if (u === 'PROTOCOL_VERSION_V2' || u === 'V2' || u === '1') {return ProtocolVersion.V2}
-    if (u === 'PROTOCOL_VERSION_V3' || u === 'V3' || u === '2') {return ProtocolVersion.V3}
-    if (u === 'PROTOCOL_VERSION_V4' || u === 'V4' || u === '3') {return ProtocolVersion.V4}
-    return undefined
-  }
-  return undefined
+  return normalizePoolsProtocolVersion(raw)
 }
 
 /**
@@ -898,8 +891,26 @@ export async function getPosition(
 
     // Fetch position with retry logic
     let position: Position | null = null
+    let triedPositionManager = false
+    const preferOnChainV4 = shouldFetchV4TokenIdFromPositionManagerFirst(protocolVersion, tokenId)
 
-    if (fullConfig.useExternalAPI) {
+    // V4 tokenId: PositionManager first (ownership + liquidity O(1); skips dead external/subgraph waits)
+    if (preferOnChainV4 && tokenId) {
+      if (fullConfig.enableDetailedLogging) {
+        getLogger().debug('GetPosition: V4 tokenId on-chain PositionManager first', {
+          chainId,
+          chain,
+          owner,
+          tokenId,
+        })
+      }
+      position = await fetchV4PositionFromPositionManager(chainId, tokenId, owner)
+      triedPositionManager = true
+    }
+
+    const useExternalApi = shouldUseExternalApiForGetPosition(fullConfig.useExternalAPI)
+    const apiTimeoutMs = resolveGetPositionApiTimeoutMs(fullConfig.apiTimeout)
+    if (!position && useExternalApi && apiTimeoutMs > 0) {
       position = await retryWithBackoff(
         async () => {
           return await fetchPositionFromAPI(
@@ -908,19 +919,20 @@ export async function getPosition(
             protocolVersion,
             tokenId,
             pairAddress,
-            fullConfig
+            { ...fullConfig, apiTimeout: apiTimeoutMs, useExternalAPI: true, apiEnabled: true },
           )
         },
         {
-          maxAttempts: fullConfig.maxRetries,
+          maxAttempts: Math.min(fullConfig.maxRetries, 1),
           initialDelay: fullConfig.retryDelay,
-          maxDelay: fullConfig.retryDelay * 5,
+          maxDelay: fullConfig.retryDelay,
         }
       )
     }
 
+    const useSubgraph = shouldUseSubgraphForGetPosition(fullConfig.useSubgraph)
     // Fallback to subgraph if API failed or returned null
-    if (!position && fullConfig.useSubgraph) {
+    if (!position && useSubgraph) {
       if (fullConfig.enableDetailedLogging) {
         getLogger().debug('GetPosition: API did not return data, trying subgraph', {
           chainId,
@@ -960,6 +972,26 @@ export async function getPosition(
         pairAddress,
         fullConfig
       )
+    }
+
+    // On-chain V4 PositionManager if not already tried
+    if (
+      !position &&
+      !triedPositionManager &&
+      tokenId &&
+      (protocolVersion === undefined ||
+        protocolVersion === ProtocolVersion.V4 ||
+        protocolVersion === ProtocolVersion.UNSPECIFIED)
+    ) {
+      if (fullConfig.enableDetailedLogging) {
+        getLogger().debug('GetPosition: trying V4 PositionManager on-chain', {
+          chainId,
+          chain,
+          owner,
+          tokenId,
+        })
+      }
+      position = await fetchV4PositionFromPositionManager(chainId, tokenId, owner)
     }
 
     // Build response
@@ -1050,8 +1082,8 @@ export async function initializeGetPositionCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）；Jest 下跳过，避免 teardown 后仍触发 dynamic import
-if (typeof setInterval !== 'undefined' && process.env.JEST_WORKER_ID === undefined) {
+// 延迟初始化（在模块加载后初始化）；Jest/Vitest 下跳过，避免 teardown 后仍触发 dynamic import
+if (shouldScheduleModuleCleanup()) {
   setTimeout(async () => {
     await initializeGetPositionCleanup()
   }, 2000)

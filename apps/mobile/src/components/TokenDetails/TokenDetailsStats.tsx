@@ -4,7 +4,14 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useTokenDetailsContext } from 'src/components/TokenDetails/TokenDetailsContext'
 import { LongText } from 'src/components/text/LongText'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
-import { ChartBar, ChartPie, ChartPyramid, Language as LanguageIcon, TrendDown, TrendUp } from 'ui/src/components/icons'
+import {
+  ChartBar,
+  ChartPie,
+  ChartPyramid,
+  Language as LanguageIcon,
+  TrendDown,
+  TrendUp,
+} from 'ui/src/components/icons'
 import { DEP_accentColors, validColor } from 'ui/src/theme'
 import { useTokenProjectDescriptionQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import {
@@ -47,7 +54,7 @@ const StatsRow = memo(function _StatsRow({
 const TokenDetailsMarketData = memo(function _TokenDetailsMarketData(): JSX.Element {
   const { t } = useTranslation()
   const colors = useSporeColors()
-  const defaultTokenColor = colors.neutral3!.get()
+  const defaultTokenColor = colors.neutral3.get()
   const { convertFiatAmountFormatted } = useLocalizationContext()
 
   const { currencyId, tokenColor } = useTokenDetailsContext()
@@ -58,14 +65,20 @@ const TokenDetailsMarketData = memo(function _TokenDetailsMarketData(): JSX.Elem
   const price = projectMarkets?.[0]?.price?.value || tokenMarket?.price?.value || undefined
   const marketCap = projectMarkets?.[0]?.marketCap?.value
   const volume = tokenMarket?.volume?.value
-  const rawPriceHigh52W = projectMarkets?.[0]?.priceHigh52W?.value || tokenMarket?.priceHigh52W?.value || undefined
-  const rawPriceLow52W = projectMarkets?.[0]?.priceLow52W?.value || tokenMarket?.priceLow52W?.value || undefined
+  const rawPriceHigh52W =
+    projectMarkets?.[0]?.priceHigh52W?.value || tokenMarket?.priceHigh52W?.value || undefined
+  const rawPriceLow52W =
+    projectMarkets?.[0]?.priceLow52W?.value || tokenMarket?.priceLow52W?.value || undefined
 
   // Use current price for 52w high/low if it exceeds the bounds
   const priceHight52W =
-    price !== undefined && rawPriceHigh52W !== undefined ? Math.max(price, rawPriceHigh52W) : rawPriceHigh52W
+    price !== undefined && rawPriceHigh52W !== undefined
+      ? Math.max(price, rawPriceHigh52W)
+      : rawPriceHigh52W
   const priceLow52W =
-    price !== undefined && rawPriceLow52W !== undefined ? Math.min(price, rawPriceLow52W) : rawPriceLow52W
+    price !== undefined && rawPriceLow52W !== undefined
+      ? Math.min(price, rawPriceLow52W)
+      : rawPriceLow52W
   const fullyDilutedValuation = projectMarkets?.[0]?.fullyDilutedValuation?.value
 
   return (
@@ -163,7 +176,8 @@ export const TokenDetailsStats = memo(function _TokenDetailsStats(): JSX.Element
     descriptions?.descriptionTranslations?.descriptionZhHant
 
   const name = offChainData?.name ?? onChainData?.name
-  const currentDescription = showTranslation && translatedDescription ? translatedDescription : description
+  const currentDescription =
+    showTranslation && translatedDescription ? translatedDescription : description
 
   return (
     <Flex gap="$spacing24">
@@ -179,15 +193,20 @@ export const TokenDetailsStats = memo(function _TokenDetailsStats(): JSX.Element
             <LongText
               gap="$spacing2"
               initialDisplayedLines={5}
-              linkColor={tokenColor ?? colors.neutral1!.val}
-              readMoreOrLessColor={tokenColor ?? colors.neutral2!.val}
+              linkColor={tokenColor ?? colors.neutral1.val}
+              readMoreOrLessColor={tokenColor ?? colors.neutral2.val}
               text={currentDescription.trim()}
             />
           </Flex>
 
           {currentLanguage !== Language.English && !!translatedDescription && (
             <TouchableArea onPress={(): void => setShowTranslation(!showTranslation)}>
-              <Flex alignItems="center" backgroundColor="$surface3" borderRadius="$rounded12" p="$spacing12">
+              <Flex
+                alignItems="center"
+                backgroundColor="$surface3"
+                borderRadius="$rounded12"
+                p="$spacing12"
+              >
                 {showTranslation ? (
                   <Flex row alignItems="center" gap="$spacing12" width="100%">
                     <Flex fill row alignItems="center" gap="$spacing12">

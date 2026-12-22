@@ -1,4 +1,9 @@
-import { swapActions, swapReducer, swapSaga, swapSagaName } from 'wallet/src/features/transactions/swap/swapSaga'
+import {
+  swapActions,
+  swapReducer,
+  swapSaga,
+  swapSagaName,
+} from 'wallet/src/features/transactions/swap/swapSaga'
 import {
   tokenWrapActions,
   tokenWrapReducer,
@@ -17,10 +22,10 @@ import {
   createAccountsSaga,
   createAccountsSagaName,
 } from 'wallet/src/features/wallet/create/createAccountsSaga'
-import { MonitoredSaga, getMonitoredSagaReducers } from 'wallet/src/state/saga'
+import { defineMonitoredSagaRegistry, getMonitoredSagaReducers } from 'wallet/src/state/saga'
 
 // All monitored sagas must be included here
-export const monitoredSagas: Record<string, MonitoredSaga> = {
+export const monitoredSagas = defineMonitoredSagaRegistry({
   [createAccountsSagaName]: {
     name: createAccountsSagaName,
     wrappedSaga: createAccountsSaga,
@@ -45,6 +50,6 @@ export const monitoredSagas: Record<string, MonitoredSaga> = {
     reducer: tokenWrapReducer,
     actions: tokenWrapActions,
   },
-}
+})
 
 export const monitoredSagaReducers = getMonitoredSagaReducers(monitoredSagas)

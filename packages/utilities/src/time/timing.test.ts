@@ -162,7 +162,9 @@ describe('useTimeout', () => {
 describe('useDebounceWithStatus', () => {
   it('correctly delays updating the value', async () => {
     let value = 'first'
-    const { result, rerender } = renderHook(() => useDebounceWithStatus({ value, delay: DEFAULT_DELAY }))
+    const { result, rerender } = renderHook(() =>
+      useDebounceWithStatus({ value, delay: DEFAULT_DELAY }),
+    )
 
     expect(result.current[0]).toEqual('first')
     value = 'second'
@@ -202,7 +204,9 @@ describe('useDebounceWithStatus', () => {
 
   it('updates value immediately when skip is true', () => {
     let value = 'first'
-    const { result, rerender } = renderHook(() => useDebounceWithStatus({ value, skipDebounce: true }))
+    const { result, rerender } = renderHook(() =>
+      useDebounceWithStatus({ value, skipDebounce: true }),
+    )
 
     expect(result.current[0]).toEqual('first')
     expect(result.current[1]).toEqual(false)
@@ -222,7 +226,9 @@ describe('useDebounceWithStatus', () => {
   it('transitions from skip to non-skip correctly', async () => {
     let value = 'first'
     let skipDebounce = true
-    const { result, rerender } = renderHook(() => useDebounceWithStatus({ value, delay: DEFAULT_DELAY, skipDebounce }))
+    const { result, rerender } = renderHook(() =>
+      useDebounceWithStatus({ value, delay: DEFAULT_DELAY, skipDebounce }),
+    )
 
     expect(result.current[0]).toEqual('first')
     expect(result.current[1]).toEqual(false)

@@ -18,7 +18,12 @@ const rotateCSS = `
   }
 `
 
-export function SpinningLoader({ size = 20, disabled, color, unstyled }: SpinningLoaderProps): JSX.Element {
+export function SpinningLoader({
+  size = 20,
+  disabled,
+  color,
+  unstyled,
+}: SpinningLoaderProps): JSX.Element {
   if (disabled) {
     return <EmptySpinner color="$neutral3" size={size} />
   }
@@ -37,7 +42,14 @@ export function SpinningLoader({ size = 20, disabled, color, unstyled }: Spinnin
   return (
     <>
       <style>{rotateCSS}</style>
-      <Flex alignItems="center" height={size} justifyContent="center" marginEnd={2} marginStart={2} width={size}>
+      <Flex
+        alignItems="center"
+        height={size}
+        justifyContent="center"
+        marginEnd={2}
+        marginStart={2}
+        width={size}
+      >
         <Flex height={size} minHeight={8} minWidth={8} p={1.66667} position="relative" width={size}>
           <Flex className="RotateElement" position="absolute">
             <CircleSpinner color={color} size={size} />

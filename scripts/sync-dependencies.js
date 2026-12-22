@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +10,7 @@ const VERSIONS = {
   '@laotl5342/v3-sdk': '3.25.2',
   '@laotl5342/uniswapx-sdk': '3.0.0-beta.7',
   '@laotl5342/universal-router-sdk': '4.19.5',
-  '@laotl5342/router-sdk': '2.0.2',
+  '@laotl5342/router-sdk': '2.11.2',
   '@laotl5342/v2-sdk': '4.15.2',
   '@laotl5342/ethers-rs-mobile': '0.0.5',
   '@laotl5342/merkle-distributor': '1.0.0',

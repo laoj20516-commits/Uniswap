@@ -1,5 +1,15 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`unit/Incentives #createIncentive works and has gas cost 1`] = `78110`;
+exports[`unit/Incentives #createIncentive works and has gas cost 1`] = `
+Object {
+  "calldataByteLength": 196,
+  "gasUsed": 78110,
+}
+`;
 
-exports[`unit/Incentives #endIncentive works and has gas cost 1`] = `56124`;
+exports[`unit/Incentives #endIncentive works and has gas cost 1`] = `
+Object {
+  "calldataByteLength": 164,
+  "gasUsed": 56124,
+}
+`;

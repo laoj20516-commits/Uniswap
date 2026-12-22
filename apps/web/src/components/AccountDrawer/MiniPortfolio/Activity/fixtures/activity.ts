@@ -1,5 +1,6 @@
 import { NONFUNGIBLE_POSITION_MANAGER_ADDRESSES, WETH9 } from '@uniswap/sdk-core'
 import { MOONPAY_SENDER_ADDRESSES } from 'components/AccountDrawer/MiniPortfolio/constants'
+import { DAI_ETHEREUM_LOGO_URL, WETH_ETHEREUM_LOGO_URL } from 'test-fixtures/officialTokenProjectLogos'
 import { DAI } from 'uniswap/src/constants/tokens'
 import {
   AssetActivityPartsFragment,
@@ -186,7 +187,7 @@ export const mockTokenTransferOutPartsFragment: TokenTransferPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'logoId',
-        url: 'logoUrl',
+        url: DAI_ETHEREUM_LOGO_URL,
       },
     },
   },
@@ -253,7 +254,7 @@ const mockWrappedEthTransferInPartsFragment: TokenTransferPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'weth_image',
-        url: 'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png',
+        url: WETH_ETHEREUM_LOGO_URL,
       },
     },
   },
@@ -294,7 +295,7 @@ export const mockTokenTransferInPartsFragment: TokenTransferPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'logoId',
-        url: 'logoUrl',
+        url: WETH_ETHEREUM_LOGO_URL,
       },
     },
   },
@@ -340,7 +341,7 @@ const mockTokenApprovalPartsFragment: TokenApprovalPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'logoId',
-        url: 'logoUrl',
+        url: DAI_ETHEREUM_LOGO_URL,
       },
     },
   },

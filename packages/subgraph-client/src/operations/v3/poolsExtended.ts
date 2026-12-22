@@ -109,14 +109,12 @@ export const GET_POOLS_FOR_PAIR_QUERY: DocumentNode = gql`
         symbol
         name
         decimals
-        priceUSD
       }
       token1 {
         id
         symbol
         name
         decimals
-        priceUSD
       }
       feeTier
       liquidity

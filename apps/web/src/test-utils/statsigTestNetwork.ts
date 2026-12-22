@@ -229,9 +229,9 @@ export function installStatsigFetchStub(): () => void {
 
   const stub: typeof fetch = async (input, init) => {
     const url = resolveRequestUrl(input)
-    if (url.includes('/v1/statsig-proxy')) {
+    if (url.includes('/v1/statsig-proxy') || url.includes('/api/gating')) {
       const initPayload = statsigProxyInitializePayload()
-      if (/\/v1\/statsig-proxy\/initialize\b/.test(url.split('?')[0])) {
+      if (/\/(?:v1\/statsig-proxy|api\/gating)\/initialize\b/.test(url.split('?')[0])) {
         return new Response(JSON.stringify(initPayload), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },

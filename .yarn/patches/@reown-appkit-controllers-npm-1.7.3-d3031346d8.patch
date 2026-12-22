@@ -1,8 +1,14 @@
 diff --git a/dist/esm/src/utils/StorageUtil.js b/dist/esm/src/utils/StorageUtil.js
-index 9b13a852270f62e1be8085605c0efa32dd538ae9..808527d1d80f251f2a96433ba4ebd9aeddf94858 100644
+index 9b13a852270f62e1be8085605c0efa32dd538ae9..9966f668d0893ba767c47cbbc15eb4a0e31d8442 100644
 --- a/dist/esm/src/utils/StorageUtil.js
 +++ b/dist/esm/src/utils/StorageUtil.js
-@@ -492,6 +492,9 @@ export const StorageUtil = {
+@@ -486,16 +486,17 @@ export const StorageUtil = {
+             SafeLocalStorage.setItem(SafeLocalStorageKeys.PREFERRED_ACCOUNT_TYPES, JSON.stringify(accountTypes));
+         }
+         catch {
+-            console.info('Unable to set preferred account types', accountTypes);
+         }
+     },
      getPreferredAccountTypes() {
          try {
              const result = SafeLocalStorage.getItem(SafeLocalStorageKeys.PREFERRED_ACCOUNT_TYPES);
@@ -12,3 +18,7 @@ index 9b13a852270f62e1be8085605c0efa32dd538ae9..808527d1d80f251f2a96433ba4ebd9ae
              return JSON.parse(result);
          }
          catch {
+-            console.info('Unable to get preferred account types');
+         }
+         return undefined;
+     }

@@ -354,8 +354,12 @@ export default function CreatePosition() {
         >
           <CreatePositionContextProvider
             initialState={{
-              currencyInputs: initialInputs,
+              currencyInputs: {
+                [PositionField.TOKEN0]: initialInputs[PositionField.TOKEN0],
+                [PositionField.TOKEN1]: initialInputs[PositionField.TOKEN1],
+              },
               protocolVersion: initialProtocolVersion,
+              hook: initialInputs.hook,
             }}
           >
             <PriceRangeContextProvider>

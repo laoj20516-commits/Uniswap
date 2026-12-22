@@ -46,7 +46,11 @@ describe('getWrapFallbackGasUnits', () => {
 
 describe('getWrapFallbackFeeWeiEstimate', () => {
   it('should scale gas units by assumed gas price wei', () => {
-    expect(getWrapFallbackFeeWeiEstimate(UniverseChainId.Mainnet)).toBe(45_000 * WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI)
-    expect(getWrapFallbackFeeWeiEstimate(UniverseChainId.Optimism)).toBe(58_000 * WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI)
+    expect(getWrapFallbackFeeWeiEstimate(UniverseChainId.Mainnet)).toBe(
+      45_000 * WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI,
+    )
+    expect(getWrapFallbackFeeWeiEstimate(UniverseChainId.Optimism)).toBe(
+      58_000 * WRAP_FALLBACK_ASSUMED_GAS_PRICE_WEI,
+    )
   })
 })

@@ -1,6 +1,26 @@
-import { Pool } from '@uniswap/v3-sdk'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { Pair, Route as V2RouteSDK } from '@laotl5342/v2-sdk'
-import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
+import { Pool as V3Pool, Route as V3RouteSDK } from '@laotl5342/v3-sdk'
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { IRoute, SwapRouter, Trade } from '@uniswap/router-sdk'
+import { CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
+import { BigNumber } from 'ethers'
+import hre, { ethers } from 'hardhat'
+import { ERC20, ERC20__factory, IPermit2, UniversalRouter } from '../../typechain'
+import { ALICE_ADDRESS, DEADLINE, MAX_UINT, MAX_UINT160, SOURCE_MSG_SENDER } from '../shared/constants'
+import deployUniversalRouter from '../shared/deployUniversalRouter'
+import { expandTo6DecimalsBN } from '../shared/helpers'
+import {
+  approveSwapRouter02,
+  DAI,
+  executeSwapRouter02Swap,
+  PERMIT2,
+  resetFork,
+  seedMainnetTestBalances,
+  USDC,
+} from '../shared/mainnetForkHelpers'
+import { CommandType, RoutePlanner } from '../shared/planner'
+import { getPermitSignature, PermitSingle } from '../shared/protocolHelpers/permit2'
 import {
   encodePath,
   expandTo18Decimals,
@@ -9,28 +29,6 @@ import {
   pool_USDC_USDT,
   pool_USDC_WETH,
 } from '../shared/swapRouter02Helpers'
-import { BigNumber } from 'ethers'
-import { SwapRouter } from '@uniswap/router-sdk'
-import {
-  executeSwapRouter02Swap,
-  resetFork,
-  DAI,
-  USDC,
-  approveSwapRouter02,
-  PERMIT2,
-} from '../shared/mainnetForkHelpers'
-import { ALICE_ADDRESS, DEADLINE, MAX_UINT, MAX_UINT160, SOURCE_MSG_SENDER } from '../shared/constants'
-import { expandTo6DecimalsBN } from '../shared/helpers'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import deployUniversalRouter from '../shared/deployUniversalRouter'
-import { RoutePlanner, CommandType } from '../shared/planner'
-import hre from 'hardhat'
-import { UniversalRouter, ERC20__factory, ERC20, IPermit2 } from '../../../typechain'
-import { getPermitSignature, PermitSingle } from '../shared/protocolHelpers/permit2'
-import { CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
-import snapshotGasCost from '@uniswap/snapshot-gas-cost'
-import { IRoute, Trade } from '@uniswap/router-sdk'
-const { ethers } = hre
 
 describe('Uniswap UX Tests gas:', () => {
   let alice: SignerWithAddress
@@ -63,8 +61,9 @@ describe('Uniswap UX Tests gas:', () => {
 
     planner = new RoutePlanner()
 
-    // Alice gives bob some tokens
-    await usdcContract.connect(alice).transfer(bob.address, expandTo6DecimalsBN(10000000))
+    await seedMainnetTestBalances(bob, {
+      usdc: expandTo6DecimalsBN(10000000),
+    })
 
     /*
       Simple Swap =
@@ -582,12 +581,11 @@ describe('Uniswap UX Tests gas:', () => {
     })
   })
 
-  function encodePathExactInput(route: IRoute<Token, Token, Pool | Pair>) {
+  function encodePathExactInput(route: IRoute<Token, Token, Pair | V3Pool>) {
     return encodePath(routeToAddresses(route))
   }
 
-  function routeToAddresses(route: IRoute<Token, Token, Pool | Pair>) {
-    const tokens = route.path
-    return tokens.map((t) => t.address)
+  function routeToAddresses(route: IRoute<Token, Token, Pair | V3Pool>) {
+    return route.path.map((t: Token) => t.address)
   }
 })

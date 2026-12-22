@@ -68,6 +68,19 @@ export interface Version {
   readonly patch: number;
 }
 
+/** Runtime guard aligned with {@link Version} / versionComparator inputs. */
+export function isVersion(value: unknown): value is Version {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.major === 'number' &&
+    typeof record.minor === 'number' &&
+    typeof record.patch === 'number'
+  )
+}
+
 export interface Tags {
   readonly [tagId: string]: {
     readonly name: string;
@@ -86,4 +99,24 @@ export interface TokenList {
   readonly keywords?: string[];
   readonly tags?: Tags;
   readonly logoURI?: string;
+}
+
+/** Minimal TokenList fields served by backend listsStore / GET /api/lists/default. */
+export type TokenListCore = Pick<TokenList, 'name' | 'timestamp' | 'version' | 'tokens'>;
+
+/**
+ * Structural guard for parsed token list JSON (name, timestamp, version, tokens[]).
+ * Token entries are not schema-validated here; callers treat invalid rows at use boundaries.
+ */
+export function isTokenListCore(value: unknown): value is TokenListCore {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.name === 'string' &&
+    typeof record.timestamp === 'string' &&
+    isVersion(record.version) &&
+    Array.isArray(record.tokens)
+  )
 }

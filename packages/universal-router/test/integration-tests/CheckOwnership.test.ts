@@ -1,15 +1,14 @@
-import { CommandType, RoutePlanner } from './shared/planner'
-import { expect } from './shared/expect'
-import { UniversalRouter } from '../../typechain'
-import { resetFork, USDC } from './shared/mainnetForkHelpers'
-import { ALICE_ADDRESS, DEADLINE } from './shared/constants'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import hre from 'hardhat'
-import deployUniversalRouter from './shared/deployUniversalRouter'
-import { findCustomErrorSelector } from './shared/parseEvents'
+﻿import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, Contract } from 'ethers'
-import { abi as TOKEN_ABI } from '../../artifacts/solmate/src/tokens/ERC20.sol/ERC20.json'
-const { ethers } = hre
+import hre, { ethers } from 'hardhat'
+import { UniversalRouter } from '../typechain'
+import { TOKEN_ABI } from './shared/abis'
+import { ALICE_ADDRESS, DEADLINE } from './shared/constants'
+import deployUniversalRouter from './shared/deployUniversalRouter'
+import { expect } from './shared/expect'
+import { resetFork, USDC } from './shared/mainnetForkHelpers'
+import { findCustomErrorSelector } from './shared/parseEvents'
+import { CommandType, RoutePlanner } from './shared/planner'
 
 describe('Check Ownership', () => {
   let alice: SignerWithAddress

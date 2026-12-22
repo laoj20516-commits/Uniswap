@@ -12,9 +12,14 @@ import { SimulationStatus } from './simulation-status'
 
 export { SimulationStatus } from './simulation-status'
 
-const DEFAULT_PERMIT2_ADDRESS = '0x000000000022d473030f116ddee9f6b43ac78ba3'
+/** Align with `@laotl5342/permit2-sdk` / production deployments (zkSync differs). */
+const DEFAULT_PERMIT2_ADDRESS = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+const PERMIT2_ADDRESS_ZKSYNC = '0x0000000000225e31D15943971F47aD3022F714Fa'
 
-export function permit2Address(_chainId: ChainId): string {
+export function permit2Address(chainId: ChainId): string {
+  if (chainId === ChainId.ZKSYNC) {
+    return PERMIT2_ADDRESS_ZKSYNC
+  }
   return DEFAULT_PERMIT2_ADDRESS
 }
 

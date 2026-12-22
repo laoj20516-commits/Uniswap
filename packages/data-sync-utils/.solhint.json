@@ -7,7 +7,6 @@
     "not-rely-on-time": "off",
     "no-empty-blocks": "warn",
     "reason-string": ["warn", {"maxLength": 64}],
-    "custom-errors": "warn",
     "state-visibility": "error",
     "max-states-count": ["warn", 15],
     "no-global-import": "warn",

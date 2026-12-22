@@ -344,8 +344,9 @@ const TRADING_API_CHAIN_ID_TO_NETWORK_LAYER: Partial<Record<number, NetworkLayer
   // ✅ 注意：ChainId._5 和 ChainId._421614 已从前端 ChainId 枚举中移除，使用数字字面量
   // Note: ChainId._5 and ChainId._421614 have been removed from frontend ChainId enum, using numeric literals
   [5]: NetworkLayer.L1, // Ethereum Goerli testnet (ChainId._5 removed from frontend enum)
-  [ChainId._196]: NetworkLayer.L2, // UnichainSepolia / AstrochainSepolia（与 chainInfo 一致）
-  [ChainId._1301]: NetworkLayer.L1, // Monad Testnet
+  [ChainId._196]: NetworkLayer.L2, // X Layer（与 chainInfo 一致）
+  [ChainId._1301]: NetworkLayer.L2, // Unichain Sepolia
+  [ChainId._143]: NetworkLayer.L1, // Monad mainnet
   [ChainId._11155111]: NetworkLayer.L1, // Ethereum Sepolia
 
   // L2 mainnets (sorted by chainId)
@@ -363,10 +364,6 @@ const TRADING_API_CHAIN_ID_TO_NETWORK_LAYER: Partial<Record<number, NetworkLayer
   // L2 testnets (sorted by chainId)
   [ChainId._84532]: NetworkLayer.L2, // Base Sepolia (L2 testnet)
   [421614]: NetworkLayer.L2, // Arbitrum Sepolia (L2 testnet) (ChainId._421614 removed from frontend enum)
-
-  // Special / virtual / reserved ChainIds (no clear L1/L2 semantics in this backend)
-  // 这些 ChainId 在当前后端中不参与正常链路，只做占位或桥接用途，因此不分配 NetworkLayer。
-  // - 143: Wormhole 虚拟链（桥接代币专用）
 }) as Partial<Record<number, NetworkLayer>>
 
 /**

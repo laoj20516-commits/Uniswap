@@ -1,5 +1,4 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { addScreenshotListener } from 'expo-screen-capture'
 import React, { useEffect, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,18 +11,32 @@ import { useLockScreenOnBlur } from 'src/features/lockScreen/hooks/useLockScreen
 import { BackupSpeedBumpModal } from 'src/features/onboarding/BackupSpeedBumpModal'
 import { OnboardingScreen } from 'src/features/onboarding/OnboardingScreen'
 import { Button, Flex, Text, useMedia, useSporeColors } from 'ui/src'
-import { EyeSlash, FileListLock, GraduationCap, Key, Lock, PapersText, Pen } from 'ui/src/components/icons'
+import {
+  EyeSlash,
+  FileListLock,
+  GraduationCap,
+  Key,
+  Lock,
+  PapersText,
+  Pen,
+} from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
-import { ManualPageViewScreen, MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { Address } from 'viem'
+import {
+  ManualPageViewScreen,
+  MobileScreens,
+  OnboardingScreens,
+} from 'uniswap/src/types/screens/mobile'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
-import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
+import {
+  EditAccountAction,
+  editAccountActions,
+} from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { BackupType } from 'wallet/src/features/wallet/accounts/types'
 import { hasBackup } from 'wallet/src/features/wallet/accounts/utils'
 import { useSignerAccount } from 'wallet/src/features/wallet/hooks'
@@ -63,7 +76,9 @@ export function ManualBackupScreen({ navigation, route: { params } }: Props): JS
 
   const [confirmContinueButtonEnabled, setConfirmContinueButtonEnabled] = useState(false)
   const [confirmContinueButtonPressed, setConfirmContinueButtonPressed] = useState(false)
-  const [displayContinueButtonEnabled, setDisplayContinueButtonEnabled] = useState(!onboardingExperimentEnabled)
+  const [displayContinueButtonEnabled, setDisplayContinueButtonEnabled] = useState(
+    !onboardingExperimentEnabled,
+  )
 
   // warning modal on seed phrase view
   const [seedWarningAcknowledged, setSeedWarningAcknowledged] = useState(fromCloudBackup ?? false)
@@ -95,7 +110,7 @@ export function ManualBackupScreen({ navigation, route: { params } }: Props): JS
     const listener = addScreenshotListener(() =>
       navigate(ModalName.ScreenshotWarning, { acknowledgeText: t('common.button.ok') }),
     )
-    return () => listener?.remove()
+    return (): void => listener?.remove()
   }, [view, t])
 
   useEffect(() => {
@@ -163,7 +178,10 @@ export function ManualBackupScreen({ navigation, route: { params } }: Props): JS
           </Flex>
           {!seedWarningAcknowledged &&
             (onboardingExperimentEnabled ? (
-              <ManualBackWarningModal onBack={navigation.goBack} onContinue={() => setSeedWarningAcknowledged(true)} />
+              <ManualBackWarningModal
+                onBack={navigation.goBack}
+                onContinue={() => setSeedWarningAcknowledged(true)}
+              />
             ) : (
               <SeedWarningModal onPress={(): void => setSeedWarningAcknowledged(true)} />
             ))}
@@ -181,20 +199,32 @@ export function ManualBackupScreen({ navigation, route: { params } }: Props): JS
           title={media.short ? undefined : t('onboarding.recoveryPhrase.confirm.title')}
         >
           <Flex grow justifyContent="space-between">
-            <Flex grow pointerEvents={confirmContinueButtonEnabled ? 'none' : 'auto'} pt="$spacing12">
+            <Flex
+              grow
+              pointerEvents={confirmContinueButtonEnabled ? 'none' : 'auto'}
+              pt="$spacing12"
+            >
               <MnemonicConfirmation
                 mnemonicId={mnemonicId as Address}
                 onConfirmComplete={(): void => setConfirmContinueButtonEnabled(true)}
               />
             </Flex>
-            <Trace logPress element={ElementName.Continue} screen={ManualPageViewScreen.ConfirmRecoveryPhrase}>
+            <Trace
+              logPress
+              element={ElementName.Continue}
+              screen={ManualPageViewScreen.ConfirmRecoveryPhrase}
+            >
               <Flex row>
                 <Button
                   isDisabled={!confirmContinueButtonEnabled}
                   size="large"
                   variant="branded"
                   testID={TestID.Continue}
-                  onPress={() => (onboardingExperimentEnabled ? setShowSpeedBumpModal(true) : onValidationSuccessful())}
+                  onPress={() =>
+                    onboardingExperimentEnabled
+                      ? setShowSpeedBumpModal(true)
+                      : onValidationSuccessful()
+                  }
                 >
                   {t('common.button.continue')}
                 </Button>
@@ -221,7 +251,7 @@ const SeedWarningModal = ({ onPress }: { onPress: () => void }): JSX.Element => 
   const { t } = useTranslation()
   return (
     <Modal
-      backgroundColor={colors.surface1!.val}
+      backgroundColor={colors.surface1.val}
       hideHandlebar={true}
       isDismissible={false}
       name={ModalName.SeedPhraseWarningModal}

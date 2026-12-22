@@ -1,4 +1,5 @@
 import type { StatsigClient } from '@statsig/react-bindings'
+import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime'
 
 /**
  * Single module for Jest bootstrapped Statsig. `statsig.ts` (web) and `statsig.native.ts` (RN) are
@@ -8,8 +9,8 @@ import type { StatsigClient } from '@statsig/react-bindings'
 let statsigClientUnitTestOverride: StatsigClient | undefined
 
 export function setStatsigClientForUnitTests(client: StatsigClient | undefined): void {
-  if (process.env.NODE_ENV !== 'test') {
-    throw new Error('setStatsigClientForUnitTests is only for unit tests (NODE_ENV=test)')
+  if (!isUnitTestRuntime()) {
+    throw new Error('setStatsigClientForUnitTests is only for unit tests (Jest/Vitest)')
   }
   statsigClientUnitTestOverride = client
 }

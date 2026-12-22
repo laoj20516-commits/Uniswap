@@ -1,16 +1,24 @@
+import { Percent } from '@laotl5342/sdk-core'
+import JSBI from 'jsbi'
+
 export const ADDRESS_ZERO = '0x0000000000000000000000000000000000000000'
 export const MSG_SENDER = '0x0000000000000000000000000000000000000001'
 export const ADDRESS_THIS = '0x0000000000000000000000000000000000000002'
 
-// 这里用原生 number，避免跨包 JSBI 实例的 instanceof 不一致导致 sdk-core 的 Fraction.tryParseFraction 报错
-export const ZERO = 0
-export const ONE = 1
+export const ZERO = JSBI.BigInt(0)
+export const ONE = JSBI.BigInt(1)
 
-// = 1 << 23 or 100000000000000000000000
-export const V2_FEE_PATH_PLACEHOLDER = 8388608
+// = 1 << 23 or 0b0100000000000000000000000
+export const MIXED_QUOTER_V1_V2_FEE_PATH_PLACEHOLDER = 1 << 23
 
-// 使用 sdk-core 的 Percent 仍然没问题，构造函数接受 BigintIsh（number 也支持）
-export { Percent } from '@laotl5342/sdk-core'
-import { Percent } from '@laotl5342/sdk-core'
+// = 10 << 4 or 0b00100000
+export const MIXED_QUOTER_V2_V2_FEE_PATH_PLACEHOLDER = 2 << 4
+
+// = 11 << 20 or 0b001100000000000000000000
+export const MIXED_QUOTER_V2_V3_FEE_PATH_PLACEHOLDER = 3 << 20
+
+// = 100 << 20 or 0b010000000000000000000000
+export const MIXED_QUOTER_V2_V4_FEE_PATH_PLACEHOLDER = 4 << 20
+
 export const ZERO_PERCENT = new Percent(ZERO)
 export const ONE_HUNDRED_PERCENT = new Percent(100, 100)

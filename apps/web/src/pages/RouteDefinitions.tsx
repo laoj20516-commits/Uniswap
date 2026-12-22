@@ -4,42 +4,37 @@ import {
   getPositionPageDescription,
   getPositionPageTitle,
 } from 'pages/getPositionPageTitle'
+import { paths } from 'pages/paths'
 import { ReactNode, Suspense, lazy, useMemo } from 'react'
-import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom'
+import { Navigate, matchPath, useLocation } from 'react-router-dom'
 import { EXTENSION_PASSKEY_AUTH_PATH } from 'uniswap/src/features/passkey/constants'
 import { isBrowserRouterEnabled } from 'utils/env'
-// High-traffic pages (index and /swap) should not be lazy-loaded.
+const VOTE_SITE_URL = 'https://vote.uniswapfoundation.org'
+
 import Landing from 'pages/Landing'
 import Swap from 'pages/Swap'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { TooltipE2EHarness } from 'components/TooltipE2EHarness'
+import { ExternalSiteRedirect } from 'pages/ExternalSiteRedirect'
+import {
+  LegacyPoolRedirects,
+  LegacyPositionPageRedirects,
+  PoolFinderRedirects,
+  RemoveLiquidityV2WithTokenRedirects,
+} from 'pages/LegacyPool/redirects'
+import { isPlaywrightEnv } from 'utilities/src/environment'
 import i18n from 'uniswap/src/i18n'
 
 const CreatePosition = lazy(() => import('pages/Pool/Positions/create/CreatePosition'))
-const AddLiquidityV3WithTokenRedirects = lazy(() => import('pages/AddLiquidityV3/redirects'))
-const AddLiquidityV2WithTokenRedirects = lazy(() => import('pages/AddLiquidityV2/redirects'))
-const RedirectExplore = lazy(() => import('pages/Explore/redirects'))
+import AddLiquidityV2WithTokenRedirects from 'pages/AddLiquidityV2/redirects'
+import AddLiquidityV3WithTokenRedirects from 'pages/AddLiquidityV3/redirects'
+import RedirectExplore from 'pages/Explore/redirects'
 const MigrateV2 = lazy(() => import('pages/MigrateV2'))
 const MigrateV2Pair = lazy(() => import('pages/MigrateV2/MigrateV2Pair'))
 const MigrateV3 = lazy(() => import('pages/MigrateV3'))
 const NotFound = lazy(() => import('pages/NotFound'))
 const Pool = lazy(() => import('pages/Pool'))
-const LegacyPoolRedirects = lazy(() =>
-  import('pages/LegacyPool/redirects').then((module) => ({ default: module.LegacyPoolRedirects })),
-)
-const PoolFinderRedirects = lazy(() =>
-  import('pages/LegacyPool/redirects').then((module) => ({ default: module.PoolFinderRedirects })),
-)
-const LegacyPositionPageRedirects = lazy(() =>
-  import('pages/LegacyPool/redirects').then((module) => ({
-    default: module.LegacyPositionPageRedirects,
-  })),
-)
-const RemoveLiquidityV2WithTokenRedirects = lazy(() =>
-  import('pages/LegacyPool/redirects').then((module) => ({
-    default: module.RemoveLiquidityV2WithTokenRedirects,
-  })),
-)
 const PositionPage = lazy(() => import('pages/Pool/Positions/PositionPage'))
 const V2PositionPage = lazy(() => import('pages/Pool/Positions/V2PositionPage'))
 const PoolDetails = lazy(() => import('pages/PoolDetails'))
@@ -56,6 +51,8 @@ interface RouterConfig {
   hash?: string
   isEmbeddedWalletEnabled?: boolean
 }
+
+export type { RouterConfig }
 
 /**
  * Convenience hook which organizes the router configuration into a single object.
@@ -117,7 +114,7 @@ function createRouteDefinition(route: Partial<RouteDefinition>): RouteDefinition
 
 // Check if NFT routes should be enabled based on shouldDisableNFTRoutesAtom
 // atomWithStorage stores values as JSON strings in sessionStorage
-function isNFTRoutesEnabled(): boolean {
+export function isNFTRoutesEnabled(): boolean {
   try {
     const stored = sessionStorage.getItem('shouldDisableNFTRoutes')
     if (stored === null) {
@@ -188,25 +185,13 @@ export const routes: RouteDefinition[] = [
     path: '/vote/*',
     getTitle: () => i18n.t('title.voteOnGov'),
     getDescription: () => i18n.t('title.uniToken'),
-    getElement: () => {
-      return (
-        <Routes>
-          <Route
-            path="*"
-            Component={() => {
-              window.location.href = 'https://vote.uniswapfoundation.org'
-              return null
-            }}
-          ></Route>
-        </Routes>
-      )
-    },
+    getElement: () => <ExternalSiteRedirect href={VOTE_SITE_URL} />,
   }),
   createRouteDefinition({
     path: '/create-proposal',
     getTitle: () => i18n.t('title.createGovernanceOn'),
     getDescription: () => i18n.t('title.createGovernanceTo'),
-    getElement: () => <Navigate to="/vote/create-proposal" replace />,
+    getElement: () => <ExternalSiteRedirect href={VOTE_SITE_URL} />,
   }),
   createRouteDefinition({
     path: '/buy',
@@ -272,7 +257,13 @@ export const routes: RouteDefinition[] = [
     getTitle: () => StaticTitlesAndDescriptions.MigrateTitleV3,
     getDescription: () => StaticTitlesAndDescriptions.MigrateDescriptionV4,
   }),
-  // Legacy pool routes
+  // Legacy pool routes (static paths before `/pool/:tokenId` and `/pools/:tokenId` param routes)
+  createRouteDefinition({
+    path: '/pool/new',
+    getElement: () => <Navigate to="/positions/create" replace />,
+    getTitle: getPositionPageTitle,
+    getDescription: getPositionPageDescription,
+  }),
   createRouteDefinition({
     path: '/pool',
     getElement: () => <LegacyPoolRedirects />,
@@ -300,6 +291,18 @@ export const routes: RouteDefinition[] = [
   createRouteDefinition({
     path: '/pools/v2/find',
     getElement: () => <PoolFinderRedirects />,
+    getTitle: getPositionPageTitle,
+    getDescription: getPositionPageDescription,
+  }),
+  createRouteDefinition({
+    path: '/pools/new',
+    getElement: () => <Navigate to="/positions/create" replace />,
+    getTitle: getPositionPageTitle,
+    getDescription: getPositionPageDescription,
+  }),
+  createRouteDefinition({
+    path: '/pools/v2',
+    getElement: () => <Navigate to="/pool/v2" replace />,
     getTitle: getPositionPageTitle,
     getDescription: getPositionPageDescription,
   }),
@@ -345,6 +348,18 @@ export const routes: RouteDefinition[] = [
     getElement: () => <LegacyPositionPageRedirects />,
     getTitle: () => i18n.t('title.removePoolLiquidity'),
     getDescription: () => i18n.t('title.removev3Liquidity'),
+  }),
+  createRouteDefinition({
+    path: '/increase',
+    getElement: () => <Navigate to="/positions" replace />,
+    getTitle: getPositionPageTitle,
+    getDescription: getPositionPageDescription,
+  }),
+  createRouteDefinition({
+    path: '/increase/:tokenId',
+    getElement: () => <LegacyPositionPageRedirects />,
+    getTitle: getPositionPageTitle,
+    getDescription: getPositionPageDescription,
   }),
   createRouteDefinition({
     path: '/migrate/v2',
@@ -425,9 +440,20 @@ export const routes: RouteDefinition[] = [
     getDescription: () => i18n.t('nft.assetDetails'),
     enabled: isNFTRoutesEnabled,
   }),
-  createRouteDefinition({ path: '*', getElement: () => <Navigate to="/not-found" replace /> }),
+  createRouteDefinition({
+    path: '/__playwright__/tooltip',
+    getElement: () => <TooltipE2EHarness />,
+    getTitle: () => 'Tooltip E2E',
+    enabled: () => isPlaywrightEnv(),
+  }),
   createRouteDefinition({ path: '/not-found', getElement: () => <NotFound /> }),
+  createRouteDefinition({ path: '*', getElement: () => <Navigate to="/not-found" replace /> }),
 ]
+
+/** Cloudflare Functions route patterns — kept in sync with `paths.ts` (see RouteDefinitions.test.ts). */
+export function getCloudflareRoutePatterns(): readonly string[] {
+  return paths
+}
 
 export const findRouteByPath = (pathname: string) => {
   for (const route of routes) {

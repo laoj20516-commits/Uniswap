@@ -1,4 +1,4 @@
-import { bytecode } from '@uniswap/v3-core/artifacts/contracts/UniswapV3Pool.sol/UniswapV3Pool.json'
+﻿import { bytecode } from '@uniswap/v3-core/artifacts/contracts/UniswapV3Pool.sol/UniswapV3Pool.json'
 import { defaultAbiCoder, getAddress, keccak256 } from '@laotl5342/ethers-v6-lib-utils'
 
 export const POOL_BYTECODE_HASH = keccak256(bytecode)

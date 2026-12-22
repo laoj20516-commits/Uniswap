@@ -60,7 +60,10 @@ const slice = createSlice({
     setHasViewedNotificationsCard: (state, action: PayloadAction<boolean>) => {
       state.hasViewedNotificationsCard = action.payload
     },
-    setHasViewedDappRequestBridgingBanner: (state, action: PayloadAction<{ dappUrl: string; hasViewed: boolean }>) => {
+    setHasViewedDappRequestBridgingBanner: (
+      state,
+      action: PayloadAction<{ dappUrl: string; hasViewed: boolean }>,
+    ) => {
       state.hasViewedDappRequestBridgingBanner ??= {}
       state.hasViewedDappRequestBridgingBanner[action.payload.dappUrl] = action.payload.hasViewed
     },

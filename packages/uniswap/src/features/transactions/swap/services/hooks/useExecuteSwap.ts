@@ -8,7 +8,10 @@ import {
   createExecuteSwapService,
 } from 'uniswap/src/features/transactions/swap/services/executeSwapService'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
-import { SetCurrentStepFn, SwapCallback } from 'uniswap/src/features/transactions/swap/types/swapCallback'
+import {
+  SetCurrentStepFn,
+  SwapCallback,
+} from 'uniswap/src/features/transactions/swap/types/swapCallback'
 import { SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { WrapCallback } from 'uniswap/src/features/transactions/swap/types/wrapCallback'
 import { useEvent } from 'utilities/src/react/hooks'
@@ -63,6 +66,14 @@ export function useCreateGetExecuteSwapService(ctx: UseSwapServiceParams): GetEx
         wrapCallback,
       })
     },
-    [swapCallback, wrapCallback, getAccount, getDerivedSwapInfo, getPresetInfo, getIsFiatMode, getTxSettings],
+    [
+      swapCallback,
+      wrapCallback,
+      getAccount,
+      getDerivedSwapInfo,
+      getPresetInfo,
+      getIsFiatMode,
+      getTxSettings,
+    ],
   )
 }

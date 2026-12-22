@@ -11,8 +11,10 @@ import { selectAllPushNotificationSettings } from 'src/features/notifications/se
 import { showNotificationSettingsAlert } from 'src/features/notifications/showNotificationSettingsAlert'
 import { updateNotifSettings } from 'src/features/notifications/slice'
 import { waitFrame } from 'utilities/src/react/delayUtils'
-import { Address } from 'viem'
-import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
+import {
+  EditAccountAction,
+  editAccountActions,
+} from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { useSelectAccountNotificationSetting } from 'wallet/src/features/wallet/hooks'
 
 enum NotificationError {
@@ -54,7 +56,9 @@ export function useSettingNotificationToggle({
   onToggle?: (enabled: boolean) => void
 }): ReturnType<typeof useBaseNotificationToggle> {
   const dispatch = useDispatch()
-  const { generalUpdatesEnabled, priceAlertsEnabled } = useSelector(selectAllPushNotificationSettings)
+  const { generalUpdatesEnabled, priceAlertsEnabled } = useSelector(
+    selectAllPushNotificationSettings,
+  )
 
   const permissionEnabledMap: Record<NotifSettingType, boolean> = {
     [NotifSettingType.GeneralUpdates]: generalUpdatesEnabled,
@@ -129,7 +133,8 @@ function useBaseNotificationToggle({
   toggle: () => void
 } {
   // Get real states from different systems
-  const { notificationPermissionsEnabled: osPermissionStatus } = useNotificationOSPermissionsEnabled()
+  const { notificationPermissionsEnabled: osPermissionStatus } =
+    useNotificationOSPermissionsEnabled()
   const isOSPermissionEnabled = osPermissionStatus === NotificationPermission.Enabled
 
   // Derive real enabled state - only true if both systems are enabled

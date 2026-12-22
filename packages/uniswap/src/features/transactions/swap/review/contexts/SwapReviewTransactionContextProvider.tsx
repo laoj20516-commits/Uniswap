@@ -73,5 +73,9 @@ export function SwapReviewTransactionContextProvider({
     chainId,
   }
 
-  return <SwapReviewTransactionContext.Provider value={contextValue}>{children}</SwapReviewTransactionContext.Provider>
+  return (
+    <SwapReviewTransactionContext.Provider value={contextValue}>
+      {children}
+    </SwapReviewTransactionContext.Provider>
+  )
 }

@@ -1,4 +1,5 @@
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import type { E2eJsonObject } from 'utilities/src/e2e/types'
 
 /**
  * A short code identifying the type of operation, typically following [OpenTelemetry's semantic conventions][1].
@@ -8,6 +9,7 @@ import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/t
  */
 type OpCode =
   // Please keep this alphabetized for ease-of-use.
+  | 'check_approval'
   | 'http.client'
   | 'http.graphql.query'
   | 'http.json_rpc'
@@ -28,14 +30,27 @@ type OpCode =
   | 'wallet.send_transaction'
   | 'wallet.sign'
   | 'wallet.switch_chain'
+  | 'liquidity.step'
+  | 'liquidity.wait_receipt'
+  | 'liquidity.wait_probe'
+  | 'liquidity.wait_race'
+  | 'liquidity.saga'
+  | 'rest.list_pools'
+  | 'rest.list_positions'
+  | 'rest.get_position'
+  | 'rest.pool_from_rest'
+  | 'pages.proxy'
+  | 'pages.meta'
+  | 'pages.og_image'
+  | 'pages.config_diagnostics'
 
 export type TraceContext = {
   /** The human-readable name of the trace. */
   name: string
   /** A short code identifying the type of operation. */
   op: OpCode
-  /** Arbitrary data stored on a trace. */
-  data?: Record<string, unknown>
+  /** Arbitrary JSON-serializable data stored on a trace (E2E ring buffer / forensics). */
+  data?: E2eJsonObject
   /** Indexed (ie searchable) tags associated with a trace. */
   // Typed tags ensures that the traced operations always have the appropriate tags.
   // It also prevents unknown tags from being added to traced operations.

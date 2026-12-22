@@ -5,8 +5,10 @@ import {
 } from 'hooks/connectionProvider'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Connector } from 'wagmi'
-import { useAccount, useChainId, useDisconnect } from 'wagmi'
+import { useAccount, useDisconnect } from 'wagmi'
 import { getLogger } from 'utilities/src/logger/logger'
+import { runWalletConnectUserConnect } from 'connection/walletConnectConnectorInvocation'
+import { isWalletConnectConnectorId } from 'connection/walletConnectLifecycleCleanup'
 import { traceConnectorFlow } from 'connection/connectorTrace'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 
@@ -125,7 +127,6 @@ export function useConnect() {
   const [isSuccess, setIsSuccess] = useState(false)
   const { isConnected } = useAccount()
   const { disconnect } = useDisconnect()
-  const chainId = useChainId()
   const variablesRef = useRef<{ connector?: Connector }>({})
   const connectInFlightRef = useRef(false)
 
@@ -149,13 +150,6 @@ export function useConnect() {
     }
   }, [connection?.status])
 
-  useEffect(() => {
-    const supported = (id: number) => [1, 5, 11155111].includes(id)
-    if (chainId && !supported(chainId)) {
-      setIsSuccess(false)
-    }
-  }, [chainId])
-
   const connectWallet = useCallback(
     async (connector: Connector): Promise<void> => {
       if (!connection || isConnecting || connectInFlightRef.current) {
@@ -167,7 +161,11 @@ export function useConnect() {
         setError(null)
         variablesRef.current = { connector }
         traceConnectorFlow(connector.id, 'connect', 'start')
-        await connection.connect({ connector })
+        if (isWalletConnectConnectorId(connector.id)) {
+          await runWalletConnectUserConnect(() => Promise.resolve(connection.connect({ connector })))
+        } else {
+          await connection.connect({ connector })
+        }
         traceConnectorFlow(connector.id, 'connect', 'ok')
       } catch (err) {
         traceConnectorFlow(connector.id, 'connect', 'error', { message: getErrorMessage(err), code: getErrorCode(err) })
@@ -177,7 +175,11 @@ export function useConnect() {
             traceConnectorFlow(connector.id, 'connect', 'recover', { strategy: 'requestAccountsThenRetryConnect' })
             await requestAccountsForCoinbaseConnector(connector)
             traceConnectorFlow(connector.id, 'connect', 'start', { retry: true })
-            await connection.connect({ connector })
+            if (isWalletConnectConnectorId(connector.id)) {
+              await runWalletConnectUserConnect(() => Promise.resolve(connection.connect({ connector })))
+            } else {
+              await connection.connect({ connector })
+            }
             traceConnectorFlow(connector.id, 'connect', 'ok', { retry: true })
             return
           } catch (retryError) {

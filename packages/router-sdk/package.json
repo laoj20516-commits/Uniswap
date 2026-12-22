@@ -1,7 +1,7 @@
 {
   "name": "@laotl5342/router-sdk",
-  "description": "An sdk for routing swaps using Uniswap v2 and Uniswap v3.",
-  "version": "2.0.2",
+  "description": "Fork of @uniswap/router-sdk@2.11.2 (Uniswap/sdks) plus local AlphaRouter/LocalGraph extensions.",
+  "version": "2.11.2",
   "dependencies": {
     "@ethersproject/abi": "^5.5.0",
     "@ethersproject/solidity": "^5.0.9",
@@ -9,17 +9,21 @@
     "@laotl5342/swap-router-contracts": "1.1.0",
     "@laotl5342/v2-sdk": "4.15.2",
     "@laotl5342/v3-sdk": "3.25.2",
-    "@uniswap/v4-sdk": "1.29.3",
-    "jsbi": "3.2.5",
-    "tiny-invariant": "^1.1.0"
+    "@uniswap/v4-sdk": "npm:@laotl5342/v4-sdk@workspace:*",
+    "jsbi": "^3.1.4",
+    "tiny-invariant": "^1.1.0",
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@types/jest": "29.5.12",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.0",
     "jest": "29.7.0",
     "prettier": "^2.4.1",
     "ts-jest": "29.1.1",
-    "tsdx": "^0.14.1",
-    "tsup": "8.5.0"
+    "tsup": "8.5.0",
+    "typescript": "5.9.3"
   },
   "exports": {
     ".": {
@@ -49,9 +53,14 @@
   "repository": "laotl5342/router-sdk.git",
   "scripts": {
     "build": "tsup",
+    "build:clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
+    "check:dist": "node -e \"const fs=require('fs'); const pkg=require('./package.json'); const files=[pkg.main,pkg.types]; const missing=files.filter(f=>!fs.existsSync(f)); if(missing.length){console.error('Missing build outputs:',missing);process.exit(1)} console.log('All build outputs present')\"",
     "dev": "tsup --watch",
+    "lint": "eslint src --ext .ts --max-warnings=0",
+    "lint:fix": "eslint src --ext .ts --fix",
     "prepublishOnly": "tsup",
-    "test": "jest",
+    "test": "jest --config jest.config.cjs",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "watch": "tsup --watch"
   },
   "type": "module",

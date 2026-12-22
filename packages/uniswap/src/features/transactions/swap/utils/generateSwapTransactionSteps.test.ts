@@ -61,6 +61,7 @@ describe('Swap', () => {
     trade: mockTrade.trade as ClassicTrade,
     txRequests: [mockTxRequest],
     unsigned: false,
+    atomicBatch: false,
   } as const satisfies SwapTxAndGasInfo
 
   describe(Routing.CLASSIC, () => {
@@ -149,6 +150,7 @@ describe('Swap', () => {
         },
         {
           getTxRequest: expect.any(Function),
+          swapRequestArgs: swapTxContext.swapRequestArgs,
           type: TransactionStepType.SwapTransactionAsync,
         },
       ])

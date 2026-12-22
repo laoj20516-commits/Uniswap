@@ -1,16 +1,19 @@
 {
+  "include": ["src", "abis"],
   "compilerOptions": {
+    "rootDir": ".",
     "baseUrl": ".",
-    "target": "ES2020",
-    "module": "ESNext",
+    "target": "es6",
+    "module": "esnext",
     "importHelpers": true,
+    "declaration": true,
+    "sourceMap": true,
     "strict": true,
-    "moduleResolution": "Node",
+    "moduleResolution": "node",
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
-    "isolatedModules": true,
-    "forceConsistentCasingInFileNames": true
-  }
+    "isolatedModules": true
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts"]
 }

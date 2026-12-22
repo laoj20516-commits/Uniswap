@@ -1,78 +1,105 @@
-import { UseMutationResult, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { UseMutationResult, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { useStatsigClientStatus } from 'uniswap/src/features/gating/hooks'
 import { useMismatchContext } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import {
+  getIsMismatchAccountQueryOptions,
   MisMatchQueryOptions,
   MisMatchQueryResult,
   MismatchResult,
 } from 'uniswap/src/features/smartWallet/mismatch/queryOptions'
-import { useMakeAccountMismatchQueryOptions } from 'uniswap/src/features/smartWallet/mismatch/useMakeAccountMismatchQueryOptions'
 import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent, usePrevious } from 'utilities/src/react/hooks'
 
 /**
- * [public] useIsMismatchAccountQuery -- gets the mismatch account status for the current account, specific to a chain
- * @returns the mismatch account status for the current account (useQuery result)
+ * Gets mismatch state for one chain from the account's bulk mismatch query.
  */
 export function useIsMismatchAccountQuery(input?: { chainId?: number }): MisMatchQueryResult {
-  const getQueryOptions = useCurrentAccountMismatchQueryOptions()
-  return useQuery(getQueryOptions(input?.chainId))
+  const { defaultChainId } = useMismatchContext()
+  const targetChainId = input?.chainId ?? defaultChainId
+  const queryOptions = useAllAccountChainMismatchQueryOptions()
+  return useQuery({
+    ...queryOptions,
+    select: (data) => data[String(targetChainId)] ?? false,
+  })
 }
 
-/**
- * [public] useHasAccountMismatchOnAnyChain -- gets the mismatch account status for the current account
- * @returns the mismatch account status for the current account
- */
 export function useHasAccountMismatchOnAnyChain(): boolean {
-  const queries = useAllChainMismatchQueries()
-  return useMemo(() => {
-    return queries.some((query) => query.data?.hasMismatch)
-  }, [queries])
+  const queryOptions = useAllAccountChainMismatchQueryOptions()
+  const { data } = useQuery({
+    ...queryOptions,
+    select: (result) => Object.values(result).some(Boolean),
+  })
+  return data ?? false
 }
 
 /**
- * [public] useHasAccountMismatchCallback --
- * @returns a callback that checks if the current account has a mismatch for a given chain
+ * Synchronous cache reader used by signing flows. The bulk query is populated on connect.
  */
 export function useHasAccountMismatchCallback(): (chainId?: UniverseChainId) => boolean {
-  const queries = useAllChainMismatchQueries()
+  const queryOptions = useAllAccountChainMismatchQueryOptions()
+  const queryClient = useQueryClient()
   return useEvent((chainId?: UniverseChainId) => {
-    if (!chainId) {
-      return queries.some((query) => query.data?.hasMismatch)
+    const data = queryClient.getQueryData<MismatchResult>(queryOptions.queryKey)
+    if (!data) {
+      return false
     }
-    return Boolean(queries.find((query) => query.data?.chainId === chainId)?.data?.hasMismatch)
+    if (!chainId) {
+      return Object.values(data).some(Boolean)
+    }
+    return data[String(chainId)] ?? false
   })
 }
 
 /**
- * [public] useCurrentAccountChainMismatchEffect -- invalidates the current account chain mismatch query on chain change
- * NB: only call this once per app instance, eg in the root component
+ * Invalidate the one bulk account query when the connected chain changes.
  */
 export function useCurrentAccountChainMismatchEffect(): void {
   const account = useMismatchContext().account
-  const getQueryOptions = useCurrentAccountMismatchQueryOptions()
-  const queryOptions = getQueryOptions(account.chainId)
+  const queryOptions = useAllAccountChainMismatchQueryOptions()
   const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!account.address || !account.chainId) {
       return
     }
-    // invalidate on chain change so we ensure we are always checking the latest chain results
     queryClient.invalidateQueries({ queryKey: queryOptions.queryKey }).catch(() => {})
-  }, [account.address, account.chainId, queryOptions, queryClient])
+  }, [account.address, account.chainId, queryOptions.queryKey, queryClient])
 }
 
 /**
- * [public] useAllAccountChainMismatchEffect -- checks all account chain mismatch queries on wallet connect
- * NB: only call this once per app instance, eg in the root component
+ * Re-run mismatch after Statsig loads — Permit2 mismatch delegates arrive in dynamic config.
  */
+export function useRefetchMismatchOnStatsigReadyEffect(): void {
+  const { isStatsigReady } = useStatsigClientStatus()
+  const wasStatsigReady = usePrevious(isStatsigReady)
+  const { onHasAnyMismatch } = useMismatchContext()
+  const queryOptions = useAllAccountChainMismatchQueryOptions()
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (isStatsigReady && wasStatsigReady === false) {
+      queryClient
+        .invalidateQueries({ queryKey: queryOptions.queryKey, refetchType: 'all' })
+        .then(() => {
+          const data = queryClient.getQueryData<MismatchResult>(queryOptions.queryKey)
+          if (data && Object.values(data).some(Boolean)) {
+            onHasAnyMismatch()
+          }
+        })
+        .catch(() => {})
+    }
+  }, [isStatsigReady, wasStatsigReady, queryOptions.queryKey, queryClient, onHasAnyMismatch])
+}
+
 export function useOnConnectCheckAllAccountChainMismatchEffect(): void {
   const { account, onHasAnyMismatch, isTestnetModeEnabled } = useMismatchContext()
   const currentMode = isTestnetModeEnabled ? 'testnet' : 'mainnet'
   const previousMode = usePrevious(currentMode)
-  const { mutate, isPending, isSuccess, isError } = useAllAccountChainMismatchMutation({ onHasAnyMismatch })
+  const { mutate, isPending, isSuccess, isError } = useAllAccountChainMismatchMutation({
+    onHasAnyMismatch,
+  })
   const checkedAddress = useRef<string | undefined>(undefined)
   const checkAllAccountChainMismatch = useEvent(() => {
     if (isPending || isSuccess || isError) {
@@ -82,10 +109,8 @@ export function useOnConnectCheckAllAccountChainMismatchEffect(): void {
   })
 
   useEffect(() => {
-    // handle mainnet -> testnet mode change and vice versa
     if (previousMode !== currentMode) {
       checkAllAccountChainMismatch()
-      return
     }
   }, [currentMode, previousMode, checkAllAccountChainMismatch])
 
@@ -98,91 +123,63 @@ export function useOnConnectCheckAllAccountChainMismatchEffect(): void {
 }
 
 /**
- * [private] useAllChainMismatchQueries -- gets the mismatch account status for all chains
- * @returns the mismatch account status for all chains (useQueries result)
+ * One query key and one `check_delegation` request for all EVM chains.
  */
-function useAllChainMismatchQueries(): MisMatchQueryResult[] {
-  const queryOptions = useAllAccountChainMismatchQueryOptions()
-  return useQueries({ queries: queryOptions })
-}
-
-/**
- * [private] useCurrentAccountMismatchQueryOptions -- gets the query options for the mismatch account status for the current account
- * @returns a function that returns the query options for the mismatch account status for the passed in address
- */
-function useCurrentAccountMismatchQueryOptions(): (chainId?: number) => MisMatchQueryOptions {
-  const mismatchContext = useMismatchContext()
-  return useMakeAccountMismatchQueryOptions({
-    hasMismatch: mismatchContext.mismatchCallback,
-    account: { address: mismatchContext.account.address, chainId: mismatchContext.account.chainId },
-  })
-}
-
-/**
- * [private] useAllAccountChainMismatchQueryOptions -- gets the query options for all account chain mismatch queries
- * @returns an array of query options for all account chain mismatch queries
- */
-function useAllAccountChainMismatchQueryOptions(): MisMatchQueryOptions[] {
-  const chains = useMismatchContext().chains
-  const getQueryOptions = useCurrentAccountMismatchQueryOptions()
+function useAllAccountChainMismatchQueryOptions(): MisMatchQueryOptions {
+  const { account, chains, isTestnetModeEnabled, mismatchCallback } = useMismatchContext()
   return useMemo(() => {
-    // EIP-7702 delegation + atomic batching are EVM-only; Solana (101) uses different accounts/RPC.
     const evmChains = chains.filter((chainId) => chainId !== UniverseChainId.Solana)
-    return evmChains.map((chainId) => getQueryOptions(chainId))
-  }, [getQueryOptions, chains])
+    return getIsMismatchAccountQueryOptions({
+      hasMismatch: mismatchCallback,
+      isMainnet: !isTestnetModeEnabled,
+    })({
+      address: account.address as Address | undefined,
+      chainIds: evmChains,
+    })
+  }, [account.address, chains, isTestnetModeEnabled, mismatchCallback])
 }
 
-/**
- * [private] useAllAccountChainMismatchMutation -- checks all account chain mismatch queries
- * @returns a mutation that checks all account chain mismatch queries
- */
 const useAllAccountChainMismatchMutation = (ctx: {
   onHasAnyMismatch: () => void
-}): UseMutationResult<MismatchResult[], Error, void> => {
+}): UseMutationResult<MismatchResult, Error, void> => {
   const queryOptions = useAllAccountChainMismatchQueryOptions()
   const queryClient = useQueryClient()
   const logger = getLogger()
   const account = useMismatchContext().account
   return useMutation({
     retry: (failureCount, error) => {
-      const isRetryable = isRetryableError(error)
-      switch (isRetryable) {
-        case 'retry':
-          return true
-        case 'noRetry':
-          return false
-        default:
-          return failureCount < 3
+      const retryMode = isRetryableError(error)
+      if (retryMode === 'retry') {
+        return true
       }
+      if (retryMode === 'noRetry') {
+        return false
+      }
+      return failureCount < 3
     },
     mutationFn: async () => {
       if (!account.address) {
-        return []
+        return {}
       }
-      return Promise.all(
-        queryOptions.map((query) =>
-          // we fetch via the query so we can cache the result in RQ
-          // staleTime is set to 0 so we don't use cached data
-          queryClient.fetchQuery({ ...query, staleTime: 0 }),
-        ),
-      )
+      return queryClient.fetchQuery({ ...queryOptions, staleTime: 0 })
     },
     onSuccess: (data) => {
       if (!account.address) {
         return
       }
-      const hasMismatch = data.some((result) => result.hasMismatch)
+      let hasMismatch = false
+      for (const [chainId, mismatch] of Object.entries(data)) {
+        if (mismatch) {
+          hasMismatch = true
+          logger?.info(
+            'hooks.ts',
+            'useAllAccountChainMismatchMutation',
+            `mismatch found on chain ${chainId}`,
+          )
+        }
+      }
       if (hasMismatch) {
         ctx.onHasAnyMismatch()
-        for (const result of data) {
-          if (result.hasMismatch) {
-            logger?.info(
-              'hooks.ts',
-              'useAllAccountChainMismatchMutation',
-              `mismatch found on chain ${result.chainId}`,
-            )
-          }
-        }
       }
     },
   })
@@ -199,6 +196,7 @@ function isRetryableError(error: Error): 'retry' | 'noRetry' | 'unknown' {
   }
   return 'unknown'
 }
+
 const ERROR_MAP: Record<string, { retry: boolean }> = {
   UnknownRPCError: {
     retry: false,

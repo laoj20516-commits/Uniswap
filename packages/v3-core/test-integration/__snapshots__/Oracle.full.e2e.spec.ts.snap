@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(0) 1`] = `3565`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(0) after 5 seconds 1`] = `4067`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(5) after 5 seconds 1`] = `4190`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(200 * 13 + 5) 1`] = `86480`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(200 * 13) 1`] = `86480`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(oldest) 1`] = `85041`;
+
+exports[`Oracle — full oracle (max cardinality) gas cost of observe(oldest) after 5 seconds 1`] = `85041`;

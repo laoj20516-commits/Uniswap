@@ -44,8 +44,8 @@ export function Hero({ scrollToRef, transition }: HeroProps) {
     }: Parameters<SwapRedirectFn>[0]) => {
       navigate(
         `/swap${serializeSwapStateToURLParameters({
-          inputCurrency,
-          outputCurrency,
+          inputCurrency: inputCurrency ?? null,
+          outputCurrency: outputCurrency ?? null,
           typedValue,
           independentField,
           chainId,

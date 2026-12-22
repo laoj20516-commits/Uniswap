@@ -22,15 +22,8 @@ exports[`FavoriteWalletCard renders without error 1`] = `
     }
   }
 >
-  <View
-    collapsable={false}
+  <RCTView
     focusVisibleStyle={{}}
-    forwardedRef={[Function]}
-    jestAnimatedStyle={
-      {
-        "value": {},
-      }
-    }
     onBlur={[Function]}
     onClick={[Function]}
     onFocus={[Function]}
@@ -81,17 +74,11 @@ exports[`FavoriteWalletCard renders without error 1`] = `
     }
     testID="favorite-wallet-card"
   >
-    <View
+    <RCTView
       onBlur={[Function]}
       onFocus={[Function]}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#222222",
-            },
-          },
           "flexDirection": "row",
           "gap": 4,
           "justifyContent": "space-between",
@@ -102,7 +89,7 @@ exports[`FavoriteWalletCard renders without error 1`] = `
         }
       }
     >
-      <View
+      <RCTView
         onBlur={[Function]}
         onFocus={[Function]}
         style={
@@ -114,47 +101,22 @@ exports[`FavoriteWalletCard renders without error 1`] = `
           }
         }
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
             {
-              "backgroundColor": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
-              "borderBottomColor": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
+              "backgroundColor": "transparent",
+              "borderBottomColor": "transparent",
               "borderBottomLeftRadius": 999999,
               "borderBottomRightRadius": 999999,
               "borderBottomWidth": 0,
-              "borderLeftColor": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
+              "borderLeftColor": "transparent",
               "borderLeftWidth": 0,
-              "borderRightColor": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
+              "borderRightColor": "transparent",
               "borderRightWidth": 0,
               "borderStyle": "solid",
-              "borderTopColor": {
-                "dynamic": {
-                  "dark": "transparent",
-                  "light": "transparent",
-                },
-              },
+              "borderTopColor": "transparent",
               "borderTopLeftRadius": 999999,
               "borderTopRightRadius": 999999,
               "borderTopWidth": 0,
@@ -164,7 +126,7 @@ exports[`FavoriteWalletCard renders without error 1`] = `
           }
           testID="account-icon"
         >
-          <View
+          <RCTView
             onBlur={[Function]}
             onFocus={[Function]}
             style={
@@ -174,9 +136,62 @@ exports[`FavoriteWalletCard renders without error 1`] = `
                 "width": 20,
               }
             }
-          />
-        </View>
-        <View
+          >
+            <RCTView
+              style={
+                {
+                  "height": 20,
+                  "width": 20,
+                }
+              }
+            >
+              <RCTView
+                color="#00C3A01F"
+                cx={10}
+                cy={10}
+                r={10}
+              />
+              <RCTView
+                transform={
+                  [
+                    {
+                      "translateX": 3.333333333333333,
+                    },
+                    {
+                      "translateY": 3.333333333333333,
+                    },
+                  ]
+                }
+              >
+                <RCTView
+                  transform={
+                    [
+                      {
+                        "scale": 0.2777777777777778,
+                      },
+                    ]
+                  }
+                >
+                  <RCTView
+                    clip-rule="evenodd"
+                    color="#00C3A0"
+                    fillType="evenOdd"
+                    path="M20.9454 0.0175773C22.4936 -0.167833 23.763 1.13917 23.763 2.72944V21.3625C23.763 22.9527 22.4993 24.2419 20.9405 24.2419L2.67549 24.2419C1.11665 24.2419 -0.16452 22.9469 0.0172307 21.3675C1.30306 10.1936 9.99222 1.32931 20.9454 0.0175773Z"
+                    strokeWidth={1}
+                  />
+                  <RCTView
+                    clip-rule="evenodd"
+                    color="#00C3A0"
+                    fillType="evenOdd"
+                    path="M27.0546 47.9824C25.5064 48.1678 24.237 46.8608 24.237 45.2706V26.6375C24.237 25.0473 25.5007 23.7581 27.0595 23.7581L45.3245 23.7581C46.8833 23.7581 48.1645 25.0531 47.9828 26.6325C46.6969 37.8064 38.0078 46.6707 27.0546 47.9824Z"
+                    strokeWidth={1}
+                  />
+                </RCTView>
+              </RCTView>
+            </RCTView>
+          </RCTView>
+        </RCTView>
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
@@ -186,21 +201,20 @@ exports[`FavoriteWalletCard renders without error 1`] = `
             }
           }
         >
-          <Text
+          <RCTText
+            accessible={true}
             adjustsFontSizeToFit={true}
-            allowFontScaling={true}
+            allowFontScaling={false}
+            ellipsizeMode="tail"
+            isHighlighted={false}
             maxFontSizeMultiplier={1.4}
             numberOfLines={1}
             onBlur={[Function]}
             onFocus={[Function]}
+            selectionColor={null}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#131313",
-                  },
-                },
+                "color": "#131313",
                 "flexShrink": 1,
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 19,
@@ -208,24 +222,24 @@ exports[`FavoriteWalletCard renders without error 1`] = `
                 "lineHeight": 24.7,
               }
             }
-            suppressHighlighting={true}
           >
             0x​82D5...3Fa6
-          </Text>
-        </View>
-      </View>
-      <View
-        aria-disabled={true}
-        collapsable={false}
-        focusVisibleStyle={{}}
-        forwardedRef={[Function]}
-        jestAnimatedStyle={
+          </RCTText>
+        </RCTView>
+      </RCTView>
+      <RCTView
+        accessibilityState={
           {
-            "value": {},
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": true,
+            "expanded": undefined,
+            "selected": undefined,
           }
         }
+        focusVisibleStyle={{}}
+        focusable={false}
         onLayout={[Function]}
-        pointerEvents="box-none"
         role="button"
         style={
           {
@@ -239,6 +253,7 @@ exports[`FavoriteWalletCard renders without error 1`] = `
             "height": 24,
             "justifyContent": "center",
             "opacity": 0,
+            "pointerEvents": "box-none",
             "transform": [
               {
                 "scale": 1,
@@ -248,39 +263,27 @@ exports[`FavoriteWalletCard renders without error 1`] = `
             "zIndex": 1080,
           }
         }
-        tabIndex={-1}
         testID="explore/remove-button"
         userSelect="none"
       >
-        <View
+        <RCTView
           onBlur={[Function]}
           onFocus={[Function]}
           style={
             {
-              "backgroundColor": {
-                "dynamic": {
-                  "dark": "#1F1F1F",
-                  "light": "#F9F9F9",
-                },
-              },
+              "backgroundColor": "#FFFFFF",
               "borderBottomLeftRadius": 12,
               "borderBottomRightRadius": 12,
               "borderTopLeftRadius": 12,
               "borderTopRightRadius": 12,
-              "color": {
-                "dynamic": {
-                  "dark": "rgba(255, 255, 255, 0.65)",
-                  "light": "rgba(19, 19, 19, 0.63)",
-                },
-              },
               "flexDirection": "column",
               "height": 2,
               "width": 10,
             }
           }
         />
-      </View>
-    </View>
-  </View>
+      </RCTView>
+    </RCTView>
+  </RCTView>
 </View>
 `;

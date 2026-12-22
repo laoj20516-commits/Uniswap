@@ -1,6 +1,6 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { Address } from 'viem'
 
+// Address is the ambient global from root index.d.ts (official: `string`), not viem's `0x${string}`.
 export type TradeableAsset = CurrencyAsset | NFTAsset
 
 interface BaseTradeableAsset {

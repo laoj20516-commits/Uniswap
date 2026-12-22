@@ -3,8 +3,8 @@ import { JsonRpcProvider } from '@ethersproject/providers'
 import nock from 'nock'
 import {
   buildFlashbotsProtectRpcUrl,
-  FlashbotsRpcProvider,
   FLASHBOTS_RPC_URL,
+  FlashbotsRpcProvider,
   validateFlashbotsMevRefunds,
 } from 'uniswap/src/features/providers/FlashbotsRpcProvider'
 
@@ -31,25 +31,33 @@ function installFlashbotsProtectRpcNock(mode: FlashbotsProtectRpcNockMode): nock
   return nock(FLASHBOTS_ORIGIN)
     .persist()
     .post(isFlashbotsFastPath)
-    .reply(200, function (this: nock.ReplyFnContext, _uri: string, requestBody: string | Record<string, unknown>) {
-      const body = (
-        typeof requestBody === 'string' ? JSON.parse(requestBody) : requestBody
-      ) as { method: string; id: number }
-      if (body.method === 'eth_chainId') {
-        return { jsonrpc: '2.0', id: body.id, result: '0x1' }
-      }
-      if (body.method === 'eth_getTransactionCount') {
-        if (mode.expectSignatureHeader !== undefined) {
-          const h = this.req.headers['x-flashbots-signature']
-          expect(h).toBe(mode.expectSignatureHeader)
+    .reply(
+      200,
+      function (
+        this: nock.ReplyFnContext,
+        _uri: string,
+        requestBody: string | Record<string, unknown>,
+      ) {
+        const body = (typeof requestBody === 'string' ? JSON.parse(requestBody) : requestBody) as {
+          method: string
+          id: number
         }
-        if (mode.ethGetTransactionCount === 'error') {
-          return { jsonrpc: '2.0', id: body.id, error: { message: 'Test error', code: 123 } }
+        if (body.method === 'eth_chainId') {
+          return { jsonrpc: '2.0', id: body.id, result: '0x1' }
         }
-        return { jsonrpc: '2.0', id: body.id, result: '0x3' }
-      }
-      throw new Error(`unexpected JSON-RPC method in nock: ${body.method}`)
-    })
+        if (body.method === 'eth_getTransactionCount') {
+          if (mode.expectSignatureHeader !== undefined) {
+            const h = this.req.headers['x-flashbots-signature']
+            expect(h).toBe(mode.expectSignatureHeader)
+          }
+          if (mode.ethGetTransactionCount === 'error') {
+            return { jsonrpc: '2.0', id: body.id, error: { message: 'Test error', code: 123 } }
+          }
+          return { jsonrpc: '2.0', id: body.id, result: '0x3' }
+        }
+        throw new Error(`unexpected JSON-RPC method in nock: ${body.method}`)
+      },
+    )
 }
 
 describe('FlashbotsRpcProvider', () => {
@@ -63,7 +71,12 @@ describe('FlashbotsRpcProvider', () => {
       signMessage: jest.fn().mockResolvedValue('0xsignature'),
     } as unknown as jest.Mocked<Signer>
     // Fixed chain id avoids JsonRpcProvider's initial async `detectNetwork` bootstrap (saves timers + duplicate work).
-    provider = new FlashbotsRpcProvider({ signer: mockSigner, address: testAddress }, undefined, undefined, 1)
+    provider = new FlashbotsRpcProvider(
+      { signer: mockSigner, address: testAddress },
+      undefined,
+      undefined,
+      1,
+    )
   })
 
   afterEach(() => {
@@ -97,7 +110,10 @@ describe('FlashbotsRpcProvider', () => {
       const superGetTransactionCount = jest.spyOn(JsonRpcProvider.prototype, 'getTransactionCount')
       superGetTransactionCount.mockResolvedValue(11)
 
-      const result = await provider.getTransactionCount('0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', 'latest')
+      const result = await provider.getTransactionCount(
+        '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984',
+        'latest',
+      )
 
       expect(result).toBe(11)
       expect(superGetTransactionCount).toHaveBeenCalledWith(
@@ -123,7 +139,9 @@ describe('FlashbotsRpcProvider', () => {
         ethGetTransactionCount: 'error',
       })
 
-      await expect(provider.getTransactionCount(testAddress, 'pending')).rejects.toThrow('Test error')
+      await expect(provider.getTransactionCount(testAddress, 'pending')).rejects.toThrow(
+        'Test error',
+      )
     })
   })
 })
@@ -198,7 +216,9 @@ describe('buildFlashbotsProtectRpcUrl', () => {
 
   it('should throw when a refund percent is out of range', () => {
     expect(() =>
-      validateFlashbotsMevRefunds([{ address: '0x1111111111111111111111111111111111111111', percent: 0 }]),
+      validateFlashbotsMevRefunds([
+        { address: '0x1111111111111111111111111111111111111111', percent: 0 },
+      ]),
     ).toThrow(/\(0, 100\]/)
   })
 })

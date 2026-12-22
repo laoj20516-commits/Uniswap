@@ -138,8 +138,10 @@ export function normalizeExploreStatsConfig(config: ExploreStatsConfig): Explore
 }
 
 /**
- * Merge base + per-request override, then for `chainId === ALL_NETWORKS` optionally strip heavy work
- * (price history + boosted APR) when `EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY` is true (default).
+ * Merge base + per-request override, then strip heavy work when configured:
+ * - `ALL_NETWORKS`: no price history or boosted APR (`EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY`, default true).
+ * - Single-chain: keep local price history for sparklines, but skip GraphQL price fallback and boosted APR
+ *   (`EXPLORE_STATS_PER_CHAIN_SKIP_HEAVY`, default true) so `/explore/tokens/:chain` cold loads stay bounded.
  */
 export function mergeExploreStatsConfigForChainId(
   chainId: string,
@@ -147,11 +149,21 @@ export function mergeExploreStatsConfigForChainId(
   override?: Partial<ExploreStatsConfig>,
 ): ExploreStatsConfig {
   const merged = normalizeExploreStatsConfig({ ...base, ...override })
-  if (chainId !== ALL_NETWORKS_ARG) {
-    return merged
+  if (chainId === ALL_NETWORKS_ARG) {
+    const skipHeavy = parseServiceEnvBool('EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY', true)
+    if (!skipHeavy) {
+      return merged
+    }
+    return normalizeExploreStatsConfig({
+      ...merged,
+      includePriceHistory: false,
+      fetchPriceHistoryFromGraphQL: false,
+      includeBoostedApr: false,
+    })
   }
-  const skipHeavy = parseServiceEnvBool('EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY', true)
-  if (!skipHeavy) {
+
+  const skipHeavyPerChain = parseServiceEnvBool('EXPLORE_STATS_PER_CHAIN_SKIP_HEAVY', true)
+  if (!skipHeavyPerChain) {
     return merged
   }
   return normalizeExploreStatsConfig({

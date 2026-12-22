@@ -1,28 +1,30 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  // 同时构建库入口和所有测试文件，方便在 dist 上跑 Jest
-  entry: ['src/index.ts', 'src/**/*.test.ts'],
+  // Production library entry only (tests run from src via Jest/ts-jest, same as v3-sdk).
+  entry: ['src/index.ts'],
   format: ['cjs', 'esm'],
   target: 'es2020',
-  // 只为库入口生成类型声明，测试文件不参与 DTS 构建
-  dts: {
-    entry: ['src/index.ts'],
-  },
+  dts: true,
+  tsconfig: 'tsconfig.build.json',
   splitting: false,
   sourcemap: true,
   clean: true,
   treeshake: true,
-  minify: true,
-  // 不把 Jest 的全局工具打包进测试文件，让 Jest 自己解析
-  // jsbi 同 v3-sdk：外置以避免 dist source map 引用 npm 未发布的 lib/jsbi.ts
+  minify: false,
+  // Official Uniswap/sdks router-sdk keeps @uniswap/swap-router-contracts as a runtime
+  // dependency (tsc emit, never bundled). Bundling it pulled @laotl5342/ethers-lib-utils
+  // re-exports and triggered false esbuild unused-import warnings for AbiCoder/keccak256.
   external: [
     '@laotl5342/sdk-core',
     '@laotl5342/v2-sdk',
     '@laotl5342/v3-sdk',
+    '@laotl5342/swap-router-contracts',
+    '@laotl5342/swap-router-contracts/contractEncoding',
     '@uniswap/v4-sdk',
-    '@jest/globals',
+    '@ethersproject/abi',
+    '@ethersproject/solidity',
     'jsbi',
+    'tiny-invariant',
   ],
-  noExternal: ['@laotl5342/swap-router-contracts'],
 })

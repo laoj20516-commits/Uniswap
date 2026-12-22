@@ -15,7 +15,7 @@ type TokenLike = {
   address: string
   chainId: number
   symbol: string
-  decimals: number
+  decimals: string
 }
 
 type V2LikePool = {
@@ -32,14 +32,14 @@ const USDC: TokenLike = {
   address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
   chainId: CHAIN_ID_MAINNET,
   symbol: 'USDC',
-  decimals: 6,
+  decimals: '6',
 }
 
 const DAI: TokenLike = {
   address: '0x6b175474e89094c44da98b954eedeac495271d0f',
   chainId: CHAIN_ID_MAINNET,
   symbol: 'DAI',
-  decimals: 18,
+  decimals: '18',
 }
 
 function makeNativeToken(): TokenLike {
@@ -47,7 +47,7 @@ function makeNativeToken(): TokenLike {
     address: NATIVE_ADDRESS_FOR_TRADING_API,
     chainId: CHAIN_ID_MAINNET,
     symbol: 'ETH',
-    decimals: 18,
+    decimals: '18',
   }
 }
 
@@ -70,7 +70,7 @@ describe('convertNativeAddressesInRoute', () => {
 
     expect(pool.tokenIn.address.toLowerCase()).toBe(WETH.address.toLowerCase())
     expect(pool.tokenIn.symbol).toBe(WETH.symbol)
-    expect(pool.tokenIn.decimals).toBe(WETH.decimals)
+    expect(pool.tokenIn.decimals).toBe(String(WETH.decimals))
     expect(pool.reserve0.token.address.toLowerCase()).toBe(WETH.address.toLowerCase())
     expect(pool.tokenOut.address).toBe(USDC.address)
     expect(pool.reserve1.token.address).toBe(USDC.address)
@@ -80,10 +80,10 @@ describe('convertNativeAddressesInRoute', () => {
     const route: V2LikePool[][] = [
       [
         {
-          tokenIn: { address: WETH.address, chainId: CHAIN_ID_MAINNET, symbol: WETH.symbol, decimals: WETH.decimals },
+          tokenIn: { address: WETH.address, chainId: CHAIN_ID_MAINNET, symbol: WETH.symbol, decimals: String(WETH.decimals) },
           tokenOut: { ...USDC },
           reserve0: {
-            token: { address: WETH.address, chainId: CHAIN_ID_MAINNET, symbol: WETH.symbol, decimals: WETH.decimals },
+            token: { address: WETH.address, chainId: CHAIN_ID_MAINNET, symbol: WETH.symbol, decimals: String(WETH.decimals) },
             quotient: '100',
           },
           reserve1: { token: { ...USDC }, quotient: '200' },

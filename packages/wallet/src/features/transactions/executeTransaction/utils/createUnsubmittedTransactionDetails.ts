@@ -10,7 +10,8 @@ import { ExecuteTransactionParams } from 'wallet/src/features/transactions/execu
 export function createUnsubmittedTransactionDetails(
   executeTransactionParams: ExecuteTransactionParams,
 ): OnChainTransactionDetails {
-  const { txId, chainId, typeInfo, account, options, transactionOriginType } = executeTransactionParams
+  const { txId, chainId, typeInfo, account, options, transactionOriginType } =
+    executeTransactionParams
   const id = txId ?? createTransactionId()
 
   const transaction: OnChainTransactionDetails = {

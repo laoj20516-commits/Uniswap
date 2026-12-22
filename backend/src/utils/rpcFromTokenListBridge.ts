@@ -20,9 +20,7 @@ export { ChainId as TokenListBridgeChainId } from '@laotl5342/token-list-bridge-
 export const TOKEN_LIST_BRIDGE_RPC_CHAIN_IDS = new Set<number>([
   TokenListBridgeChainId.MAINNET,
   TokenListBridgeChainId.OPTIMISM,
-  TokenListBridgeChainId.OPTIMISTIC_KOVAN,
   TokenListBridgeChainId.ARBITRUM_ONE,
-  TokenListBridgeChainId.ARBITRUM_RINKEBY,
   TokenListBridgeChainId.POLYGON,
   TokenListBridgeChainId.POLYGON_MUMBAI,
   TokenListBridgeChainId.BNB,

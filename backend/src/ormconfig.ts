@@ -2,8 +2,8 @@
 // 开发环境：PostgreSQL 不可用时自动回退到 SQLite（better-sqlite3），便于 `yarn dev` 零本机 Postgres。
 import fs from 'fs'
 import path from 'path'
-import { loadRepoEnvDefaultsOnce } from './config/loadRepoEnvDefaults.js'
 import { DataSource } from 'typeorm'
+import { loadRepoEnvDefaultsOnce } from './config/loadRepoEnvDefaults.js'
 import { PermitSigEntity } from './entities/PermitSig.js'
 import { TransactionEntity } from './entities/Transaction.js'
 import { getLogger } from './utils/logger.js'
@@ -34,7 +34,25 @@ getLogger().debug('DB config', {
 
 const entities = [PermitSigEntity, TransactionEntity]
 
+/** Dev / Playwright: skip Postgres probe when SQLite is sufficient (Permit2 routes). */
+function shouldUseSqliteDev(): boolean {
+  if (isProd) {
+    return false
+  }
+  return process.env.BACKEND_FORCE_SQLITE === 'true' || process.env.PLAYWRIGHT_E2E === '1'
+}
+
+function devPostgresConnectTimeoutMs(): number {
+  const parsed = Number(process.env.DB_CONNECT_TIMEOUT_MS)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 4000
+}
+
 function buildPostgresDataSource(): DataSource {
+  const extra: Record<string, number> = {}
+  if (!isProd) {
+    // node-postgres default is 0 (wait indefinitely); cap so SQLite fallback is reachable during dev/E2E boot.
+    extra.connectionTimeoutMillis = devPostgresConnectTimeoutMs()
+  }
   return new DataSource({
     type: 'postgres',
     host: process.env.DB_HOST ?? 'localhost',
@@ -47,6 +65,7 @@ function buildPostgresDataSource(): DataSource {
     entities,
     migrations: ['dist/migration/**/*.js'],
     subscribers: [],
+    ...(Object.keys(extra).length > 0 ? { extra } : {}),
   })
 }
 
@@ -99,16 +118,24 @@ async function initializePostgres(ds: DataSource): Promise<DataSource> {
 }
 
 async function connectDataSource(): Promise<DataSource> {
-  if (!isProd && process.env.BACKEND_FORCE_SQLITE === 'true') {
+  if (shouldUseSqliteDev()) {
+    const reason = process.env.PLAYWRIGHT_E2E === '1' ? 'PLAYWRIGHT_E2E' : 'BACKEND_FORCE_SQLITE'
     const sql = buildSqliteDevDataSource()
     await sql.initialize()
-    getLogger().info('Database connected (SQLite: BACKEND_FORCE_SQLITE=true)', {
+    getLogger().info(`Database connected (SQLite dev: ${reason})`, {
       database: (sql.options as { database?: string }).database,
     })
     return sql
   }
 
   const pg = buildPostgresDataSource()
+  if (!isProd) {
+    getLogger().debug('Attempting PostgreSQL connection (dev)', {
+      host: process.env.DB_HOST ?? 'localhost',
+      port: Number(process.env.DB_PORT) || 5432,
+      connectTimeoutMs: devPostgresConnectTimeoutMs(),
+    })
+  }
   try {
     return await initializePostgres(pg)
   } catch (error: unknown) {
@@ -145,10 +172,13 @@ async function connectDataSource(): Promise<DataSource> {
       return sql
     } catch (e2: unknown) {
       const msg = e2 instanceof Error ? e2.message : String(e2)
-      getLogger().error('SQLite fallback failed — install Postgres or fix permissions on backend/data/', {
-        error: msg,
-        stack: e2 instanceof Error ? e2.stack : undefined,
-      })
+      getLogger().error(
+        'SQLite fallback failed — install Postgres or fix permissions on backend/data/',
+        {
+          error: msg,
+          stack: e2 instanceof Error ? e2.stack : undefined,
+        },
+      )
       process.exit(1)
       throw e2
     }

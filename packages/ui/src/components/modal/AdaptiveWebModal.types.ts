@@ -13,6 +13,12 @@ export type AdaptiveWebModalProps = GetProps<typeof View> &
     backgroundColor?: GetProps<typeof View>['backgroundColor']
     /** Fires once per close, after exit motion (or fallback). See EXT-745. */
     onExitAnimationComplete?: () => void
+    /**
+     * Skip Tamagui Dialog / Sheet built-in RemoveScroll; pair with `ui` RemoveScroll
+     * (CSS overflow) so portaled sheets do not aria-hide focused page content.
+     * @see Uniswap/interface AdaptiveWebModal `disableRemoveScroll`
+     */
+    disableRemoveScroll?: boolean
   }>
 
 export type WebBottomSheetOwnProps = {

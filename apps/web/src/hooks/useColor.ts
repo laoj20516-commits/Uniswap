@@ -3,8 +3,24 @@ import { useCurrencyInfo } from 'hooks/Tokens'
 import { useTheme } from 'lib/styled-components'
 import { useMemo } from 'react'
 import { useExtractedTokenColor } from 'ui/src'
+import {
+  assetsCoingeckoHttpsToWebMirrorPath,
+  coinImagesCoingeckoHttpsToWebMirrorPath,
+} from 'utilities/src/format/webMirrorPath'
 
 type ContrastSettings = { backgroundColor: string; darkMode: boolean }
+
+/** Maps CoinGecko logo URLs to `/web` mirror paths for color extraction; other URLs pass through. */
+export function coingeckoLogoUrlForColorExtraction(src?: string): string | undefined {
+  if (!src) {
+    return undefined
+  }
+  return (
+    coinImagesCoingeckoHttpsToWebMirrorPath(src) ??
+    assetsCoingeckoHttpsToWebMirrorPath(src) ??
+    src
+  )
+}
 
 export function useColor(currency?: Currency, contrastSettings?: ContrastSettings) {
   const theme = useTheme()
@@ -19,10 +35,7 @@ export function useColor(currency?: Currency, contrastSettings?: ContrastSetting
 export function useSrcColor(src?: string, currencyName?: string, backgroundColor?: string) {
   const theme = useTheme()
 
-  const extractSrc = useMemo(
-    () => (src?.includes('coingecko') ? 'https://corsproxy.io/?' + encodeURIComponent(src) : src),
-    [src],
-  )
+  const extractSrc = useMemo(() => coingeckoLogoUrlForColorExtraction(src), [src])
 
   return useExtractedTokenColor(
     extractSrc,

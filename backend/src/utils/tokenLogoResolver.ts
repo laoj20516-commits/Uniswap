@@ -105,6 +105,60 @@ function isValidUrl(url: string): boolean {
 }
 
 /**
+ * CoinGecko CDN image id from `/coins/images/{id}/` (supports assets.coingecko.com and coin-images.coingecko.com).
+ */
+export function extractCoingeckoImageId(url: string): string | null {
+  if (!url || typeof url !== 'string') {
+    return null
+  }
+  const normalized = url.split('?')[0].split('#')[0]
+  const match = normalized.match(/\/coins\/images\/(\d+)\//i)
+  return match ? match[1] : null
+}
+
+/**
+ * Reverse lookup: external logo URL → { chainId, address } via coingecko image id in JSON maps.
+ * Handles CDN host/path drift (e.g. coin-images.coingecko.com/large/WBTCLOGO.png vs assets…/7598/thumb/…).
+ */
+export function resolveTokenFromLogoUrl(
+  externalUrl: string,
+  cache?: LogoResolverCacheBag | null,
+): { chainId: number; address: string } | null {
+  const imageId = extractCoingeckoImageId(externalUrl)
+  if (!imageId) {
+    return null
+  }
+
+  const cacheRef = cache ?? null
+
+  const chainUris = loadChainLogoUris(cacheRef)
+  for (const [key, logoUrl] of Object.entries(chainUris)) {
+    if (!isValidUrl(logoUrl) || extractCoingeckoImageId(logoUrl) !== imageId) {
+      continue
+    }
+    const m = key.match(/^(\d+)_(0x[a-f0-9]{40})$/i)
+    if (m) {
+      return { chainId: parseInt(m[1], 10), address: m[2].toLowerCase() }
+    }
+  }
+
+  const scanAddressOnlyMap = (map: LogoUriMap): { chainId: number; address: string } | null => {
+    for (const [key, logoUrl] of Object.entries(map)) {
+      if (!isValidUrl(logoUrl) || extractCoingeckoImageId(logoUrl) !== imageId) {
+        continue
+      }
+      const addr = key.toLowerCase()
+      if (/^0x[a-f0-9]{40}$/.test(addr)) {
+        return { chainId: 1, address: addr }
+      }
+    }
+    return null
+  }
+
+  return scanAddressOnlyMap(loadLogoUris(cacheRef)) ?? scanAddressOnlyMap(loadCoingeckoUris(cacheRef))
+}
+
+/**
  * 根据 chainId 和 address 解析 Logo URL
  * 优先级：chain_logo_uris（多链） > logo_uris > coingecko_uris（后两者仅 Ethereum 地址）
  * @param cache 可选；传入时使用该缓存袋（便于单测隔离），不传使用模块级缓存（生产）

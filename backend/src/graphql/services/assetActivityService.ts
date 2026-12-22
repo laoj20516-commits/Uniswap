@@ -5,20 +5,35 @@
  * Handles transformation of pool transactions (SWAP, ADD, REMOVE) to GraphQL AssetActivity type
  */
 
-import { Chain } from '../../types/chain.js'
-import type { Currency, TransactionType, TransactionDirection, ActivityType, PoolTransactionType } from '../../types/graphql.js'
-import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import { TransactionType as TransactionTypeEnum, TransactionStatus as TransactionStatusEnum, TransactionDirection as TransactionDirectionEnum, TokenStandard as TokenStandardEnum, ActivityType as ActivityTypeEnum, PoolTransactionType as PoolTransactionTypeEnum, Currency as CurrencyEnum, GraphQLTypename } from '../../types/graphql.js'
 import { Buffer } from 'node:buffer'
-import type { PoolTransaction } from './transactionsService.js'
-import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
+import { Chain } from '../../types/chain.js'
+import type {
+  ActivityType,
+  Currency,
+  PoolTransactionType,
+  TransactionDirection,
+  TransactionType,
+} from '../../types/graphql.js'
+import {
+  ActivityType as ActivityTypeEnum,
+  Currency as CurrencyEnum,
+  GraphQLTypename,
+  PoolTransactionType as PoolTransactionTypeEnum,
+  TokenStandard as TokenStandardEnum,
+  TransactionDirection as TransactionDirectionEnum,
+  TransactionStatus as TransactionStatusEnum,
+  TransactionType as TransactionTypeEnum,
+} from '../../types/graphql.js'
+import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { getLogger } from '../../utils/logger.js'
+import type { PoolTransaction } from './transactionsService.js'
 
 /**
  * Map PoolTransactionType to TransactionType
  */
 function mapPoolTransactionTypeToTransactionType(
-  poolTransactionType: PoolTransactionType
+  poolTransactionType: PoolTransactionType,
 ): TransactionType {
   switch (poolTransactionType) {
     case PoolTransactionTypeEnum.Swap:
@@ -36,7 +51,7 @@ function mapPoolTransactionTypeToTransactionType(
  * Map PoolTransactionType to ActivityType (deprecated but required)
  */
 function mapPoolTransactionTypeToActivityType(
-  poolTransactionType: PoolTransactionType
+  poolTransactionType: PoolTransactionType,
 ): ActivityType {
   switch (poolTransactionType) {
     case PoolTransactionTypeEnum.Swap:
@@ -59,7 +74,7 @@ function mapPoolTransactionTypeToActivityType(
 function determineTransactionDirection(
   account: string,
   sender: string,
-  recipient: string
+  recipient: string,
 ): TransactionDirection {
   const accountLower = account.toLowerCase()
   const senderLower = sender.toLowerCase()
@@ -83,11 +98,11 @@ function determineTransactionDirection(
  */
 function createTokenFromPoolTransactionToken(
   token: PoolTransaction['token0'] | PoolTransaction['token1'],
-  chain: Chain
+  chain: Chain,
 ): ResolversParentTypes['Token'] {
   return {
     id: token.id, // Use the token ID directly from PoolTransaction
-    chain: token.chain || chain,
+    chain, // PoolTransaction is scoped to GraphQL Chain enum
     address: token.address,
     symbol: token.symbol || undefined,
     name: token.name || undefined,
@@ -107,27 +122,42 @@ function createTokenTransfer(
   poolAddress: string, // Pool contract address (used as sender/recipient)
   chain: Chain,
   direction: TransactionDirection,
-  usdValue?: { value: number | string | null | undefined; currency: Currency | undefined; id: string | undefined } | null | undefined
+  usdValue?:
+    | {
+        value: number | string | null | undefined
+        currency: Currency | undefined
+        id: string | undefined
+      }
+    | null
+    | undefined,
 ): ResolversParentTypes['TokenTransfer'] {
   const tokenObj = createTokenFromPoolTransactionToken(token, chain)
 
   // Create usdValue object with validation to prevent NaN/Infinity
-  const usdValueObj = usdValue && usdValue.value !== null && usdValue.value !== undefined
-    ? (() => {
-        const numValue = typeof usdValue.value === 'number' ? usdValue.value : parseFloat(String(usdValue.value || 0))
-        // Validate value is not NaN or Infinity
-        if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {
-          return undefined
-        }
-        const finalCurrency = usdValue.currency || CurrencyEnum.Usd
-        return {
-          id: usdValue.id || `${token.id}:usdValue:${finalCurrency}:${direction}:${quantity}:${getCurrentTimestamp()}`,
-          value: numValue,
-          currency: finalCurrency,
-          __typename: GraphQLTypename.Amount,
-        } as ResolversParentTypes['Amount']
-      })()
-    : undefined
+  const usdValueObj =
+    usdValue && usdValue.value !== null && usdValue.value !== undefined
+      ? (() => {
+          const numValue =
+            typeof usdValue.value === 'number'
+              ? usdValue.value
+              : parseFloat(String(usdValue.value || 0))
+          // Validate value is not NaN or Infinity
+          if (isNaN(numValue) || !isFinite(numValue) || numValue < 0) {
+            return undefined
+          }
+          const finalCurrency = usdValue.currency || CurrencyEnum.Usd
+          return {
+            id:
+              usdValue.id ||
+              `${
+                token.id
+              }:usdValue:${finalCurrency}:${direction}:${quantity}:${getCurrentTimestamp()}`,
+            value: numValue,
+            currency: finalCurrency,
+            __typename: GraphQLTypename.Amount,
+          } as ResolversParentTypes['Amount']
+        })()
+      : undefined
 
   // Determine sender and recipient based on direction
   // For IN: token comes from pool to account (sender = pool, recipient = account)
@@ -140,7 +170,9 @@ function createTokenTransfer(
   const validatedDirection = determineTransactionDirection(account, sender, recipient)
 
   return {
-    id: `${token.id}:transfer:${validatedDirection}:${poolAddress}:${tokenObj.id}:${getCurrentTimestamp()}`,
+    id: `${token.id}:transfer:${validatedDirection}:${poolAddress}:${
+      tokenObj.id
+    }:${getCurrentTimestamp()}`,
     tokenStandard: TokenStandardEnum.Erc20,
     asset: tokenObj,
     sender,
@@ -163,7 +195,7 @@ function createTokenTransfer(
 function createApplicationContract(
   protocolVersion: string,
   chain: Chain,
-  poolAddress: string
+  poolAddress: string,
 ): ResolversParentTypes['ApplicationContract'] | undefined {
   // Validate pool address
   if (!poolAddress || poolAddress.trim() === '') {
@@ -171,7 +203,14 @@ function createApplicationContract(
   }
 
   // Map protocol version to contract name
-  const contractName = protocolVersion === 'V2' ? 'Uniswap V2' : protocolVersion === 'V3' ? 'Uniswap V3' : protocolVersion === 'V4' ? 'Uniswap V4' : 'Uniswap'
+  const contractName =
+    protocolVersion === 'V2'
+      ? 'Uniswap V2'
+      : protocolVersion === 'V3'
+      ? 'Uniswap V3'
+      : protocolVersion === 'V4'
+      ? 'Uniswap V4'
+      : 'Uniswap'
 
   // Create ApplicationContract with required fields
   return {
@@ -194,7 +233,7 @@ function createApplicationContract(
  */
 export function convertPoolTransactionToAssetActivity(
   poolTransaction: PoolTransaction,
-  poolAddress?: string
+  poolAddress?: string,
 ): ResolversParentTypes['AssetActivity'] | null {
   try {
     const transactionType = mapPoolTransactionTypeToTransactionType(poolTransaction.type)
@@ -231,11 +270,13 @@ export function convertPoolTransactionToAssetActivity(
         poolTransaction.chain,
         TransactionDirectionEnum.Out,
         // Split USD value between tokens (simplified: 50/50)
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token0Transfer)
 
@@ -248,11 +289,13 @@ export function convertPoolTransactionToAssetActivity(
         poolTransaction.chain,
         TransactionDirectionEnum.In,
         // Split USD value between tokens (simplified: 50/50)
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token1Transfer)
     } else if (transactionType === TransactionTypeEnum.Mint) {
@@ -265,11 +308,13 @@ export function convertPoolTransactionToAssetActivity(
         derivedPoolAddress,
         poolTransaction.chain,
         TransactionDirectionEnum.Out,
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token0Transfer)
 
@@ -280,11 +325,13 @@ export function convertPoolTransactionToAssetActivity(
         derivedPoolAddress,
         poolTransaction.chain,
         TransactionDirectionEnum.Out,
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token1Transfer)
     } else if (transactionType === TransactionTypeEnum.Withdraw) {
@@ -297,11 +344,13 @@ export function convertPoolTransactionToAssetActivity(
         derivedPoolAddress,
         poolTransaction.chain,
         TransactionDirectionEnum.In,
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token0:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token0Transfer)
 
@@ -312,11 +361,13 @@ export function convertPoolTransactionToAssetActivity(
         derivedPoolAddress,
         poolTransaction.chain,
         TransactionDirectionEnum.In,
-        poolTransaction.usdValue ? {
-          id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
-          value: poolTransaction.usdValue.value / 2,
-          currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
-        } : undefined
+        poolTransaction.usdValue
+          ? {
+              id: `${poolTransaction.id}:usdValue:token1:${getCurrentTimestamp()}`,
+              value: poolTransaction.usdValue.value / 2,
+              currency: poolTransaction.usdValue.currency || CurrencyEnum.Usd,
+            }
+          : undefined,
       )
       assetChanges.push(token1Transfer)
     }
@@ -340,7 +391,11 @@ export function convertPoolTransactionToAssetActivity(
       status: TransactionStatusEnum.Confirmed, // Deprecated but required
       transactionStatus: TransactionStatusEnum.Confirmed, // Assume confirmed for historical transactions
       nonce: 0, // Nonce is not available in PoolTransaction, use 0 as default
-      application: createApplicationContract(poolTransaction.protocolVersion, poolTransaction.chain, derivedPoolAddress),
+      application: createApplicationContract(
+        poolTransaction.protocolVersion,
+        poolTransaction.chain,
+        derivedPoolAddress,
+      ),
       __typename: GraphQLTypename.TransactionDetails,
     } as ResolversParentTypes['TransactionDetails']
 
@@ -349,11 +404,19 @@ export function convertPoolTransactionToAssetActivity(
     let timestamp: number = poolTransaction.timestamp || 0
 
     // If timestamp is invalid, use current timestamp as fallback
-    if (typeof timestamp !== 'number' || isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) {
-      getLogger().warn('assetActivityService: Invalid timestamp in PoolTransaction, using current timestamp', {
-        transactionId: poolTransaction.id,
-        originalTimestamp: poolTransaction.timestamp,
-      })
+    if (
+      typeof timestamp !== 'number' ||
+      isNaN(timestamp) ||
+      !isFinite(timestamp) ||
+      timestamp <= 0
+    ) {
+      getLogger().warn(
+        'assetActivityService: Invalid timestamp in PoolTransaction, using current timestamp',
+        {
+          transactionId: poolTransaction.id,
+          originalTimestamp: poolTransaction.timestamp,
+        },
+      )
       timestamp = getCurrentUnixTimestamp() // Current timestamp in seconds
     } else {
       // Ensure timestamp is in seconds (not milliseconds)
@@ -395,7 +458,7 @@ export function convertPoolTransactionToAssetActivity(
  */
 export function convertPoolTransactionsToAssetActivities(
   poolTransactions: PoolTransaction[],
-  poolAddress?: string
+  poolAddress?: string,
 ): ResolversParentTypes['AssetActivity'][] {
   return poolTransactions
     .map((tx) => convertPoolTransactionToAssetActivity(tx, poolAddress))
@@ -488,7 +551,9 @@ export function sortAssetActivitiesNewestFirst(
   return [...activities].sort(compareAssetActivitiesNewestFirst)
 }
 
-function virtualAssetActivityForCursor(payload: AssetActivityCursorPayload): ResolversParentTypes['AssetActivity'] {
+function virtualAssetActivityForCursor(
+  payload: AssetActivityCursorPayload,
+): ResolversParentTypes['AssetActivity'] {
   return {
     id: payload.id,
     timestamp: payload.t,
@@ -506,7 +571,9 @@ export function encodeAssetActivityCursor(activity: ResolversParentTypes['AssetA
 /**
  * Invalid or malformed cursors return `null` (caller treats as no `after`).
  */
-export function decodeAssetActivityCursor(cursor: string | null | undefined): AssetActivityCursorPayload | null {
+export function decodeAssetActivityCursor(
+  cursor: string | null | undefined,
+): AssetActivityCursorPayload | null {
   if (cursor === null || cursor === undefined) {
     return null
   }
@@ -535,7 +602,10 @@ export function decodeAssetActivityCursor(cursor: string | null | undefined): As
 /**
  * When `after` is set, request more pool txs so deeper valid-only windows are reachable.
  */
-export function resolveAssetActivityConnectionTxFetchFirst(first: number, hasAfter: boolean): number {
+export function resolveAssetActivityConnectionTxFetchFirst(
+  first: number,
+  hasAfter: boolean,
+): number {
   const base = resolveAssetActivityTxFetchFirst(1, first)
   if (!hasAfter) {
     return base
@@ -559,7 +629,9 @@ export function paginateAssetActivitiesConnectionWithValidDetails(
 } {
   const firstRaw = options.first
   const first =
-    Number.isFinite(firstRaw) && firstRaw > 0 ? Math.min(Math.floor(firstRaw), MAX_ASSET_ACTIVITY_PAGE_SIZE) : 25
+    Number.isFinite(firstRaw) && firstRaw > 0
+      ? Math.min(Math.floor(firstRaw), MAX_ASSET_ACTIVITY_PAGE_SIZE)
+      : 25
 
   const decoded = decodeAssetActivityCursor(options.after)
   const virtual = decoded ? virtualAssetActivityForCursor(decoded) : null
@@ -595,4 +667,3 @@ export function paginateAssetActivitiesConnectionWithValidDetails(
     },
   }
 }
-

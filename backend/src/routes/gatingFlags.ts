@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Feature Flags Configuration
  *
  * This file mirrors the frontend flags.ts to ensure consistency
@@ -19,8 +19,8 @@ export enum FeatureFlags {
   EmbeddedWallet,
   IndicativeSwapQuotes,
   InstantTokenBalanceUpdate,
-  MonadTestnet,
-  MonadTestnetDown,
+  Monad,
+  MonadDown,
   PortionFields,
   SearchRevamp,
   Soneium,
@@ -89,7 +89,7 @@ export const SHARED_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   [FeatureFlags.ForcePermitTransactions, 'force_permit_transactions'],
   [FeatureFlags.IndicativeSwapQuotes, 'indicative-quotes'],
   [FeatureFlags.InstantTokenBalanceUpdate, 'instant-token-balance-update'],
-  [FeatureFlags.MonadTestnet, 'monad_testnet'],
+  [FeatureFlags.Monad, 'monad'],
   [FeatureFlags.PortionFields, 'portion-fields'],
   [FeatureFlags.SearchRevamp, 'search_revamp'],
   [FeatureFlags.ServiceBasedSwapTransactionInfo, 'new_swap_transaction_info_arch'],
@@ -120,7 +120,7 @@ export const WEB_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   [FeatureFlags.GqlTokenLists, 'gql_token_lists'],
   [FeatureFlags.LimitsFees, 'limits_fees'],
   [FeatureFlags.LpIncentives, 'lp_incentives'],
-  [FeatureFlags.MonadTestnetDown, 'monad_down'],
+  [FeatureFlags.MonadDown, 'monad_down'],
   [FeatureFlags.PoolSearch, 'pool_search'],
   [FeatureFlags.PositionPageV2, 'position_page_v2'],
   [FeatureFlags.PriceRangeInputV2, 'price_range_input_v2'],

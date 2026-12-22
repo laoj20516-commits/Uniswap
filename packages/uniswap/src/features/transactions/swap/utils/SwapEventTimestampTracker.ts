@@ -48,7 +48,10 @@ export class SwapEventTimestampTracker {
    * Returns the time elapsed between the given event and the start event,
    * or page load if the start event is not provided.
    */
-  public getElapsedTime(eventType: SwapEventType, startEventType?: SwapEventType): number | undefined {
+  public getElapsedTime(
+    eventType: SwapEventType,
+    startEventType?: SwapEventType,
+  ): number | undefined {
     const endTime = this.timestamps.get(eventType)
     if (!endTime) {
       return undefined

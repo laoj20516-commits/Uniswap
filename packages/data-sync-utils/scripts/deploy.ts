@@ -1,9 +1,8 @@
-import { viem, network } from 'hardhat';
-import type { WalletClient } from 'viem';
+import hre, { network } from 'hardhat';
+import type { Address, WalletClient } from 'viem';
 import { formatEther, parseEther, isAddress } from 'viem';
 import fs from 'fs';
 import path from 'path';
-import os from 'os';
 import { contractsConfig } from './contracts-config';
 
 // 安全配置
@@ -11,10 +10,10 @@ const DEPLOY_ARTIFACTS_DIR = path.join(__dirname, '../deployments');
 const MIN_BALANCE = parseEther('0.15'); // 0.15 ETH
 const ADMIN_THRESHOLD = 2;
 
-// 环境控制
+// 环境控制（勿复用 .env 的 LOG_PATH=process.log）
 const DEBUG = process.env.DEBUG === 'true';
 const VERBOSE = process.env.VERBOSE === 'true';
-const LOG_PATH = process.env.LOG_PATH ?? path.join(os.tmpdir(), '.deploy_log');
+const LOG_PATH = process.env.DEPLOY_LOG_PATH ?? path.join(process.cwd(), 'logs/deploy.log');
 
 // 增强型日志系统
 class DeploymentLogger {
@@ -24,17 +23,19 @@ class DeploymentLogger {
     this.logPath = customPath ?? LOG_PATH;
     
     try {
-      // 确保部署目录存在
       if (!fs.existsSync(DEPLOY_ARTIFACTS_DIR)) {
         fs.mkdirSync(DEPLOY_ARTIFACTS_DIR, { recursive: true });
       }
+      const logDir = path.dirname(this.logPath);
+      if (!fs.existsSync(logDir)) {
+        fs.mkdirSync(logDir, { recursive: true });
+      }
       
-      // 初始化日志文件
+      // 每轮部署覆盖写，避免与历史 / 其它脚本日志混写
       const timestamp = new Date().toISOString();
-      fs.appendFileSync(this.logPath, `\n--- ${networkName} 部署开始于 ${timestamp} ---\n`);
+      fs.writeFileSync(this.logPath, `--- ${networkName} 部署开始于 ${timestamp} ---\n`);
     } catch (err) {
-      // Log the error but continue silently
-      console.warn('Failed to initialize deployment directory:', err);
+      console.warn('Failed to initialize deployment log:', err);
     }
   }
 
@@ -67,7 +68,7 @@ async function main() {
     // 环境预检
     await validateEnvironment(logger);
     
-    const [deployer] = await viem.getWalletClients();
+    const [deployer] = await hre.viem.getWalletClients();
     const deployerAddress = deployer.account?.address;
     
     if (!deployerAddress) {
@@ -93,33 +94,36 @@ async function main() {
 
     // 1. 部署初始逻辑实现
     logger.log('部署基础处理模块...');
-    const emptyLogicFactory = await viem.deployContract('EmptyLogic');
+    const emptyLogicFactory = await hre.viem.deployContract('EmptyLogic');
     const emptyLogicImpl = emptyLogicFactory.address;
     logger.log(`基础模块部署地址: ${emptyLogicImpl}`, 'success');
     
     // 2. 部署工厂合约
     logger.log('部署节点工厂...');
-    const factoryFactory = await viem.deployContract('SyncNodeFactory', [
+    const factoryFactory = await hre.viem.deployContract('SyncNodeFactory', [
       emptyLogicImpl,
       deployerAddress
     ]);
     const factory = factoryFactory.address;
     logger.log(`节点工厂部署地址: ${factory}`, 'success');
-    
-    // 获取ProxyAdmin地址
-    const proxyAdmin = await factoryFactory.read.proxyAdmin();
-    logger.log(`代理管理员部署地址: ${proxyAdmin}`, 'success');
-    
-    // 使用合约配置模块更新部署数据
+
+    const proxyAdminRaw = await factoryFactory.read.proxyAdmin();
+    if (typeof proxyAdminRaw !== 'string' || !isAddress(proxyAdminRaw)) {
+      throw new Error(`无效的 proxyAdmin 地址: ${String(proxyAdminRaw)}`);
+    }
+    const proxyAdmin: Address = proxyAdminRaw;
+    logger.log(`ProxyAdmin 部署地址: ${proxyAdmin}`, 'success');
+
+    // Transparent：记录工厂与 ProxyAdmin（升级唯一入口）
     await contractsConfig.updateDeploymentData({
       network: network.name,
-      emptyLogicImpl: emptyLogicImpl,
+      emptyLogicImpl,
       spenderFactory: factory,
-      proxyAdmin: proxyAdmin,
+      proxyAdmin,
       deploymentTime: new Date().toISOString(),
       deployer: deployerAddress,
       admins: adminMembers,
-      upgraders: upgraderMembers
+      upgraders: upgraderMembers,
     });
     
     logger.log('部署信息已保存', 'success');
@@ -154,7 +158,7 @@ async function validateEnvironment(logger: DeploymentLogger) {
 
 // 账户余额检查
 async function checkBalance(client: WalletClient, logger: DeploymentLogger) {
-  const publicClient = await viem.getPublicClient();
+  const publicClient = await hre.viem.getPublicClient();
   if (!client.account) {
     throw new Error('钱包账户未初始化');
   }
@@ -170,8 +174,8 @@ async function checkBalance(client: WalletClient, logger: DeploymentLogger) {
 }
 
 // 获取管理员地址
-async function getAdminAddresses(deployerAddress: string): Promise<string[]> {
-  const adminMembers = [deployerAddress];
+async function getAdminAddresses(deployerAddress: Address): Promise<Address[]> {
+  const adminMembers: Address[] = [deployerAddress];
   
   // 检查是否提供了第二个管理员地址
   const secondAdmin = process.env.SECOND_ADMIN;
@@ -182,8 +186,9 @@ async function getAdminAddresses(deployerAddress: string): Promise<string[]> {
   // 检查是否提供了其他管理员地址
   const additionalAdmins = process.env.ADDITIONAL_ADMINS?.split(',') || [];
   for (const addr of additionalAdmins) {
-    if (isAddress(addr)) {
-      adminMembers.push(addr);
+    const trimmed = addr.trim();
+    if (isAddress(trimmed)) {
+      adminMembers.push(trimmed);
     }
   }
   

@@ -64,7 +64,9 @@ export function* refetchGQLQueriesViaBackendPollVariant({
   yield* delay(REFETCH_INTERVAL)
 
   // We refetch all queries for the Tokens, NFT and Activity tabs.
-  yield* call([apolloClient, apolloClient.refetchQueries], { include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE })
+  yield* call([apolloClient, apolloClient.refetchQueries], {
+    include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE,
+  })
 
   if (!currencyIdToStartingBalance) {
     return
@@ -178,7 +180,10 @@ function readBalancesFromCache({
   return currencyIdToBalance
 }
 
-function checkIfBalancesUpdated(balance1: CurrencyIdToBalance, balance2: Maybe<CurrencyIdToBalance>): boolean {
+function checkIfBalancesUpdated(
+  balance1: CurrencyIdToBalance,
+  balance2: Maybe<CurrencyIdToBalance>,
+): boolean {
   if (!balance2) {
     return true
   } // if no currencies to check, then assume balances are updated

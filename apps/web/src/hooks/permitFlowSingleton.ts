@@ -1,4 +1,5 @@
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { isDevEnv } from 'utilities/src/environment/env'
 
 export type Permit2Status = 'idle' | 'running' | 'done' | 'error'
 
@@ -9,7 +10,7 @@ const RUNNING_STALE_MS = (() => {
     return fromEnv
   }
   // 本地联调优先快速恢复；生产保持较长窗口避免误判。
-  return process.env.NODE_ENV === 'development' ? 30 * 1000 : 2 * 60 * 1000
+  return isDevEnv() ? 30 * 1000 : 2 * 60 * 1000
 })()
 
 function getStorageKey(address?: string, chainId?: number) {

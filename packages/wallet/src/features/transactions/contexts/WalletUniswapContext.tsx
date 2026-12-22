@@ -5,22 +5,22 @@ import { useDispatch, useSelector } from 'react-redux'
 import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
 import { useEnabledChainsWithConnector } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
-import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
-import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { useUpdateDelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateImplementationState'
+import { useSetActiveChainId } from 'uniswap/src/features/smartWallet/delegation/hooks/useSetActiveChainId'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
+import { isPermit2MismatchDelegate } from 'uniswap/src/features/smartWallet/mismatch/permit2MismatchDelegates'
+import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
+import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
+import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
 import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transactions/hooks/useGetGeneratePermitAsTransaction'
 import { prepareSwapFormState } from 'uniswap/src/features/transactions/types/transactionState'
 import { getLogger, logger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
-import { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { getDelegationService } from 'wallet/src/features/smartWallet/delegation'
 import { useShowSwapNetworkNotification } from 'wallet/src/features/transactions/swap/hooks/useShowSwapNetworkNotification'
@@ -47,7 +47,11 @@ function useWalletSigner(): ethers.Signer | undefined {
     signerManager
       .getSignerForAccount(account)
       .then(setSigner)
-      .catch((error) => logger.error(error, { tags: { file: 'WalletUniswapContext', function: 'useWalletSigner' } }))
+      .catch((error) =>
+        logger.error(error, {
+          tags: { file: 'WalletUniswapContext', function: 'useWalletSigner' },
+        }),
+      )
   }, [account, signerManager])
 
   return signer
@@ -77,9 +81,23 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     navigateToPoolDetails,
   } = useWalletNavigation()
   const showSwapNetworkNotification = useShowSwapNetworkNotification()
+  const setActiveChainId = useSetActiveChainId()
+
+  const onSwapChainsChanged = useEvent(
+    ({ chainId, outputChainId }: { chainId: UniverseChainId; outputChainId?: UniverseChainId }) => {
+      setActiveChainId(chainId)
+      showSwapNetworkNotification({ chainId, outputChainId })
+    },
+  )
 
   const navigateToSwapFromCurrencyIds = useCallback(
-    ({ inputCurrencyId, outputCurrencyId }: { inputCurrencyId?: string; outputCurrencyId?: string }) => {
+    ({
+      inputCurrencyId,
+      outputCurrencyId,
+    }: {
+      inputCurrencyId?: string
+      outputCurrencyId?: string
+    }) => {
       const initialState = prepareSwapFormState({
         inputCurrencyId,
         outputCurrencyId,
@@ -106,7 +124,8 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     appDispatch(
       pushNotification({
         type: AppNotificationType.Error,
-        errorMessage: 'UniswapX is not supported for this wallet. Connect a compatible wallet or switch network.',
+        errorMessage:
+          'UniswapX is not supported for this wallet. Connect a compatible wallet or switch network.',
       }),
     )
   })
@@ -153,7 +172,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
       getGeneratePermitAsTransaction={getGeneratePermitAsTransaction}
       handleOnPressUniswapXUnsupported={handleOnPressUniswapXUnsupported}
       getCanBatchTransactions={getCanBatchTransactions}
-      onSwapChainsChanged={showSwapNetworkNotification}
+      onSwapChainsChanged={onSwapChainsChanged}
     >
       {children}
     </UniswapProvider>
@@ -183,31 +202,48 @@ const MismatchContextWrapper = React.memo(function MismatchContextWrapper({
         // todo: implement
       }}
     >
+      <WalletDelegationActiveChainEffect defaultChainId={defaultChainId} />
       {children}
     </MismatchContextProvider>
   )
 })
 
+function WalletDelegationActiveChainEffect({
+  defaultChainId,
+}: {
+  defaultChainId: UniverseChainId
+}): null {
+  const activeChainId = useSelector(
+    (state: { delegation: { activeChainId?: number } }) => state.delegation.activeChainId,
+  )
+  const setActiveChainId = useSetActiveChainId()
+
+  useEffect(() => {
+    if (activeChainId === undefined) {
+      setActiveChainId(defaultChainId)
+    }
+  }, [activeChainId, defaultChainId, setActiveChainId])
+
+  return null
+}
+
 MismatchContextWrapper.displayName = 'MismatchContextWrapper'
 
-function useMismatchCallback(): (input: { chainId: UniverseChainId; address: string }) => Promise<boolean> {
-  const updateDelegateImplementationState = useUpdateDelegateImplementationState()
+function useMismatchCallback(): (input: {
+  chainIds: number[]
+  address: Address
+}) => Promise<Record<string, boolean>> {
   return useEvent(
-    async (input: { chainId: UniverseChainId; address: string }): Promise<boolean> =>
+    async (input: { chainIds: number[]; address: Address }): Promise<Record<string, boolean>> =>
       createHasMismatchUtil({
         logger: getLogger(),
-        delegationService: getDelegationService({
-          onDelegationDetected: (payload) => {
-            updateDelegateImplementationState({
-              chainId: String(payload.chainId),
-              delegateImplementationAddress: payload.delegateImplementationAddress,
-            })
-          },
-        }),
+        // Mismatch detection must not write Redux; SoT is check_delegation sync only.
+        delegationService: getDelegationService(),
         getIsAtomicBatchingSupported: async () => {
           // hardcoded to false for now
           return false
         },
-      })({ chainId: input.chainId as number, address: input.address as Address }),
+        shouldTreatAsMismatch: isPermit2MismatchDelegate,
+      })(input),
   )
 }

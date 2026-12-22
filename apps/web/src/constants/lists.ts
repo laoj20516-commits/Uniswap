@@ -1,7 +1,9 @@
 // Use local token list instead of external API
 // When BACKEND_BASE_URL is set, fetch list from backend (GET /api/lists/default); otherwise use /web/… mirrors.
 
+import { isNodeDevelopmentEnv } from 'utilities/src/environment/nodeProcessEnv'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+import { isLoopbackHttpOrigin } from 'utilities/src/format/isLoopbackHttpOrigin'
 
 /**
  * 与 `packages/routing-api/lib/cron/cache-token-lists.ts` 中 `TOKEN_LISTS` 保持一致（单一事实来源在 routing-api；此处为前端镜像）。
@@ -43,18 +45,12 @@ let backendBase =
       : ''
 
 // 开发环境：若 backend 是 localhost，用相对路径 /api/lists/default，走 setupProxy 代理，避免 https 或跨域
-const isDev = typeof process !== 'undefined' && process.env?.NODE_ENV === 'development'
+const isDev = isNodeDevelopmentEnv()
 function isLocalhostBase(base: string): boolean {
   if (!base || typeof base !== 'string') {
     return false
   }
-  const trimmed = base.replace(/\/$/, '').toLowerCase()
-  return (
-    trimmed.startsWith('http://localhost') ||
-    trimmed.startsWith('https://localhost') ||
-    trimmed.startsWith('http://127.0.0.1') ||
-    trimmed.startsWith('https://127.0.0.1')
-  )
+  return isLoopbackHttpOrigin(base.replace(/\/$/, ''))
 }
 const useRelativeListUrl = isDev && backendBase && isLocalhostBase(backendBase)
 

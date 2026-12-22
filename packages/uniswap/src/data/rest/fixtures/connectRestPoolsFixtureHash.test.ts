@@ -20,7 +20,9 @@ describe('connectRestPoolsFixtureHash', () => {
   })
 
   it('should sort object keys for stable stringify', () => {
-    expect(stableStringifyNormalizedJson({ b: 1, a: 2 })).toBe(stableStringifyNormalizedJson({ a: 2, b: 1 }))
+    expect(stableStringifyNormalizedJson({ b: 1, a: 2 })).toBe(
+      stableStringifyNormalizedJson({ a: 2, b: 1 }),
+    )
   })
 
   /**
@@ -59,6 +61,35 @@ describe('connectRestPoolsFixtureHash', () => {
         pageToken: 'page_0_20',
       }),
     ).toBe('ListPositions.94e70e0d02698a0b.json')
+  })
+
+  /** Parity with manifest `getPosition.chain1.v4EthUsdt.anvilE2e` (Playwright get_position.json). */
+  it('should match Node resolver basename for manifest V4 GetPosition sample', () => {
+    expect(
+      poolsUnaryFixtureBasename('GetPosition', {
+        chainId: 1,
+        protocolVersion: 'PROTOCOL_VERSION_V4',
+        tokenId: '1',
+        owner: '0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f',
+      }),
+    ).toBe('GetPosition.42f9b6052d39cc33.json')
+  })
+
+  /** Parity with manifest `listPositions.anvilE2e.chain1.open` (Pool / mini-portfolio open list). */
+  it('should match Node resolver basename for manifest Anvil ListPositions sample', () => {
+    expect(
+      poolsUnaryFixtureBasename('ListPositions', {
+        address: '0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f',
+        chainIds: [1],
+        positionStatuses: ['POSITION_STATUS_IN_RANGE', 'POSITION_STATUS_OUT_OF_RANGE'],
+        protocolVersions: [
+          'PROTOCOL_VERSION_V2',
+          'PROTOCOL_VERSION_V3',
+          'PROTOCOL_VERSION_V4',
+        ],
+        includeHidden: true,
+      }),
+    ).toBe('ListPositions.5dc9638e24c0fd1a.json')
   })
 
   it('should normalize nested address fields', () => {

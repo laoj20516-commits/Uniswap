@@ -1,4 +1,4 @@
-import { ethers } from 'hardhat'
+﻿import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, BigNumberish, constants } from 'ethers'
@@ -41,7 +41,6 @@ describe('UniswapV3Pool', () => {
 
   let token0: TestERC20
   let token1: TestERC20
-  let token2: TestERC20
 
   let factory: UniswapV3Factory
   let pool: MockTimeUniswapV3Pool
@@ -51,11 +50,8 @@ describe('UniswapV3Pool', () => {
   let swapToLowerPrice: SwapToPriceFunction
   let swapToHigherPrice: SwapToPriceFunction
   let swapExact0For1: SwapFunction
-  let swap0ForExact1: SwapFunction
   let swapExact1For0: SwapFunction
-  let swap1ForExact0: SwapFunction
 
-  let feeAmount: number
   let tickSpacing: number
 
   let minTick: number
@@ -71,7 +67,7 @@ describe('UniswapV3Pool', () => {
   })
 
   beforeEach('deploy fixture', async () => {
-    ;({ token0, token1, token2, factory, createPool, swapTargetCallee: swapTarget } = await loadFixture(poolFixture))
+    ;({ token0, token1, factory, createPool, swapTargetCallee: swapTarget } = await loadFixture(poolFixture))
 
     const oldCreatePool = createPool
     createPool = async (_feeAmount, _tickSpacing) => {
@@ -80,9 +76,7 @@ describe('UniswapV3Pool', () => {
         swapToLowerPrice,
         swapToHigherPrice,
         swapExact0For1,
-        swap0ForExact1,
         swapExact1For0,
-        swap1ForExact0,
         mint,
         flash,
       } = createPoolFunctions({
@@ -93,7 +87,6 @@ describe('UniswapV3Pool', () => {
       }))
       minTick = getMinTick(_tickSpacing)
       maxTick = getMaxTick(_tickSpacing)
-      feeAmount = _feeAmount
       tickSpacing = _tickSpacing
       return pool
     }

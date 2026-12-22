@@ -168,4 +168,21 @@ describe(getSwapFee, () => {
 
     expect(getSwapFee(quote)).toBeUndefined()
   })
+
+  it('should not fall back to portion fields when aggregatedOutputs omit recipients', () => {
+    const quote: DiscriminatedQuoteResponse = {
+      ...CLASSIC_QUOTE_RESPONSE,
+      quote: {
+        ...CLASSIC_QUOTE_RESPONSE.quote,
+        aggregatedOutputs: [
+          {
+            amount: '10000000000',
+            token: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+          },
+        ],
+      },
+    }
+
+    expect(getSwapFee(quote)).toBeUndefined()
+  })
 })

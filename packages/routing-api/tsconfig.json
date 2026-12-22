@@ -4,11 +4,6 @@
     "module": "esnext",
     "moduleResolution": "node",
     "baseUrl": ".",
-    "paths": {
-      "@laotl5342/permit2-sdk": ["../permit2-sdk/dist/index.d.ts"],
-      "@uniswap/token-lists": ["../token-lists/dist/index.d.ts"],
-      "@uniswap/trading-api-route-types": ["../trading-api-route-types/dist/index.d.ts"]
-    },
     "lib": ["ES2020"],
     "declaration": true,
     "esModuleInterop": true,

@@ -5,12 +5,19 @@ import {
   InteractiveToken,
   TokenStandard,
 } from 'pages/Landing/assets/approvedTokens'
+import { resolveLandingTokenLogoUrl } from 'pages/Landing/assets/resolveLandingTokenLogoUrl'
 import { Ticker } from 'pages/Landing/components/TokenCloud/Ticker'
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconCloud, ItemPoint } from 'uniswap/src/components/IconCloud/IconCloud'
 import { mixArrays } from 'uniswap/src/components/IconCloud/utils'
-const tokenList = mixArrays(approvedERC20, approvedERC721, 0.33) as InteractiveToken[]
+
+const tokenList = (mixArrays(approvedERC20, approvedERC721, 0.33) as InteractiveToken[]).map(
+  (token) => ({
+    ...token,
+    logoUrl: resolveLandingTokenLogoUrl(token.logoUrl),
+  }),
+)
 
 export function TokenCloud() {
 

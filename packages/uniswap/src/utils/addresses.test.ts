@@ -1,5 +1,6 @@
 import { SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2 } from 'uniswap/src/test/fixtures'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const SAMPLE_SEED_ADDRESS_1_WITH_SPACE = SAMPLE_SEED_ADDRESS_1 + ' '
 const ADDRESS_NO_PREFIX = '71C7656EC7ab88b098defB751B7401B5f6d8976F'
@@ -23,9 +24,12 @@ describe(getValidAddress, () => {
     ${{}}                                   | ${null}                                   | ${false} | ${'handles unexpected object'}
     ${{ meow: 'woof' }}                     | ${null}                                   | ${false} | ${'handles unexpected object'}
     ${true}                                 | ${null}                                   | ${false} | ${'handles unexpected boolean'}
-  `('$desc for checksum=$checksum $input should return $expected', async ({ input, expected, checksum }) => {
-    expect(getValidAddress(input, checksum)).toEqual(expected)
-  })
+  `(
+    '$desc for checksum=$checksum $input should return $expected',
+    async ({ input, expected, checksum }) => {
+      expect(getValidAddress(input, checksum)).toEqual(expected)
+    },
+  )
 })
 
 describe(areAddressesEqual, () => {
@@ -41,7 +45,19 @@ describe(areAddressesEqual, () => {
     ${SAMPLE_SEED_ADDRESS_1}               | ${SAMPLE_SEED_ADDRESS_2}                | ${false}
     ${SAMPLE_SEED_ADDRESS_1}               | ${INSAMPLE_SEED_ADDRESS_1_WRONG_LENGTH} | ${false}
     ${INSAMPLE_SEED_ADDRESS_1_BAD_PREFIX}  | ${INSAMPLE_SEED_ADDRESS_1_BAD_PREFIX}   | ${false}
-  `(`areAddressesEqual should be $expected for $addressA <-> $addressB`, async ({ addressA, addressB, expected }) => {
-    expect(areAddressesEqual(addressA, addressB)).toEqual(expected)
+  `(
+    `areAddressesEqual should be $expected for $addressA <-> $addressB`,
+    async ({ addressA, addressB, expected }) => {
+      expect(areAddressesEqual(addressA, addressB)).toEqual(expected)
+    },
+  )
+
+  it('should not log when comparing invalid addresses', () => {
+    const warnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
+    const nativePlaceholder = 'NATIVE' as Address
+    const ethSentinel = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as Address
+    expect(areAddressesEqual(nativePlaceholder, ethSentinel)).toBe(false)
+    expect(warnSpy).not.toHaveBeenCalled()
+    warnSpy.mockRestore()
   })
 })

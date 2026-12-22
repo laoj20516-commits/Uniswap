@@ -7,13 +7,15 @@ import { useTokenProjects } from 'uniswap/src/features/dataApi/tokenProjects'
 import { CurrencyInfo, PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { usePersistedError } from 'uniswap/src/features/dataApi/utils'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
 
 type Maybe<T> = T | null | undefined
 
 export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> {
   const { data: baseCurrencyInfos, loading, error, refetch } = useTokenProjects(currencyIds)
-  const persistedError = usePersistedError(loading, error instanceof ApolloError ? error : undefined)
+  const persistedError = usePersistedError(
+    loading,
+    error instanceof ApolloError ? error : undefined,
+  )
 
   // TokenProjects returns tokens on every network, so filter out native assets that have a
   // bridged version on other networks
@@ -39,7 +41,9 @@ export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> 
   return { data: filteredBaseCurrencyInfos, loading, error: persistedError, refetch }
 }
 
-export function currencyInfosToTokenOptions(currencyInfos?: Maybe<CurrencyInfo>[]): TokenOption[] | undefined {
+export function currencyInfosToTokenOptions(
+  currencyInfos?: Maybe<CurrencyInfo>[],
+): TokenOption[] | undefined {
   return currencyInfos
     ?.filter((cI): cI is CurrencyInfo => Boolean(cI))
     .map((currencyInfo) => ({

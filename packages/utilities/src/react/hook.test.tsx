@@ -71,7 +71,9 @@ describe('useAsyncData', () => {
     const asyncCallback = jest.fn().mockResolvedValue('data')
     const onCancel = jest.fn()
 
-    const { unmount, rerender, waitForNextUpdate } = renderHook(() => useAsyncData(asyncCallback, onCancel))
+    const { unmount, rerender, waitForNextUpdate } = renderHook(() =>
+      useAsyncData(asyncCallback, onCancel),
+    )
 
     await act(async () => {
       rerender()
@@ -134,9 +136,12 @@ describe('useAsyncData', () => {
 
   it('enters loading state and returns new callback result when the callback changes', async () => {
     const initialCallback = jest.fn().mockImplementation(() => createPromise('data1'))
-    const { rerender, result, waitForNextUpdate } = renderHook(({ asyncCallback }) => useAsyncData(asyncCallback), {
-      initialProps: { asyncCallback: initialCallback },
-    })
+    const { rerender, result, waitForNextUpdate } = renderHook(
+      ({ asyncCallback }) => useAsyncData(asyncCallback),
+      {
+        initialProps: { asyncCallback: initialCallback },
+      },
+    )
 
     expect(result.current).toEqual({ data: undefined, isLoading: true })
 

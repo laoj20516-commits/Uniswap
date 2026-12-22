@@ -48,7 +48,9 @@ export const hasConsecutiveRecentSwapsSelector: Selector<WalletState, boolean> =
     const sortedSwaps = [...swapTxs].sort((a, b) => b.addedTime - a.addedTime)
     const recentSwaps = sortedSwaps.slice(0, NUM_CONSECUTIVE_SWAPS)
     const mostRecentSwapTime = recentSwaps[0]?.addedTime
-    const mostRecentSwapLessThanMinAgo = Boolean(mostRecentSwapTime && Date.now() - mostRecentSwapTime < ONE_MINUTE_MS)
+    const mostRecentSwapLessThanMinAgo = Boolean(
+      mostRecentSwapTime && Date.now() - mostRecentSwapTime < ONE_MINUTE_MS,
+    )
 
     return (
       swapTxs.length >= NUM_CONSECUTIVE_SWAPS &&
@@ -85,13 +87,20 @@ export const appRatingStateSelector: Selector<
     appRatingFeedbackProvidedMsSelector,
     hasConsecutiveRecentSwapsSelector,
   ],
-  (appRatingProvidedMs, appRatingPromptedMs, appRatingFeedbackProvidedMs, consecutiveSwapsCondition) => {
+  (
+    appRatingProvidedMs,
+    appRatingPromptedMs,
+    appRatingFeedbackProvidedMs,
+    consecutiveSwapsCondition,
+  ) => {
     const hasPrompted = appRatingPromptedMs !== undefined
     const hasProvidedFeedback = appRatingFeedbackProvidedMs !== undefined
 
     // Check if enough time has passed since last prompt (when no feedback given)
     const hasPassedPromptDelay =
-      !hasProvidedFeedback && hasPrompted && Date.now() - appRatingPromptedMs > MIN_PROMPT_REMINDER_MS
+      !hasProvidedFeedback &&
+      hasPrompted &&
+      Date.now() - appRatingPromptedMs > MIN_PROMPT_REMINDER_MS
 
     // Check if enough time has passed since last feedback
     const hasPassedFeedbackDelay =

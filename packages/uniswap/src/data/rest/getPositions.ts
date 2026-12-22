@@ -1,7 +1,13 @@
 import { PartialMessage } from '@bufbuild/protobuf'
 import { ConnectError } from '@connectrpc/connect'
 import type { ConnectQueryKey } from '@connectrpc/connect-query'
-import { createQueryOptions, createInfiniteQueryOptions, disableQuery, useQuery as useConnectQuery } from '@connectrpc/connect-query'
+import {
+  createInfiniteQueryOptions,
+  createQueryOptions,
+  disableQuery,
+  useQuery as useConnectQuery,
+} from '@connectrpc/connect-query'
+import { Pair } from '@laotl5342/v2-sdk'
 import {
   InfiniteData,
   type QueryFunction,
@@ -12,7 +18,10 @@ import {
   useQueries,
   useQuery,
 } from '@tanstack/react-query'
-import { getPosition, listPositions } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
+import {
+  getPosition,
+  listPositions,
+} from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import {
   GetPositionRequest,
   GetPositionResponse,
@@ -20,10 +29,12 @@ import {
   ListPositionsResponse,
 } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { Pair } from '@laotl5342/v2-sdk'
 import { useMemo } from 'react'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
-import { poolsFixtureBasenameGetPosition, poolsFixtureBasenameListPositions } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
+import {
+  poolsFixtureBasenameGetPosition,
+  poolsFixtureBasenameListPositions,
+} from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
 import {
   fetchGetPositionFixtureByBasename,
   fetchListPositionsFixtureByBasename,
@@ -33,9 +44,13 @@ import {
   usePoolsRestFixtureBranch,
   useRestFixtureIndexState,
 } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+import { useListPositionsE2eTrace } from 'uniswap/src/data/rest/useListPositionsE2eTrace'
 import { SerializedToken } from 'uniswap/src/features/tokens/slice/types'
 import { deserializeToken } from 'uniswap/src/utils/currency'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * Options bundle from `createQueryOptions(getPosition, …)` — `queryFn` is keyed on
@@ -76,9 +91,13 @@ type GetPositionFixtureMissingQueryOptions = {
   enabled: boolean
 }
 
-type GetPositionFixtureQueryOptions = GetPositionFixtureOkQueryOptions | GetPositionFixtureMissingQueryOptions
+type GetPositionFixtureQueryOptions =
+  | GetPositionFixtureOkQueryOptions
+  | GetPositionFixtureMissingQueryOptions
 
-type GetPositionForPairQueryOptions = ConnectGetPositionQueryOptions | GetPositionFixtureQueryOptions
+type GetPositionForPairQueryOptions =
+  | ConnectGetPositionQueryOptions
+  | GetPositionFixtureQueryOptions
 
 function hasValidAddress(input?: PartialMessage<ListPositionsRequest>): boolean {
   return typeof input?.address === 'string' && input.address.trim().length > 0
@@ -101,7 +120,7 @@ function getPositionFixtureOrMissingQuery(
       queryKey: ['connectRestFixture', 'pools', 'GetPosition', basename],
       queryFn: (): Promise<GetPositionResponse> => fetchGetPositionFixtureByBasename(basename),
       staleTime: Number.POSITIVE_INFINITY,
-      gcTime: Number.POSITIVE_INFINITY,
+      gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
       retry: false,
       enabled: true,
     }
@@ -110,9 +129,19 @@ function getPositionFixtureOrMissingQuery(
 
   if (!!account && fixtureActive && isReady && (!basename || !inIndex)) {
     const out: GetPositionFixtureMissingQueryOptions = {
-      queryKey: ['connectRestFixture', 'pools', 'GetPosition', 'missing', basename, chainId, pairAddress],
+      queryKey: [
+        'connectRestFixture',
+        'pools',
+        'GetPosition',
+        'missing',
+        basename,
+        chainId,
+        pairAddress,
+      ],
       queryFn: async (): Promise<never> => {
-        throw new Error(`Missing pools fixture file in _fixture-index.json: ${basename ?? '(empty basename)'}`)
+        throw new Error(
+          `Missing pools fixture file in _fixture-index.json: ${basename ?? '(empty basename)'}`,
+        )
       },
       retry: false,
       enabled: true,
@@ -195,17 +224,15 @@ export function useGetPositionsQuery(
 ): UseQueryResult<ListPositionsResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, !disabled) && hasValidAddress(input)
   const basename = poolsFixtureBasenameListPositions(input)
-  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
-    basename,
-    liveEnabled,
-  )
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } =
+    usePoolsRestFixtureBranch(basename, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'ListPositions', basename],
     queryFn: () => fetchListPositionsFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
     placeholderData: keepPreviousData,
   })
@@ -226,10 +253,18 @@ export function useGetPositionsQuery(
     retry: false,
   })
 
-  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
-    ListPositionsResponse,
-    ConnectError
-  >
+  const result = (
+    useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery
+  ) as UseQueryResult<ListPositionsResponse, ConnectError>
+
+  useListPositionsE2eTrace({
+    input,
+    enabled: liveEnabled,
+    branch: useFixtureBranch ? 'fixture' : missingFixture ? 'missing_fixture' : 'live',
+    query: result,
+  })
+
+  return result
 }
 
 /**
@@ -270,7 +305,9 @@ export function useGetPositionsInfiniteQuery(
         return fetchListPositionsFixtureByBasename(bn)
       }
       if (fixtureActive && isReady) {
-        throw new Error(`Missing pools fixture file in _fixture-index.json: ${bn ?? '(empty basename)'}`)
+        throw new Error(
+          `Missing pools fixture file in _fixture-index.json: ${bn ?? '(empty basename)'}`,
+        )
       }
       const liveQueryFn = baseOpts.queryFn
       if (!liveQueryFn) {

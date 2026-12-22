@@ -1,11 +1,21 @@
 import { Token } from '@uniswap/sdk-core'
-import { flattenObjectOfObjects, sortKeysRecursively, unnestObject } from 'utilities/src/primitives/objects'
+import {
+  flattenObjectOfObjects,
+  sortKeysRecursively,
+  unnestObject,
+} from 'utilities/src/primitives/objects'
 
 const DAI = new Token(1, '0x6b175474e89094c44da98b954eedeac495271d0f', 18, 'DAI', 'Dai Stablecoin')
 
 const USDC = new Token(1, '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 6, 'USDC', 'USD//C')
 
-const USDC_ARBITRUM = new Token(42161, '0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', 6, 'USDC', 'USD//C')
+const USDC_ARBITRUM = new Token(
+  42161,
+  '0xff970a61a04b1ca14834a43f5de4533ebddb5cc8',
+  6,
+  'USDC',
+  'USD//C',
+)
 
 describe(flattenObjectOfObjects, () => {
   it('correctly flattens', () => {
@@ -75,6 +85,8 @@ describe(sortKeysRecursively, () => {
       b: 1,
     }
     const result = JSON.stringify(sortKeysRecursively(obj))
-    expect(result).toBe(`{"a":{"c":{"a":{"x":{"a":"blah","b":"test","x":null}},"z":10},"d":{"a":1,"b":2}},"b":1}`)
+    expect(result).toBe(
+      `{"a":{"c":{"a":{"x":{"a":"blah","b":"test","x":null}},"z":10},"d":{"a":1,"b":2}},"b":1}`,
+    )
   })
 })

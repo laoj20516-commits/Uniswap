@@ -2,7 +2,6 @@ import { cloneDeep } from '@apollo/client/utilities'
 import EventEmitter from 'eventemitter3'
 import { getOrderedConnectedAddresses, isConnectedAccount } from 'src/app/features/dapp/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import type { Address } from 'viem'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 
 const STATE_STORAGE_KEY = 'dappState'
@@ -42,7 +41,8 @@ async function init(): Promise<void> {
 }
 
 async function initInternal(): Promise<void> {
-  state = (await chrome.storage.local.get([STATE_STORAGE_KEY]))?.[STATE_STORAGE_KEY] || initialDappState
+  state =
+    (await chrome.storage.local.get([STATE_STORAGE_KEY]))?.[STATE_STORAGE_KEY] || initialDappState
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local' || !changes[STATE_STORAGE_KEY]) {
@@ -117,7 +117,11 @@ function updateDappConnectedAddress(address: Address): void {
  * @param property - key of dapp property to update
  * @param value - new value for the property
  */
-function updateDappProperty<T extends keyof DappInfo>(dappUrl: string, property: T, value?: DappInfo[T]): void {
+function updateDappProperty<T extends keyof DappInfo>(
+  dappUrl: string,
+  property: T,
+  value?: DappInfo[T],
+): void {
   const info = state?.[dappUrl]
 
   if (!info) {
@@ -168,7 +172,11 @@ function updateDappLatestChainId(dappUrl: string, chainId: UniverseChainId): voi
   queueDappStateSync()
 }
 
-function saveDappActiveAccount(dappUrl: string, account: Account, initialProperties?: Partial<DappInfo>): void {
+function saveDappActiveAccount(
+  dappUrl: string,
+  account: Account,
+  initialProperties?: Partial<DappInfo>,
+): void {
   // Never directly mutate state, as some of its fields could have `writable: false`
   state = {
     ...state,
@@ -226,7 +234,11 @@ function removeAccountDappConnections(account: Account): void {
  * @param account - the account to remove from the target dapp; if undefined, all accounts will be removed
  * @returns the updated state
  */
-function removeDappConnectionHelper(initialState: DappState, dappUrl: string, account?: Account): DappState {
+function removeDappConnectionHelper(
+  initialState: DappState,
+  dappUrl: string,
+  account?: Account,
+): DappState {
   const newState = cloneDeep(initialState)
   const dappInfo = newState[dappUrl]
 

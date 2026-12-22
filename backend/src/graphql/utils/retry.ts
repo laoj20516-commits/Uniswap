@@ -32,7 +32,11 @@ function isRetryableError(error: unknown): boolean {
     if ('isAxiosError' in error && error.isAxiosError) {
       const axiosError = error as { code?: string; response?: { status?: number } }
       // Network errors or timeouts
-      if (axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT' || axiosError.code === 'ENOTFOUND') {
+      if (
+        axiosError.code === 'ECONNABORTED' ||
+        axiosError.code === 'ETIMEDOUT' ||
+        axiosError.code === 'ENOTFOUND'
+      ) {
         return true
       }
       // 5xx server errors (retryable)
@@ -62,10 +66,46 @@ function isRetryableError(error: unknown): boolean {
   return false
 }
 
+export type RetryClassification = 'retryable' | 'non_retryable'
+
+/** Classify axios/network errors for retry policy (GraphQL upstream, etc.). */
+export function classifyRetryability(error: unknown): RetryClassification {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'isAxiosError' in error &&
+    (error as { isAxiosError: boolean }).isAxiosError
+  ) {
+    const axiosError = error as { code?: string; response?: { status?: number }; message?: string }
+    if (
+      axiosError.code === 'ECONNABORTED' ||
+      axiosError.code === 'ETIMEDOUT' ||
+      axiosError.code === 'ENOTFOUND'
+    ) {
+      return 'retryable'
+    }
+    const status = axiosError.response?.status
+    if (status === 429 || (status != null && status >= 500)) {
+      return 'retryable'
+    }
+    if (status != null && status >= 400 && status < 500) {
+      return 'non_retryable'
+    }
+    const message = (axiosError.message ?? '').toLowerCase()
+    if (message.includes('certificate') || message.includes('self signed')) {
+      return 'non_retryable'
+    }
+  }
+  return isRetryableError(error) ? 'retryable' : 'non_retryable'
+}
+
 /**
  * Calculate delay with exponential backoff and jitter
  */
-function calculateDelay(attempt: number, options: Required<Omit<RetryOptions, 'retryableErrors' | 'onRetry'>>): number {
+function calculateDelay(
+  attempt: number,
+  options: Required<Omit<RetryOptions, 'retryableErrors' | 'onRetry'>>,
+): number {
   const exponentialDelay = options.initialDelay * Math.pow(options.backoffMultiplier, attempt - 1)
   const delay = Math.min(exponentialDelay, options.maxDelay)
 
@@ -99,7 +139,7 @@ function sleep(ms: number): Promise<void> {
  */
 export async function retryWithBackoff<T>(
   fn: () => Promise<T>,
-  options: RetryOptions = {}
+  options: RetryOptions = {},
 ): Promise<T> {
   const opts: Required<Omit<RetryOptions, 'retryableErrors' | 'onRetry'>> = {
     ...DEFAULT_OPTIONS,
@@ -131,7 +171,10 @@ export async function retryWithBackoff<T>(
 
         // Include axios error details if available
         if (error && typeof error === 'object' && 'isAxiosError' in error && error.isAxiosError) {
-          const axiosError = error as { response?: { status?: number; statusText?: string }; code?: string }
+          const axiosError = error as {
+            response?: { status?: number; statusText?: string }
+            code?: string
+          }
           if (axiosError.response) {
             errorDetails.status = axiosError.response.status
             errorDetails.statusText = axiosError.response.statusText
@@ -166,12 +209,15 @@ export async function retryWithBackoff<T>(
         onRetry(attempt, error)
       }
 
-      getLogger().debug(`Retry: Attempt ${attempt}/${opts.maxAttempts} failed, retrying in ${delay.toFixed(0)}ms`, {
-        attempt,
-        maxAttempts: opts.maxAttempts,
-        delay: Math.round(delay),
-        error: error instanceof Error ? error.message : String(error),
-      })
+      getLogger().debug(
+        `Retry: Attempt ${attempt}/${opts.maxAttempts} failed, retrying in ${delay.toFixed(0)}ms`,
+        {
+          attempt,
+          maxAttempts: opts.maxAttempts,
+          delay: Math.round(delay),
+          error: error instanceof Error ? error.message : String(error),
+        },
+      )
 
       await sleep(delay)
     }
@@ -197,11 +243,10 @@ export async function retryWithBackoff<T>(
 export async function retryWithCondition<T>(
   fn: () => Promise<T>,
   condition: (error: unknown) => boolean,
-  options: Omit<RetryOptions, 'retryableErrors'> = {}
+  options: Omit<RetryOptions, 'retryableErrors'> = {},
 ): Promise<T> {
   return retryWithBackoff(fn, {
     ...options,
     retryableErrors: condition,
   })
 }
-

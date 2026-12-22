@@ -3,10 +3,13 @@ import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { useAccount } from 'hooks/useAccount'
 import { useIsUniExtensionConnected } from 'hooks/useIsUniExtensionConnected'
 import userEvent from '@testing-library/user-event'
+import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
+import { createMockMediaAtBreakpoint, createMockMediaState } from 'test-utils/mockMediaSize'
 import { mocked } from 'test-utils/mocked'
 import { fireEvent, screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { useMedia } from 'ui/src/tamagui/useMedia'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 jest.mock('components/AccountDrawer/MiniPortfolio/hooks', () => ({
   ...jest.requireActual('components/AccountDrawer/MiniPortfolio/hooks'),
@@ -35,20 +38,14 @@ describe('AccountDrawer tests', () => {
     open.mockReset()
     toggle.mockReset()
     mocked(useAccountDrawer).mockReturnValue({ isOpen: true, close, open, toggle })
-    mocked(useAccount).mockReturnValue({ isConnected: true, address: '0x1' } as any)
+    mocked(useAccount).mockReturnValue(
+      createMockAppAccountConnected({
+        address: '0x0000000000000000000000000000000000000001',
+        chainId: UniverseChainId.Mainnet,
+      }),
+    )
     mocked(useIsUniExtensionConnected).mockReturnValue(true)
-    mocked(useMedia).mockReturnValue({
-      xxs: false,
-      xs: false,
-      sm: false,
-      md: true,
-      lg: true,
-      xl: true,
-      xxl: true,
-      xxxl: true,
-      short: false,
-      midHeight: false,
-    })
+    mocked(useMedia).mockReturnValue(createMockMediaAtBreakpoint('md'))
   })
 
   it('renders account drawer container', async () => {
@@ -60,18 +57,7 @@ describe('AccountDrawer tests', () => {
   it('closes side drawer when pressing close button', async () => {
     const user = userEvent.setup()
     mocked(useIsUniExtensionConnected).mockReturnValue(false)
-    mocked(useMedia).mockReturnValue({
-      xxs: false,
-      xs: true,
-      sm: true,
-      md: false,
-      lg: false,
-      xl: false,
-      xxl: false,
-      xxxl: false,
-      short: false,
-      midHeight: false,
-    })
+    mocked(useMedia).mockReturnValue(createMockMediaState({ xs: true, sm: true }))
 
     await renderAndFlush(<AccountDrawer />)
 

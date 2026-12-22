@@ -11,11 +11,13 @@ import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { zIndexes } from 'ui/src/theme'
 import { Button, Flex, ModalCloseIcon, Text } from 'ui/src'
+import { useMergeRefWithDomDataTestId } from 'ui/src/utils/useMergeRefWithDomDataTestId'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
 
 const DetailsFooter = styled.div<{ show: boolean }>`
@@ -56,6 +58,7 @@ export default function UnsupportedCurrencyFooter({
   const { t } = useTranslation()
   const { chainId } = useAccount()
   const [showDetails, setShowDetails] = useState(false)
+  const readMoreButtonRef = useMergeRefWithDomDataTestId(undefined, TestID.ReadMoreButton)
 
   const tokens =
     chainId && currencies
@@ -78,7 +81,10 @@ export default function UnsupportedCurrencyFooter({
               <ThemedText.DeprecatedMediumHeader>
                 <Trans i18nKey="common.unsupportedAsset_other" />
               </ThemedText.DeprecatedMediumHeader>
-              <ModalCloseIcon onClose={() => setShowDetails(false)} testId="close-icon" />
+              <ModalCloseIcon
+                onClose={() => setShowDetails(false)}
+                testId={TestID.UnsupportedCurrencyModalClose}
+              />
             </Flex>
             {tokens.map((token) => {
               return (
@@ -99,9 +105,9 @@ export default function UnsupportedCurrencyFooter({
       </Modal>
       <Flex centered>
         <Button
+          ref={readMoreButtonRef}
           emphasis="secondary"
           onPress={() => setShowDetails(true)}
-          data-testid="read-more-button"
         >
           {t('swap.unsupportedAssets.readMore')}
         </Button>
@@ -121,7 +127,7 @@ function UnsupportedTokenCard({ token, chainId }: { token?: Token; chainId?: Uni
   }
 
   return (
-    <OutlineCard key={token?.address?.concat('not-supported')} data-testid="unsupported-token-card">
+    <OutlineCard key={token?.address?.concat('not-supported')} data-testid={TestID.UnsupportedTokenCard}>
       <AutoColumn gap="10px">
         <Flex row flexWrap="wrap" alignItems="center" gap={5}>
           <CurrencyLogo currency={token} size={24} />

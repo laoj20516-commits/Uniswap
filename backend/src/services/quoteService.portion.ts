@@ -16,7 +16,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 
 const ENV_PREFIX = 'QUOTE_SERVICE_'
-const BASIS_POINTS = 10_000
+export const PORTION_BASIS_POINTS = 10_000
 
 /** 对外文档用：完整环境变量名。 */
 export const INTEGRATOR_PORTION_ENV = {
@@ -67,9 +67,9 @@ export function parseIntegratorPortionConfig(): IntegratorPortionConfig {
   }
 
   const bps = parseEnvInt(INTEGRATOR_PORTION_ENV.BIPS, 0)
-  if (bps > BASIS_POINTS) {
+  if (bps > PORTION_BASIS_POINTS) {
     warnings.push(
-      `${INTEGRATOR_PORTION_ENV.BIPS}=${bps} exceeds ${BASIS_POINTS}; integrator portion disabled.`,
+      `${INTEGRATOR_PORTION_ENV.BIPS}=${bps} exceeds ${PORTION_BASIS_POINTS}; integrator portion disabled.`,
     )
     return { active: false, bips: 0, recipient: undefined, warnings }
   }
@@ -116,9 +116,9 @@ export function validateIntegratorPortionEnvForStartup(): IntegratorPortionStart
   const bps = parseEnvInt(INTEGRATOR_PORTION_ENV.BIPS, 0)
   const recipient = process.env[INTEGRATOR_PORTION_ENV.RECIPIENT]?.trim() ?? ''
 
-  if (bps > BASIS_POINTS) {
+  if (bps > PORTION_BASIS_POINTS) {
     errors.push(
-      `${INTEGRATOR_PORTION_ENV.BIPS} must be between 0 and ${BASIS_POINTS} (got ${bps})`,
+      `${INTEGRATOR_PORTION_ENV.BIPS} must be between 0 and ${PORTION_BASIS_POINTS} (got ${bps})`,
     )
   }
   if (bps > 0 && (!recipient || !isValidEvmAddress(recipient))) {
@@ -130,24 +130,42 @@ export function validateIntegratorPortionEnvForStartup(): IntegratorPortionStart
   return { ok: errors.length === 0, errors, warnings }
 }
 
-export function computeClassicPortionFields(
-  quoteOutputRaw: string,
-  tokenOutDecimals: number,
-): {
+export type ClassicPortionFields = {
   portionBips: number
   portionAmount: string
   portionRecipient: string
   portionAmountDecimals: string
-} {
-  const cfg = parseIntegratorPortionConfig()
-  const decimalsStr = tokenOutDecimals.toString()
+}
 
-  const zeroFee = (): ReturnType<typeof computeClassicPortionFields> => ({
+export function zeroClassicPortionFields(tokenOutDecimals: number): ClassicPortionFields {
+  return {
     portionBips: 0,
     portionAmount: '0',
     portionRecipient: DEFAULT_CLASSIC_PORTION_RECIPIENT_ZERO_FEE,
-    portionAmountDecimals: decimalsStr,
-  })
+    portionAmountDecimals: tokenOutDecimals.toString(),
+  }
+}
+
+export function isClassicPortionActive(fields: {
+  portionBips?: number | null
+  portionAmount?: string | null
+  portionRecipient?: string | null
+}): boolean {
+  return (
+    Number(fields.portionBips) > 0 &&
+    Boolean(fields.portionAmount) &&
+    fields.portionAmount !== '0' &&
+    Boolean(fields.portionRecipient) &&
+    fields.portionRecipient !== DEFAULT_CLASSIC_PORTION_RECIPIENT_ZERO_FEE
+  )
+}
+
+export function computeClassicPortionFields(
+  quoteOutputRaw: string,
+  tokenOutDecimals: number,
+): ClassicPortionFields {
+  const cfg = parseIntegratorPortionConfig()
+  const zeroFee = (): ClassicPortionFields => zeroClassicPortionFields(tokenOutDecimals)
 
   if (!cfg.active || !cfg.recipient) {
     return zeroFee()
@@ -164,7 +182,7 @@ export function computeClassicPortionFields(
     if (out.lte(0)) {
       return zeroFee()
     }
-    const feeAmt = out.mul(bps).div(BASIS_POINTS)
+    const feeAmt = out.mul(bps).div(PORTION_BASIS_POINTS)
     if (feeAmt.lte(0)) {
       return zeroFee()
     }
@@ -172,9 +190,137 @@ export function computeClassicPortionFields(
       portionBips: bps,
       portionAmount: feeAmt.toString(),
       portionRecipient: recipient,
-      portionAmountDecimals: decimalsStr,
+      portionAmountDecimals: tokenOutDecimals.toString(),
     }
   } catch {
     return zeroFee()
   }
+}
+
+/**
+ * Slippage percent (e.g. 2.5) → bips (250). Invalid → 0.
+ */
+export function classicSlippagePercentToBips(slippagePercent?: number | null): number {
+  if (slippagePercent == null || !Number.isFinite(slippagePercent) || slippagePercent < 0) {
+    return 0
+  }
+  return Math.min(PORTION_BASIS_POINTS, Math.max(0, Math.round(slippagePercent * 100)))
+}
+
+function applySlippageMinAmount(amountRaw: string, slippageBips: number): string {
+  try {
+    const amount = BigNumber.from(amountRaw)
+    if (amount.lte(0) || slippageBips <= 0) {
+      return amountRaw
+    }
+    const bips = Math.min(PORTION_BASIS_POINTS, Math.max(0, Math.floor(slippageBips)))
+    return amount.mul(PORTION_BASIS_POINTS - bips).div(PORTION_BASIS_POINTS).toString()
+  } catch {
+    return amountRaw
+  }
+}
+
+export type ClassicAggregatedOutput = {
+  token: string
+  amount: string
+  recipient: string
+  bps: number
+  minAmount: string
+}
+
+/**
+ * Production Trading API shape for classic `aggregatedOutputs` (see getSwapFee.test.ts / OpenAPI):
+ * - No fee: one row — full output to swapper at 10000 bps + minAmount
+ * - With fee (EXACT_INPUT): swapper net (gross − portion) + fee row; amounts do not double-count
+ * - With fee (EXACT_OUTPUT): swapper = requested out, fee = portionAmount (route target elevated separately)
+ *
+ * Never emits token+amount-only rows. Fee without a valid swapper degrades to zero-fee complete row
+ * only when a fallbackSwapper is provided; otherwise returns [].
+ */
+export function buildClassicAggregatedOutputs(params: {
+  tokenOut: string
+  /** EXACT_INPUT: gross pool out; EXACT_OUTPUT: requested user out */
+  outputAmountRaw: string
+  swapper?: string | null
+  /** Used when swapper missing so we never emit incomplete rows (e.g. UNCONNECTED_ADDRESS). */
+  fallbackSwapper?: string | null
+  portionBips: number
+  portionAmount: string
+  portionRecipient: string
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  /** Slippage as percent (2.5) or already as bips when `slippageIsBips` */
+  slippagePercent?: number | null
+  slippageBips?: number | null
+}): ClassicAggregatedOutput[] {
+  const swapperCandidate =
+    typeof params.swapper === 'string' && isValidEvmAddress(params.swapper)
+      ? params.swapper
+      : typeof params.fallbackSwapper === 'string' && isValidEvmAddress(params.fallbackSwapper)
+        ? params.fallbackSwapper
+        : undefined
+
+  if (!swapperCandidate) {
+    return []
+  }
+
+  const slippageBips =
+    params.slippageBips != null && Number.isFinite(params.slippageBips)
+      ? Math.min(PORTION_BASIS_POINTS, Math.max(0, Math.floor(params.slippageBips)))
+      : classicSlippagePercentToBips(params.slippagePercent)
+
+  const tradeType = params.tradeType ?? 'EXACT_INPUT'
+  const hasFee =
+    isClassicPortionActive({
+      portionBips: params.portionBips,
+      portionAmount: params.portionAmount,
+      portionRecipient: params.portionRecipient,
+    }) && isValidEvmAddress(params.portionRecipient)
+
+  // Fee without a valid primary swapper → zero-fee complete shape (never incomplete rows).
+  const chargeFee = hasFee && typeof params.swapper === 'string' && isValidEvmAddress(params.swapper)
+
+  if (!chargeFee) {
+    const amount = params.outputAmountRaw
+    return [
+      {
+        token: params.tokenOut,
+        amount,
+        recipient: swapperCandidate,
+        bps: PORTION_BASIS_POINTS,
+        minAmount: applySlippageMinAmount(amount, slippageBips),
+      },
+    ]
+  }
+
+  const portionBips = Math.min(PORTION_BASIS_POINTS, Math.max(0, Math.floor(params.portionBips)))
+  let swapperAmount: string
+  try {
+    const gross = BigNumber.from(params.outputAmountRaw)
+    const fee = BigNumber.from(params.portionAmount)
+    if (tradeType === 'EXACT_OUTPUT') {
+      swapperAmount = gross.toString()
+    } else {
+      // EXACT_INPUT: net to user = gross − fee (PAY_PORTION of gross)
+      swapperAmount = gross.gt(fee) ? gross.sub(fee).toString() : '0'
+    }
+  } catch {
+    swapperAmount = params.outputAmountRaw
+  }
+
+  return [
+    {
+      token: params.tokenOut,
+      amount: swapperAmount,
+      recipient: params.swapper as string,
+      bps: PORTION_BASIS_POINTS - portionBips,
+      minAmount: applySlippageMinAmount(swapperAmount, slippageBips),
+    },
+    {
+      token: params.tokenOut,
+      amount: params.portionAmount,
+      recipient: params.portionRecipient,
+      bps: portionBips,
+      minAmount: params.portionAmount,
+    },
+  ]
 }

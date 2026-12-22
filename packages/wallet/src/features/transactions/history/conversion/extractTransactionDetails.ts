@@ -96,7 +96,9 @@ export default function extractTransactionDetails(
   }
 
   const networkFee =
-    chainId && transaction.details.networkFee?.quantity && transaction.details.networkFee?.tokenSymbol
+    chainId &&
+    transaction.details.networkFee?.quantity &&
+    transaction.details.networkFee?.tokenSymbol
       ? {
           quantity: transaction.details.networkFee.quantity,
           tokenSymbol: transaction.details.networkFee.tokenSymbol,
@@ -107,12 +109,18 @@ export default function extractTransactionDetails(
       : undefined
 
   return {
-    routing: transaction.details.type === RemoteTransactionType.SwapOrder ? Routing.DUTCH_V2 : Routing.CLASSIC,
+    routing:
+      transaction.details.type === RemoteTransactionType.SwapOrder
+        ? Routing.DUTCH_V2
+        : Routing.CLASSIC,
     id: transaction.details.hash,
     chainId,
     hash: transaction.details.hash,
     addedTime: transaction.timestamp * 1000, // convert to ms
-    status: remoteTxStatusToLocalTxStatus(transaction.details.type, transaction.details.transactionStatus),
+    status: remoteTxStatusToLocalTxStatus(
+      transaction.details.type,
+      transaction.details.transactionStatus,
+    ),
     from: transaction.details.from as Address,
     typeInfo,
     options: { request: {} }, // Empty request is okay, gate re-submissions on txn type and status.

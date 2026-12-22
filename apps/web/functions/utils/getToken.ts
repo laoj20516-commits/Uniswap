@@ -1,38 +1,30 @@
-import { formatTokenMetatagTitleName } from '../../src/shared-cloud/metatags'
+import { isInvalidExploreTokenMetaPath } from 'shared-cloud/metaPathValidation'
 import {
-  Chain,
-  TokenWebDocument,
-  TokenWebQuery,
-} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+  exploreUrlParamToGraphqlChain,
+  tokenGraphqlAddressFromPath,
+} from 'shared-cloud/cloudApiPaths'
+import { formatTokenMetatagTitleName } from '../../src/shared-cloud/metatags'
+import { TokenWebDocument, TokenWebQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Data } from './cache'
-import { NATIVE_CHAIN_ID } from '../../src/constants/tokens'
 import { getFunctionsApolloClient } from '../client'
-
-const convertTokenAddress = (networkName: string, tokenAddress: string) => {
-  if (tokenAddress === NATIVE_CHAIN_ID) {
-    switch (networkName) {
-      case Chain.Celo:
-        return '0x471EcE3750Da237f93B8E339c536989b8978a438'
-      case Chain.Polygon:
-        return '0x0000000000000000000000000000000000001010'
-      default:
-        return undefined
-    }
-  }
-  return tokenAddress
-}
+import { resolveAbsoluteAssetUrl } from './resolveAbsoluteAssetUrl'
 
 export default async function getToken(networkName: string, tokenAddress: string, url: string) {
+  if (isInvalidExploreTokenMetaPath(networkName, tokenAddress)) {
+    return undefined
+  }
+  const gqlChain = exploreUrlParamToGraphqlChain(networkName)
+  if (!gqlChain) {
+    return undefined
+  }
   const origin = new URL(url).origin
   const client = getFunctionsApolloClient(origin)
   const image = origin + '/api/image/tokens/' + networkName + '/' + tokenAddress
-  const uppercaseNetworkName = networkName.toUpperCase()
-  const convertedTokenAddress = convertTokenAddress(uppercaseNetworkName, tokenAddress)
   const { data } = await client.query<TokenWebQuery>({
     query: TokenWebDocument,
     variables: {
-      chain: uppercaseNetworkName,
-      address: convertedTokenAddress,
+      chain: gqlChain,
+      address: tokenGraphqlAddressFromPath(networkName, tokenAddress),
     },
   })
   const asset = data?.token
@@ -49,7 +41,7 @@ export default async function getToken(networkName: string, tokenAddress: string
     tokenData: {
       symbol: asset.symbol ?? 'UNK',
     },
-    ogImage: asset.project?.logo?.url,
+    ogImage: resolveAbsoluteAssetUrl(origin, asset.project?.logo?.url),
     name: asset.name ?? 'Token',
   }
   return formattedAsset

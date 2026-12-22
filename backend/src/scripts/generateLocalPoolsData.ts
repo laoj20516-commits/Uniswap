@@ -70,6 +70,7 @@ import { cleanFeeTier } from '../graphql/utils/cleanup.js'
 import { sanitizeAddress } from '../graphql/utils/validation.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 import { normalizeLocalPoolV3V4TickInPlace, toBigIntSafeString } from '../services/quoteService.calculations.js'
+import { readSubgraphEntityVolume24hUsd } from '../graphql/utils/poolVolumeUsd.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -489,6 +490,50 @@ function normalizeTimestamp(timestamp: number | string | undefined | null): numb
   return getCurrentUnixTimestamp()
 }
 
+type SubgraphDayVolumeRow = {
+  volumeUSD?: string | number
+  dailyVolumeUSD?: string | number
+}
+
+type SubgraphVolumeEntity = {
+  poolDayData?: SubgraphDayVolumeRow[] | null
+  pairHourData?: Array<{ hourlyVolumeUSD?: string | number }> | null
+}
+
+/**
+ * Subgraph Pool/Pair.volumeUSD is lifetime cumulative — 24h volume comes from latest day bucket.
+ */
+function buildLocalPoolVolumeAmountFields(
+  idPrefix: string,
+  cumulativeVolumeUsd: number,
+  subgraphEntity?: SubgraphVolumeEntity | null,
+): Pick<LocalPoolDataSource, 'volumeUSD' | 'volume24h' | 'volume30d'> {
+  const volume24hUsd = readSubgraphEntityVolume24hUsd(subgraphEntity) ?? 0
+  const fields: Pick<LocalPoolDataSource, 'volumeUSD' | 'volume24h' | 'volume30d'> = {
+    volumeUSD: {
+      __typename: 'Amount',
+      id: `${idPrefix}_volumeUSD`,
+      value: cumulativeVolumeUsd,
+      currency: CurrencyEnum.Usd,
+    },
+  }
+  if (volume24hUsd > 0) {
+    fields.volume24h = {
+      __typename: 'Amount',
+      id: `${idPrefix}:volume24h`,
+      value: volume24hUsd,
+      currency: CurrencyEnum.Usd,
+    }
+    fields.volume30d = {
+      __typename: 'Amount',
+      id: `${idPrefix}_volume30d`,
+      value: volume24hUsd * 30,
+      currency: CurrencyEnum.Usd,
+    }
+  }
+  return fields
+}
+
 /**
  * Transform V2 pair data to LocalPool format
  */
@@ -546,26 +591,7 @@ function transformV2Pair(pair: any, chain: Chain, chainId: number): LocalPool | 
     token0Price: pair.token0.priceUSD ? extractNumericValue(pair.token0.priceUSD) : undefined,
     token1Price: pair.token1.priceUSD ? extractNumericValue(pair.token1.priceUSD) : undefined,
     txCount: pair.txCount || 0,
-    volumeUSD: {
-      __typename: 'Amount',
-      id: `${poolAddress}_volumeUSD`,
-      value: extractNumericValue(pair.volumeUSD),
-      currency: CurrencyEnum.Usd,
-    },
-    volume30d: (() => {
-      const volume24h = extractNumericValue(pair.volumeUSD)
-      // Calculate 30-day volume from 24h volume: volume24h * 30
-      // This is an estimate assuming consistent daily volume
-      const volume30d = volume24h > 0 ? volume24h * 30 : undefined
-      return volume30d !== undefined && volume30d > 0
-        ? {
-            __typename: 'Amount' as const,
-            id: `${poolAddress}_volume30d`,
-            value: volume30d,
-            currency: CurrencyEnum.Usd,
-          }
-        : undefined
-    })(),
+    ...buildLocalPoolVolumeAmountFields(poolAddress, extractNumericValue(pair.volumeUSD), pair),
     totalValueLockedUSD: {
       __typename: 'Amount',
       id: `${poolAddress}_tvlUSD`,
@@ -667,26 +693,7 @@ function transformV3Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     token0Price: poolToken0PriceNum,
     token1Price: poolToken1PriceNum,
     txCount: pool.txCount || 0,
-    volumeUSD: {
-      __typename: 'Amount',
-      id: `${poolAddress}_volumeUSD`,
-      value: parseFloat(pool.volumeUSD || '0'),
-      currency: CurrencyEnum.Usd,
-    },
-    volume30d: (() => {
-      const volume24h = parseFloat(pool.volumeUSD || '0')
-      // Calculate 30-day volume from 24h volume: volume24h * 30
-      // This is an estimate assuming consistent daily volume
-      const volume30d = volume24h > 0 ? volume24h * 30 : undefined
-      return volume30d !== undefined && volume30d > 0
-        ? {
-            __typename: 'Amount' as const,
-            id: `${poolAddress}_volume30d`,
-            value: volume30d,
-            currency: CurrencyEnum.Usd,
-          }
-        : undefined
-    })(),
+    ...buildLocalPoolVolumeAmountFields(poolAddress, parseFloat(pool.volumeUSD || '0'), pool),
     totalValueLockedUSD: {
       __typename: 'Amount',
       id: `${poolAddress}_tvlUSD`,
@@ -823,26 +830,7 @@ function transformV4Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     token0Price: poolToken0PriceNumV4,
     token1Price: poolToken1PriceNumV4,
     txCount: pool.txCount || 0,
-    volumeUSD: {
-      __typename: 'Amount',
-      id: `${poolId}_volumeUSD`,
-      value: parseFloat(pool.volumeUSD || '0'),
-      currency: CurrencyEnum.Usd,
-    },
-    volume30d: (() => {
-      const volume24h = parseFloat(pool.volumeUSD || '0')
-      // Calculate 30-day volume from 24h volume: volume24h * 30
-      // This is an estimate assuming consistent daily volume
-      const volume30d = volume24h > 0 ? volume24h * 30 : undefined
-      return volume30d !== undefined && volume30d > 0
-        ? {
-            __typename: 'Amount' as const,
-            id: `${poolId}_volume30d`,
-            value: volume30d,
-            currency: CurrencyEnum.Usd,
-          }
-        : undefined
-    })(),
+    ...buildLocalPoolVolumeAmountFields(poolId, parseFloat(pool.volumeUSD || '0'), pool),
     totalValueLockedUSD: {
       __typename: 'Amount',
       id: `${poolId}_tvlUSD`,
@@ -1181,7 +1169,16 @@ async function probeV2Subgraph(
       })
       return true
     } catch {
-      return false
+      try {
+        await chainClient.query({
+          query: GET_TOP_V2_PAIRS_SIMPLE_QUERY,
+          variables: { first: 1, skip: 0 },
+          fetchPolicy: 'network-only',
+        })
+        return true
+      } catch {
+        return false
+      }
     }
   }
 }
@@ -1239,8 +1236,9 @@ async function fetchPoolsForChain(
     if (protocolVersion === 'V2') {
       const probeOk = await probeV2Subgraph(chainClient, chain)
       if (!probeOk) {
-        getLogger().debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pairs fetch`)
-        return { pools: [], pruneChainProtocolIfEmpty: false }
+        getLogger().debug(
+          `V2 subgraph probe failed for ${chain} (chainId: ${chainId}), attempting pairs list anyway`,
+        )
       }
 
       let result: Awaited<ReturnType<typeof chainClient.query>>

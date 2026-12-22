@@ -12,8 +12,9 @@
  * @see `package.json` `test` (chained after `craco test`).
  */
 const path = require('path')
+const { withJestGlobals } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
 
-module.exports = {
+module.exports = withJestGlobals({
   displayName: 'web-node-http-smoke',
   rootDir: __dirname,
   testEnvironment: 'node',
@@ -23,4 +24,4 @@ module.exports = {
   // Plain CommonJS; no React / SWC needed for these files.
   transform: {},
   testTimeout: 60_000,
-}
+})

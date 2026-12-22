@@ -2,6 +2,9 @@
 module.exports = {
   root: true,
   extends: ['@uniswap/eslint-config/mobile'],
+  env: {
+    es2020: true,
+  },
   ignorePatterns: ['.storybook/storybook.requires.ts'],
   parserOptions: {
     project: 'tsconfig.eslint.json',
@@ -9,7 +12,8 @@ module.exports = {
     ecmaFeatures: {
       jsx: true,
     },
-    ecmaVersion: 2018,
+    // `globalThis` is part of ES2020 and is used by production-parity Jest setup.
+    ecmaVersion: 2020,
     sourceType: 'module',
   },
   overrides: [
@@ -31,6 +35,7 @@ module.exports = {
         ],
       },
     },
+    ...require('@uniswap/eslint-config/overrides/outOfProjectJs'),
   ],
   rules: {
     'local-rules/i18n': 'error',

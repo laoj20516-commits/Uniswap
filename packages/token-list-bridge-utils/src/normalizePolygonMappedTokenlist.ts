@@ -53,9 +53,21 @@ const NAME_MAX_LEN = 60
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/
 
+function stripUnsafeControlChars(raw: string): string {
+  let out = ''
+  for (let i = 0; i < raw.length; i++) {
+    const code = raw.charCodeAt(i)
+    const isTabOrNewline = code === 0x09 || code === 0x0a || code === 0x0d
+    const isControl = (code >= 0x00 && code <= 0x1f) || code === 0x7f
+    if (!isControl || isTabOrNewline) {
+      out += raw[i]
+    }
+  }
+  return out
+}
+
 function sanitizeTokenName(raw: string): { name: string; truncated: boolean } {
-  let s = String(raw ?? '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+  let s = stripUnsafeControlChars(String(raw ?? ''))
     .replace(/[\n\r\t]+/g, ' ')
     .trim()
   const truncated = s.length > NAME_MAX_LEN

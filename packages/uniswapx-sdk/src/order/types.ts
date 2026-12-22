@@ -1,8 +1,5 @@
-import { SignatureLike } from "@ethersproject/bytes";
-import {
-  PermitBatchTransferFromData,
-  PermitTransferFromData,
-} from "@laotl5342/permit2-sdk";
+import type { SignatureLike } from "@ethersproject/bytes";
+import { PermitBatchTransferFromData, PermitTransferFromData } from "@laotl5342/permit2-sdk";
 import { BigNumber } from "ethers";
 
 export type BlockOverrides = { number?: string } | undefined;
@@ -126,10 +123,7 @@ export type PriorityOutput = PriorityInput & {
   readonly recipient: string;
 };
 
-export type PriorityInputJSON = Omit<
-  PriorityInput,
-  "amount" | "mpsPerPriorityFeeWei"
-> & {
+export type PriorityInputJSON = Omit<PriorityInput, "amount" | "mpsPerPriorityFeeWei"> & {
   amount: string;
   mpsPerPriorityFeeWei: string;
 };

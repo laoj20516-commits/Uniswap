@@ -37,3 +37,27 @@ if (!global.__fbBatchedBridgeConfig) {
     localModulesConfig: [],
   }
 }
+
+// Match `config/jest-presets/jest/setup.js` — TouchableArea imports expo-blur on web test paths.
+jest.mock('expo-blur', () => ({
+  BlurView: 'BlurView',
+}))
+
+// `ui/src` icons import `react-native-svg`, which pulls RN fabric codegen paths unavailable in jsdom.
+jest.mock('react-native-svg', () => {
+  const React = require('react')
+  const SvgMock = React.forwardRef(function SvgMock(props, ref) {
+    return React.createElement('svg', { ...props, ref })
+  })
+  return new Proxy(
+    { __esModule: true, default: SvgMock, Svg: SvgMock },
+    {
+      get(target, prop) {
+        if (prop in target) {
+          return target[prop]
+        }
+        return SvgMock
+      },
+    },
+  )
+})

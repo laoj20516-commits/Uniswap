@@ -25,7 +25,10 @@ import { Call } from 'wallet/src/features/dappRequests/types'
 import { ContentRow } from 'wallet/src/features/transactions/TransactionRequest/ContentRow'
 import { SpendingEthDetails } from 'wallet/src/features/transactions/TransactionRequest/SpendingDetails'
 
-import { GradientOverlay, ScrollArrow } from 'uniswap/src/components/BatchedTransactions/CarouselControls'
+import {
+  GradientOverlay,
+  ScrollArrow,
+} from 'uniswap/src/components/BatchedTransactions/CarouselControls'
 import { trimToLength } from 'utilities/src/primitives/string'
 import { useEvent } from 'utilities/src/react/hooks'
 
@@ -66,7 +69,9 @@ function CallDetails({ chainId, call }: { chainId: UniverseChainId; call: Call }
 
   return (
     <Flex gap="$spacing12">
-      {value && !BigNumber.from(value).eq(0) ? <SpendingEthDetails chainId={chainId} value={value} /> : null}
+      {value && !BigNumber.from(value).eq(0) ? (
+        <SpendingEthDetails chainId={chainId} value={value} />
+      ) : null}
       {to ? (
         <ContentRow label={t('common.text.recipient')} variant="body3">
           <AddressButton address={to} chainId={chainId} />
@@ -86,7 +91,15 @@ function CallDetails({ chainId, call }: { chainId: UniverseChainId; call: Call }
   )
 }
 
-const CallCard = ({ call, width, chainId }: { call: Call; width: number; chainId: UniverseChainId }): JSX.Element => (
+const CallCard = ({
+  call,
+  width,
+  chainId,
+}: {
+  call: Call
+  width: number
+  chainId: UniverseChainId
+}): JSX.Element => (
   <Flex
     style={isMobileApp ? undefined : { scrollSnapAlign: 'start' }}
     backgroundColor="$surface2"
@@ -123,7 +136,9 @@ export function BatchedTransactionDetails({
   const cardGap = spacing.spacing16 // Gap between cards
 
   const arrowSpace =
-    isExtension && hasMultipleCalls ? iconSize * 2 + iconHorizontalPadding * 2 + spacing.spacing12 * 2 : 0
+    isExtension && hasMultipleCalls
+      ? iconSize * 2 + iconHorizontalPadding * 2 + spacing.spacing12 * 2
+      : 0
 
   const horizontalShift = isExtension ? arrowSpace : hasMultipleCalls ? spacing.spacing48 : 0
 
@@ -196,7 +211,13 @@ export function BatchedTransactionDetails({
         setShowLeftGradient(shouldShowLeftGradient)
       }
     },
-    [layoutMeasurements.snapToInterval, calls.length, showRightGradient, showLeftGradient, currentIndex],
+    [
+      layoutMeasurements.snapToInterval,
+      calls.length,
+      showRightGradient,
+      showLeftGradient,
+      currentIndex,
+    ],
   )
 
   const scrollToIndex = useCallback(
@@ -317,35 +338,38 @@ interface BatchedRequestDetailsContentProps {
   calls: Call[]
   chainId?: UniverseChainId
 }
-export const BatchedRequestDetailsContent = forwardRef<HTMLDivElement, BatchedRequestDetailsContentProps>(
-  function BatchedRequestDetailsContent(
-    { calls, chainId = UniverseChainId.Mainnet }: BatchedRequestDetailsContentProps,
-    ref,
-  ): JSX.Element {
-    const { t } = useTranslation()
+export const BatchedRequestDetailsContent = forwardRef<
+  HTMLDivElement,
+  BatchedRequestDetailsContentProps
+>(function BatchedRequestDetailsContent(
+  { calls, chainId = UniverseChainId.Mainnet }: BatchedRequestDetailsContentProps,
+  ref,
+): JSX.Element {
+  const { t } = useTranslation()
 
-    const isSingleCall = calls.length === 1
-    const isOpenedByDefault = calls.length >= MAX_HIDDEN_CALLS_BY_DEFAULT
+  const isSingleCall = calls.length === 1
+  const isOpenedByDefault = calls.length >= MAX_HIDDEN_CALLS_BY_DEFAULT
 
-    const [expanded, setExpanded] = useState(isSingleCall || isOpenedByDefault)
-    const [width, setWidth] = useState<number | undefined>(undefined)
+  const [expanded, setExpanded] = useState(isSingleCall || isOpenedByDefault)
+  const [width, setWidth] = useState<number | undefined>(undefined)
 
-    const onLayout = useEvent((event: LayoutChangeEvent) => {
-      setWidth(event.nativeEvent.layout.width)
-    })
+  const onLayout = useEvent((event: LayoutChangeEvent) => {
+    setWidth(event.nativeEvent.layout.width)
+  })
 
-    return (
-      <Flex ref={ref} onLayout={onLayout}>
-        {!isSingleCall && (
-          <ExpandoRow
-            mx="$spacing12"
-            label={t('walletConnect.request.bundledTransactions.label', { count: calls.length })}
-            isExpanded={expanded}
-            onPress={() => setExpanded(!expanded)}
-          />
-        )}
-        {expanded && width && <BatchedTransactionDetails parentWidth={width} calls={calls} chainId={chainId} />}
-      </Flex>
-    )
-  },
-)
+  return (
+    <Flex ref={ref} onLayout={onLayout}>
+      {!isSingleCall && (
+        <ExpandoRow
+          mx="$spacing12"
+          label={t('walletConnect.request.bundledTransactions.label', { count: calls.length })}
+          isExpanded={expanded}
+          onPress={() => setExpanded(!expanded)}
+        />
+      )}
+      {expanded && width && (
+        <BatchedTransactionDetails parentWidth={width} calls={calls} chainId={chainId} />
+      )}
+    </Flex>
+  )
+})

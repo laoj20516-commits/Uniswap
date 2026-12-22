@@ -18,7 +18,8 @@ describe('uniswapUrls.dataApiServiceUrl (override)', () => {
         }
       })
 
-      const { uniswapUrls } = require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
+      const { uniswapUrls } =
+        require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
 
       expect(uniswapUrls.dataApiServiceUrl).toBe(override)
     })

@@ -1,6 +1,6 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency } from '@uniswap/sdk-core'
-import { tickToPrice as tickToPriceV3 } from '@uniswap/v3-sdk'
+import { tickToPrice as tickToPriceV3 } from '@laotl5342/v3-sdk'
 import { tickToPrice as tickToPriceV4 } from '@uniswap/v4-sdk'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { UTCTimestamp } from 'lightweight-charts'

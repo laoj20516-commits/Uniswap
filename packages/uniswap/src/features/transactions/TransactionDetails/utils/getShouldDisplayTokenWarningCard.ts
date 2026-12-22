@@ -1,6 +1,9 @@
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { TokenProtectionWarning, getIsFeeRelatedWarning } from 'uniswap/src/features/tokens/safetyUtils'
+import {
+  TokenProtectionWarning,
+  getIsFeeRelatedWarning,
+} from 'uniswap/src/features/tokens/safetyUtils'
 import {
   FeeOnTransferFeeGroupProps,
   FoTFeeType,
@@ -47,8 +50,12 @@ export function getShouldDisplayTokenWarningCard({
   // (i.e. the token has a low severity buy tax but we're selling the token -- this would hide the buy tax warning)
   const showFeeSeverityWarning = feeWarningMoreSevere || tokenFeeWarningNotRelevant
   const severityToDisplay = showFeeSeverityWarning ? feeSeverity : severity
-  const tokenProtectionWarningToDisplay = showFeeSeverityWarning ? feeWarning : tokenProtectionWarning
-  const currencyInfoToDisplay = showFeeSeverityWarning ? highestFeeTokenInfo?.currencyInfo : currencyInfo
+  const tokenProtectionWarningToDisplay = showFeeSeverityWarning
+    ? feeWarning
+    : tokenProtectionWarning
+  const currencyInfoToDisplay = showFeeSeverityWarning
+    ? highestFeeTokenInfo?.currencyInfo
+    : currencyInfo
 
   return {
     shouldDisplayTokenWarningCard: severityToDisplay === WarningSeverity.High,

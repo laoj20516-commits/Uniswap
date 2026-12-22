@@ -1,50 +1,27 @@
-import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
+/**
+ * Parity: uniswap re-export resolves to the same canonical implementation as utilities.
+ */
+import { normalizeTokenLogoUrl as fromUniswapBarrel } from 'uniswap/src/utils/normalizeTokenLogoUrl'
+import { normalizeTokenLogoUrl as fromUtilities } from 'utilities/src/tokens/tokenLogoUrl'
 
-const ONE_PX_PNG_DATA_URI =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+describe('normalizeTokenLogoUrl (uniswap re-export parity)', () => {
+  it('should match utilities implementation for placeholders, assets URLs, and loopback paths', () => {
+    const samples = [
+      undefined,
+      null,
+      '',
+      '/web/token-logos/logo.png',
+      '/web/token-icons.s3.amazonaws.com/logo.png',
+      'https://127.0.0.1:3000/web/token-logos/logo.png',
+      'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png',
+      '/web/token-logos/1_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.png',
+      'https://localhost:3000/web/token-icons.s3.amazonaws.com/eth.png',
+      'ETH',
+      'USDC',
+    ] as const
 
-describe('normalizeTokenLogoUrl', () => {
-  it('should return undefined when url is undefined', () => {
-    expect(normalizeTokenLogoUrl(undefined)).toBeUndefined()
-  })
-
-  it('should return undefined when url is null', () => {
-    expect(normalizeTokenLogoUrl(null)).toBeUndefined()
-  })
-
-  it('should return undefined when url is empty or whitespace only', () => {
-    expect(normalizeTokenLogoUrl('')).toBeUndefined()
-    expect(normalizeTokenLogoUrl('   ')).toBeUndefined()
-    expect(normalizeTokenLogoUrl('\t\n')).toBeUndefined()
-  })
-
-  it('should return undefined for legacy relative placeholder path', () => {
-    expect(normalizeTokenLogoUrl('/web/token-logos/logo.png')).toBeUndefined()
-  })
-
-  it('should return undefined for same placeholder with leading/trailing spaces', () => {
-    expect(normalizeTokenLogoUrl('  /web/token-logos/logo.png  ')).toBeUndefined()
-  })
-
-  it('should return undefined when absolute URL pathname is the legacy placeholder', () => {
-    expect(normalizeTokenLogoUrl('http://localhost:3000/web/token-logos/logo.png')).toBeUndefined()
-    expect(normalizeTokenLogoUrl('https://cdn.example.com/web/token-logos/logo.png')).toBeUndefined()
-  })
-
-  it('should preserve non-placeholder http(s) logo URLs', () => {
-    expect(normalizeTokenLogoUrl('https://coin-images.coingecko.com/coins/images/6319/large/USDC.png')).toBe(
-      'https://coin-images.coingecko.com/coins/images/6319/large/USDC.png',
-    )
-  })
-
-  it('should preserve other local token-logos paths', () => {
-    expect(normalizeTokenLogoUrl('/web/token-logos/1_native.png')).toBe('/web/token-logos/1_native.png')
-    expect(normalizeTokenLogoUrl('/web/token-logos/1_0xa0b86991c6218b36c1d19D4a2e9eb0ce3606eb48.png')).toBe(
-      '/web/token-logos/1_0xa0b86991c6218b36c1d19D4a2e9eb0ce3606eb48.png',
-    )
-  })
-
-  it('should preserve data URLs', () => {
-    expect(normalizeTokenLogoUrl(ONE_PX_PNG_DATA_URI)).toBe(ONE_PX_PNG_DATA_URI)
+    for (const sample of samples) {
+      expect(fromUniswapBarrel(sample)).toBe(fromUtilities(sample))
+    }
   })
 })

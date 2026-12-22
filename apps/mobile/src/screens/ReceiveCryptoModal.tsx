@@ -1,4 +1,3 @@
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { AppStackScreenProp } from 'src/app/navigation/types'
@@ -10,7 +9,7 @@ import { CopySheets, QrCode } from 'ui/src/components/icons'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
@@ -41,7 +40,9 @@ function AccountCardItem({ onClose }: { onClose: () => void }): JSX.Element {
 
   const onPressShowWalletQr = (): void => {
     onClose()
-    dispatch(openModal({ name: ModalName.WalletConnectScan, initialState: ScannerModalState.WalletQr }))
+    dispatch(
+      openModal({ name: ModalName.WalletConnectScan, initialState: ScannerModalState.WalletQr }),
+    )
   }
 
   return (
@@ -94,7 +95,9 @@ function AccountCardItem({ onClose }: { onClose: () => void }): JSX.Element {
   )
 }
 
-export function ReceiveCryptoModal({ route }: AppStackScreenProp<typeof ModalName.ReceiveCryptoModal>): JSX.Element {
+export function ReceiveCryptoModal({
+  route,
+}: AppStackScreenProp<typeof ModalName.ReceiveCryptoModal>): JSX.Element {
   const colors = useSporeColors()
   const { t } = useTranslation()
   const { serviceProviders } = route.params
@@ -105,7 +108,7 @@ export function ReceiveCryptoModal({ route }: AppStackScreenProp<typeof ModalNam
       extendOnKeyboardVisible
       hideKeyboardOnDismiss
       hideKeyboardOnSwipeDown
-      backgroundColor={colors.surface1!.val}
+      backgroundColor={colors.surface1.val}
       name={ModalName.ReceiveCryptoModal}
       onClose={onClose}
     >

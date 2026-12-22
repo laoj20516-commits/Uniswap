@@ -1,4 +1,4 @@
-import { invariant } from './utils/invariant'
+import invariant from 'tiny-invariant'
 import { TypedDataDomain, TypedDataField } from '@ethersproject/abstract-signer'
 import { BigNumberish } from '@ethersproject/bignumber'
 import { _TypedDataEncoder } from '@ethersproject/hash'

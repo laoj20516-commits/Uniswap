@@ -13,6 +13,7 @@
  */
 
 import { getLogger } from '../../../utils/logger.js'
+import { isE2eTrmHealthProbeAddress } from '../../../constants/e2eHealthProbes.js'
 import { getCached, setCached } from '../../../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../../../graphql/utils/CacheKeyBuilder.js'
 import { CACHE_TTL } from '../../../graphql/utils/CacheTTL.js'
@@ -333,15 +334,17 @@ export async function screenAddress(
     setCached(cacheKey, response, finalConfig.cacheTTL)
   }
 
-  getLogger().debug('TRM screen: Address screened (no block)', {
-    address: trimmedAddress,
-    chain: request.chain,
-    checksPerformed: {
-      chainRiskDatabase: serviceConfig.chainRiskDatabase.enabled,
-      externalApi: serviceConfig.externalApi.enabled,
-      onChainAnalysis: serviceConfig.onChainAnalysis.enabled,
-    },
-  })
+  if (!isE2eTrmHealthProbeAddress(trimmedAddress)) {
+    getLogger().debug('TRM screen: screening passed (block=false)', {
+      address: trimmedAddress,
+      chain: request.chain,
+      checksPerformed: {
+        chainRiskDatabase: serviceConfig.chainRiskDatabase.enabled,
+        externalApi: serviceConfig.externalApi.enabled,
+        onChainAnalysis: serviceConfig.onChainAnalysis.enabled,
+      },
+    })
+  }
 
   return response
 }

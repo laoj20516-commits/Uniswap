@@ -4,8 +4,8 @@ import { Signer, UnsignedTransaction, providers, utils } from 'ethers'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { SignsTypedData } from 'uniswap/src/features/transactions/signing'
-import type { Address } from 'viem'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
+import type { Address } from 'viem'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 
 /**
@@ -14,10 +14,7 @@ import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
  */
 
 export class NativeSigner extends Signer implements SignsTypedData {
-  constructor(
-    private readonly address: string,
-    provider?: providers.Provider,
-  ) {
+  constructor(private readonly address: string, provider?: providers.Provider) {
     super()
 
     if (provider && !providers.Provider.isProvider(provider)) {

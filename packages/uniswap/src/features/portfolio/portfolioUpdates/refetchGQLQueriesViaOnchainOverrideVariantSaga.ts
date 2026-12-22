@@ -1,5 +1,4 @@
 import { ApolloClient, NormalizedCacheObject, Reference } from '@apollo/client'
-import { Address } from 'viem'
 import { AsStoreObject, isArray, isReference } from '@apollo/client/utilities'
 import { call, delay, put } from 'typed-redux-saga'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
@@ -53,7 +52,9 @@ export function* refetchGQLQueriesViaOnchainOverrideVariant({
   yield* delay(REFETCH_DELAY)
 
   // We refetch all queries for the Tokens, NFT and Activity tabs.
-  yield* call([apolloClient, apolloClient.refetchQueries], { include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE })
+  yield* call([apolloClient, apolloClient.refetchQueries], {
+    include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE,
+  })
 
   // On every refetch going forward, our custom ApolloLink in `getInstantTokenBalanceUpdateApolloLink.ts` will do another onchain balance check
   // and will continue to override the apollo cache balance until backend balance matches the onchain balance.
@@ -101,12 +102,15 @@ function* modifyLocalCache({
     return
   }
 
-  const onchainBalancesByCurrencyId: Awaited<ReturnType<typeof fetchOnChainBalances>> = yield* call(fetchOnChainBalances, {
-    apolloCache: apolloClient.cache,
-    cachedPortfolio,
-    accountAddress: ownerAddress as Address,
-    currencyIds,
-  })
+  const onchainBalancesByCurrencyId: Awaited<ReturnType<typeof fetchOnChainBalances>> = yield* call(
+    fetchOnChainBalances,
+    {
+      apolloCache: apolloClient.cache,
+      cachedPortfolio,
+      accountAddress: ownerAddress as Address,
+      currencyIds,
+    },
+  )
 
   apolloClient.cache.modify({
     id: apolloClient.cache.identify(cachedPortfolio),
@@ -120,16 +124,21 @@ function* modifyLocalCache({
         tokenBalancesRefs.forEach((tokenBalanceRef) => {
           const tokenRef = readField<Reference>('token', tokenBalanceRef)
           const chainId = fromGraphQLChain(readField('chain', tokenRef))
-          const tokenAddress = chainId ? readField<Address>('address', tokenRef) ?? getNativeAddress(chainId) : null
+          const tokenAddress = chainId
+            ? readField<Address>('address', tokenRef) ?? getNativeAddress(chainId)
+            : null
 
           if (!tokenRef || !chainId || !tokenAddress) {
-            getLogger().error(new Error('Missing required value: `tokenRef`, `chainId` or `tokenAddress`'), {
-              tags: {
-                file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
-                function: 'modifyLocalCache',
+            getLogger().error(
+              new Error('Missing required value: `tokenRef`, `chainId` or `tokenAddress`'),
+              {
+                tags: {
+                  file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
+                  function: 'modifyLocalCache',
+                },
+                extra: { tokenRef, chainId, tokenAddress },
               },
-              extra: { tokenRef, chainId, tokenAddress },
-            })
+            )
             return
           }
 
@@ -172,7 +181,9 @@ function* modifyLocalCache({
               quantity: () => {
                 return onchainQuantity
               },
-              denominatedValue: (cachedDenominatedValue: Reference | AsStoreObject<Amount> | null) => {
+              denominatedValue: (
+                cachedDenominatedValue: Reference | AsStoreObject<Amount> | null,
+              ) => {
                 if (!cachedDenominatedValue) {
                   getLogger().debug(
                     'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
@@ -193,16 +204,19 @@ function* modifyLocalCache({
 
                 if (isReference(cachedDenominatedValue)) {
                   // This should never happen unless there's a regression in our apollo cache config.
-                  getLogger().error(new Error('Unexpected `cachedDenominatedValue` as Reference instead of Amount'), {
-                    tags: {
-                      file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
-                      function: 'modifyLocalCache',
+                  getLogger().error(
+                    new Error('Unexpected `cachedDenominatedValue` as Reference instead of Amount'),
+                    {
+                      tags: {
+                        file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
+                        function: 'modifyLocalCache',
+                      },
+                      extra: {
+                        currencyId,
+                        cachedDenominatedValue,
+                      },
                     },
-                    extra: {
-                      currencyId,
-                      cachedDenominatedValue,
-                    },
-                  })
+                  )
                   return cachedDenominatedValue
                 }
 
@@ -256,7 +270,9 @@ function* modifyLocalCache({
           newTokenBalancesRefs.push(newTokenBalanceRef)
         })
 
-        return newTokenBalancesRefs.length > 0 ? [...tokenBalancesRefs, ...newTokenBalancesRefs] : tokenBalancesRefs
+        return newTokenBalancesRefs.length > 0
+          ? [...tokenBalancesRefs, ...newTokenBalancesRefs]
+          : tokenBalancesRefs
       },
     },
   })

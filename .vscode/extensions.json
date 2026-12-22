@@ -1,5 +1,6 @@
 {
-  "recommendations": [
+  "recommendations": [],
+  "unwantedRecommendations": [
     "GraphQL.vscode-graphql",
     "Orta.vscode-jest"
   ]

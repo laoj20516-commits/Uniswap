@@ -53,7 +53,9 @@ describe('unchecksumDismissedTokenWarningKeys', () => {
       },
     }
     const result = unchecksumDismissedTokenWarningKeys(state)
-    expect(result?.tokens?.dismissedTokenWarnings?.[CHAIN_1]?.[VALID_ADDRESS_LOWER]).toEqual(warningPayload)
+    expect(result?.tokens?.dismissedTokenWarnings?.[CHAIN_1]?.[VALID_ADDRESS_LOWER]).toEqual(
+      warningPayload,
+    )
   })
 
   it('should handle multiple chains', () => {
@@ -84,7 +86,10 @@ describe('unchecksumDismissedTokenWarningKeys', () => {
       },
     }
     const result = unchecksumDismissedTokenWarningKeys(state)
-    const chainWarnings = result?.tokens?.dismissedTokenWarnings?.[CHAIN_1] as Record<string, unknown>
+    const chainWarnings = result?.tokens?.dismissedTokenWarnings?.[CHAIN_1] as Record<
+      string,
+      unknown
+    >
     expect(chainWarnings?.[VALID_ADDRESS_LOWER]).toBe(true)
     expect(Object.keys(chainWarnings ?? {})).not.toContain(invalidAddress)
     expect(Object.keys(chainWarnings ?? {})).toHaveLength(1)

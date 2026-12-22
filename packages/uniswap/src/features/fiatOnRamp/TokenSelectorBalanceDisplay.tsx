@@ -28,11 +28,17 @@ export function TokenSelectorBalanceDisplay({
   portfolioBalance,
 }: TokenSelectorBalanceDisplayProps): JSX.Element {
   const balanceQuantity = portfolioBalance?.quantity.toString() || '0'
-  const formattedAmount = useFormatExactCurrencyAmount(balanceQuantity, selectedCurrencyInfo?.currency) || '-'
+  const formattedAmount =
+    useFormatExactCurrencyAmount(balanceQuantity, selectedCurrencyInfo?.currency) || '-'
   const isDarkMode = useIsDarkMode()
 
   return (
-    <TouchableArea borderRadius="$roundedFull" disabled={disabled} testID={testID} onPress={onPress}>
+    <TouchableArea
+      borderRadius="$roundedFull"
+      disabled={disabled}
+      testID={testID}
+      onPress={onPress}
+    >
       <Flex
         row
         alignItems="center"
@@ -65,7 +71,11 @@ export function TokenSelectorBalanceDisplay({
             {getSymbolDisplayText(selectedCurrencyInfo.currency.symbol)}
           </Text>
         </Flex>
-        <RotatableChevron color="$neutral3" direction={chevronDirection} height={iconSizes.icon24} />
+        <RotatableChevron
+          color="$neutral3"
+          direction={chevronDirection}
+          height={iconSizes.icon24}
+        />
       </Flex>
     </TouchableArea>
   )

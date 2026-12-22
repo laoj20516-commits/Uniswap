@@ -1,4 +1,4 @@
-import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
+﻿import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { MonadOutageBanner } from 'components/Banner/Outage/MonadOutageBanner'
 import {
   OutageBanner,
@@ -23,7 +23,7 @@ export function Banners() {
 
   const manualOutage = useAtomValue(manualChainOutageAtom)
 
-  const isMonadDownFlag = useFeatureFlag(FeatureFlags.MonadTestnetDown)
+  const isMonadDownFlag = useFeatureFlag(FeatureFlags.MonadDown)
   const { isTestnetModeEnabled } = useEnabledChains()
 
   // Calculate the chainId for the current page's contextual chain (e.g. /tokens/ethereum or /tokens/arbitrum), if it exists.
@@ -48,7 +48,8 @@ export function Banners() {
     )
   }, [currentPage, currentPageHasManualOutage, pageChainId])
 
-  // Monad Outage Banner takes precedence if in testnet mode
+  // Upstream: floating Monad outage banner is testnet-mode only (legacy Monad testnet UX).
+  // Mainnet Monad outage uses ChainConnectivityWarning when chainId === Monad && monad_down.
   if (isMonadDownFlag && isTestnetModeEnabled) {
     return <MonadOutageBanner />
   }

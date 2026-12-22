@@ -1,7 +1,11 @@
 import { SwapFormWarningStateContext } from 'uniswap/src/features/transactions/swap/form/context/SwapFormWarningStateContext'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
 
-export const SwapFormWarningStateProvider = ({ children }: { children: React.ReactNode }): JSX.Element => {
+export const SwapFormWarningStateProvider = ({
+  children,
+}: {
+  children: React.ReactNode
+}): JSX.Element => {
   const {
     value: isTokenWarningModalVisible,
     setTrue: handleShowTokenWarningModal,

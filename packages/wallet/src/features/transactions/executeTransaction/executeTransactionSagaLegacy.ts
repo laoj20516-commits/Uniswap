@@ -7,7 +7,10 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getChainLabel } from 'uniswap/src/features/chains/utils'
 import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { SwapTradeBaseProperties, UniverseEventProperties } from 'uniswap/src/features/telemetry/types'
+import {
+  SwapTradeBaseProperties,
+  UniverseEventProperties,
+} from 'uniswap/src/features/telemetry/types'
 import { transactionActions } from 'uniswap/src/features/transactions/slice'
 import {
   OnChainTransactionDetails,
@@ -19,11 +22,18 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getLogger } from 'utilities/src/logger/logger'
 import { signAndSubmitTransaction } from 'wallet/src/features/transactions/executeTransaction/signAndSubmitTransaction'
-import { CalculatedNonce, tryGetNonce } from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
+import {
+  CalculatedNonce,
+  tryGetNonce,
+} from 'wallet/src/features/transactions/executeTransaction/tryGetNonce'
 import { createGetUpdatedTransactionDetails } from 'wallet/src/features/transactions/executeTransaction/utils/createGetUpdatedTransactionDetails'
 import { createUnsubmittedTransactionDetails } from 'wallet/src/features/transactions/executeTransaction/utils/createUnsubmittedTransactionDetails'
 import { getRPCErrorCategory } from 'wallet/src/features/transactions/utils'
-import { getPrivateProvider, getProvider, getSignerManager } from 'wallet/src/features/wallet/context'
+import {
+  getPrivateProvider,
+  getProvider,
+  getSignerManager,
+} from 'wallet/src/features/wallet/context'
 
 export interface ExecuteTransactionParams {
   // internal id used for tracking transactions before they're submitted
@@ -46,7 +56,11 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
   const { chainId, account, options, typeInfo } = params
   let request = options.request
 
-  getLogger().debug('executeTransaction', '', `Sending tx on ${getChainLabel(chainId)} to ${request.to}`)
+  getLogger().debug(
+    'executeTransaction',
+    '',
+    `Sending tx on ${getChainLabel(chainId)} to ${request.to}`,
+  )
 
   if (account.type === AccountType.Readonly) {
     throw new Error('Account must support signing')
@@ -92,15 +106,25 @@ export function* executeTransactionLegacy(params: ExecuteTransactionParams): Sag
     )
 
     // Log metric for successfully submitted transactions to datadog for alerting %
-    getLogger().info('sendTransactionSaga', 'sendTransaction', 'Transaction successfully submitted', {
-      chainId,
-      transactionType: typeInfo.type,
-      hash: transactionResponse.hash,
-    })
+    getLogger().info(
+      'sendTransactionSaga',
+      'sendTransaction',
+      'Transaction successfully submitted',
+      {
+        chainId,
+        transactionType: typeInfo.type,
+        hash: transactionResponse.hash,
+      },
+    )
 
     return { transactionResponse }
   } catch (error) {
-    yield* put(transactionActions.finalizeTransaction({ ...unsubmittedTransaction, status: TransactionStatus.Failed }))
+    yield* put(
+      transactionActions.finalizeTransaction({
+        ...unsubmittedTransaction,
+        status: TransactionStatus.Failed,
+      }),
+    )
 
     if (error instanceof Error) {
       const errorCategory = getRPCErrorCategory(error)
@@ -171,7 +195,10 @@ function* updateSubmittedTransaction(
     populatedRequest,
   })
 
-  if (transaction.typeInfo.type === TransactionType.Swap || transaction.typeInfo.type === TransactionType.Bridge) {
+  if (
+    transaction.typeInfo.type === TransactionType.Swap ||
+    transaction.typeInfo.type === TransactionType.Bridge
+  ) {
     if (!analytics) {
       // Don't expect swaps from WC or Dapps to always provide analytics object
       if (transaction.transactionOriginType === TransactionOriginType.Internal) {

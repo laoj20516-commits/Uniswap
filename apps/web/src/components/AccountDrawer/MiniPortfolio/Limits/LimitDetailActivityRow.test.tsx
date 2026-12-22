@@ -62,18 +62,19 @@ const mockOrder: Activity = {
 
 describe('LimitDetailActivityRow', () => {
   it('should not render with invalid details', async () => {
-    const { container } = await renderAndFlush(
+    await renderAndFlush(
       <LimitDetailActivityRow
         order={{ ...mockOrder, offchainOrderDetails: undefined }}
         onToggleSelect={jest.fn()}
         selected={false}
       />,
     )
-    expect(container.firstChild?.firstChild?.firstChild).toBeNull()
+    expect(screen.queryByText(/when 0\.00042/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('should not render with invalid amounts', async () => {
-    const { container } = await renderAndFlush(
+    await renderAndFlush(
       <LimitDetailActivityRow
         onToggleSelect={jest.fn()}
         selected={false}
@@ -86,7 +87,8 @@ describe('LimitDetailActivityRow', () => {
         }}
       />,
     )
-    expect(container.firstChild?.firstChild?.firstChild).toBeNull()
+    expect(screen.queryByText(/when 0\.00042/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('should render with valid details', async () => {

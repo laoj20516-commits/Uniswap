@@ -1,6 +1,5 @@
 import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
-import { Address } from 'viem'
 import { filter } from 'uniswap/src/components/TokenSelector/filter'
 import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioBalancesForAddressById'
 import { createEmptyTokenOptionFromBridgingToken } from 'uniswap/src/components/TokenSelector/utils'
@@ -21,7 +20,11 @@ import {
   getTokenAddressFromChainForTradingApi,
   toTradingApiSupportedChainId,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { buildCurrencyId, buildNativeCurrencyId, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  isNativeCurrencyAddress,
+} from 'uniswap/src/utils/currencyId'
 import { getLogger } from 'utilities/src/logger/logger'
 /**
  * Maps Trading API chain IDs to frontend UniverseChainId
@@ -57,7 +60,7 @@ export function useBridgingTokenWithHighestBalance({
   const tokenIn = currencyAddress
     ? (getTokenAddressFromChainForTradingApi(
         (currencyAddress.startsWith('0x') ? currencyAddress : `0x${currencyAddress}`) as Address,
-        currencyChainId
+        currencyChainId,
       ) as Address)
     : undefined
   const tokenInChainId = toTradingApiSupportedChainId(currencyChainId)
@@ -75,15 +78,16 @@ export function useBridgingTokenWithHighestBalance({
     fetchPolicy: 'cache-first',
   })
 
-  const { data: bridgingTokens, isLoading: bridgingTokensLoading } = useTradingApiSwappableTokensQuery({
-    params:
-      otherChainBalances && otherChainBalances?.length > 0 && tokenIn && tokenInChainId
-        ? {
-            tokenIn,
-            tokenInChainId,
-          }
-        : undefined,
-  })
+  const { data: bridgingTokens, isLoading: bridgingTokensLoading } =
+    useTradingApiSwappableTokensQuery({
+      params:
+        otherChainBalances && otherChainBalances?.length > 0 && tokenIn && tokenInChainId
+          ? {
+              tokenIn,
+              tokenInChainId,
+            }
+          : undefined,
+    })
 
   const isLoading = tokenProjectsLoading || bridgingTokensLoading
 
@@ -100,7 +104,9 @@ export function useBridgingTokenWithHighestBalance({
         }
       | undefined
     >((currentHighest, token) => {
-      const balance = otherChainBalances.find((b) => b.currencyInfo.currency.chainId === token.chainId)
+      const balance = otherChainBalances.find(
+        (b) => b.currencyInfo.currency.chainId === token.chainId,
+      )
 
       if (!balance?.balanceUSD) {
         return currentHighest
@@ -115,7 +121,10 @@ export function useBridgingTokenWithHighestBalance({
 
         if (!currencyInfo) {
           getLogger().error(new Error('Failed to convert swappable token to currency info'), {
-            tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokenWithHighestBalance' },
+            tags: {
+              file: 'bridging/hooks/tokens.ts',
+              function: 'useBridgingTokenWithHighestBalance',
+            },
             extra: { token },
           })
           return currentHighest
@@ -145,7 +154,10 @@ export function useBridgingTokensOptions({
   chainFilter: UniverseChainId | null
 }): GqlResult<TokenOption[] | undefined> & { shouldNest?: boolean } {
   const tokenIn = oppositeSelectedToken?.address
-    ? (getTokenAddressFromChainForTradingApi(oppositeSelectedToken.address, oppositeSelectedToken.chainId) as Address)
+    ? (getTokenAddressFromChainForTradingApi(
+        oppositeSelectedToken.address,
+        oppositeSelectedToken.chainId,
+      ) as Address)
     : undefined
   const tokenInChainId = toTradingApiSupportedChainId(oppositeSelectedToken?.chainId)
 
@@ -208,19 +220,24 @@ export function useBridgingTokensOptions({
   // Debug logging in development
   if (process.env.NODE_ENV === 'development') {
     if (tokenProjectsData?.tokenProjects) {
-      getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensOptions', 'tokenProjectsData received', {
-        tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensOptions' },
-        extra: {
-          projectCount: tokenProjectsData.tokenProjects.length,
-          projects: tokenProjectsData.tokenProjects.map((p) => ({
-            id: p?.id,
-            logoUrl: p?.logo?.url,
-            tokenCount: p?.tokens?.length || 0,
-          })),
-          currencyIdsCount: currencyIds.length,
-          currencyIds,
+      getLogger().debug(
+        'bridging/hooks/tokens.ts',
+        'useBridgingTokensOptions',
+        'tokenProjectsData received',
+        {
+          tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensOptions' },
+          extra: {
+            projectCount: tokenProjectsData.tokenProjects.length,
+            projects: tokenProjectsData.tokenProjects.map((p) => ({
+              id: p?.id,
+              logoUrl: p?.logo?.url,
+              tokenCount: p?.tokens?.length || 0,
+            })),
+            currencyIdsCount: currencyIds.length,
+            currencyIds,
+          },
         },
-      })
+      )
     }
   }
 
@@ -278,10 +295,13 @@ export function useBridgingTokensOptions({
     [tokenOptions, shouldFilterByChain, chainFilter],
   )
 
-  const error = (!portfolioBalancesById && portfolioBalancesByIdError) || (!tokenOptions && errorBridgingTokens)
+  const error =
+    (!portfolioBalancesById && portfolioBalancesByIdError) || (!tokenOptions && errorBridgingTokens)
 
   const refetch = useCallback(
-    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+    async (
+      _variables?: Partial<OperationVariables>,
+    ): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
       // Refetch both queries
       const portfolioResult = portfolioBalancesByIdRefetch?.(_variables)
       await refetchBridgingTokens?.()
@@ -311,7 +331,7 @@ export function useBridgingTokensOptions({
 function useBridgingTokensToTokenOptions(
   bridgingTokens: GetSwappableTokensResponse['tokens'] | undefined,
   portfolioBalancesById?: Record<string, PortfolioBalance>,
-  graphQLLogoUrlById?: Record<string, string | undefined>
+  graphQLLogoUrlById?: Record<string, string | undefined>,
 ): TokenOption[] | undefined {
   return useMemo(() => {
     if (!bridgingTokens) {
@@ -341,7 +361,9 @@ function useBridgingTokensToTokenOptions(
         }
 
         const isNative = token.address === NATIVE_ADDRESS_FOR_TRADING_API
-        const currencyId = isNative ? buildNativeCurrencyId(chainId) : buildCurrencyId(chainId, token.address)
+        const currencyId = isNative
+          ? buildNativeCurrencyId(chainId)
+          : buildCurrencyId(chainId, token.address)
 
         // 增加错误处理，确保 createEmptyTokenOptionFromBridgingToken 失败时不会影响整个数组
         try {
@@ -349,10 +371,20 @@ function useBridgingTokensToTokenOptions(
           if (!emptyTokenOption) {
             // 只在调试模式下记录警告，避免生产环境中的噪音
             if (process.env.NODE_ENV === 'development') {
-              getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Failed to create empty token option from bridging token', {
-                tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
-                extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol } },
-              })
+              getLogger().debug(
+                'bridging/hooks/tokens.ts',
+                'useBridgingTokensToTokenOptions',
+                'Failed to create empty token option from bridging token',
+                {
+                  tags: {
+                    file: 'bridging/hooks/tokens.ts',
+                    function: 'useBridgingTokensToTokenOptions',
+                  },
+                  extra: {
+                    token: { chainId: token.chainId, address: token.address, symbol: token.symbol },
+                  },
+                },
+              )
             }
             return undefined
           }
@@ -368,19 +400,27 @@ function useBridgingTokensToTokenOptions(
             (graphQLLogoUrl !== undefined ? graphQLLogoUrl : null)
 
           if (process.env.NODE_ENV === 'development') {
-            getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Final logoUrl resolution', {
-              tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
-              extra: {
-                currencyId: currencyId.toLowerCase(),
-                symbol: token.symbol,
-                chainId: token.chainId,
-                address: token.address,
-                emptyTokenOptionLogoUrl: emptyTokenOption.currencyInfo.logoUrl,
-                portfolioLogoUrl: portfolioBalance?.currencyInfo.logoUrl,
-                graphQLLogoUrl,
-                finalLogoUrl,
+            getLogger().debug(
+              'bridging/hooks/tokens.ts',
+              'useBridgingTokensToTokenOptions',
+              'Final logoUrl resolution',
+              {
+                tags: {
+                  file: 'bridging/hooks/tokens.ts',
+                  function: 'useBridgingTokensToTokenOptions',
+                },
+                extra: {
+                  currencyId: currencyId.toLowerCase(),
+                  symbol: token.symbol,
+                  chainId: token.chainId,
+                  address: token.address,
+                  emptyTokenOptionLogoUrl: emptyTokenOption.currencyInfo.logoUrl,
+                  portfolioLogoUrl: portfolioBalance?.currencyInfo.logoUrl,
+                  graphQLLogoUrl,
+                  finalLogoUrl,
+                },
               },
-            })
+            )
           }
 
           // Construct CurrencyInfo with explicit type to ensure logoUrl is Maybe<string>
@@ -395,7 +435,7 @@ function useBridgingTokensToTokenOptions(
 
           const mergedTokenOption: TokenOption = portfolioBalance
             ? {
-            type: OnchainItemListOptionType.Token,
+                type: OnchainItemListOptionType.Token,
                 currencyInfo,
                 quantity: portfolioBalance.quantity,
                 balanceUSD: portfolioBalance.balanceUSD,
@@ -411,7 +451,10 @@ function useBridgingTokensToTokenOptions(
         } catch (error) {
           getLogger().error('Error creating empty token option from bridging token', {
             tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
-            extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol }, error },
+            extra: {
+              token: { chainId: token.chainId, address: token.address, symbol: token.symbol },
+              error,
+            },
           })
           return undefined
         }

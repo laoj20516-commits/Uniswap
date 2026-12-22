@@ -1,12 +1,29 @@
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants';
 import { isDevEnv, isTestEnv } from 'utilities/src/environment/env';
-import { logErrorToDatadog, logToDatadog, logWarningToDatadog } from 'utilities/src/logger/datadog/Datadog';
+import { logErrorToDatadog, logToDatadog, logWarningToDatadog, } from 'utilities/src/logger/datadog/Datadog';
+import { formatMobileLogParts, formatWebLogPrefix } from 'utilities/src/logger/logMessageFormat';
 import { isInterface, isMobileApp, isWeb } from 'utilities/src/platform';
 const MAX_CHAR_LIMIT = 8192;
 let datadogEnabled = false;
 /**
- * Logs a message to console. Additionally sends log to Datadog if using 'error', 'warn', or 'info'.
- * Use `logger.debug` for development only logs.
+ * Production bundles (`NODE_ENV === 'production'` without `__DEV__`): skip noisy structured logs on `console`.
+ * Errors still use `console.error` in {@link logException} so fatal issues remain visible in DevTools when RUM/logs are off.
+ */
+function isDevFlagEnabled() {
+    return typeof __DEV__ !== 'undefined' && __DEV__;
+}
+function shouldEmitVerboseConsole() {
+    if (typeof process !== 'undefined' &&
+        process.env.NODE_ENV === 'production' &&
+        !isDevFlagEnabled()) {
+        return false;
+    }
+    return isDevFlagEnabled() || isInterface;
+}
+/**
+ * Logs structured levels to console in dev / non-production only; production omits `console` for debug/info/warn
+ * (see `shouldEmitVerboseConsole`). Datadog still receives warn/info when enabled. `logger.error` still uses `console.error` when the interface/runtime allows.
+ * Use `logger.debug` for development-only signal.
  *
  * ex. `logger.warn('myFile', 'myFunc', 'Some warning', myArray)`
  *
@@ -45,8 +62,8 @@ export function getDevLogger() {
 }
 function logMessage(level, fileName, functionName, message, ...args // arbitrary extra data - ideally formatted as key value pairs
 ) {
-    // Log to console directly for dev builds or interface for debugging
-    if (__DEV__ || isInterface) {
+    // Dev / non-production: mirror to console. Production stays quiet here when Datadog handles telemetry.
+    if (shouldEmitVerboseConsole()) {
         if (isMobileApp && ['log', 'debug', 'warn'].includes(level)) {
             // `log`, `debug`, and `warn` are all logged with `console.log` on mobile
             // because `console.debug` and `console.warn` only support one single argument in Reactotron.
@@ -119,29 +136,11 @@ export function addErrorExtras(error, captureContext) {
     }
     return captureContext;
 }
-function pad(n, amount = 2) {
-    return n.toString().padStart(amount, '0');
-}
 function formatMessage(level, fileName, functionName, message) {
-    const t = new Date();
-    const timeString = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}`;
+    const now = new Date();
     if (isWeb) {
-        // Simpler printing for web logging
-        return [
-            level.toUpperCase(),
-            {
-                context: {
-                    time: timeString,
-                    fileName,
-                    functionName,
-                },
-            },
-            message,
-        ];
+        return [formatWebLogPrefix(level, fileName, functionName, message, now)];
     }
-    else {
-        // Specific printing style for mobile logging
-        return [`${timeString}::${fileName}#${functionName}`, message];
-    }
+    return [...formatMobileLogParts(fileName, functionName, message, now)];
 }
 //# sourceMappingURL=logger.js.map

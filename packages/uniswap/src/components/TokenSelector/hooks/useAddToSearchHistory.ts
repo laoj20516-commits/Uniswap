@@ -28,7 +28,9 @@ export function useAddToSearchHistory(): {
         dispatch(addToSearchHistory({ searchResult: poolOptionToStoredSearchResult(item) }))
         break
       case OnchainItemListOptionType.Token:
-        dispatch(addToSearchHistory({ searchResult: currencyInfoToTokenSearchResult(item.currencyInfo) }))
+        dispatch(
+          addToSearchHistory({ searchResult: currencyInfoToTokenSearchResult(item.currencyInfo) }),
+        )
         break
       case OnchainItemListOptionType.WalletByAddress:
       case OnchainItemListOptionType.Unitag:

@@ -29,17 +29,37 @@ export const delegationSlice = createSlice({
      */
     updateDelegateImplementationState(
       state,
-      { payload }: PayloadAction<{ chainId: string; delegateImplementationAddress: string }>,
+      {
+        payload,
+      }: PayloadAction<{ chainId: string | number; delegateImplementationAddress: string }>,
     ) {
-      state.delegations = { ...state.delegations, [payload.chainId]: payload.delegateImplementationAddress }
+      state.delegations = {
+        ...state.delegations,
+        [String(payload.chainId)]: payload.delegateImplementationAddress,
+      }
     },
     setActiveChainId(state, { payload }: PayloadAction<{ chainId?: number }>) {
       state.activeChainId = payload.chainId
     },
+    clearDelegateImplementationForChain(
+      state,
+      { payload }: PayloadAction<{ chainId: string | number }>,
+    ) {
+      delete state.delegations[String(payload.chainId)]
+    },
+    resetDelegationState(state) {
+      state.delegations = {}
+      state.activeChainId = undefined
+    },
   },
 })
 
-export const { updateDelegateImplementationState, setActiveChainId } = delegationSlice.actions
+export const {
+  updateDelegateImplementationState,
+  setActiveChainId,
+  clearDelegateImplementationForChain,
+  resetDelegationState,
+} = delegationSlice.actions
 
 /** EIP-7702 delegate implementation address for the chain, keyed by chain id string. */
 export function selectDelegateImplementationAddressForChain(
@@ -79,11 +99,15 @@ delegationListenerMiddleware.startListening({
   },
 })
 
-function handleNewDelegateState(input: { delegations: DelegateImplementationAddressByChain }): void {
+function handleNewDelegateState(input: {
+  delegations: DelegateImplementationAddressByChain
+}): void {
   getDevLogger().info(
     'slice.ts',
     'handleNewDelegateState',
-    `Updating user property for delegate implementation chains: ${JSON.stringify(Object.keys(input.delegations))}`,
+    `Updating user property for delegate implementation chains: ${JSON.stringify(
+      Object.keys(input.delegations),
+    )}`,
   )
 
   setUserProperty(UniswapUserPropertyName.IsDelegatedEOA, Object.keys(input.delegations))

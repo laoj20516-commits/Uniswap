@@ -1,0 +1,136 @@
+diff --git a/lib/cjs/interface/trace.js b/lib/cjs/interface/trace.js
+index e183709853a48a0b7ba36221eb18b36018e2a5ab..40e0522a0bada5501b9d89f4d9cffd23860b41e8 100644
+--- a/lib/cjs/interface/trace.js
++++ b/lib/cjs/interface/trace.js
+@@ -1,4 +1,4 @@
+-"use strict";
++﻿"use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.InterfaceElementName = exports.InterfaceModalName = exports.InterfaceSectionName = exports.InterfacePageName = void 0;
+ /**
+@@ -74,6 +74,7 @@ var InterfaceElementName;
+     InterfaceElementName["EXPLORE_SEARCH_INPUT"] = "explore_search_input";
+     InterfaceElementName["EXPLORE_TOKENS_TAB"] = "explore-tokens-tab";
+     InterfaceElementName["EXPLORE_TRANSACTIONS_TAB"] = "explore-transactions-tab";
++    InterfaceElementName["EXPLORE_RECENT_TRANSACTIONS_TABLE_ROW"] = "explore-recent-tx-row";
+     InterfaceElementName["EXTENSION_DOWNLOAD_BUTTON"] = "extension-download-button";
+     InterfaceElementName["EXTENSION_DOWNLOAD_CONNECTOR"] = "extension-download-connector";
+     InterfaceElementName["FIAT_ON_RAMP_BUY_BUTTON"] = "fiat-on-ramp-buy-button";
+@@ -97,6 +98,7 @@ var InterfaceElementName;
+     InterfaceElementName["NFT_FILTER_BUTTON"] = "nft-filter-button";
+     InterfaceElementName["NFT_FILTER_OPTION"] = "nft-filter-option";
+     InterfaceElementName["NFT_TRENDING_ROW"] = "nft-trending-row";
++    InterfaceElementName["POOL_DETAILS_TRANSACTIONS_TABLE_ROW"] = "pool-details-tx-row";
+     InterfaceElementName["POOLS_TABLE_ROW"] = "pools-table-row";
+     InterfaceElementName["PRICE_UPDATE_ACCEPT_BUTTON"] = "price-update-accept-button";
+     InterfaceElementName["SEND_BUTTON"] = "send-button";
+@@ -113,6 +115,7 @@ var InterfaceElementName;
+     InterfaceElementName["TAX_SERVICE_COINTRACKER_BUTTON"] = "tax-service-cointracker-link-button";
+     InterfaceElementName["TAX_SERVICE_TOKENTAX_BUTTON"] = "tax-service-tokentax-link-button";
+     InterfaceElementName["TOKENS_TABLE_ROW"] = "tokens-table-row";
++    InterfaceElementName["TOKEN_DETAILS_TRANSACTIONS_TABLE_ROW"] = "token-details-tx-row";
+     InterfaceElementName["TOKEN_SELECTOR_ROW"] = "token-selector-row";
+     InterfaceElementName["TWITTER_LINK"] = "twitter-link";
+     InterfaceElementName["UNISWAP_WALLET_BANNER_DOWNLOAD_BUTTON"] = "uniswap-wallet-banner-download-button";
+diff --git a/lib/cjs/types/interface/trace.d.ts b/lib/cjs/types/interface/trace.d.ts
+index ad938f10069e3f1981bf1e61ad39e3f07c6645a4..6ab239d08de051b55860f90444a5125b1a9eebc6 100644
+--- a/lib/cjs/types/interface/trace.d.ts
++++ b/lib/cjs/types/interface/trace.d.ts
+@@ -1,4 +1,4 @@
+-/**
++﻿/**
+  * Known pages in the app. Highest order context.
+  */
+ export declare enum InterfacePageName {
+@@ -67,6 +67,7 @@ export declare enum InterfaceElementName {
+     EXPLORE_SEARCH_INPUT = "explore_search_input",
+     EXPLORE_TOKENS_TAB = "explore-tokens-tab",
+     EXPLORE_TRANSACTIONS_TAB = "explore-transactions-tab",
++    EXPLORE_RECENT_TRANSACTIONS_TABLE_ROW = "explore-recent-tx-row",
+     EXTENSION_DOWNLOAD_BUTTON = "extension-download-button",
+     EXTENSION_DOWNLOAD_CONNECTOR = "extension-download-connector",
+     FIAT_ON_RAMP_BUY_BUTTON = "fiat-on-ramp-buy-button",
+@@ -90,6 +91,7 @@ export declare enum InterfaceElementName {
+     NFT_FILTER_BUTTON = "nft-filter-button",
+     NFT_FILTER_OPTION = "nft-filter-option",
+     NFT_TRENDING_ROW = "nft-trending-row",
++    POOL_DETAILS_TRANSACTIONS_TABLE_ROW = "pool-details-tx-row",
+     POOLS_TABLE_ROW = "pools-table-row",
+     PRICE_UPDATE_ACCEPT_BUTTON = "price-update-accept-button",
+     SEND_BUTTON = "send-button",
+@@ -106,6 +108,7 @@ export declare enum InterfaceElementName {
+     TAX_SERVICE_COINTRACKER_BUTTON = "tax-service-cointracker-link-button",
+     TAX_SERVICE_TOKENTAX_BUTTON = "tax-service-tokentax-link-button",
+     TOKENS_TABLE_ROW = "tokens-table-row",
++    TOKEN_DETAILS_TRANSACTIONS_TABLE_ROW = "token-details-tx-row",
+     TOKEN_SELECTOR_ROW = "token-selector-row",
+     TWITTER_LINK = "twitter-link",
+     UNISWAP_WALLET_BANNER_DOWNLOAD_BUTTON = "uniswap-wallet-banner-download-button",
+diff --git a/lib/esm/interface/trace.js b/lib/esm/interface/trace.js
+index 4d7e500588eebaf07c53a83cef8aa685ed4fb002..36b0c3ba310bee7546d02519685e629cf0c365fd 100644
+--- a/lib/esm/interface/trace.js
++++ b/lib/esm/interface/trace.js
+@@ -1,4 +1,4 @@
+-/**
++﻿/**
+  * Known pages in the app. Highest order context.
+  */
+ export var InterfacePageName;
+@@ -71,6 +71,7 @@ export var InterfaceElementName;
+     InterfaceElementName["EXPLORE_SEARCH_INPUT"] = "explore_search_input";
+     InterfaceElementName["EXPLORE_TOKENS_TAB"] = "explore-tokens-tab";
+     InterfaceElementName["EXPLORE_TRANSACTIONS_TAB"] = "explore-transactions-tab";
++    InterfaceElementName["EXPLORE_RECENT_TRANSACTIONS_TABLE_ROW"] = "explore-recent-tx-row";
+     InterfaceElementName["EXTENSION_DOWNLOAD_BUTTON"] = "extension-download-button";
+     InterfaceElementName["EXTENSION_DOWNLOAD_CONNECTOR"] = "extension-download-connector";
+     InterfaceElementName["FIAT_ON_RAMP_BUY_BUTTON"] = "fiat-on-ramp-buy-button";
+@@ -94,6 +95,7 @@ export var InterfaceElementName;
+     InterfaceElementName["NFT_FILTER_BUTTON"] = "nft-filter-button";
+     InterfaceElementName["NFT_FILTER_OPTION"] = "nft-filter-option";
+     InterfaceElementName["NFT_TRENDING_ROW"] = "nft-trending-row";
++    InterfaceElementName["POOL_DETAILS_TRANSACTIONS_TABLE_ROW"] = "pool-details-tx-row";
+     InterfaceElementName["POOLS_TABLE_ROW"] = "pools-table-row";
+     InterfaceElementName["PRICE_UPDATE_ACCEPT_BUTTON"] = "price-update-accept-button";
+     InterfaceElementName["SEND_BUTTON"] = "send-button";
+@@ -110,6 +112,7 @@ export var InterfaceElementName;
+     InterfaceElementName["TAX_SERVICE_COINTRACKER_BUTTON"] = "tax-service-cointracker-link-button";
+     InterfaceElementName["TAX_SERVICE_TOKENTAX_BUTTON"] = "tax-service-tokentax-link-button";
+     InterfaceElementName["TOKENS_TABLE_ROW"] = "tokens-table-row";
++    InterfaceElementName["TOKEN_DETAILS_TRANSACTIONS_TABLE_ROW"] = "token-details-tx-row";
+     InterfaceElementName["TOKEN_SELECTOR_ROW"] = "token-selector-row";
+     InterfaceElementName["TWITTER_LINK"] = "twitter-link";
+     InterfaceElementName["UNISWAP_WALLET_BANNER_DOWNLOAD_BUTTON"] = "uniswap-wallet-banner-download-button";
+diff --git a/lib/esm/types/interface/trace.d.ts b/lib/esm/types/interface/trace.d.ts
+index ad938f10069e3f1981bf1e61ad39e3f07c6645a4..6ab239d08de051b55860f90444a5125b1a9eebc6 100644
+--- a/lib/esm/types/interface/trace.d.ts
++++ b/lib/esm/types/interface/trace.d.ts
+@@ -1,4 +1,4 @@
+-/**
++﻿/**
+  * Known pages in the app. Highest order context.
+  */
+ export declare enum InterfacePageName {
+@@ -67,6 +67,7 @@ export declare enum InterfaceElementName {
+     EXPLORE_SEARCH_INPUT = "explore_search_input",
+     EXPLORE_TOKENS_TAB = "explore-tokens-tab",
+     EXPLORE_TRANSACTIONS_TAB = "explore-transactions-tab",
++    EXPLORE_RECENT_TRANSACTIONS_TABLE_ROW = "explore-recent-tx-row",
+     EXTENSION_DOWNLOAD_BUTTON = "extension-download-button",
+     EXTENSION_DOWNLOAD_CONNECTOR = "extension-download-connector",
+     FIAT_ON_RAMP_BUY_BUTTON = "fiat-on-ramp-buy-button",
+@@ -90,6 +91,7 @@ export declare enum InterfaceElementName {
+     NFT_FILTER_BUTTON = "nft-filter-button",
+     NFT_FILTER_OPTION = "nft-filter-option",
+     NFT_TRENDING_ROW = "nft-trending-row",
++    POOL_DETAILS_TRANSACTIONS_TABLE_ROW = "pool-details-tx-row",
+     POOLS_TABLE_ROW = "pools-table-row",
+     PRICE_UPDATE_ACCEPT_BUTTON = "price-update-accept-button",
+     SEND_BUTTON = "send-button",
+@@ -106,6 +108,7 @@ export declare enum InterfaceElementName {
+     TAX_SERVICE_COINTRACKER_BUTTON = "tax-service-cointracker-link-button",
+     TAX_SERVICE_TOKENTAX_BUTTON = "tax-service-tokentax-link-button",
+     TOKENS_TABLE_ROW = "tokens-table-row",
++    TOKEN_DETAILS_TRANSACTIONS_TABLE_ROW = "token-details-tx-row",
+     TOKEN_SELECTOR_ROW = "token-selector-row",
+     TWITTER_LINK = "twitter-link",
+     UNISWAP_WALLET_BANNER_DOWNLOAD_BUTTON = "uniswap-wallet-banner-download-button",

@@ -10,11 +10,26 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { convertNativeAddressesInRoute } from '../../utils/convertNativeAddressInRoute.js'
 import type { ClassicQuoteData } from '../../services/quoteService.types.js'
 import type { ClassicQuote } from '../../types/tradingApi.js'
+import { resolveTradeTypeAmountQuoteLegs } from '../../services/quoteTradeTypeLegs.js'
 
 export interface ToTradingApiClassicQuoteParams {
   tokenIn: string
   tokenOut: string
   chainId: number
+}
+
+/** Align input/output leg amounts with OpenAPI TradeType (single source: quoteTradeTypeLegs). */
+export function resolveClassicQuoteLegAmounts(data: ClassicQuoteData): {
+  inputAmount: string
+  outputAmount: string
+} {
+  const tradeType = data.tradeType === 'EXACT_OUTPUT' ? 'EXACT_OUTPUT' : 'EXACT_INPUT'
+  const { inputAmount, outputAmount } = resolveTradeTypeAmountQuoteLegs(
+    tradeType,
+    data.amount,
+    data.quote,
+  )
+  return { inputAmount, outputAmount }
 }
 
 /**
@@ -31,14 +46,20 @@ export function toTradingApiClassicQuote(
     gasFee = BigNumber.from(gasPriceWei).mul(data.gasUseEstimate).toString()
   }
 
+  const { inputAmount, outputAmount } = resolveClassicQuoteLegAmounts(data)
+  const outputRecipient = data.output?.recipient ?? data.swapper
   const mapped = {
     ...data,
     route,
     ...(gasPriceWei != null ? { gasPrice: gasPriceWei } : {}),
     ...(gasFee != null ? { gasFee } : {}),
     ...(data.gasUseEstimateUSD != null ? { gasFeeUSD: data.gasUseEstimateUSD } : {}),
-    input: { token: params.tokenIn, amount: data.amount },
-    output: { token: params.tokenOut, amount: data.quote },
+    input: { token: params.tokenIn, amount: inputAmount },
+    output: {
+      token: params.tokenOut,
+      amount: outputAmount,
+      ...(outputRecipient ? { recipient: outputRecipient } : {}),
+    },
   }
   return mapped as ClassicQuote
 }

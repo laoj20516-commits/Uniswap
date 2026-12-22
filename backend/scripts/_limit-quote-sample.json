@@ -1,0 +1,154 @@
+﻿{
+    "routing":  "LIMIT_ORDER",
+    "quote":  {
+                  "requestId":  "req_1780206068145_qaxwvv4z9",
+                  "quoteId":  "quote_req_1780206068145_qaxwvv4z9_1780206068_0x9e9f095d0863d70fcf465cde23a0c84df341dc65036c55a145dbf7e919fb1e6b",
+                  "chainId":  1,
+                  "swapper":  "0xAAAA44272dc658575Ba38f43C438447dDED45358",
+                  "input":  {
+                                "token":  "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                                "amount":  "1000000000000000000",
+                                "decimals":  "18"
+                            },
+                  "output":  {
+                                 "token":  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                 "amount":  "2106563416",
+                                 "decimals":  "6"
+                             },
+                  "tradeType":  "EXACT_INPUT",
+                  "limitPrice":  "0",
+                  "classicReferenceAmounts":  {
+                                                  "inputRaw":  "1000000000000000000",
+                                                  "outputRaw":  "2106563416"
+                                              },
+                  "midPriceFormatted":  "0.000000",
+                  "midPriceFormattedInverted":  "474706810.345557",
+                  "gasFee":  "325118205600000",
+                  "gasUseEstimate":  "150000",
+                  "gasPrice":  "2167454704"
+              },
+    "classicRouteEndpointsUseWrappedNative":  true,
+    "allQuotes":  [
+                      {
+                          "routing":  "CLASSIC",
+                          "quote":  {
+                                        "requestId":  "req_1780206068145_qaxwvv4z9",
+                                        "quoteId":  "quote_req_1780206068145_qaxwvv4z9_1780206068_0x95e3f5e21a43d25b408b5181854d7a94520b9341b85638ac716f96f9e8e6c067",
+                                        "blockNumber":  "24661112",
+                                        "hitsCachedRoutes":  true,
+                                        "amount":  "1000000000000000000",
+                                        "amountDecimals":  "18",
+                                        "quote":  "2106563416",
+                                        "quoteDecimals":  "18",
+                                        "quoteGasAdjusted":  "2106558818",
+                                        "quoteGasAdjustedDecimals":  "18",
+                                        "route":  [
+                                                      [
+                                                          {
+                                                              "type":  "v3-pool",
+                                                              "address":  "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+                                                              "tokenIn":  {
+                                                                              "chainId":  1,
+                                                                              "address":  "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                                                                              "symbol":  "WETH",
+                                                                              "decimals":  18
+                                                                          },
+                                                              "tokenOut":  {
+                                                                               "chainId":  1,
+                                                                               "address":  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                                                                               "symbol":  "USDC",
+                                                                               "decimals":  6
+                                                                           },
+                                                              "fee":  "500",
+                                                              "liquidity":  "11964827223429242920",
+                                                              "sqrtRatioX96":  "1725784682648048635598420553462358",
+                                                              "tickCurrent":  "199787",
+                                                              "amountIn":  "800000000000000000",
+                                                              "amountOut":  "1685223087",
+                                                              "zeroForOne":  false
+                                                          }
+                                                      ],
+                                                      [
+                                                          {
+                                                              "type":  "v3-pool",
+                                                              "address":  "0xE0554a476A092703abdB3Ef35c80e0D76d32939F",
+                                                              "tokenIn":  {
+                                                                              "chainId":  1,
+                                                                              "address":  "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                                                                              "symbol":  "WETH",
+                                                                              "decimals":  18
+                                                                          },
+                                                              "tokenOut":  {
+                                                                               "chainId":  1,
+                                                                               "address":  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                                                                               "symbol":  "USDC",
+                                                                               "decimals":  6
+                                                                           },
+                                                              "fee":  "100",
+                                                              "liquidity":  "118381638253683009",
+                                                              "sqrtRatioX96":  "1725994919502129232588344151318023",
+                                                              "tickCurrent":  "199789",
+                                                              "amountIn":  "200000000000000000",
+                                                              "amountOut":  "421340329",
+                                                              "zeroForOne":  false
+                                                          }
+                                                      ]
+                                                  ],
+                                        "routeString":  "[V3] 80.00% = WETH -- 0.05% [0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640]USDC, [V3] 20.00% = WETH -- 0.01% [0xE0554a476A092703abdB3Ef35c80e0D76d32939F]USDC",
+                                        "gasUseEstimate":  "249876",
+                                        "gasUseEstimateUSD":  "0.00460190976388734",
+                                        "gasPriceWei":  "8729929",
+                                        "gasUseEstimateQuote":  "4597",
+                                        "gasUseEstimateQuoteDecimals":  "18",
+                                        "midPriceFormatted":  "0.000000",
+                                        "marketPrice":  {
+                                                            "baseToken":  {
+                                                                              "chainId":  1,
+                                                                              "address":  "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                                                                              "decimals":  18
+                                                                          },
+                                                            "quoteToken":  {
+                                                                               "chainId":  1,
+                                                                               "address":  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                                                               "decimals":  18
+                                                                           },
+                                                            "pricePerBaseUnitRaw":  "2106563416"
+                                                        },
+                                        "input":  {
+                                                      "token":  "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                                                      "amount":  "1000000000000000000"
+                                                  },
+                                        "output":  {
+                                                       "token":  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                                       "amount":  "2106563416"
+                                                   },
+                                        "chainId":  1,
+                                        "tradeType":  "EXACT_INPUT",
+                                        "gasFee":  "249876",
+                                        "gasFeeUSD":  "0.00460190976388734",
+                                        "gasFeeQuote":  "4597",
+                                        "gasPrice":  "8729929",
+                                        "maxFeePerGas":  "8729929",
+                                        "maxPriorityFeePerGas":  "8729929",
+                                        "txFailureReasons":  [
+
+                                                             ],
+                                        "priceImpact":  0.0438,
+                                        "aggregatedOutputs":  [
+                                                                  {
+                                                                      "token":  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                                                                      "amount":  "2106563416"
+                                                                  }
+                                                              ],
+                                        "portionBips":  0,
+                                        "portionAmount":  "0",
+                                        "portionRecipient":  "0x0000000000000000000000000000000000000002",
+                                        "portionAmountDecimals":  "18"
+                                    },
+                          "classicRouteEndpointsUseWrappedNative":  true,
+                          "allQuotes":  [
+
+                                        ]
+                      }
+                  ]
+}

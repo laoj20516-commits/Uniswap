@@ -5,7 +5,10 @@ import { Button, Flex, Text, TouchableArea, isWeb, useMedia } from 'ui/src'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { iconSizes } from 'ui/src/theme'
 import { WarningMessage } from 'uniswap/src/components/WarningMessage/WarningMessage'
-import { SLIPPAGE_CRITICAL_TOLERANCE, WARNING_DEADLINE_TOLERANCE } from 'uniswap/src/constants/transactions'
+import {
+  SLIPPAGE_CRITICAL_TOLERANCE,
+  WARNING_DEADLINE_TOLERANCE,
+} from 'uniswap/src/constants/transactions'
 import { TransactionSettingRow } from 'uniswap/src/features/transactions/components/settings/TransactionSettingsModal/TransactionSettingsModalContent/TransactionSettingsRow'
 import { TransactionSettingsModalProps } from 'uniswap/src/features/transactions/components/settings/TransactionSettingsModal/types'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
@@ -27,22 +30,35 @@ function createRowWarningContent({
   customSlippageTolerance?: number
   customDeadline?: number
 }): Record<TransactionSettingId, { condition: boolean; render: () => JSX.Element | undefined }> {
-  const isCriticalSlippage = Boolean(customSlippageTolerance && customSlippageTolerance >= SLIPPAGE_CRITICAL_TOLERANCE)
+  const isCriticalSlippage = Boolean(
+    customSlippageTolerance && customSlippageTolerance >= SLIPPAGE_CRITICAL_TOLERANCE,
+  )
 
   return {
     [TransactionSettingId.SLIPPAGE]: {
       condition: !!customSlippageTolerance && customSlippageTolerance > autoSlippageTolerance,
       render: () => (
         <WarningMessage
-          warningMessage={isCriticalSlippage ? t('swap.settings.slippage.warning') : t('swap.settings.slippage.alert')}
-          tooltipText={isWeb && !isMobileWeb ? t('swap.settings.slippage.warning.hover') : undefined}
+          warningMessage={
+            isCriticalSlippage
+              ? t('swap.settings.slippage.warning')
+              : t('swap.settings.slippage.alert')
+          }
+          tooltipText={
+            isWeb && !isMobileWeb ? t('swap.settings.slippage.warning.hover') : undefined
+          }
           color={isCriticalSlippage ? '$statusCritical' : '$statusWarning'}
         />
       ),
     },
     [TransactionSettingId.DEADLINE]: {
       condition: !!customDeadline && customDeadline >= WARNING_DEADLINE_TOLERANCE,
-      render: () => <WarningMessage warningMessage={t('swap.settings.deadline.warning')} color="$statusWarning" />,
+      render: () => (
+        <WarningMessage
+          warningMessage={t('swap.settings.deadline.warning')}
+          color="$statusWarning"
+        />
+      ),
     },
   }
 }
@@ -100,9 +116,13 @@ export const TransactionSettingsModalContent = ({
   const { t } = useTranslation()
   const media = useMedia()
 
-  const [SelectedSetting, setSelectedSetting] = useState<TransactionSettingConfig | undefined>(initialSelectedSetting)
+  const [SelectedSetting, setSelectedSetting] = useState<TransactionSettingConfig | undefined>(
+    initialSelectedSetting,
+  )
 
-  const title = SelectedSetting ? SelectedSetting.renderTitle(t) : defaultTitle ?? t('swap.settings.title')
+  const title = SelectedSetting
+    ? SelectedSetting.renderTitle(t)
+    : defaultTitle ?? t('swap.settings.title')
   const screen = SelectedSetting?.Screen ? (
     <SelectedSetting.Screen />
   ) : (
@@ -120,7 +140,12 @@ export const TransactionSettingsModalContent = ({
   const shouldShowCloseButton = !isInterfaceDesktop
 
   return (
-    <Flex gap="$spacing16" px={isWeb ? '$spacing4' : '$spacing24'} py={isWeb ? '$spacing4' : '$spacing12'} width="100%">
+    <Flex
+      gap="$spacing16"
+      px={isWeb ? '$spacing4' : '$spacing24'}
+      py={isWeb ? '$spacing4' : '$spacing12'}
+      width="100%"
+    >
       {shouldShowTitle && (
         <Flex row justifyContent="space-between" pt={isWeb ? '$spacing8' : 0}>
           <TouchableArea onPress={(): void => setSelectedSetting(undefined)}>

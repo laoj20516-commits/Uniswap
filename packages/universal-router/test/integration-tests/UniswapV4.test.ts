@@ -1,9 +1,8 @@
 import type { Contract } from '@ethersproject/contracts'
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber } from 'ethers'
-import { expect } from './shared/expect'
-import { IPermit2, PoolManager, PositionManager, UniversalRouter } from '../../typechain'
-import { abi as TOKEN_ABI } from '../../artifacts/solmate/src/tokens/ERC20.sol/ERC20.json'
-import { resetFork, WETH, DAI, USDC, PERMIT2 } from './shared/mainnetForkHelpers'
+import hre, { ethers } from 'hardhat'
+import { IPermit2, PoolManager, PositionManager, UniversalRouter } from '../typechain'
 import {
   ALICE_ADDRESS,
   DEADLINE,
@@ -13,16 +12,17 @@ import {
   MSG_SENDER,
   ONE_PERCENT_BIPS,
   OPEN_DELTA,
+  V4_POOL_MANAGER_MAINNET,
 } from './shared/constants'
-import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import deployUniversalRouter from './shared/deployUniversalRouter'
+import { executeRouter } from './shared/executeRouter'
+import { expect } from './shared/expect'
+import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
+import { DAI, PERMIT2, resetFork, seedMainnetTestBalances, TOKEN_ABI, USDC, WETH } from './shared/mainnetForkHelpers'
 import { CommandType, RoutePlanner } from './shared/planner'
-import hre from 'hardhat'
 import {
   addLiquidityToV4Pool,
   DAI_USDC,
-  deployV4PoolManager,
   encodeMultihopExactInPath,
   encodeMultihopExactOutPath,
   ETH_USDC,
@@ -30,8 +30,6 @@ import {
   USDC_WETH,
 } from './shared/v4Helpers'
 import { Actions, V4Planner } from './shared/v4Planner'
-import { executeRouter } from './shared/executeRouter'
-const { ethers } = hre
 
 describe('Uniswap V4 Tests:', () => {
   let alice: SignerWithAddress
@@ -87,8 +85,9 @@ describe('Uniswap V4 Tests:', () => {
     wethContract = new ethers.Contract(WETH.address, TOKEN_ABI, bob)
     usdcContract = new ethers.Contract(USDC.address, TOKEN_ABI, bob)
     permit2 = PERMIT2.connect(bob) as IPermit2
-    v4PoolManager = (await deployV4PoolManager(bob.address)).connect(bob) as PoolManager
-    router = (await deployUniversalRouter(undefined, v4PoolManager.address)).connect(bob) as UniversalRouter
+    // Production mainnet v4 contracts (no local PositionManager deploy — EIP-170).
+    v4PoolManager = (await ethers.getContractAt('PoolManager', V4_POOL_MANAGER_MAINNET)).connect(bob) as PoolManager
+    router = (await deployUniversalRouter(bob.address)).connect(bob) as UniversalRouter
     v4PositionManager = (await ethers.getContractAt('PositionManager', await router.V4_POSITION_MANAGER())).connect(
       bob
     ) as PositionManager
@@ -96,10 +95,12 @@ describe('Uniswap V4 Tests:', () => {
     planner = new RoutePlanner()
     v4Planner = new V4Planner()
 
-    // alice gives bob some tokens
-    await daiContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(1000000))
-    await wethContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(1000))
-    await usdcContract.connect(alice).transfer(bob.address, expandTo6DecimalsBN(50000000))
+    // Seed via WETH.deposit + USDC mint + DAI whales (not fragile CEX hot-wallet balances).
+    await seedMainnetTestBalances(bob, {
+      dai: expandTo18DecimalsBN(1000000),
+      weth: expandTo18DecimalsBN(1000),
+      usdc: expandTo6DecimalsBN(50000000),
+    })
 
     // Bob max-approves the permit2 contract to access his DAI and WETH
     await daiContract.connect(bob).approve(permit2.address, MAX_UINT)

@@ -1,5 +1,9 @@
-import type { Callback, ImageLibraryOptions, ImagePickerResponse } from 'react-native-image-picker/src/types'
 import { imageLibrary } from 'react-native-image-picker/src/platforms/web'
+import type {
+  Callback,
+  ImageLibraryOptions,
+  ImagePickerResponse,
+} from 'react-native-image-picker/src/types'
 
 export type { ImageLibraryOptions }
 

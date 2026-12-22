@@ -4,6 +4,17 @@ import { keccak256 } from '@ethersproject/solidity'
 import { Token } from '@laotl5342/sdk-core'
 import { FeeAmount, POOL_INIT_CODE_HASH } from '../constants.js'
 
+const EVM_HEX_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
+
+/** Maps non-EVM mints (e.g. Solana base58) to a deterministic 20-byte pseudo-address for CREATE2 encoding only. */
+function tokenAddressForPoolEncoding(address: string): string {
+  if (EVM_HEX_ADDRESS_RE.test(address)) {
+    return address
+  }
+  const hash = keccak256(['string'], [address])
+  return `0x${hash.slice(2, 42)}`
+}
+
 /**
  * Computes a pool address
  * @param factoryAddress The Uniswap V3 factory address
@@ -33,7 +44,10 @@ export function computePoolAddress({
     factoryAddress,
     keccak256(
       ['bytes'],
-      [defaultAbiCoder.encode(['address', 'address', 'uint24'], [token0.address, token1.address, fee])]
+      [defaultAbiCoder.encode(
+        ['address', 'address', 'uint24'],
+        [tokenAddressForPoolEncoding(token0.address), tokenAddressForPoolEncoding(token1.address), fee],
+      )]
     ),
     initCodeHashManualOverride ?? POOL_INIT_CODE_HASH
   )

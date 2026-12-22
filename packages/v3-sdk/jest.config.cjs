@@ -1,14 +1,25 @@
-/**
- * Overrides tsdx default Jest config merged in `tsdx test`.
- * Removes deprecated `testURL` (Jest 29+) in favor of `testEnvironmentOptions.url`.
- */
 const { withJestGlobals } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
 
+/** @type {import('jest').Config} */
 module.exports = withJestGlobals({
   testEnvironment: 'node',
   testEnvironmentOptions: {
-    url: 'http://localhost',
+    url: 'http://localhost/',
   },
-  // Shallow merge from this file runs last; omit deprecated field from serialized config.
-  testURL: undefined,
+  roots: ['<rootDir>/src'],
+  testMatch: ['**/*.test.ts'],
+  moduleFileExtensions: ['ts', 'js', 'json'],
+  transform: {
+    '^.+\\.tsx?$': [
+      'ts-jest',
+      {
+        useESM: false,
+        tsconfig: 'tsconfig.json',
+      },
+    ],
+  },
+  moduleNameMapper: {
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+  },
+  forceExit: process.env.CI === 'true' || process.env.JEST_FORCE_EXIT === '1',
 })

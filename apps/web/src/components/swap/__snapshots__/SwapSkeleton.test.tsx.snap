@@ -6,90 +6,98 @@ exports[`SwapSkeleton.tsx renders a skeleton 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-eqUAAy bSIXia"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-iGgWBj eFTjru"
+      <span
+        class=" _dsp_contents is_Theme"
       >
         <div
-          class="sc-aXZVg cJzFQP css-n8z49y"
-        >
-          Swap
-        </div>
-      </div>
-      <div
-        class="sc-kAyceB eXzFEk"
-      >
-        <div
-          class="sc-gsFSXq hdMhOE"
+          class="sc-eqUAAy bSIXia"
         >
           <div
-            class="sc-fqkvVR sc-dcJsrY jKtsME bfHzMX"
-            width="60"
-          />
-          <div
-            class="sc-fqkvVR sc-dcJsrY jbLmgA bfHzMX"
-            radius="16"
-            width="100"
-          />
-        </div>
-      </div>
-      <div
-        class="sc-imWYAI cijyDC"
-      >
-        <div
-          class="_alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _display-flex _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-40px _width-40px _mt-0px _mb-0px _ml-0px _mr-0px _backgroundColor-surface2 _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface1 _borderRightColor-surface1 _borderBottomColor-surface1 _borderLeftColor-surface1 _zIndex-2 _position-absolute _left-5037 _transform-translate-51285172859"
-        >
-          <div
-            class="_flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _display-inline-flex _alignItems-center _justifyContent-center _width-10037 _height-10037"
+            class="sc-iGgWBj eFTjru"
           >
-            <svg
-              fill="none"
-              height="16"
-              stroke="rgba(19, 19, 19, 0.35)"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
+            <div
+              class="sc-aXZVg cJzFQP css-n8z49y"
             >
-              <line
-                x1="12"
-                x2="12"
-                y1="5"
-                y2="19"
-              />
-              <polyline
-                points="19 12 12 19 5 12"
-              />
-            </svg>
+              Swap
+            </div>
           </div>
-        </div>
-        <div
-          class="sc-kAyceB eXzFEk"
-        >
           <div
-            class="sc-gsFSXq hdMhOE"
+            class="sc-kAyceB eXzFEk"
           >
             <div
-              class="sc-fqkvVR sc-dcJsrY jKtsME bfHzMX"
-              width="60"
-            />
-            <div
-              class="sc-fqkvVR sc-dcJsrY jbLmgA bfHzMX"
-              radius="16"
-              width="100"
-            />
+              class="sc-gsFSXq hdMhOE"
+            >
+              <div
+                class="sc-fqkvVR sc-dcJsrY jKtsME bfHzMX"
+                width="60"
+              />
+              <div
+                class="sc-fqkvVR sc-dcJsrY jbLmgA bfHzMX"
+                radius="16"
+                width="100"
+              />
+            </div>
           </div>
+          <div
+            class="sc-imWYAI cijyDC"
+          >
+            <div
+              class="_alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _display-flex _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-40px _width-40px _mt-0px _mb-0px _ml-0px _mr-0px _backgroundColor-surface2 _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _borderTopStyle-solid _borderRightStyle-solid _borderBottomStyle-solid _borderLeftStyle-solid _borderTopColor-surface1 _borderRightColor-surface1 _borderBottomColor-surface1 _borderLeftColor-surface1 _zIndex-2 _position-absolute _left-5037 _transform-translate-51285172859"
+            >
+              <div
+                class="_flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _display-inline-flex _alignItems-center _justifyContent-center _width-10037 _height-10037"
+              >
+                <svg
+                  fill="none"
+                  height="16"
+                  stroke="rgba(19, 19, 19, 0.35)"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <line
+                    x1="12"
+                    x2="12"
+                    y1="5"
+                    y2="19"
+                  />
+                  <polyline
+                    points="19 12 12 19 5 12"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div
+              class="sc-kAyceB eXzFEk"
+            >
+              <div
+                class="sc-gsFSXq hdMhOE"
+              >
+                <div
+                  class="sc-fqkvVR sc-dcJsrY jKtsME bfHzMX"
+                  width="60"
+                />
+                <div
+                  class="sc-fqkvVR sc-dcJsrY jbLmgA bfHzMX"
+                  radius="16"
+                  width="100"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-fqkvVR gqbUzl"
+            radius="16"
+          />
         </div>
-      </div>
-      <div
-        class="sc-fqkvVR gqbUzl"
-        radius="16"
-      />
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />

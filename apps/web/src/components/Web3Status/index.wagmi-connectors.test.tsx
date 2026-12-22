@@ -126,12 +126,13 @@ describe('Web3Status (wagmi/connectors real)', () => {
 
     const connected = await screen.findByTestId(TestID.Web3StatusConnected)
     expect(connected).toBeInTheDocument()
+    expect(screen.getAllByTestId(TestID.Web3StatusConnected)).toHaveLength(1)
 
     await act(async () => {
       await user.click(connected)
     })
     await waitFor(() => {
-      expect(screen.getByTestId('wallet-disconnect')).toBeInTheDocument()
+      expect(screen.getByTestId(TestID.WalletDisconnect)).toBeInTheDocument()
     })
 
     fireEvent.keyDown(document, { key: 'Escape' })

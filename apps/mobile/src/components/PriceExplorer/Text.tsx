@@ -2,7 +2,10 @@ import React from 'react'
 import { useAnimatedStyle } from 'react-native-reanimated'
 import { useLineChartDatetime } from 'react-native-wagmi-charts'
 import { AnimatedDecimalNumber } from 'src/components/PriceExplorer/AnimatedDecimalNumber'
-import { useLineChartPrice, useLineChartRelativeChange } from 'src/components/PriceExplorer/usePrice'
+import {
+  useLineChartPrice,
+  useLineChartRelativeChange,
+} from 'src/components/PriceExplorer/usePrice'
 import { AnimatedText } from 'src/components/text/AnimatedText'
 import { Flex, Text, useSporeColors } from 'ui/src'
 import { AnimatedCaretChange } from 'ui/src/components/icons'
@@ -20,7 +23,8 @@ export function PriceText({ maxWidth }: { loading: boolean; maxWidth?: number })
 
   // TODO gary re-enabling this for USD/Euros only, replace with more scalable approach
   const shouldFadePortfolioDecimals =
-    (currency === FiatCurrency.UnitedStatesDollar || currency === FiatCurrency.Euro) && symbolAtFront
+    (currency === FiatCurrency.UnitedStatesDollar || currency === FiatCurrency.Euro) &&
+    symbolAtFront
 
   // TODO(MOB-2308): re-enable this when we have a better solution for handling the loading state
   // if (loading) {
@@ -29,7 +33,7 @@ export function PriceText({ maxWidth }: { loading: boolean; maxWidth?: number })
 
   return (
     <AnimatedDecimalNumber
-      decimalPartColor={shouldFadePortfolioDecimals ? colors.neutral3!.val : colors.neutral1!.val}
+      decimalPartColor={shouldFadePortfolioDecimals ? colors.neutral3.val : colors.neutral1.val}
       maxWidth={maxWidth}
       number={price}
       separator={decimalSeparator}
@@ -45,10 +49,10 @@ export function RelativeChangeText({ loading }: { loading: boolean }): JSX.Eleme
   const relativeChange = useLineChartRelativeChange()
 
   const styles = useAnimatedStyle(() => ({
-    color: relativeChange.value.value >= 0 ? colors.statusSuccess!.val : colors.statusCritical!.val,
+    color: relativeChange.value.value >= 0 ? colors.statusSuccess.val : colors.statusCritical.val,
   }))
   const caretStyle = useAnimatedStyle(() => ({
-    color: relativeChange.value.value >= 0 ? colors.statusSuccess!.val : colors.statusCritical!.val,
+    color: relativeChange.value.value >= 0 ? colors.statusSuccess.val : colors.statusCritical.val,
     transform: [{ rotate: relativeChange.value.value >= 0 ? '180deg' : '0deg' }],
   }))
 
@@ -76,7 +80,12 @@ export function RelativeChangeText({ loading }: { loading: boolean }): JSX.Eleme
               { translateY: relativeChange.value.value >= 0 ? -1 : 1 },
             ]}
           />
-          <AnimatedText style={styles} testID="relative-change-text" text={relativeChange.formatted} variant="body1" />
+          <AnimatedText
+            style={styles}
+            testID="relative-change-text"
+            text={relativeChange.formatted}
+            variant="body1"
+          />
         </>
       )}
     </Flex>
@@ -93,7 +102,11 @@ export function DatetimeText({ loading }: { loading: boolean }): JSX.Element | n
   }
 
   return (
-    <Flex alignItems={isAndroid ? 'center' : 'flex-end'} gap="$spacing2" mt={isAndroid ? '$none' : '$spacing2'}>
+    <Flex
+      alignItems={isAndroid ? 'center' : 'flex-end'}
+      gap="$spacing2"
+      mt={isAndroid ? '$none' : '$spacing2'}
+    >
       <AnimatedText color="$neutral2" text={datetime.formatted} variant="body1" />
     </Flex>
   )

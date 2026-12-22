@@ -1,7 +1,16 @@
 import { describe, expect, it } from '@jest/globals'
-import type { PairPosition, PoolPosition, V4Position } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
-import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
-import { buildV2PositionProto, buildV3PositionProto, buildV4PositionProto, normalizeFeeTier } from './positionProtoBuilders.js'
+import type {
+  PairPosition,
+  PoolPosition,
+  V4Position,
+} from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import { PositionStatus, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import {
+  buildV2PositionProto,
+  buildV3PositionProto,
+  buildV4PositionProto,
+  normalizeFeeTier,
+} from './positionProtoBuilders.js'
 
 describe('positionProtoBuilders', () => {
   it('should normalize decimal fee tier into bps string', () => {
@@ -84,5 +93,47 @@ describe('positionProtoBuilders', () => {
     const v4 = position.position.value as V4Position
     expect(v4.poolPosition?.tokenId).toBe('9')
     expect(v4.poolPosition?.owner).toBe('0xowner')
+  })
+
+  it('should build full V4 PoolPosition fields for parseRestPosition', () => {
+    const position = buildV4PositionProto({
+      chainId: 1,
+      owner: '0xowner',
+      tokenId: '42',
+      tickLower: '-887220',
+      tickUpper: '887220',
+      liquidity: '1000',
+      feeTier: '3000',
+      tickSpacing: '60',
+      poolId: '0x' + 'ab'.repeat(32),
+      currentTick: '-200000',
+      currentPrice: '12345',
+      currentLiquidity: '999',
+      amount0: '1',
+      amount1: '2',
+      token0: {
+        id: '0x0000000000000000000000000000000000000000',
+        symbol: 'ETH',
+        name: 'Ether',
+        decimals: 18,
+        isNative: true,
+      },
+      token1: {
+        id: '0xdac17f958d2ee523a2206206994597c13d831ec7',
+        symbol: 'USDT',
+        name: 'Tether USD',
+        decimals: 6,
+      },
+      hooksAddress: '0x0000000000000000000000000000000000000000',
+    })
+
+    expect(position.protocolVersion).toBe(ProtocolVersion.V4)
+    expect(position.status).toBe(PositionStatus.IN_RANGE)
+    const v4 = position.position.value as V4Position
+    expect(v4.poolPosition?.feeTier).toBe('3000')
+    expect(v4.poolPosition?.tickSpacing).toBe('60')
+    expect(v4.poolPosition?.token0?.isNative).toBe(true)
+    expect(v4.poolPosition?.token1?.decimals).toBe(6)
+    expect(v4.hooks[0]?.address).toBe('0x0000000000000000000000000000000000000000')
   })
 })

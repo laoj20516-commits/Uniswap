@@ -12,6 +12,7 @@ export interface ActionCardItem {
   hoverStyle?: FlexProps
   leftAlign?: boolean
   onPress?: () => void
+  testID?: string
   BackgroundImageWrapperCallback?: React.FC<{ children: React.ReactNode }>
 }
 
@@ -24,10 +25,12 @@ export const ActionCard = ({
   containerProps,
   hoverStyle,
   leftAlign = false,
+  testID,
   BackgroundImageWrapperCallback,
 }: ActionCardItem): JSX.Element => (
   <Trace logPress element={elementName}>
     <TouchableArea
+      testID={testID}
       backgroundColor={BackgroundImageWrapperCallback ? undefined : '$surface1'}
       borderColor="$surface3"
       borderRadius="$rounded24"

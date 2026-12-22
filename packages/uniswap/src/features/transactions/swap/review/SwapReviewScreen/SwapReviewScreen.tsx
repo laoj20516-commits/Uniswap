@@ -81,26 +81,32 @@ export function SwapReviewScreenProviders(
 }
 
 function SwapReviewContent(): JSX.Element | null {
-  const { acceptedDerivedSwapInfo, isWrap, newTradeRequiresAcceptance } = useSwapReviewTransactionState()
+  const { acceptedDerivedSwapInfo, isWrap, newTradeRequiresAcceptance } =
+    useSwapReviewTransactionState()
   const { hideContent, showInterfaceReviewSteps, steps, currentStep } = useSwapReviewState()
   const { onPrev } = useSwapOnPrevious()
+  const { isSubmitting, showPendingUI } = useSwapFormContext()
 
   const isLoading = useIsSwapReviewLoading()
   const isSwapMissingParams = useIsSwapMissingParams()
   const error = useSwapReviewError()
 
-  if (isLoading) {
+  // Keep review footer mounted during Permit2 approve/sign/swap steps (WEB-3854 / automine=false E2E).
+  if (isLoading && !isSubmitting && !showPendingUI) {
     return <SwapReviewLoadingView />
   }
 
   if (isSwapMissingParams) {
     // This should never happen, but sometimes it does because tamagui renders the mobile web drawer when isModalOpen is false.
-    getLogger().error('Missing required props in `derivedSwapInfo` to render `SwapReview` screen.', {
-      tags: {
-        file: 'SwapReviewScreen',
-        function: 'render',
+    getLogger().error(
+      'Missing required props in `derivedSwapInfo` to render `SwapReview` screen.',
+      {
+        tags: {
+          file: 'SwapReviewScreen',
+          function: 'render',
+        },
       },
-    })
+    )
     return null
   }
 
@@ -121,7 +127,12 @@ function SwapReviewContent(): JSX.Element | null {
       <SwapReviewContentWrapper>
         <SwapReviewWarningModal />
         {/* We hide the content via `hideContent` to allow the bottom sheet to animate properly while still rendering the components to allow the sheet to calculate its height. */}
-        <Flex animation="quick" opacity={hideContent ? 0 : 1} gap="$spacing16" pt={isWeb ? '$spacing8' : undefined}>
+        <Flex
+          animation="quick"
+          opacity={hideContent ? 0 : 1}
+          gap="$spacing16"
+          pt={isWeb ? '$spacing8' : undefined}
+        >
           {acceptedDerivedSwapInfo && (
             <TransactionAmountsReview
               acceptedDerivedSwapInfo={acceptedDerivedSwapInfo}
@@ -150,7 +161,10 @@ const SwapReviewContentWrapper = memo(function SwapReviewContentWrapper({
 }): JSX.Element | null {
   const { bottomSheetViewStyles } = useTransactionModalContext()
   return (
-    <TransactionModalInnerContainer bottomSheetViewStyles={bottomSheetViewStyles} fullscreen={false}>
+    <TransactionModalInnerContainer
+      bottomSheetViewStyles={bottomSheetViewStyles}
+      fullscreen={false}
+    >
       {children}
     </TransactionModalInnerContainer>
   )

@@ -22,7 +22,7 @@ export abstract class SubgraphProviderWithFallBacks<TSubgraphPool extends Subgra
       try {
         const pools = await provider.getPools(currencyIn, currencyOut, providerConfig)
         return pools
-      } catch (err) {
+      } catch {
         log.info(`Failed to get subgraph pools for ${this.protocol} from fallback #${i}`)
       }
     }

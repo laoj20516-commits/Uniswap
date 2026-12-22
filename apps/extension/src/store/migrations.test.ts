@@ -42,7 +42,10 @@ import { initialSearchHistoryState } from 'uniswap/src/features/search/searchHis
 import { initialUserSettingsState } from 'uniswap/src/features/settings/slice'
 import { initialTokensState } from 'uniswap/src/features/tokens/slice/slice'
 import { initialTransactionsState } from 'uniswap/src/features/transactions/slice'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { initialVisibilityState } from 'uniswap/src/features/visibility/slice'
 import { getAllKeysOfNestedObject } from 'utilities/src/primitives/objects'
 import { initialAppearanceSettingsState } from 'wallet/src/features/appearance/slice'
@@ -50,13 +53,14 @@ import { initialBatchedTransactionsState } from 'wallet/src/features/batchedTran
 import { initialBehaviorHistoryState } from 'wallet/src/features/behaviorHistory/slice'
 import { initialWalletState } from 'wallet/src/features/wallet/slice'
 import { createMigrate } from 'wallet/src/state/createMigrate'
+import { bindWalletMigrationRunner } from 'wallet/src/state/walletMigrationTestUtils'
 import { HAYDEN_ETH_ADDRESS } from 'wallet/src/state/walletMigrations'
 import {
   testActivatePendingAccounts,
   testAddBatchedTransactions,
-  testBackfillBatchedTransactionAtomic,
   testAddCreatedOnboardingRedesignAccount,
   testAddedHapticSetting,
+  testBackfillBatchedTransactionAtomic,
   testDeleteWelcomeWalletCard,
   testMoveTokenAndNFTVisibility,
   testMovedCurrencySetting,
@@ -68,6 +72,8 @@ import {
   testUnchecksumDismissedTokenWarningKeys,
   testUpdateExploreOrderByType,
 } from 'wallet/src/state/walletMigrationsTests'
+
+const runMigration = bindWalletMigrationRunner(migrations)
 
 expect.extend({ toIncludeSameMembers })
 
@@ -131,7 +137,9 @@ describe('Redux state migrations', () => {
       },
     }
 
-    const migratedSchemaKeys = new Set(getAllKeysOfNestedObject(migratedSchema as Record<string, unknown>))
+    const migratedSchemaKeys = new Set(
+      getAllKeysOfNestedObject(migratedSchema as Record<string, unknown>),
+    )
     const latestSchemaKeys = new Set(getAllKeysOfNestedObject(getSchema()))
     const initialStateKeys = new Set(getAllKeysOfNestedObject(initialState))
 
@@ -162,14 +170,14 @@ describe('Redux state migrations', () => {
 
   it('migrates from initial schema to v0', () => {
     const stub = { ...initialSchema }
-    const v0 = migrations[0](stub)
+    const v0 = runMigration[0](stub)
 
     expect(v0.wallet.isUnlocked).toBe(undefined)
   })
 
   it('migrates from v0 to v1', () => {
     const v0Stub = { ...v0Schema }
-    const v1 = migrations[1](v0Stub)
+    const v1 = runMigration[1](v0Stub)
 
     expect(v1.behaviorHistory.hasViewedUniconV2IntroModal).toBe(undefined)
   })
@@ -219,7 +227,7 @@ describe('Redux state migrations', () => {
 
     const v0stub = { ...v1Schema, transactions }
 
-    const v64 = migrations[2](v0stub)
+    const v64 = runMigration[2](v0stub)
 
     expect(v64.transactions[TEST_ADDRESS][UniverseChainId.Mainnet]['0'].routing).toBe('CLASSIC')
     expect(v64.transactions[TEST_ADDRESS][UniverseChainId.Optimism]['1'].routing).toBe('CLASSIC')
@@ -231,26 +239,26 @@ describe('Redux state migrations', () => {
 
   it('migrates from v3 to v4', async () => {
     const v3Stub = { ...v3Schema }
-    const v4 = await migrations[4](v3Stub)
+    const v4 = await runMigration[4](v3Stub)
     expect(v4.dapp).toBe(undefined)
   })
 
   it('migrates from v4 to v5', async () => {
     const v4Stub = { ...v4Schema }
-    const v5 = await migrations[5](v4Stub)
+    const v5 = await runMigration[5](v4Stub)
     expect(v5.behaviorHistory.extensionBetaFeedbackState).toBe(undefined)
   })
 
   it('migrates from v5 to v6', async () => {
     const v5Stub = { ...v5Schema }
-    const v6 = await migrations[6](v5Stub)
+    const v6 = await runMigration[6](v5Stub)
     expect(v6.behaviorHistory.extensionOnboardingState).toBe(undefined)
   })
 
   it('migrates from v6 to v7', async () => {
     const v6Stub = { ...v6Schema }
     v6Stub.favorites.watchedAddresses = [HAYDEN_ETH_ADDRESS] as never
-    const v7 = await migrations[7](v6Stub)
+    const v7 = await runMigration[7](v6Stub)
     expect(v7.favorites.watchedAddresses).toEqual([])
   })
 
@@ -260,7 +268,7 @@ describe('Redux state migrations', () => {
 
   it('migrates from v8 to v9', async () => {
     const v8Stub = { ...v8Schema }
-    const v9 = await migrations[9](v8Stub)
+    const v9 = await runMigration[9](v8Stub)
 
     expect(v9.behaviorHistory.hasUsedExplore).toBe(false)
     expect(v9.behaviorHistory.hasViewedWelcomeWalletCard).toBe(false)

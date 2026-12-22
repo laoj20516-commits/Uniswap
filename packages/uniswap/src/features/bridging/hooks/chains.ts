@@ -18,7 +18,10 @@ export function useNumBridgingChains(): number {
     },
   })
 
-  const chainSet = useMemo(() => new Set((bridgingTokens?.tokens ?? []).map((t) => t.chainId)), [bridgingTokens])
+  const chainSet = useMemo(
+    () => new Set((bridgingTokens?.tokens ?? []).map((t) => t.chainId)),
+    [bridgingTokens],
+  )
   const numChains = chainSet.size + 1
 
   return numChains > 4 ? numChains : FALLBACK_NUM_CHAINS
@@ -32,7 +35,10 @@ export function useIsBridgingChain(chainId: UniverseChainId): boolean {
     },
   })
 
-  const chainSet = useMemo(() => new Set((bridgingTokens?.tokens ?? []).map((t) => t.chainId)), [bridgingTokens])
+  const chainSet = useMemo(
+    () => new Set((bridgingTokens?.tokens ?? []).map((t) => t.chainId)),
+    [bridgingTokens],
+  )
 
   const chainIdForTradingApi = toTradingApiSupportedChainId(chainId)
   return chainIdForTradingApi !== undefined && chainSet.has(chainIdForTradingApi)

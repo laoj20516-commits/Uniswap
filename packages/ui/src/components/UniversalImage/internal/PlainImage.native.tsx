@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Image } from 'react-native'
 import { PlainImageProps } from 'ui/src/components/UniversalImage/types'
 
+import { isTestEnv } from 'utilities/src/environment/env'
+
 export function PlainImage({
   uri,
   fallbackSrcs = [],
@@ -27,7 +29,7 @@ export function PlainImage({
 
   const currentSrc = candidates[srcIndex] ?? uri
 
-  if (hasError && fallback) {
+  if (hasError && fallback && !isTestEnv()) {
     return fallback
   }
 

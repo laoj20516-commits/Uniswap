@@ -3,7 +3,11 @@ import { navigate } from 'src/app/navigation/rootNavigation'
 import { openModal } from 'src/features/modals/modalSlice'
 import { put } from 'typed-redux-saga'
 import { AssetType, CurrencyAsset } from 'uniswap/src/entities/assets'
-import { ALL_CHAIN_IDS, SUPPORTED_TESTNET_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
+import {
+  ALL_CHAIN_IDS,
+  SUPPORTED_TESTNET_CHAIN_IDS,
+  UniverseChainId,
+} from 'uniswap/src/features/chains/types'
 import { getEnabledChainIdsSaga } from 'uniswap/src/features/settings/saga'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
@@ -16,16 +20,22 @@ import { getLogger } from 'utilities/src/logger/logger'
  * Opens swap modal with the provided swap link parameters; prompts testnet switch modal if necessary.
  *
  * Testing deep links:
- *  Testnet mode – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALET_ADDRESS>&inputCurrencyId=10143-0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701&outputCurrencyId=10143-0xF5A8061bB2C5D9Dc9bC9c5C633D870DAC7bD351e&currencyField=output&amount=100000
- *  Prod mode – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALET_ADDRESS>&inputCurrencyId=1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&outputCurrencyId=10-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&currencyField=output&amount=100000
- *  Mixed – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALET_ADDRESS>&inputCurrencyId=1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&outputCurrencyId=10143-0xF5A8061bB2C5D9Dc9bC9c5C633D870DAC7bD351e&currencyField=output&amount=100000
+ *  Testnet mode – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALLET_ADDRESS>&inputCurrencyId=11155111-0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14&outputCurrencyId=11155111-0x1c7d4b196cb0c7b01d743fbc6116a902379c7238&currencyField=output&amount=100000
+ *  Prod mode – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALLET_ADDRESS>&inputCurrencyId=1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&outputCurrencyId=10-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&currencyField=output&amount=100000
+ *  Monad – https://uniswap.org/mobile-redirect?screen=swap&userAddress=<YOUR_WALLET_ADDRESS>&inputCurrencyId=143-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee&outputCurrencyId=143-0x754704Bc059F8C67012fEd69BC8A327a5aafb603&currencyField=output&amount=100000
  *
  * @param url - URL object containing the swap link
  */
 export function* handleSwapLink(url: URL) {
   try {
-    const { inputChain, inputAddress, outputChain, outputAddress, exactCurrencyField, exactAmountToken } =
-      parseAndValidateSwapParams(url)
+    const {
+      inputChain,
+      inputAddress,
+      outputChain,
+      outputAddress,
+      exactCurrencyField,
+      exactAmountToken,
+    } = parseAndValidateSwapParams(url)
 
     const inputAsset: CurrencyAsset = {
       address: inputAddress,
@@ -49,7 +59,8 @@ export function* handleSwapLink(url: URL) {
     // both should match as of writing because of the check in parseAndValidateSwapParams,
     // but we're including an OR gate in case we update to allow only one chain to be passed
     const isTestnetChains =
-      SUPPORTED_TESTNET_CHAIN_IDS.includes(inputChain) || SUPPORTED_TESTNET_CHAIN_IDS.includes(outputChain)
+      SUPPORTED_TESTNET_CHAIN_IDS.includes(inputChain) ||
+      SUPPORTED_TESTNET_CHAIN_IDS.includes(outputChain)
     const { isTestnetModeEnabled } = yield* getEnabledChainIdsSaga()
 
     // prefill modal irrespective of testnet mode alignment
@@ -116,11 +127,14 @@ const parseAndValidateSwapParams = (url: URL) => {
 
   try {
     BigNumber.from(exactAmountToken).toNumber() // throws if exactAmount string is not a valid number
-  } catch (error) {
+  } catch {
     throw new Error('Invalid swap amount')
   }
 
-  if (!currencyField || (currencyField.toLowerCase() !== 'input' && currencyField.toLowerCase() !== 'output')) {
+  if (
+    !currencyField ||
+    (currencyField.toLowerCase() !== 'input' && currencyField.toLowerCase() !== 'output')
+  ) {
     throw new Error('Invalid currencyField. Must be either `input` or `output`')
   }
 
@@ -131,7 +145,8 @@ const parseAndValidateSwapParams = (url: URL) => {
     throw new Error('Cannot swap between testnet and mainnet')
   }
 
-  const exactCurrencyField = currencyField.toLowerCase() === 'output' ? CurrencyField.OUTPUT : CurrencyField.INPUT
+  const exactCurrencyField =
+    currencyField.toLowerCase() === 'output' ? CurrencyField.OUTPUT : CurrencyField.INPUT
 
   return {
     inputChain,

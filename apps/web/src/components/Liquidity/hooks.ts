@@ -1,7 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { CurrencyAmount, Percent } from '@uniswap/sdk-core'
-import { Position as V3Position } from '@uniswap/v3-sdk'
+import { Position as V3Position } from '@laotl5342/v3-sdk'
 import { Position as V4Position } from '@uniswap/v4-sdk'
 import {
   BasePositionDerivedInfo,
@@ -16,6 +16,7 @@ import {
   calculateInvertedValues,
   getDefaultFeeTiersForChainWithDynamicFeeTier,
   mergeFeeTiers,
+  resolveTickSpacingFromFeeAmount,
 } from 'components/Liquidity/utils'
 import { ZERO_ADDRESS } from 'constants/misc'
 import useIsTickAtLimit from 'hooks/useIsTickAtLimit'
@@ -117,7 +118,7 @@ export function useAllFeeTierPoolData({
             id: pool.poolId,
             fee: {
               feeAmount: pool.fee,
-              tickSpacing: pool.tickSpacing,
+              tickSpacing: resolveTickSpacingFromFeeAmount(pool.fee, pool.tickSpacing),
             },
             formattedFee: formatPercent(new Percent(pool.fee, 1000000), MAX_FEE_TIER_DECIMALS),
             totalLiquidityUsd: totalLiquidityUsdTruncated,

@@ -39,6 +39,8 @@ export const mockBuyFormContext = {
     notAvailableInThisRegion: false,
     supportedTokensLoading: false,
     fetchingQuotes: false,
+    // Provider-connected mock implies Continue already succeeded with applicable quotes.
+    quotesValidForCta: true,
   },
   setBuyFormState: jest.fn(),
 }

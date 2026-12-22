@@ -2,13 +2,19 @@ import type { ComponentRef } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Flex, Input, Text } from 'ui/src'
 import { useDeadlineSettings } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/deadline/useDeadlineSettings'
+import { SWAP_DEADLINE_FIELD_ID } from 'uniswap/src/utils/formFieldIdentity'
 
 const INPUT_MIN_WIDTH = 44
 
 export function DeadlineControl(): JSX.Element {
   const [inputWidth] = useState(INPUT_MIN_WIDTH)
-  const { isEditingDeadline, inputDeadline, onChangeDeadlineInput, onFocusDeadlineInput, onBlurDeadlineInput } =
-    useDeadlineSettings()
+  const {
+    isEditingDeadline,
+    inputDeadline,
+    onChangeDeadlineInput,
+    onFocusDeadlineInput,
+    onBlurDeadlineInput,
+  } = useDeadlineSettings()
   const inputRef = useRef<ComponentRef<typeof Input>>(null)
 
   const backgroundColor = isEditingDeadline ? '$surface2' : '$surface1'
@@ -45,6 +51,7 @@ export function DeadlineControl(): JSX.Element {
           <Flex style={{ position: 'relative' }}>
             <Input
               ref={inputRef}
+              id={SWAP_DEADLINE_FIELD_ID}
               backgroundColor={backgroundColor}
               $group-hover={{ backgroundColor: '$surface1Hovered' }}
               color="$neutral1"

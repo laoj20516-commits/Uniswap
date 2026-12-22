@@ -12,18 +12,26 @@
  */
 
 import type { SwappableToken, SafetyLevel } from '../../../types/tradingApi.js'
-import type { Image } from '../../../types/dataSource.types.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../../../constants/chainAddresses.js'
 import { getChainIdForSwappableTokenResponse } from '../config/swappableTokensConfig.js'
+import { resolveClientLogoUrl } from '../../../utils/logoUrl.js'
 
 /**
  * Project 字段形状，供 createSwappableToken 使用。
  * 数据来源：backend/src/utils/getTokenProject.ts 的 getTokenProject(chainId, address) 返回值（logo、safetyLevel、isSpam）。
+ * 与 OpenAPI TokenProject（logo: TokenProjectLogo | null, safetyLevel, isSpam）一致。
  */
 export interface CreateSwappableTokenProject {
-  logo: Image | { url: string } | null
+  logo: SwappableToken['project']['logo']
   safetyLevel: SafetyLevel
   isSpam: boolean
+}
+
+function normalizeSwappableTokenLogo(
+  logo: CreateSwappableTokenProject['logo'],
+): SwappableToken['project']['logo'] {
+  const url = resolveClientLogoUrl(logo && 'url' in logo ? logo.url : undefined)
+  return url ? { url } : null
 }
 
 /**
@@ -36,22 +44,17 @@ export function createSwappableToken(
   decimals: number,
   symbol: string,
   name: string,
-  project: CreateSwappableTokenProject
+  project: CreateSwappableTokenProject,
 ): SwappableToken {
   const finalDecimals = decimals !== undefined && decimals !== null ? decimals : 18
   const finalSymbol = symbol.trim() || UNKNOWN_TOKEN_SYMBOL
   const finalName = name.trim() || 'Unknown Token'
   const finalIsSpam = project.isSpam
+  const normalizedLogo = normalizeSwappableTokenLogo(project.logo)
 
-  const normalizedLogo: { url: string } | null = project.logo
-    ? (('url' in project.logo && project.logo.url && project.logo.url.trim() !== '')
-        ? { url: project.logo.url.trim() }
-        : null)
-    : null
-
-  return {
-    address: address.toLowerCase() as SwappableToken['address'],
-    chainId: getChainIdForSwappableTokenResponse(chainId) as SwappableToken['chainId'],
+  const token: SwappableToken = {
+    address: address.toLowerCase(),
+    chainId: getChainIdForSwappableTokenResponse(chainId),
     name: finalName,
     symbol: finalSymbol,
     project: {
@@ -61,5 +64,7 @@ export function createSwappableToken(
     },
     isSpam: finalIsSpam,
     decimals: finalDecimals,
-  } as SwappableToken
+  }
+
+  return token
 }

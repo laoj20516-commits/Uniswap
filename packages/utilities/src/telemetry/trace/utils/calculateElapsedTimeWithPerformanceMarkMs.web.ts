@@ -6,9 +6,11 @@ export function calculateElapsedTimeWithPerformanceMarkMs(
   markName: string,
   fallbackStartTime?: number,
 ): number | undefined {
-  const elapsedTime = performance.mark(markName)
-  if (elapsedTime) {
-    return elapsedTime.startTime
+  if (typeof performance?.mark === 'function') {
+    const elapsedTime = performance.mark(markName)
+    if (elapsedTime) {
+      return elapsedTime.startTime
+    }
   }
   if (fallbackStartTime) {
     // On some browsers like iOS WebViews, performance.mark is not supported.

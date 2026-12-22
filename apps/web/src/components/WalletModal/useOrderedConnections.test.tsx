@@ -73,8 +73,10 @@ describe('useOrderedConnections', () => {
       createMockUseConnectWithConnectors([WALLET_CONNECT_CONNECTOR]) as ReturnType<typeof useConnect>,
     )
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    const { result } = await renderHookAndFlush(() => useOrderedConnections())
-    expect(result.error?.message).toEqual('Expected connector injected missing from wagmi context.')
+
+    await expect(async () => {
+      await renderHookAndFlush(() => useOrderedConnections())
+    }).rejects.toThrow('Expected connector injected missing from wagmi context.')
   })
 
   it('should place the most recent connector at the top of the list', async () => {

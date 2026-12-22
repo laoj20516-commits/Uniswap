@@ -2,7 +2,7 @@ import { NavDropdown, NavDropdownTabWrapper } from 'components/NavBar/NavDropdow
 import { TabsItem, TabsSection, useTabsContent } from 'components/NavBar/Tabs/TabsContent'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Flex, Popover, Text, styled } from 'ui/src'
+import { Popover, Text, XStack, styled } from 'ui/src'
 
 const TabText = styled(Text, {
   justifyContent: 'center',
@@ -29,8 +29,7 @@ interface TItemProps {
 function Item({ icon, label, path, closeMenu }: TItemProps) {
   return (
     <NavLink to={path} style={{ textDecoration: 'none' }} onClick={closeMenu}>
-      <Flex
-        row
+      <XStack
         alignItems="center"
         p="$padding12"
         gap="$gap8"
@@ -44,7 +43,7 @@ function Item({ icon, label, path, closeMenu }: TItemProps) {
         <Text variant="buttonLabel2" width="100%" color="$neutral2">
           {label}
         </Text>
-      </Flex>
+      </XStack>
     </NavLink>
   )
 }
@@ -65,8 +64,9 @@ const Tab = ({
   const location = useLocation()
 
   const closeMenu = useCallback(() => {
+    setIsOpen(false)
     popoverRef.current?.close()
-  }, [popoverRef])
+  }, [])
   useEffect(() => closeMenu(), [location, closeMenu])
 
   const Label = (
@@ -84,6 +84,7 @@ const Tab = ({
   return (
     <Popover
       ref={popoverRef}
+      open={isOpen}
       placement="bottom"
       hoverable
       stayInFrame

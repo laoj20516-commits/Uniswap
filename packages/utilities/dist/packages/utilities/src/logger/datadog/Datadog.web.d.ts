@@ -15,7 +15,7 @@ export declare function logWarningToDatadog(message: string, options: {
 }): void;
 export declare function logErrorToDatadog(error: Error, context?: LoggerErrorContext): void;
 export declare function attachUnhandledRejectionHandler(): void;
-export declare function setAttributesToDatadog(_attributes: {
+export declare function setAttributesToDatadog(attributes: {
     [key: string]: unknown;
 }): Promise<void>;
 export declare function createDatadogReduxEnhancer({ shouldLogReduxState, }: ReduxEnhancerConfig): (next: StoreEnhancerStoreCreator) => StoreEnhancerStoreCreator;

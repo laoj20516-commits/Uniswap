@@ -1,17 +1,24 @@
 import { memo } from 'react'
 import { Flex, Text, TouchableArea } from 'ui/src'
 import { iconSizes } from 'ui/src/theme'
-import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
+import { CurrencyLogo } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { OnSelectCurrency } from 'uniswap/src/components/TokenSelector/types'
 import type { OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
-import { getChainLabel } from 'uniswap/src/features/chains/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { getChainLabel } from 'uniswap/src/features/chains/utils'
+import { tokenOptionTestId } from 'uniswap/src/test/fixtures/testIDs'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 
-function getTokenCardLabel(symbol: string | null | undefined, showChainLabel: boolean, chainId: number): string {
+function getTokenCardLabel(
+  symbol: string | null | undefined,
+  showChainLabel: boolean,
+  chainId: number,
+): string {
   const symbolPart = getSymbolDisplayText(symbol) ?? ''
-  if (!showChainLabel) {return symbolPart}
+  if (!showChainLabel) {
+    return symbolPart
+  }
   try {
     const label = getChainLabel(chainId as UniverseChainId)
     return `${symbolPart} · ${label}`
@@ -33,7 +40,7 @@ function _TokenCard({
   section: OnchainItemSection<TokenOption[]>
   showChainLabel?: boolean
 }): JSX.Element {
-  const { currency, logoUrl } = token.currencyInfo
+  const { currency } = token.currencyInfo
 
   const onPress = (): void => {
     onSelectCurrency?.(token.currencyInfo, section, index)
@@ -45,7 +52,7 @@ function _TokenCard({
     <TouchableArea
       hoverable
       borderRadius="$roundedFull"
-      testID={`token-option-${currency.chainId}-${currency.symbol}`}
+      testID={tokenOptionTestId(currency.chainId, currency.symbol ?? '')}
       onPress={onPress}
     >
       <Flex
@@ -57,13 +64,7 @@ function _TokenCard({
         py="$spacing12"
         gap="$gap4"
       >
-        <TokenLogo
-          chainId={currency.chainId}
-          name={currency.name}
-          size={iconSizes.icon24}
-          symbol={currency.symbol}
-          url={logoUrl}
-        />
+        <CurrencyLogo currencyInfo={token.currencyInfo} size={iconSizes.icon24} />
         <Text color="$neutral1" variant="buttonLabel3">
           {tokenLabel}
         </Text>

@@ -64,6 +64,11 @@ import type { LocalTransactionDataSource } from '../types/dataSource.types.js'
 import { getLogger } from '../utils/logger.js'
 import { normalizeTimestampToUnix } from '../services/time-helpers/index.js'
 import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
+import {
+  buildPersistedLocalTransactionTokenLeg,
+  normalizeLocalTransactionDataSourceRow,
+  normalizePersistedLocalTransactionTokenAddress,
+} from '../graphql/services/localTransactionTokenAddress.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
@@ -211,13 +216,21 @@ function convertToLocalTransactionDataSource(
   const token0Address = poolTransaction.token0?.address || poolTransaction.token0?.id?.split(':')[1] || ''
   const token1Address = poolTransaction.token1?.address || poolTransaction.token1?.id?.split(':')[1] || ''
 
-  const token0AddressNormalized = token0Address && isNativeTokenAddress(token0Address, chain)
-    ? getNativeAddress(chain)
-    : token0Address.toLowerCase()
+  const token0AfterNative =
+    token0Address && isNativeTokenAddress(token0Address, chain) ? getNativeAddress(chain) : token0Address.toLowerCase()
+  const token1AfterNative =
+    token1Address && isNativeTokenAddress(token1Address, chain) ? getNativeAddress(chain) : token1Address.toLowerCase()
 
-  const token1AddressNormalized = token1Address && isNativeTokenAddress(token1Address, chain)
-    ? getNativeAddress(chain)
-    : token1Address.toLowerCase()
+  const token0AddressNormalized = normalizePersistedLocalTransactionTokenAddress(
+    chain,
+    token0AfterNative,
+    poolTransaction.token0?.symbol,
+  )
+  const token1AddressNormalized = normalizePersistedLocalTransactionTokenAddress(
+    chain,
+    token1AfterNative,
+    poolTransaction.token1?.symbol,
+  )
 
   // Build LocalTransactionDataSource
   const localTx: LocalTransactionDataSource = {
@@ -238,20 +251,12 @@ function convertToLocalTransactionDataSource(
       currency: typeof poolTransaction.usdValue === 'object' ? poolTransaction.usdValue.currency || 'USD' : 'USD',
     } : undefined,
     amountUSD: poolTransaction.usdValue ? (typeof poolTransaction.usdValue === 'object' ? poolTransaction.usdValue.value : parseFloat(String(poolTransaction.usdValue || '0'))) : undefined,
-    token0: poolTransaction.token0 ? {
-      id: poolTransaction.token0.id || `${chainId}:${token0AddressNormalized}`,
-      address: token0AddressNormalized,
-      symbol: poolTransaction.token0.symbol || undefined,
-      name: poolTransaction.token0.name || undefined,
-      decimals: poolTransaction.token0.decimals ? parseInt(String(poolTransaction.token0.decimals)) : undefined,
-    } : undefined,
-    token1: poolTransaction.token1 ? {
-      id: poolTransaction.token1.id || `${chainId}:${token1AddressNormalized}`,
-      address: token1AddressNormalized,
-      symbol: poolTransaction.token1.symbol || undefined,
-      name: poolTransaction.token1.name || undefined,
-      decimals: poolTransaction.token1.decimals ? parseInt(String(poolTransaction.token1.decimals)) : undefined,
-    } : undefined,
+    token0: poolTransaction.token0
+      ? buildPersistedLocalTransactionTokenLeg(chain, chainId, poolTransaction.token0, token0AddressNormalized)
+      : undefined,
+    token1: poolTransaction.token1
+      ? buildPersistedLocalTransactionTokenLeg(chain, chainId, poolTransaction.token1, token1AddressNormalized)
+      : undefined,
     token0Quantity: poolTransaction.token0Quantity || poolTransaction.amount0 || undefined,
     token1Quantity: poolTransaction.token1Quantity || poolTransaction.amount1 || undefined,
     amount0: poolTransaction.amount0 || poolTransaction.token0Quantity || undefined,
@@ -266,16 +271,35 @@ function convertToLocalTransactionDataSource(
 
   // Add pool information if available
   if (poolTransaction.pool) {
+    const poolToken0Raw =
+      poolTransaction.pool.token0?.address || poolTransaction.pool.token0?.id?.split(':')[1] || ''
+    const poolToken1Raw =
+      poolTransaction.pool.token1?.address || poolTransaction.pool.token1?.id?.split(':')[1] || ''
+    const poolToken0Address = normalizePersistedLocalTransactionTokenAddress(
+      chain,
+      poolToken0Raw.toLowerCase(),
+      poolTransaction.token0?.symbol,
+    )
+    const poolToken1Address = normalizePersistedLocalTransactionTokenAddress(
+      chain,
+      poolToken1Raw.toLowerCase(),
+      poolTransaction.token1?.symbol,
+    )
+
     localTx.pool = {
       id: poolTransaction.pool.id || '',
-      token0: poolTransaction.pool.token0 ? {
-        id: poolTransaction.pool.token0.id || '',
-        address: poolTransaction.pool.token0.address || poolTransaction.pool.token0.id?.split(':')[1] || '',
-      } : undefined,
-      token1: poolTransaction.pool.token1 ? {
-        id: poolTransaction.pool.token1.id || '',
-        address: poolTransaction.pool.token1.address || poolTransaction.pool.token1.id?.split(':')[1] || '',
-      } : undefined,
+      token0: poolTransaction.pool.token0
+        ? {
+            id: poolToken0Address ? `${chainId}:${poolToken0Address}` : poolTransaction.pool.token0.id || '',
+            address: poolToken0Address || poolToken0Raw.toLowerCase(),
+          }
+        : undefined,
+      token1: poolTransaction.pool.token1
+        ? {
+            id: poolToken1Address ? `${chainId}:${poolToken1Address}` : poolTransaction.pool.token1.id || '',
+            address: poolToken1Address || poolToken1Raw.toLowerCase(),
+          }
+        : undefined,
     }
   }
 
@@ -350,7 +374,7 @@ async function fetchV2Transactions(
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             withinRangeCount++
             const poolTransaction = transformV2Swap(swap, chain)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: swap.pair }, chain, chainId)
             transactions.push(localTx)
           } else {
             outsideRangeCount++
@@ -395,7 +419,7 @@ async function fetchV2Transactions(
           const normalizedTimestamp = normalizeTimestampToUnix(mint.timestamp)
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             const poolTransaction = transformV2Mint(mint, chain)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: mint.pair }, chain, chainId)
             transactions.push(localTx)
           }
         }
@@ -428,7 +452,7 @@ async function fetchV2Transactions(
           const normalizedTimestamp = normalizeTimestampToUnix(burn.timestamp)
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             const poolTransaction = transformV2Burn(burn, chain)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: burn.pair }, chain, chainId)
             transactions.push(localTx)
           }
         }
@@ -511,7 +535,7 @@ async function fetchV3Transactions(
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             withinRangeCount++
             const poolTransaction = transformV3V4Swap(swap, chain, ProtocolVersionEnum.V3)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: swap.pool }, chain, chainId)
             transactions.push(localTx)
           } else {
             outsideRangeCount++
@@ -555,7 +579,7 @@ async function fetchV3Transactions(
           const normalizedTimestamp = normalizeTimestampToUnix(mint.timestamp)
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             const poolTransaction = transformV3Mint(mint, chain)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: mint.pool }, chain, chainId)
             transactions.push(localTx)
           }
         }
@@ -588,7 +612,7 @@ async function fetchV3Transactions(
           const normalizedTimestamp = normalizeTimestampToUnix(burn.timestamp)
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             const poolTransaction = transformV3Burn(burn, chain)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: burn.pool }, chain, chainId)
             transactions.push(localTx)
           }
         }
@@ -671,7 +695,7 @@ async function fetchV4Transactions(
           if (normalizedTimestamp && normalizedTimestamp >= maxDaysTimestamp) {
             withinRangeCount++
             const poolTransaction = transformV3V4Swap(swap, chain, ProtocolVersionEnum.V4)
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource({ ...poolTransaction, pool: swap.pool }, chain, chainId)
             transactions.push(localTx)
           } else {
             outsideRangeCount++
@@ -722,7 +746,11 @@ async function fetchV4Transactions(
             if (poolTransaction.type === PoolTransactionTypeEnum.Remove && config.transactionTypes?.BURN === false) {
               continue
             }
-            const localTx = convertToLocalTransactionDataSource(poolTransaction, chain, chainId)
+            const localTx = convertToLocalTransactionDataSource(
+              { ...poolTransaction, pool: modifyLiquidity.pool },
+              chain,
+              chainId,
+            )
             transactions.push(localTx)
           }
         }
@@ -920,8 +948,9 @@ function mergeTransactions(
     }
   }
 
-  // Convert back to array and sort by timestamp (descending)
+  // Convert back to array, normalize legacy rows, and sort by timestamp (descending)
   return Array.from(existingMap.values())
+    .map(normalizeLocalTransactionDataSourceRow)
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
 }
 

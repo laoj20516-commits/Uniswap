@@ -22,7 +22,9 @@ export function useDeadlineSettings(): {
   // Determine numerical currentDeadline value to use based on inputDeadline string value
   // ex. if inputDeadline is '' or '.', currentDeadline is set to default deadline
   const parsedInputDeadline = parseFloat(inputDeadline)
-  const currentDeadlineNum = isNaN(parsedInputDeadline) ? DEFAULT_CUSTOM_DEADLINE : parsedInputDeadline
+  const currentDeadlineNum = isNaN(parsedInputDeadline)
+    ? DEFAULT_CUSTOM_DEADLINE
+    : parsedInputDeadline
 
   // Make input text the warning color if user is setting custom deadline higher than auto deadline value or 0
   const showDeadlineWarning = parsedInputDeadline > MAX_CUSTOM_DEADLINE

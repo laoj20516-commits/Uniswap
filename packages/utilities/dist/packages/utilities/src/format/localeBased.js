@@ -52,7 +52,9 @@ export function formatPercent(rawPercentage, locale) {
     if (rawPercentage === null || rawPercentage === undefined) {
         return '-';
     }
-    const percentage = typeof rawPercentage === 'string' ? parseFloat(rawPercentage) : parseFloat(rawPercentage.toString());
+    const percentage = typeof rawPercentage === 'string'
+        ? parseFloat(rawPercentage)
+        : parseFloat(rawPercentage.toString());
     return formatNumber({ input: percentage / 100, type: NumberType.Percentage, locale });
 }
 export function addFiatSymbolToNumber({ value, locale, currencyCode, currencySymbol, }) {

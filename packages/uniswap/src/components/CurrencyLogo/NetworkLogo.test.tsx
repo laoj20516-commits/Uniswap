@@ -1,4 +1,7 @@
-import { NetworkLogo, TransactionSummaryNetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
+import {
+  NetworkLogo,
+  TransactionSummaryNetworkLogo,
+} from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { render } from 'uniswap/src/test/test-utils'
 
@@ -20,7 +23,9 @@ jest.mock('uniswap/src/features/chains/chainInfo', () => {
 })
 
 describe('NetworkLogo', () => {
-  const ACTUAL_CHAIN_INFO = jest.requireActual('uniswap/src/features/chains/chainInfo').UNIVERSE_CHAIN_INFO
+  const ACTUAL_CHAIN_INFO = jest.requireActual(
+    'uniswap/src/features/chains/chainInfo',
+  ).UNIVERSE_CHAIN_INFO
 
   it('renders without error', () => {
     const tree = render(<NetworkLogo chainId={UniverseChainId.Base} />)

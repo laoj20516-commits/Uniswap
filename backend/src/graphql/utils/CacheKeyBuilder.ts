@@ -29,17 +29,25 @@
  * @since v1.0.0
  */
 
-import { CacheLayer, getCacheLayerFromKey } from '../../interfaces/CacheLayer.js'
 import type { Maybe } from '../../constants/chainAddresses.js'
-import { CURRENCY_SYMBOL_TO_DEFAULT_CHAIN, NATIVE_ADDRESS_FOR_TRADING_API } from '../../constants/chainAddresses.js'
+import {
+  CURRENCY_SYMBOL_TO_DEFAULT_CHAIN,
+  NATIVE_ADDRESS_FOR_TRADING_API,
+} from '../../constants/chainAddresses.js'
+import { CacheLayer, getCacheLayerFromKey } from '../../interfaces/CacheLayer.js'
 import { getChainId } from '../client.js'
+import { GRAPHQL_NATIVE_DISPLAY_CACHE_VERSION } from '../services/graphqlNativeTokenDisplay.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from './currencyResolver.js'
-import { AddressValidator } from './validation.js'
+import {
+  AddressValidator,
+  isNativeTokenAddress,
+  resolveGraphqlChainFromTokenFields,
+} from './validation.js'
 // ✅ 原生判断：先解析为 Currency，再按 isNativeCurrency 精准分支（与 quote、convert、getLogoUrlForToken 一致）
 import { Chain } from '../../types/chain.js'
-import { Currency, ProtocolVersion, HistoryDuration } from '../../types/graphql.js'
-import { GraphQLTypename } from '../../types/graphql.js'
+import { Currency, GraphQLTypename, HistoryDuration, ProtocolVersion } from '../../types/graphql.js'
 import type {
+  DeferDirectiveArgs,
   // IPool types
   IPoolCumulativeVolumeArgs,
   IPoolHistoricalVolumeArgs,
@@ -52,10 +60,10 @@ import type {
   MutationUnsubscribeArgs,
   // NFT types
   NftAssetListingsArgs,
-  NftCollectionMarketsArgs,
   NftCollectionMarketFloorPricePercentChangeArgs,
   NftCollectionMarketMarketplacesArgs,
   NftCollectionMarketSalesArgs,
+  NftCollectionMarketsArgs,
   NftCollectionMarketVolumeArgs,
   NftCollectionMarketVolumePercentChangeArgs,
   // Portfolio types
@@ -94,17 +102,13 @@ import type {
   QueryV4TransactionsArgs,
   // Subscription types
   Subscription,
-  SubscriptionOnAssetActivityArgs,
-  SubscriptionSubscribeFn,
-  SubscriptionResolveFn,
   SubscriptionObject,
+  SubscriptionOnAssetActivityArgs,
+  SubscriptionResolveFn,
+  SubscriptionSubscribeFn,
   SubscriptionSubscriberObject,
-  DeferDirectiveArgs,
   // Token field resolver types
   TokenMarketArgs,
-  TokenV2TransactionsArgs,
-  TokenV3TransactionsArgs,
-  TokenV4TransactionsArgs,
   TokenMarketHistoricalTvlArgs,
   TokenMarketHistoricalVolumeArgs,
   TokenMarketOhlcArgs,
@@ -112,10 +116,13 @@ import type {
   TokenMarketPriceHistoryArgs,
   TokenMarketPricePercentChangeArgs,
   TokenMarketVolumeArgs,
-  TokenProjectMarketsArgs,
   TokenProjectMarketPriceHighLowArgs,
   TokenProjectMarketPriceHistoryArgs,
   TokenProjectMarketPricePercentChangeArgs,
+  TokenProjectMarketsArgs,
+  TokenV2TransactionsArgs,
+  TokenV3TransactionsArgs,
+  TokenV4TransactionsArgs,
   // V2Pair types
   V2PairCumulativeVolumeArgs,
   V2PairHistoricalVolumeArgs,
@@ -491,12 +498,16 @@ export type MutationArgsByField = {
 /**
  * Mutation 缓存键参数：field 取自 Mutation，args 取自 MutationArgsByField[field]
  */
-export type MutationCacheKeyParams<K extends MutationField = MutationField> = { field: K } & MutationArgsByField[K]
+export type MutationCacheKeyParams<K extends MutationField = MutationField> = {
+  field: K
+} & MutationArgsByField[K]
 
 /**
  * Mutation 缓存键参数联合类型（与 graphql.queries 的 Mutation 各字段一一对应）
  */
-export type MutationCacheKeyParamsUnion = { [K in MutationField]: MutationCacheKeyParams<K> }[MutationField]
+export type MutationCacheKeyParamsUnion = {
+  [K in MutationField]: MutationCacheKeyParams<K>
+}[MutationField]
 
 /**
  * Query 根类型（graphql.queries）的字段名，用于缓存键分发
@@ -598,12 +609,16 @@ export const SUPPORTED_QUERY_FIELD_KEYS: readonly SupportedQueryField[] = [
 /**
  * Query 缓存键参数：field 取自 SupportedQueryField，args 取自 QueryArgsByField[field]
  */
-export type QueryCacheKeyParams<K extends SupportedQueryField = SupportedQueryField> = { field: K } & QueryArgsByField[K]
+export type QueryCacheKeyParams<K extends SupportedQueryField = SupportedQueryField> = {
+  field: K
+} & QueryArgsByField[K]
 
 /**
  * Query 缓存键参数联合类型（与 graphql.queries 的 Query 各字段一一对应）
  */
-export type QueryCacheKeyParamsUnion = { [K in SupportedQueryField]: QueryCacheKeyParams<K> }[SupportedQueryField]
+export type QueryCacheKeyParamsUnion = {
+  [K in SupportedQueryField]: QueryCacheKeyParams<K>
+}[SupportedQueryField]
 
 /**
  * Subscription 根类型（graphql.queries）的字段名，用于缓存键分发
@@ -621,18 +636,24 @@ export type SubscriptionArgsByField = {
 /**
  * Subscription 缓存键参数：field 取自 SubscriptionField，args 取自 SubscriptionArgsByField[field]
  */
-export type SubscriptionCacheKeyParams<K extends SubscriptionField = SubscriptionField> = { field: K } & SubscriptionArgsByField[K]
+export type SubscriptionCacheKeyParams<K extends SubscriptionField = SubscriptionField> = {
+  field: K
+} & SubscriptionArgsByField[K]
 
 /**
  * Subscription 缓存键参数联合类型（与 graphql.queries 的 Subscription 各字段一一对应）
  */
-export type SubscriptionCacheKeyParamsUnion = { [K in SubscriptionField]: SubscriptionCacheKeyParams<K> }[SubscriptionField]
+export type SubscriptionCacheKeyParamsUnion = {
+  [K in SubscriptionField]: SubscriptionCacheKeyParams<K>
+}[SubscriptionField]
 
 /** Subscription 已实现缓存键的字段名（SubscriptionArgsByField 的 key） */
 export type SupportedSubscriptionField = keyof SubscriptionArgsByField
 
 /** Subscription 已实现缓存键的字段名列表（与 SubscriptionArgsByField 一致，供 resolveFieldCache 等做同步校验） */
-export const SUPPORTED_SUBSCRIPTION_FIELD_KEYS: readonly SupportedSubscriptionField[] = ['onAssetActivity'] as const
+export const SUPPORTED_SUBSCRIPTION_FIELD_KEYS: readonly SupportedSubscriptionField[] = [
+  'onAssetActivity',
+] as const
 
 /**
  * 订阅解析器相关类型（graphql.queries），与 schema.ts 一致，供 resolver 层使用
@@ -641,8 +662,20 @@ export const SUPPORTED_SUBSCRIPTION_FIELD_KEYS: readonly SupportedSubscriptionFi
 export type SubscriptionResolverTypes = {
   SubscribeFn: SubscriptionSubscribeFn<unknown, unknown, unknown, SubscriptionOnAssetActivityArgs>
   ResolveFn: SubscriptionResolveFn<unknown, unknown, unknown, SubscriptionOnAssetActivityArgs>
-  Object: SubscriptionObject<unknown, 'onAssetActivity', unknown, unknown, SubscriptionOnAssetActivityArgs>
-  SubscriberObject: SubscriptionSubscriberObject<unknown, 'onAssetActivity', unknown, unknown, SubscriptionOnAssetActivityArgs>
+  Object: SubscriptionObject<
+    unknown,
+    'onAssetActivity',
+    unknown,
+    unknown,
+    SubscriptionOnAssetActivityArgs
+  >
+  SubscriberObject: SubscriptionSubscriberObject<
+    unknown,
+    'onAssetActivity',
+    unknown,
+    unknown,
+    SubscriptionOnAssetActivityArgs
+  >
 }
 
 /** @defer 指令参数类型（graphql.queries），与 schema 一致 */
@@ -670,14 +703,44 @@ export class CacheKeyBuilder {
    * @returns 规范化的链名称（UPPER_SNAKE_CASE，与 schema 中的 enum Chain 值一致）
    * @throws {Error} 如果 chain 为空或无效
    */
-  static normalizeChain(chain: Chain): string {
+  /**
+   * Parse `projectId` / TokenProject.id (`CHAIN:ADDRESS` or `chainId:address`, optional `layer3:` prefix)
+   * into GraphQL Chain enum + address. Coerce at this cache-key boundary only — never pass raw "1" to getChainId.
+   */
+  private static parseProjectIdChainAddress(
+    projectId: string,
+  ): { chain: Chain; address: string } | null {
+    const trimmed = String(projectId).trim()
+    if (!trimmed.includes(':')) {
+      return null
+    }
+    const parts = trimmed.split(':')
+    if (parts.length < 2) {
+      return null
+    }
+    let rawChain = parts[0]
+    let address = parts.slice(1).join(':')
+    if (parts.length >= 3 && rawChain?.toLowerCase() === 'layer3') {
+      rawChain = parts[1]
+      address = parts.slice(2).join(':')
+    }
+    const chain = resolveGraphqlChainFromTokenFields(rawChain)
     if (!chain) {
+      return null
+    }
+    return { chain, address }
+  }
+
+  static normalizeChain(chain: Chain): string {
+    if (chain == null || chain === ('' as Chain)) {
       throw new Error('CacheKeyBuilder.normalizeChain: chain is required (Schema: chain: Chain!)')
     }
+    // Cache keys may receive chainId-in-chain (1 / "1") from local/project ids — coerce to GraphQL Chain.
+    const resolved = resolveGraphqlChainFromTokenFields(chain)
+    if (resolved) {
+      return resolved
+    }
     // ✅ Chain 枚举的值已经是 UPPER_SNAKE_CASE 格式（如 'ARBITRUM', 'ETHEREUM'）
-    // Chain enum values are already in UPPER_SNAKE_CASE format (e.g., 'ARBITRUM', 'ETHEREUM')
-    // 确保返回的值与 schema 中的 enum Chain 值完全一致
-    // Ensure returned value exactly matches enum Chain values in schema
     const chainStr = typeof chain === 'string' ? chain : String(chain)
     return chainStr.toUpperCase()
   }
@@ -696,9 +759,10 @@ export class CacheKeyBuilder {
    * - 链名称转换为大写（如 'Ethereum' -> 'ETHEREUM'）
    * - 地址转换为小写（如 '0xABC...' -> '0xabc...'）
    *
-   * 🎯 缓存键镜像请求参数（真实内容为标准，无私人约定转换）：
-   * - address 为 null/undefined/'' 时保持空，不转换为 DEFAULT_NATIVE_ADDRESS
-   * - 非空地址仅做大小写规范化（EVM 小写），不做语义转换
+   * 🎯 缓存键对齐原生语义（与 tokenProject / addressForGraphQLCacheKey 一致）：
+   * - null/undefined/'' / NATIVE / DEFAULT_NATIVE_ADDRESS / 链原生占位 → 空地址段
+   * - 非原生地址仅做大小写规范化（EVM 小写；Solana 保 trim）
+   * - 不把原生键写成 DEFAULT_NATIVE_ADDRESS，以便预热与前端 address:null 共用 Token:CHAIN:
    *
    * 📌 缓存值约定：存入此键的 Token 对象必须包含 id（格式 "chain:address"）、chain、address，
    * 否则 Token.project / Token.feeData / Token.protectionInfo 等子解析器会报 missing required fields。
@@ -710,27 +774,32 @@ export class CacheKeyBuilder {
   static token(params: QueryTokenArgs): string {
     const { chain, address } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
-
-    // ✅ 镜像请求参数：null/undefined/'' 保持空，仅做大小写规范化，不转换为 getNativeAddress
-    const addressForKey =
-      address == null || (typeof address === 'string' && address.trim() === '')
-        ? ''
-        : chain === Chain.Solana
-          ? address.trim()
-          : address.trim().toLowerCase()
-
+    const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     return `${CacheKeyTypeEnum.TOKEN}:${normalizedChain}:${addressForKey}`
   }
 
   /**
    * GraphQL 缓存键专用：原生代币地址（null/空/DEFAULT_NATIVE_ADDRESS/NATIVE）→ ''，非原生仅做大小写规范化
-   * 与 token() 一致，镜像请求参数，不转换为 DEFAULT_NATIVE_ADDRESS
+   * 供 token() / tokenProject 等共用，保证预热与请求键一致
    */
   private static addressForGraphQLCacheKey(chain: Chain, address: Maybe<string>): string {
-    if (address == null || (typeof address === 'string' && address.trim() === '')) {return ''}
-    const currency = currencyFromChainAndAddress(chain, address)
-    if (currency !== null && isNativeCurrency(currency)) {return ''}
-    return chain === Chain.Solana ? address.trim() : address.trim().toLowerCase()
+    if (address == null || (typeof address === 'string' && address.trim() === '')) {
+      return ''
+    }
+    // Coerce chainId-in-chain before currencyFromChainAndAddress → getChainId (enum only).
+    const resolved = resolveGraphqlChainFromTokenFields(chain)
+    if (!resolved) {
+      return address.trim().toLowerCase()
+    }
+    // Solana 等无 WETH9 的链上 currencyFromChainAndAddress 对原生可能返回 null，再用 isNativeTokenAddress 收拢
+    const currency = currencyFromChainAndAddress(resolved, address)
+    if (
+      (currency !== null && isNativeCurrency(currency)) ||
+      isNativeTokenAddress(address, resolved)
+    ) {
+      return ''
+    }
+    return resolved === Chain.Solana ? address.trim() : address.trim().toLowerCase()
   }
 
   /**
@@ -755,21 +824,18 @@ export class CacheKeyBuilder {
    */
   static tokenProject(params: TokenProjectCacheKeyParams): string {
     // ✅ 从接口中提取参数（只包含 schema 中存在的字段）
-    const {
-      projectId,
-      chain,
-      address
-    } = params
+    const { projectId, chain, address } = params
 
     // ✅ 构建缓存键：必须提供 projectId 或 chain（address 可选，原生时为 ''）
     if (projectId) {
-      // 使用 projectId（格式: "CHAIN:ADDRESS"）时也做规范化
-      const parts = String(projectId).trim().split(':')
-      if (parts.length >= 2) {
-        const chainFromId = parts[0] as Chain
-        const addressFromId = parts.slice(1).join(':')
-        const normalizedChain = CacheKeyBuilder.normalizeChain(chainFromId)
-        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chainFromId, addressFromId)
+      // projectId may be "ETHEREUM:0x…" or legacy "1:0x…" — coerce at this boundary
+      const parsed = CacheKeyBuilder.parseProjectIdChainAddress(projectId)
+      if (parsed) {
+        const normalizedChain = CacheKeyBuilder.normalizeChain(parsed.chain)
+        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(
+          parsed.chain,
+          parsed.address,
+        )
         return `${CacheKeyTypeEnum.TOKEN_PROJECT}:${normalizedChain}:${addressForKey}`
       }
       return `${CacheKeyTypeEnum.TOKEN_PROJECT}:${projectId}`
@@ -801,25 +867,21 @@ export class CacheKeyBuilder {
    * @throws {Error} 如果既没有提供 projectId 也没有提供 (chain 和 address)
    */
   static tokenProjectTokens(params: TokenProjectTokensCacheKeyParams): string {
-    const {
-      projectId,
-      chain,
-      address,
-      chainOnly
-    } = params
+    const { projectId, chain, address, chainOnly } = params
 
     // ✅ 构建缓存键：基于 TokenProject 的标识（GraphQL 约定：原生→空地址）
     if (chainOnly && chain) {
       const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
       return `${CacheKeyTypeEnum.TOKEN_PROJECT_TOKENS}:tokens:${normalizedChain}`
     } else if (projectId) {
-      // projectId 格式 "CHAIN:ADDRESS"：解析后对原生用空地址
-      const parts = String(projectId).trim().split(':')
-      if (parts.length >= 2) {
-        const chainFromId = parts[0] as Chain
-        const addressFromId = parts.slice(1).join(':')
-        const normalizedChain = CacheKeyBuilder.normalizeChain(chainFromId)
-        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chainFromId, addressFromId)
+      // projectId 格式 "CHAIN:ADDRESS" 或 legacy "1:ADDRESS"：解析后对原生用空地址
+      const parsed = CacheKeyBuilder.parseProjectIdChainAddress(projectId)
+      if (parsed) {
+        const normalizedChain = CacheKeyBuilder.normalizeChain(parsed.chain)
+        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(
+          parsed.chain,
+          parsed.address,
+        )
         return `${CacheKeyTypeEnum.TOKEN_PROJECT_TOKENS}:tokens:${normalizedChain}:${addressForKey}`
       }
       return `${CacheKeyTypeEnum.TOKEN_PROJECT_TOKENS}:tokens:${projectId}`
@@ -853,12 +915,7 @@ export class CacheKeyBuilder {
    * @throws {Error} 如果既没有提供 projectId 也没有提供 (chain 和 address)，或 currencies 为空
    */
   static tokenProjectMarkets(params: TokenProjectMarketsCacheKeyParams): string {
-    const {
-      projectId,
-      chain,
-      address,
-      currencies
-    } = params
+    const { projectId, chain, address, currencies } = params
 
     // ✅ 验证 currencies 参数（Schema 要求: [Currency!]!）
     if (!currencies || !Array.isArray(currencies) || currencies.length === 0) {
@@ -870,12 +927,13 @@ export class CacheKeyBuilder {
 
     // ✅ 构建缓存键：基于 TokenProject 的标识（GraphQL 约定：原生→空地址）
     if (projectId) {
-      const parts = String(projectId).trim().split(':')
-      if (parts.length >= 2) {
-        const chainFromId = parts[0] as Chain
-        const addressFromId = parts.slice(1).join(':')
-        const normalizedChain = CacheKeyBuilder.normalizeChain(chainFromId)
-        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chainFromId, addressFromId)
+      const parsed = CacheKeyBuilder.parseProjectIdChainAddress(projectId)
+      if (parsed) {
+        const normalizedChain = CacheKeyBuilder.normalizeChain(parsed.chain)
+        const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(
+          parsed.chain,
+          parsed.address,
+        )
         return `tokenProjectMarkets:${normalizedChain}:${addressForKey}:currencies:${sortedCurrencies}`
       }
       return `tokenProjectMarkets:${projectId}:currencies:${sortedCurrencies}`
@@ -896,8 +954,12 @@ export class CacheKeyBuilder {
     const { chain, first, tvlCursor, tokenFilter } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V3_POOLS, normalizedChain, `first:${first}`]
-    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
-    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
+    if (tvlCursor !== null && tvlCursor !== undefined) {
+      parts.push(`tvlCursor:${tvlCursor}`)
+    }
+    if (tokenFilter) {
+      parts.push(`tokenFilter:${tokenFilter}`)
+    }
     return parts.join(':')
   }
 
@@ -916,8 +978,12 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V2_PAIRS, normalizedChain, `first:${first}`]
     // ✅ 只包含 schema 中定义的参数
-    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
-    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
+    if (tvlCursor !== null && tvlCursor !== undefined) {
+      parts.push(`tvlCursor:${tvlCursor}`)
+    }
+    if (tokenFilter) {
+      parts.push(`tokenFilter:${tokenFilter}`)
+    }
     return parts.join(':')
   }
 
@@ -932,8 +998,12 @@ export class CacheKeyBuilder {
     const { chain, first, tvlCursor, tokenFilter } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V4_POOLS, normalizedChain, `first:${first}`]
-    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
-    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
+    if (tvlCursor !== null && tvlCursor !== undefined) {
+      parts.push(`tvlCursor:${tvlCursor}`)
+    }
+    if (tokenFilter) {
+      parts.push(`tokenFilter:${tokenFilter}`)
+    }
     return parts.join(':')
   }
 
@@ -942,13 +1012,21 @@ export class CacheKeyBuilder {
    * 格式: v2Transactions:chain:first:25[:timestampCursor:...][:orderBy:...][:asc:...]
    * orderBy/asc 影响排序结果，需纳入缓存键
    */
-  static v2Transactions(params: QueryV2TransactionsArgs & { orderBy?: string; asc?: boolean }): string {
+  static v2Transactions(
+    params: QueryV2TransactionsArgs & { orderBy?: string; asc?: boolean },
+  ): string {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V2_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
     return parts.join(':')
   }
 
@@ -956,13 +1034,21 @@ export class CacheKeyBuilder {
    * 生成 V3 Transactions 缓存键（CacheLayer.LAYER2）
    * 格式: v3Transactions:chain:first:25[:timestampCursor:...][:orderBy:...][:asc:...]
    */
-  static v3Transactions(params: QueryV3TransactionsArgs & { orderBy?: string; asc?: boolean }): string {
+  static v3Transactions(
+    params: QueryV3TransactionsArgs & { orderBy?: string; asc?: boolean },
+  ): string {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V3_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
     return parts.join(':')
   }
 
@@ -970,13 +1056,21 @@ export class CacheKeyBuilder {
    * 生成 V4 Transactions 缓存键（CacheLayer.LAYER2）
    * 格式: v4Transactions:chain:first:25[:timestampCursor:...][:orderBy:...][:asc:...]
    */
-  static v4Transactions(params: QueryV4TransactionsArgs & { orderBy?: string; asc?: boolean }): string {
+  static v4Transactions(
+    params: QueryV4TransactionsArgs & { orderBy?: string; asc?: boolean },
+  ): string {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V4_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
     return parts.join(':')
   }
 
@@ -991,11 +1085,21 @@ export class CacheKeyBuilder {
     const { chain, address, first, timestampCursor, orderBy, asc, after } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
-    const parts = [`${CacheKeyTypeEnum.V4_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
-    if (after) {parts.push(`after:${after}`)}
+    const parts = [
+      `${CacheKeyTypeEnum.V4_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`,
+    ]
+    if (timestampCursor !== undefined) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
     return parts.join(':')
   }
 
@@ -1009,11 +1113,21 @@ export class CacheKeyBuilder {
     const { chain, address, first, timestampCursor, orderBy, asc, after } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
-    const parts = [`${CacheKeyTypeEnum.V3_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
-    if (after) {parts.push(`after:${after}`)}
+    const parts = [
+      `${CacheKeyTypeEnum.V3_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`,
+    ]
+    if (timestampCursor !== undefined) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
     return parts.join(':')
   }
 
@@ -1027,11 +1141,21 @@ export class CacheKeyBuilder {
     const { chain, address, first, timestampCursor, orderBy, asc, after } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
-    const parts = [`${CacheKeyTypeEnum.V2_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
-    if (after) {parts.push(`after:${after}`)}
+    const parts = [
+      `${CacheKeyTypeEnum.V2_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`,
+    ]
+    if (timestampCursor !== undefined) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined && asc !== null) {
+      parts.push(`asc:${asc}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
     return parts.join(':')
   }
 
@@ -1051,9 +1175,10 @@ export class CacheKeyBuilder {
     // ✅ 确保 orderBy 是字符串格式（支持 TokenSortableField 枚举值）
     // TokenSortableField 枚举值：'TOTAL_VALUE_LOCKED', 'MARKET_CAP', 'VOLUME', 'POPULARITY'
     // 如果传入的是枚举值，需要转换为字符串（枚举值本身就是字符串）
-    const normalizedOrderBy = typeof orderBy === 'string'
-      ? orderBy.toUpperCase()  // 统一转换为大写，确保缓存键一致性
-      : String(orderBy).toUpperCase()
+    const normalizedOrderBy =
+      typeof orderBy === 'string'
+        ? orderBy.toUpperCase() // 统一转换为大写，确保缓存键一致性
+        : String(orderBy).toUpperCase()
     return `${CacheKeyTypeEnum.TOP_TOKENS}:${normalizedChain}:page:${page}:pageSize:${pageSize}:orderBy:${normalizedOrderBy}`
   }
 
@@ -1117,7 +1242,11 @@ export class CacheKeyBuilder {
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketPriceHistoryArgs（与 graphql.queries、schema.ts 一致）
    */
   static tokenPriceHistory(
-    params: TokenMarketCacheKeyParams & { duration?: string; currency?: string; maxLength?: number }
+    params: TokenMarketCacheKeyParams & {
+      duration?: string
+      currency?: string
+      maxLength?: number
+    },
   ): string {
     const { chain, address, currency, duration = 'DAY', maxLength } = params
     const finalCurrency = currency ? String(currency) : 'USD'
@@ -1132,7 +1261,9 @@ export class CacheKeyBuilder {
    * Schema: TokenMarket { historicalTvl(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketHistoricalTvlArgs（与 graphql.queries、schema.ts 一致）
    */
-  static tokenMarketHistoricalTvl(params: TokenMarketCacheKeyParams & TokenMarketHistoricalTvlArgs): string {
+  static tokenMarketHistoricalTvl(
+    params: TokenMarketCacheKeyParams & TokenMarketHistoricalTvlArgs,
+  ): string {
     const { chain, address, currency, duration } = params
     const finalCurrency = currency ? String(currency) : 'USD'
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
@@ -1146,7 +1277,9 @@ export class CacheKeyBuilder {
    * Schema: TokenMarket { historicalVolume(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketHistoricalVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static tokenMarketHistoricalVolume(params: TokenMarketCacheKeyParams & TokenMarketHistoricalVolumeArgs): string {
+  static tokenMarketHistoricalVolume(
+    params: TokenMarketCacheKeyParams & TokenMarketHistoricalVolumeArgs,
+  ): string {
     const { chain, address, currency, duration } = params
     const finalCurrency = currency ? String(currency) : 'USD'
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
@@ -1174,7 +1307,9 @@ export class CacheKeyBuilder {
    * Schema: TokenMarket { priceHighLow(duration: HistoryDuration!, highLow: HighLow!): Amount }
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketPriceHighLowArgs（与 graphql.queries、schema.ts 一致）
    */
-  static tokenMarketPriceHighLow(params: TokenMarketCacheKeyParams & TokenMarketPriceHighLowArgs): string {
+  static tokenMarketPriceHighLow(
+    params: TokenMarketCacheKeyParams & TokenMarketPriceHighLowArgs,
+  ): string {
     const { chain, address, currency, duration, highLow } = params
     const finalCurrency = currency ? String(currency) : 'USD'
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
@@ -1189,7 +1324,9 @@ export class CacheKeyBuilder {
    * Schema: TokenMarket { priceHistory(duration: HistoryDuration!, maxLength: Int): [TimestampedAmount] }
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketPriceHistoryArgs（与 graphql.queries、schema.ts 一致）
    */
-  static tokenMarketPriceHistory(params: TokenMarketCacheKeyParams & TokenMarketPriceHistoryArgs): string {
+  static tokenMarketPriceHistory(
+    params: TokenMarketCacheKeyParams & TokenMarketPriceHistoryArgs,
+  ): string {
     const { chain, address, currency, duration, maxLength } = params
     const finalCurrency = currency ? String(currency) : 'USD'
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
@@ -1204,7 +1341,9 @@ export class CacheKeyBuilder {
    * Schema: TokenMarket { pricePercentChange(duration: HistoryDuration!): Amount }
    * 参数类型：TokenMarketCacheKeyParams & TokenMarketPricePercentChangeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static tokenMarketPricePercentChange(params: TokenMarketCacheKeyParams & TokenMarketPricePercentChangeArgs): string {
+  static tokenMarketPricePercentChange(
+    params: TokenMarketCacheKeyParams & TokenMarketPricePercentChangeArgs,
+  ): string {
     const { chain, address, currency, duration } = params
     const finalCurrency = currency ? String(currency) : 'USD'
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
@@ -1234,15 +1373,20 @@ export class CacheKeyBuilder {
    * 参数类型：TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHighLowArgs（与 graphql.queries、schema.ts 一致）
    */
   static tokenProjectMarketPriceHighLow(
-    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHighLowArgs
+    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHighLowArgs,
   ): string {
     const { chain, address, projectId, currency, duration, highLow } = params
     const marketPrefix = projectId
       ? projectId
       : chain != null
-        ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
-        : ''
-    if (!marketPrefix) {throw new Error('tokenProjectMarketPriceHighLow requires projectId or chain')}
+      ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(
+          chain,
+          address,
+        )}`
+      : ''
+    if (!marketPrefix) {
+      throw new Error('tokenProjectMarketPriceHighLow requires projectId or chain')
+    }
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     const highLowStr = typeof highLow === 'string' ? highLow : String(highLow)
@@ -1256,15 +1400,20 @@ export class CacheKeyBuilder {
    * 参数类型：TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHistoryArgs（与 graphql.queries、schema.ts 一致）
    */
   static tokenProjectMarketPriceHistory(
-    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHistoryArgs
+    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPriceHistoryArgs,
   ): string {
     const { chain, address, projectId, currency, duration, maxLength } = params
     const marketPrefix = projectId
       ? projectId
       : chain != null
-        ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
-        : ''
-    if (!marketPrefix) {throw new Error('tokenProjectMarketPriceHistory requires projectId or chain')}
+      ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(
+          chain,
+          address,
+        )}`
+      : ''
+    if (!marketPrefix) {
+      throw new Error('tokenProjectMarketPriceHistory requires projectId or chain')
+    }
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     const base = `tokenProjectMarketPriceHistory:${marketPrefix}:${currencyStr}:${durationStr}`
@@ -1277,15 +1426,20 @@ export class CacheKeyBuilder {
    * 参数类型：TokenProjectMarketCacheKeyParams & TokenProjectMarketPricePercentChangeArgs（与 graphql.queries、schema.ts 一致）
    */
   static tokenProjectMarketPricePercentChange(
-    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPricePercentChangeArgs
+    params: TokenProjectMarketCacheKeyParams & TokenProjectMarketPricePercentChangeArgs,
   ): string {
     const { chain, address, projectId, currency, duration } = params
     const marketPrefix = projectId
       ? projectId
       : chain != null
-        ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
-        : ''
-    if (!marketPrefix) {throw new Error('tokenProjectMarketPricePercentChange requires projectId or chain')}
+      ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(
+          chain,
+          address,
+        )}`
+      : ''
+    if (!marketPrefix) {
+      throw new Error('tokenProjectMarketPricePercentChange requires projectId or chain')
+    }
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     return `tokenProjectMarketPricePercentChange:${marketPrefix}:${currencyStr}:${durationStr}`
@@ -1361,7 +1515,10 @@ export class CacheKeyBuilder {
   static swappableTokensNative(chain: Chain): string {
     const chainId = getChainId(chain)
     const nativeAddress = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
-    return CacheKeyBuilder.swappableTokensByRequest({ tokenIn: nativeAddress, tokenInChainId: chainId })
+    return CacheKeyBuilder.swappableTokensByRequest({
+      tokenIn: nativeAddress,
+      tokenInChainId: chainId,
+    })
   }
 
   /**
@@ -1459,8 +1616,12 @@ export class CacheKeyBuilder {
         parts.push(`nameQuery:${filter.nameQuery}`)
       }
     }
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -1473,15 +1634,30 @@ export class CacheKeyBuilder {
     const { chains, orderBy, duration, after, first, cursor, limit } = params
     const parts: string[] = ['topCollections']
     if (chains && chains.length > 0) {
-      const sortedChains = [...chains].map((c) => CacheKeyBuilder.normalizeChain(c)).sort().join(',')
+      const sortedChains = [...chains]
+        .map((c) => CacheKeyBuilder.normalizeChain(c))
+        .sort()
+        .join(',')
       parts.push(`chains:${sortedChains}`)
     }
-    if (orderBy !== undefined && orderBy !== null) {parts.push(`orderBy:${String(orderBy)}`)}
-    if (duration !== undefined && duration !== null) {parts.push(`duration:${String(duration)}`)}
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
-    if (cursor) {parts.push(`cursor:${cursor}`)}
-    if (limit !== undefined) {parts.push(`limit:${limit}`)}
+    if (orderBy !== undefined && orderBy !== null) {
+      parts.push(`orderBy:${String(orderBy)}`)
+    }
+    if (duration !== undefined && duration !== null) {
+      parts.push(`duration:${String(duration)}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
+    if (cursor) {
+      parts.push(`cursor:${cursor}`)
+    }
+    if (limit !== undefined) {
+      parts.push(`limit:${limit}`)
+    }
     return parts.join(':')
   }
 
@@ -1518,7 +1694,12 @@ export class CacheKeyBuilder {
    * 生成 Protocol Volume 缓存键（CacheLayer.LAYER2）
    * 格式: protocolVolume:chain:version:duration:currency
    */
-  static protocolVolume(params: { chain: Chain; version?: ProtocolVersion | string; duration?: HistoryDuration | string; currency?: Currency | string }): string {
+  static protocolVolume(params: {
+    chain: Chain
+    version?: ProtocolVersion | string
+    duration?: HistoryDuration | string
+    currency?: Currency | string
+  }): string {
     const { chain, version = 'V2', duration = 'DAY', currency = 'USD' } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     return `${CacheKeyTypeEnum.PROTOCOL_VOLUME}:${normalizedChain}:${version}:${duration}:${currency}`
@@ -1578,7 +1759,9 @@ export class CacheKeyBuilder {
    * Schema: V2Pair { cumulativeVolume(duration: HistoryDuration!): Amount }
    * 参数类型：V2PairFieldCacheKeyParams & V2PairCumulativeVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v2PairCumulativeVolume(params: V2PairFieldCacheKeyParams & V2PairCumulativeVolumeArgs): string {
+  static v2PairCumulativeVolume(
+    params: V2PairFieldCacheKeyParams & V2PairCumulativeVolumeArgs,
+  ): string {
     const { chain, address, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
@@ -1591,7 +1774,9 @@ export class CacheKeyBuilder {
    * Schema: V2Pair { historicalVolume(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数类型：V2PairFieldCacheKeyParams & V2PairHistoricalVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v2PairHistoricalVolume(params: V2PairFieldCacheKeyParams & V2PairHistoricalVolumeArgs): string {
+  static v2PairHistoricalVolume(
+    params: V2PairFieldCacheKeyParams & V2PairHistoricalVolumeArgs,
+  ): string {
     const { chain, address, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
@@ -1622,11 +1807,15 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v2PairTransactions:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
     if (orderBy !== undefined && orderBy !== null && String(orderBy) !== '') {
       parts.push(`orderBy:${String(orderBy)}`)
     }
-    if (asc === true) {parts.push('asc:true')}
+    if (asc === true) {
+      parts.push('asc:true')
+    }
     if (after !== undefined && after !== null && after !== '') {
       parts.push(`after:${encodeURIComponent(after)}`)
     }
@@ -1649,7 +1838,9 @@ export class CacheKeyBuilder {
    * Schema: V3Pool { cumulativeVolume(duration: HistoryDuration!): Amount }
    * 参数类型：V3PoolFieldCacheKeyParams & V3PoolCumulativeVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v3PoolCumulativeVolume(params: V3PoolFieldCacheKeyParams & V3PoolCumulativeVolumeArgs): string {
+  static v3PoolCumulativeVolume(
+    params: V3PoolFieldCacheKeyParams & V3PoolCumulativeVolumeArgs,
+  ): string {
     const { chain, address, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
@@ -1662,7 +1853,9 @@ export class CacheKeyBuilder {
    * Schema: V3Pool { historicalVolume(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数类型：V3PoolFieldCacheKeyParams & V3PoolHistoricalVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v3PoolHistoricalVolume(params: V3PoolFieldCacheKeyParams & V3PoolHistoricalVolumeArgs): string {
+  static v3PoolHistoricalVolume(
+    params: V3PoolFieldCacheKeyParams & V3PoolHistoricalVolumeArgs,
+  ): string {
     const { chain, address, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
@@ -1693,8 +1886,12 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v3PoolTicks:${normalizedChain}:${addressForKey}`]
-    if (skip !== undefined && skip !== null) {parts.push(`skip:${skip}`)}
-    if (first !== undefined && first !== null) {parts.push(`first:${first}`)}
+    if (skip !== undefined && skip !== null) {
+      parts.push(`skip:${skip}`)
+    }
+    if (first !== undefined && first !== null) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -1708,7 +1905,9 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v3PoolTransactions:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
     return parts.join(':')
   }
 
@@ -1729,7 +1928,9 @@ export class CacheKeyBuilder {
    * Schema: V4Pool { cumulativeVolume(duration: HistoryDuration!): Amount }
    * 参数类型：V4PoolFieldCacheKeyParams & V4PoolCumulativeVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v4PoolCumulativeVolume(params: V4PoolFieldCacheKeyParams & V4PoolCumulativeVolumeArgs): string {
+  static v4PoolCumulativeVolume(
+    params: V4PoolFieldCacheKeyParams & V4PoolCumulativeVolumeArgs,
+  ): string {
     const { chain, poolId, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
@@ -1742,7 +1943,9 @@ export class CacheKeyBuilder {
    * Schema: V4Pool { historicalVolume(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数类型：V4PoolFieldCacheKeyParams & V4PoolHistoricalVolumeArgs（与 graphql.queries、schema.ts 一致）
    */
-  static v4PoolHistoricalVolume(params: V4PoolFieldCacheKeyParams & V4PoolHistoricalVolumeArgs): string {
+  static v4PoolHistoricalVolume(
+    params: V4PoolFieldCacheKeyParams & V4PoolHistoricalVolumeArgs,
+  ): string {
     const { chain, poolId, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
@@ -1773,8 +1976,12 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
     const parts = [`v4PoolTicks:${normalizedChain}:${normalizedPoolId}`]
-    if (skip !== undefined && skip !== null) {parts.push(`skip:${skip}`)}
-    if (first !== undefined && first !== null) {parts.push(`first:${first}`)}
+    if (skip !== undefined && skip !== null) {
+      parts.push(`skip:${skip}`)
+    }
+    if (first !== undefined && first !== null) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -1788,7 +1995,9 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
     const parts = [`v4PoolTransactions:${normalizedChain}:${normalizedPoolId}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
     return parts.join(':')
   }
 
@@ -1797,11 +2006,14 @@ export class CacheKeyBuilder {
    * Schema: IPool { cumulativeVolume(duration: HistoryDuration!): Amount }
    * 参数与 graphql.queries IPoolCumulativeVolumeArgs 一致
    */
-  static iPoolCumulativeVolume(params: IPoolFieldCacheKeyParams & IPoolCumulativeVolumeArgs): string {
+  static iPoolCumulativeVolume(
+    params: IPoolFieldCacheKeyParams & IPoolCumulativeVolumeArgs,
+  ): string {
     const { chain, addressOrPoolId, protocolVersion, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedId = (addressOrPoolId || '').trim().toLowerCase()
-    const versionStr = typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
+    const versionStr =
+      typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     return `iPoolCumulativeVolume:${versionStr}:${normalizedChain}:${normalizedId}:${durationStr}`
   }
@@ -1811,11 +2023,14 @@ export class CacheKeyBuilder {
    * Schema: IPool { historicalVolume(duration: HistoryDuration!): [TimestampedAmount] }
    * 参数与 graphql.queries IPoolHistoricalVolumeArgs 一致
    */
-  static iPoolHistoricalVolume(params: IPoolFieldCacheKeyParams & IPoolHistoricalVolumeArgs): string {
+  static iPoolHistoricalVolume(
+    params: IPoolFieldCacheKeyParams & IPoolHistoricalVolumeArgs,
+  ): string {
     const { chain, addressOrPoolId, protocolVersion, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedId = (addressOrPoolId || '').trim().toLowerCase()
-    const versionStr = typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
+    const versionStr =
+      typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     return `iPoolHistoricalVolume:${versionStr}:${normalizedChain}:${normalizedId}:${durationStr}`
   }
@@ -1829,7 +2044,8 @@ export class CacheKeyBuilder {
     const { chain, addressOrPoolId, protocolVersion, duration } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedId = (addressOrPoolId || '').trim().toLowerCase()
-    const versionStr = typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
+    const versionStr =
+      typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     return `iPoolPriceHistory:${versionStr}:${normalizedChain}:${normalizedId}:${durationStr}`
   }
@@ -1843,9 +2059,14 @@ export class CacheKeyBuilder {
     const { chain, addressOrPoolId, protocolVersion, first, timestampCursor } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedId = (addressOrPoolId || '').trim().toLowerCase()
-    const versionStr = typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
-    const parts = [`iPoolTransactions:${versionStr}:${normalizedChain}:${normalizedId}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    const versionStr =
+      typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
+    const parts = [
+      `iPoolTransactions:${versionStr}:${normalizedChain}:${normalizedId}:first:${first}`,
+    ]
+    if (timestampCursor !== undefined && timestampCursor !== null) {
+      parts.push(`timestampCursor:${timestampCursor}`)
+    }
     return parts.join(':')
   }
 
@@ -1859,7 +2080,9 @@ export class CacheKeyBuilder {
     const address0 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token0)
     const address1 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token1)
     const chainId = getChainId(chain)
-    const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, address0, chainId, address1) ? [address0, address1] : [address1, address0]
+    const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, address0, chainId, address1)
+      ? [address0, address1]
+      : [address1, address0]
     return `v3PoolsForTokenPair:${normalizedChain}:${t0}:${t1}`
   }
 
@@ -1873,7 +2096,9 @@ export class CacheKeyBuilder {
     const address0 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token0)
     const address1 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token1)
     const chainId = getChainId(chain)
-    const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, address0, chainId, address1) ? [address0, address1] : [address1, address0]
+    const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, address0, chainId, address1)
+      ? [address0, address1]
+      : [address1, address0]
     return `v4PoolsForTokenPair:${normalizedChain}:${t0}:${t1}`
   }
 
@@ -1893,13 +2118,21 @@ export class CacheKeyBuilder {
    * 生成 V3 Pools For Pair 缓存键（CacheLayer.LAYER2）
    * 格式: v3PoolsForPair:chain:token0:token1
    */
-  static v3PoolsForPair(params: { chain: Chain; token0?: string; token1?: string; tokenIn?: string; tokenOut?: string }): string {
+  static v3PoolsForPair(params: {
+    chain: Chain
+    token0?: string
+    token1?: string
+    tokenIn?: string
+    tokenOut?: string
+  }): string {
     const { chain, token0, token1, tokenIn, tokenOut } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const t0 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token0 || tokenIn)
     const t1 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token1 || tokenOut)
     const chainId = getChainId(chain)
-    const [t0Sorted, t1Sorted] = AddressValidator.tokenSortsBefore(chainId, t0, chainId, t1) ? [t0, t1] : [t1, t0]
+    const [t0Sorted, t1Sorted] = AddressValidator.tokenSortsBefore(chainId, t0, chainId, t1)
+      ? [t0, t1]
+      : [t1, t0]
     return `v3PoolsForPair:${normalizedChain}:${t0Sorted}:${t1Sorted}`
   }
 
@@ -1907,13 +2140,21 @@ export class CacheKeyBuilder {
    * 生成 V2 Pairs For Pair 缓存键（CacheLayer.LAYER2）
    * 格式: v2PairsForPair:chain:token0:token1
    */
-  static v2PairsForPair(params: { chain: Chain; token0?: string; token1?: string; tokenIn?: string; tokenOut?: string }): string {
+  static v2PairsForPair(params: {
+    chain: Chain
+    token0?: string
+    token1?: string
+    tokenIn?: string
+    tokenOut?: string
+  }): string {
     const { chain, token0, token1, tokenIn, tokenOut } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const t0 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token0 || tokenIn)
     const t1 = CacheKeyBuilder.addressForGraphQLCacheKey(chain, token1 || tokenOut)
     const chainId = getChainId(chain)
-    const [t0Sorted, t1Sorted] = AddressValidator.tokenSortsBefore(chainId, t0, chainId, t1) ? [t0, t1] : [t1, t0]
+    const [t0Sorted, t1Sorted] = AddressValidator.tokenSortsBefore(chainId, t0, chainId, t1)
+      ? [t0, t1]
+      : [t1, t0]
     return `v2PairsForPair:${normalizedChain}:${t0Sorted}:${t1Sorted}`
   }
 
@@ -1926,7 +2167,9 @@ export class CacheKeyBuilder {
   static isV3SubgraphStale(params: QueryIsV3SubgraphStaleArgs): string {
     const { chain } = params
     if (!chain) {
-      throw new Error('CacheKeyBuilder.isV3SubgraphStale: chain is required (Schema: chain: Chain!)')
+      throw new Error(
+        'CacheKeyBuilder.isV3SubgraphStale: chain is required (Schema: chain: Chain!)',
+      )
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     return `isV3SubgraphStale:${normalizedChain}`
@@ -1942,9 +2185,16 @@ export class CacheKeyBuilder {
     const { ownerAddresses, chains, lookupTokens, fungibleIds, valueModifiers } = params
     const sortedAddresses = [...ownerAddresses].sort().join(',')
     const sortedChains = chains ? [...chains].sort().join(',') : ''
-    const parts = [`portfolios:ownerAddresses:${sortedAddresses}${sortedChains ? `:chains:${sortedChains}` : ''}`]
+    const parts = [
+      `portfolios:ownerAddresses:${sortedAddresses}${
+        sortedChains ? `:chains:${sortedChains}` : ''
+      }`,
+    ]
     if (lookupTokens && lookupTokens.length > 0) {
-      const tokensStr = lookupTokens.map((t) => `${t.chain}:${t.address || ''}`).sort().join(',')
+      const tokensStr = lookupTokens
+        .map((t) => `${t.chain}:${t.address || ''}`)
+        .sort()
+        .join(',')
       parts.push(`lookupTokens:${tokensStr}`)
     }
     if (fungibleIds && fungibleIds.length > 0) {
@@ -1952,44 +2202,60 @@ export class CacheKeyBuilder {
     }
     if (valueModifiers && valueModifiers.length > 0) {
       // 过滤掉空数组和默认值，只保留有意义的字段
-      const filteredModifiers = valueModifiers.map((modifier: any) => {
-        const filtered: any = {}
+      const filteredModifiers = valueModifiers
+        .map((modifier: any) => {
+          const filtered: any = {}
 
-        // 始终包含 ownerAddress（必需字段）
-        if (modifier.ownerAddress) {
-          filtered.ownerAddress = modifier.ownerAddress
-        }
+          // 始终包含 ownerAddress（必需字段）
+          if (modifier.ownerAddress) {
+            filtered.ownerAddress = modifier.ownerAddress
+          }
 
-        // 只包含非空数组
-        if (modifier.tokenIncludeOverrides && Array.isArray(modifier.tokenIncludeOverrides) && modifier.tokenIncludeOverrides.length > 0) {
-          filtered.tokenIncludeOverrides = modifier.tokenIncludeOverrides
-        }
-        if (modifier.tokenExcludeOverrides && Array.isArray(modifier.tokenExcludeOverrides) && modifier.tokenExcludeOverrides.length > 0) {
-          filtered.tokenExcludeOverrides = modifier.tokenExcludeOverrides
-        }
+          // 只包含非空数组
+          if (
+            modifier.tokenIncludeOverrides &&
+            Array.isArray(modifier.tokenIncludeOverrides) &&
+            modifier.tokenIncludeOverrides.length > 0
+          ) {
+            filtered.tokenIncludeOverrides = modifier.tokenIncludeOverrides
+          }
+          if (
+            modifier.tokenExcludeOverrides &&
+            Array.isArray(modifier.tokenExcludeOverrides) &&
+            modifier.tokenExcludeOverrides.length > 0
+          ) {
+            filtered.tokenExcludeOverrides = modifier.tokenExcludeOverrides
+          }
 
-        // 只包含非默认值的布尔值
-        if (modifier.includeSmallBalances !== undefined && modifier.includeSmallBalances !== true) {
-          filtered.includeSmallBalances = modifier.includeSmallBalances
-        }
-        if (modifier.includeSpamTokens !== undefined && modifier.includeSpamTokens !== true) {
-          filtered.includeSpamTokens = modifier.includeSpamTokens
-        }
+          // 只包含非默认值的布尔值
+          if (
+            modifier.includeSmallBalances !== undefined &&
+            modifier.includeSmallBalances !== true
+          ) {
+            filtered.includeSmallBalances = modifier.includeSmallBalances
+          }
+          if (modifier.includeSpamTokens !== undefined && modifier.includeSpamTokens !== true) {
+            filtered.includeSpamTokens = modifier.includeSpamTokens
+          }
 
-        // 只包含有意义的限制值
-        if (modifier.tokenBalancesLimit !== undefined && modifier.tokenBalancesLimit !== null) {
-          filtered.tokenBalancesLimit = modifier.tokenBalancesLimit
-        }
+          // 只包含有意义的限制值
+          if (modifier.tokenBalancesLimit !== undefined && modifier.tokenBalancesLimit !== null) {
+            filtered.tokenBalancesLimit = modifier.tokenBalancesLimit
+          }
 
-        return filtered
-      }).filter((modifier: any) => {
-        // 过滤掉只有 ownerAddress 的 modifier（没有其他有意义的值）
-        return Object.keys(modifier).length > 1 || modifier.ownerAddress
-      })
+          return filtered
+        })
+        .filter((modifier: any) => {
+          // 过滤掉只有 ownerAddress 的 modifier（没有其他有意义的值）
+          return Object.keys(modifier).length > 1 || modifier.ownerAddress
+        })
 
       if (filteredModifiers.length > 0) {
         // 使用稳定的 JSON 序列化（排序键以确保一致性）
-        const serialized = JSON.stringify(filteredModifiers, Object.keys(filteredModifiers[0] || {}).sort())
+        const serialized = JSON.stringify(
+          filteredModifiers,
+          Object.keys(filteredModifiers[0] || {}).sort(),
+        )
         parts.push(`valueModifiers:${serialized.slice(0, 200)}`) // 增加到 200 字符以容纳更多信息
       }
     }
@@ -2001,10 +2267,15 @@ export class CacheKeyBuilder {
    * Schema: Portfolio { assetActivities(page, pageSize, includeOffChain, ...): [AssetActivity] }
    * 参数与 graphql.queries PortfolioAssetActivitiesArgs 一致，需带 portfolioId（Portfolio.id）
    */
-  static portfolioAssetActivities(params: { portfolioId: string } & PortfolioAssetActivitiesArgs): string {
+  static portfolioAssetActivities(
+    params: { portfolioId: string } & PortfolioAssetActivitiesArgs,
+  ): string {
     const { portfolioId, ...args } = params
     const normalizedId = (portfolioId || '').trim().toLowerCase()
-    return CacheKeyBuilder.generic('portfolioAssetActivities', { portfolioId: normalizedId, ...args })
+    return CacheKeyBuilder.generic('portfolioAssetActivities', {
+      portfolioId: normalizedId,
+      ...args,
+    })
   }
 
   /**
@@ -2013,7 +2284,7 @@ export class CacheKeyBuilder {
    * 参数与 graphql.queries PortfolioTokensTotalDenominatedValueChangeArgs 一致，需带 portfolioId
    */
   static portfolioTokensTotalDenominatedValueChange(
-    params: { portfolioId: string } & PortfolioTokensTotalDenominatedValueChangeArgs
+    params: { portfolioId: string } & PortfolioTokensTotalDenominatedValueChangeArgs,
   ): string {
     const { portfolioId, duration } = params
     const normalizedId = (portfolioId || '').trim().toLowerCase()
@@ -2046,8 +2317,12 @@ export class CacheKeyBuilder {
    */
   /** 规范化 Currency 为参与缓存键的字符串（与 schema / 实际查询 convert(toCurrency)、market(currency)、markets(currencies) 一致） */
   private static normalizeCurrencyForKey(currency: unknown): string {
-    if (currency == null) {return 'USD'}
-    if (typeof currency === 'string') {return currency.toUpperCase()}
+    if (currency == null) {
+      return 'USD'
+    }
+    if (typeof currency === 'string') {
+      return currency.toUpperCase()
+    }
     if (typeof currency === 'object' && currency !== null && 'value' in currency) {
       const v = (currency as { value: string }).value
       return typeof v === 'string' ? v.toUpperCase() : String(v).toUpperCase()
@@ -2058,7 +2333,9 @@ export class CacheKeyBuilder {
   static convert(params: QueryConvertArgs): string {
     // 从操作参数 args 解构（与 schema convert(fromAmount, toCurrency) 一一对应；与实际查询 convert(fromAmount, toCurrency) 一致）
     const { fromAmount, toCurrency } = params
-    if (!fromAmount) {return 'convert:invalid:no-fromAmount'}
+    if (!fromAmount) {
+      return 'convert:invalid:no-fromAmount'
+    }
 
     // CurrencyAmountInput.currency (required) — 与 token.graphql / landing.graphql 查询货币一致
     const from = CacheKeyBuilder.normalizeCurrencyForKey(fromAmount.currency)
@@ -2132,12 +2409,20 @@ export class CacheKeyBuilder {
   static mutationAssetActivity(params: MutationAssetActivityArgs): string {
     const { input } = params
     if (!input) {
-      throw new Error('CacheKeyBuilder.mutationAssetActivity: input is required (Schema: input: AssetActivityInput!)')
+      throw new Error(
+        'CacheKeyBuilder.mutationAssetActivity: input is required (Schema: input: AssetActivityInput!)',
+      )
     }
-    const timestamp = input.timestamp !== undefined && input.timestamp !== null ? String(input.timestamp) : ''
+    const timestamp =
+      input.timestamp !== undefined && input.timestamp !== null ? String(input.timestamp) : ''
     const chainStr = input.chain ? CacheKeyBuilder.normalizeChain(input.chain) : ''
-    const detailsStr = input.details != null ? JSON.stringify(input.details, Object.keys(input.details as object).sort()) : ''
-    return `MutationAssetActivity:timestamp:${timestamp}:chain:${chainStr}:details:${CacheKeyBuilder.simpleHash(detailsStr)}`
+    const detailsStr =
+      input.details != null
+        ? JSON.stringify(input.details, Object.keys(input.details as object).sort())
+        : ''
+    return `MutationAssetActivity:timestamp:${timestamp}:chain:${chainStr}:details:${CacheKeyBuilder.simpleHash(
+      detailsStr,
+    )}`
   }
 
   /**
@@ -2149,7 +2434,9 @@ export class CacheKeyBuilder {
   static mutationHeartbeat(params: MutationHeartbeatArgs): string {
     const { subscriptionId, type } = params
     if (subscriptionId == null || subscriptionId === '') {
-      throw new Error('CacheKeyBuilder.mutationHeartbeat: subscriptionId is required (Schema: subscriptionId: ID!)')
+      throw new Error(
+        'CacheKeyBuilder.mutationHeartbeat: subscriptionId is required (Schema: subscriptionId: ID!)',
+      )
     }
     const typeStr = (typeof type === 'string' ? type : String(type)).toUpperCase()
     return `MutationHeartbeat:${subscriptionId}:${typeStr}`
@@ -2164,7 +2451,9 @@ export class CacheKeyBuilder {
   static mutationUnsubscribe(params: MutationUnsubscribeArgs): string {
     const { subscriptionId, type } = params
     if (subscriptionId == null || subscriptionId === '') {
-      throw new Error('CacheKeyBuilder.mutationUnsubscribe: subscriptionId is required (Schema: subscriptionId: ID!)')
+      throw new Error(
+        'CacheKeyBuilder.mutationUnsubscribe: subscriptionId is required (Schema: subscriptionId: ID!)',
+      )
     }
     const typeStr = (typeof type === 'string' ? type : String(type)).toUpperCase()
     return `MutationUnsubscribe:${subscriptionId}:${typeStr}`
@@ -2179,13 +2468,22 @@ export class CacheKeyBuilder {
   static subscriptionOnAssetActivity(params: SubscriptionOnAssetActivityArgs): string {
     const { subscriptionId, addresses } = params
     if (subscriptionId == null || subscriptionId === '') {
-      throw new Error('CacheKeyBuilder.subscriptionOnAssetActivity: subscriptionId is required (Schema: subscriptionId: ID!)')
+      throw new Error(
+        'CacheKeyBuilder.subscriptionOnAssetActivity: subscriptionId is required (Schema: subscriptionId: ID!)',
+      )
     }
     if (!addresses || addresses.length === 0) {
-      throw new Error('CacheKeyBuilder.subscriptionOnAssetActivity: addresses is required (Schema: addresses: [String!]!)')
+      throw new Error(
+        'CacheKeyBuilder.subscriptionOnAssetActivity: addresses is required (Schema: addresses: [String!]!)',
+      )
     }
-    const addressesStr = [...addresses].map((a) => (a || '').trim().toLowerCase()).sort().join(',')
-    return `SubscriptionOnAssetActivity:${subscriptionId}:addresses:${CacheKeyBuilder.simpleHash(addressesStr)}`
+    const addressesStr = [...addresses]
+      .map((a) => (a || '').trim().toLowerCase())
+      .sort()
+      .join(',')
+    return `SubscriptionOnAssetActivity:${subscriptionId}:addresses:${CacheKeyBuilder.simpleHash(
+      addressesStr,
+    )}`
   }
 
   /**
@@ -2199,7 +2497,9 @@ export class CacheKeyBuilder {
         return CacheKeyBuilder.subscriptionOnAssetActivity(params)
       default:
         throw new Error(
-          `Unsupported subscription field: ${String((params as SubscriptionCacheKeyParamsUnion & { field?: string }).field)}`,
+          `Unsupported subscription field: ${String(
+            (params as SubscriptionCacheKeyParamsUnion & { field?: string }).field,
+          )}`,
         )
     }
   }
@@ -2243,8 +2543,8 @@ export class CacheKeyBuilder {
           c.address == null || (typeof c.address === 'string' && c.address.trim() === '')
             ? ''
             : c.chain === Chain.Solana
-              ? c.address.trim()
-              : c.address.trim().toLowerCase()
+            ? c.address.trim()
+            : c.address.trim().toLowerCase()
         return `${c.chain}:${addressForKey}`
       })
       .join('|')
@@ -2293,8 +2593,8 @@ export class CacheKeyBuilder {
           c.address == null || (typeof c.address === 'string' && c.address.trim() === '')
             ? ''
             : c.chain === Chain.Solana
-              ? c.address.trim()
-              : c.address.trim().toLowerCase()
+            ? c.address.trim()
+            : c.address.trim().toLowerCase()
         return `${c.chain}:${addressForKey}`
       })
       .join('|')
@@ -2325,8 +2625,9 @@ export class CacheKeyBuilder {
     const { chainId, ...configParams } = params
 
     // 如果只有 chainId，保持向后兼容（不包含配置参数）
-    const hasConfigParams = Object.keys(configParams).length > 0 &&
-      Object.values(configParams).some(v => v !== undefined)
+    const hasConfigParams =
+      Object.keys(configParams).length > 0 &&
+      Object.values(configParams).some((v) => v !== undefined)
 
     if (!hasConfigParams) {
       return `exploreStats:${chainId}`
@@ -2335,15 +2636,33 @@ export class CacheKeyBuilder {
     // 生成配置参数的哈希值
     // 只包含影响结果的参数，按字母顺序排序以确保一致性
     const configParts: string[] = []
-    if (configParams.defaultPoolLimit !== undefined) {configParts.push(`poolLimit:${configParams.defaultPoolLimit}`)}
-    if (configParams.defaultTokenLimit !== undefined) {configParts.push(`tokenLimit:${configParams.defaultTokenLimit}`)}
-    if (configParams.sortPoolsByTvl !== undefined) {configParts.push(`sortPoolsByTvl:${configParams.sortPoolsByTvl}`)}
-    if (configParams.sortTokensByVolume !== undefined) {configParts.push(`sortTokensByVolume:${configParams.sortTokensByVolume}`)}
-    if (configParams.includeTokenStats !== undefined) {configParts.push(`includeTokenStats:${configParams.includeTokenStats}`)}
-    if (configParams.includePoolStats !== undefined) {configParts.push(`includePoolStats:${configParams.includePoolStats}`)}
-    if (configParams.filterSpamTokens !== undefined) {configParts.push(`filterSpamTokens:${configParams.filterSpamTokens}`)}
-    if (configParams.includePriceHistory !== undefined) {configParts.push(`includePriceHistory:${configParams.includePriceHistory}`)}
-    if (configParams.includeBoostedApr !== undefined) {configParts.push(`includeBoostedApr:${configParams.includeBoostedApr}`)}
+    if (configParams.defaultPoolLimit !== undefined) {
+      configParts.push(`poolLimit:${configParams.defaultPoolLimit}`)
+    }
+    if (configParams.defaultTokenLimit !== undefined) {
+      configParts.push(`tokenLimit:${configParams.defaultTokenLimit}`)
+    }
+    if (configParams.sortPoolsByTvl !== undefined) {
+      configParts.push(`sortPoolsByTvl:${configParams.sortPoolsByTvl}`)
+    }
+    if (configParams.sortTokensByVolume !== undefined) {
+      configParts.push(`sortTokensByVolume:${configParams.sortTokensByVolume}`)
+    }
+    if (configParams.includeTokenStats !== undefined) {
+      configParts.push(`includeTokenStats:${configParams.includeTokenStats}`)
+    }
+    if (configParams.includePoolStats !== undefined) {
+      configParts.push(`includePoolStats:${configParams.includePoolStats}`)
+    }
+    if (configParams.filterSpamTokens !== undefined) {
+      configParts.push(`filterSpamTokens:${configParams.filterSpamTokens}`)
+    }
+    if (configParams.includePriceHistory !== undefined) {
+      configParts.push(`includePriceHistory:${configParams.includePriceHistory}`)
+    }
+    if (configParams.includeBoostedApr !== undefined) {
+      configParts.push(`includeBoostedApr:${configParams.includeBoostedApr}`)
+    }
     if (configParams.exploreStatsDetailLevel !== undefined) {
       configParts.push(`exploreStatsDetailLevel:${configParams.exploreStatsDetailLevel}`)
     }
@@ -2384,7 +2703,7 @@ export class CacheKeyBuilder {
     let hash = 0
     for (let i = 0; i < str.length; i++) {
       const char = str.charCodeAt(i)
-      hash = ((hash << 5) - hash) + char
+      hash = (hash << 5) - hash + char
       hash = hash & hash // Convert to 32bit integer
     }
     return Math.abs(hash).toString(16)
@@ -2415,35 +2734,54 @@ export class CacheKeyBuilder {
    * 生成 Search Tokens 缓存键（CacheLayer.LAYER2）
    * 格式: searchTokens:searchQuery:chainIds:page:size
    */
-  static searchTokens(params: QuerySearchTokensArgs & { chainIds?: number[]; page?: number; size?: number }): string {
+  static searchTokens(
+    params: QuerySearchTokensArgs & { chainIds?: number[]; page?: number; size?: number },
+  ): string {
     const { searchQuery, chains, tokenSearchV2Enabled, chainIds, page = 1, size = 50 } = params
     // 使用 chainIds 如果提供，否则从 chains 转换
-    const finalChainIds = chainIds || (chains && chains.length > 0 ? chains.map((c) => {
-      // 这里需要将 Chain 转换为 chainId，但为了缓存键，我们使用 chains
-      return c
-    }) : [])
-    const sortedChainIds = finalChainIds && finalChainIds.length > 0 ? [...finalChainIds].sort().join(',') : 'all'
+    const finalChainIds =
+      chainIds ||
+      (chains && chains.length > 0
+        ? chains.map((c) => {
+            // 这里需要将 Chain 转换为 chainId，但为了缓存键，我们使用 chains
+            return c
+          })
+        : [])
+    const sortedChainIds =
+      finalChainIds && finalChainIds.length > 0 ? [...finalChainIds].sort().join(',') : 'all'
     const normalizedQuery = searchQuery.toLowerCase().trim()
     const v2Enabled = tokenSearchV2Enabled !== undefined ? tokenSearchV2Enabled : false
-    return `${CacheKeyTypeEnum.SEARCH_TOKENS}:${normalizedQuery}:${sortedChainIds}:${page}:${size}:v2:${v2Enabled}`
+    return `${CacheKeyTypeEnum.SEARCH_TOKENS}:${normalizedQuery}:${sortedChainIds}:${page}:${size}:v2:${v2Enabled}:${GRAPHQL_NATIVE_DISPLAY_CACHE_VERSION}`
   }
 
   /**
    * 生成 Get Pair 缓存键（CacheLayer.LAYER2）
    * 格式: getPair:chainId:pairAddress 或 getPair:chainId:token0Address:token1Address
    */
-  static getPair(params: { chainId: number; pairAddress?: string; token0Address?: string; token1Address?: string }): string {
+  static getPair(params: {
+    chainId: number
+    pairAddress?: string
+    token0Address?: string
+    token1Address?: string
+  }): string {
     const { chainId, pairAddress, token0Address, token1Address } = params
     if (pairAddress) {
       return `${CacheKeyTypeEnum.GET_PAIR}:${chainId}:${pairAddress.toLowerCase()}`
     }
     if (token0Address && token1Address) {
-      const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, token0Address, chainId, token1Address)
+      const [t0, t1] = AddressValidator.tokenSortsBefore(
+        chainId,
+        token0Address,
+        chainId,
+        token1Address,
+      )
         ? [token0Address.toLowerCase(), token1Address.toLowerCase()]
         : [token1Address.toLowerCase(), token0Address.toLowerCase()]
       return `${CacheKeyTypeEnum.GET_PAIR}:${chainId}:${t0}:${t1}`
     }
-    throw new Error('GetPairCacheKeyParams: Either pairAddress or both token0Address and token1Address must be provided.')
+    throw new Error(
+      'GetPairCacheKeyParams: Either pairAddress or both token0Address and token1Address must be provided.',
+    )
   }
 
   /**
@@ -2461,27 +2799,33 @@ export class CacheKeyBuilder {
    * 与 proto GetRewardsRequest 一致：walletAddress, chainIds, reload
    * 格式: getRewards:walletAddress:sortedChainIds:reload
    */
-  static getRewards(params: { walletAddress: string; chainIds: number[]; reload?: boolean }): string {
+  static getRewards(params: {
+    walletAddress: string
+    chainIds: number[]
+    reload?: boolean
+  }): string {
     const { walletAddress, chainIds, reload } = params
     const sorted = [...(chainIds ?? [])].sort((a, b) => a - b).join(',')
-    return `${CacheKeyTypeEnum.GET_REWARDS}:${walletAddress.toLowerCase()}:${sorted}:${reload === true ? '1' : '0'}`
+    return `${CacheKeyTypeEnum.GET_REWARDS}:${walletAddress.toLowerCase()}:${sorted}:${
+      reload === true ? '1' : '0'
+    }`
   }
 
   /**
    * 生成 Get Position 缓存键
    * 格式: getPosition:owner:chainId:protocolVersion:tokenId 或 getPosition:owner:chainId:protocolVersion:pairAddress
    */
-  static getPosition(params: { owner: string; chainId: number; protocolVersion?: number | string; tokenId?: string; pairAddress?: string }): string {
+  static getPosition(params: {
+    owner: string
+    chainId: number
+    protocolVersion?: number | string
+    tokenId?: string
+    pairAddress?: string
+  }): string {
     const { owner, chainId, protocolVersion, tokenId, pairAddress } = params
-    const parts = [
-      'position',
-      owner.toLowerCase(),
-      chainId.toString(),
-    ]
+    const parts = ['position', owner.toLowerCase(), chainId.toString()]
     if (protocolVersion !== undefined) {
-      parts.push(
-        typeof protocolVersion === 'string' ? protocolVersion : protocolVersion.toString()
-      )
+      parts.push(typeof protocolVersion === 'string' ? protocolVersion : protocolVersion.toString())
     }
     if (tokenId) {
       parts.push(`tokenId:${tokenId}`)
@@ -2539,6 +2883,9 @@ export class CacheKeyBuilder {
     protocolVersions?: number[]
     pageSize?: number
     pageToken?: string
+    fee?: number
+    hooks?: string
+    tickSpacing?: number
   }): string {
     const {
       token0,
@@ -2547,6 +2894,9 @@ export class CacheKeyBuilder {
       protocolVersions,
       pageSize,
       pageToken,
+      fee,
+      hooks,
+      tickSpacing,
     } = params
 
     let token0Str = token0 ? token0.toLowerCase() : 'all'
@@ -2554,7 +2904,7 @@ export class CacheKeyBuilder {
     if (token0Str !== 'all' && token1Str !== 'all') {
       const chainId = chainIds && chainIds.length > 0 ? chainIds[0]! : 1
       if (!AddressValidator.tokenSortsBefore(chainId, token0Str, chainId, token1Str)) {
-        [token0Str, token1Str] = [token1Str, token0Str]
+        ;[token0Str, token1Str] = [token1Str, token0Str]
       }
     }
     const chainIdsStr = chainIds && chainIds.length > 0 ? chainIds.sort().join(',') : 'all'
@@ -2564,8 +2914,12 @@ export class CacheKeyBuilder {
         : 'all'
     const pageSizeStr = pageSize ? String(pageSize) : 'default'
     const pageTokenStr = pageToken || 'first'
+    const feeStr = fee !== undefined && Number.isFinite(fee) ? String(fee) : 'any'
+    const hooksStr = hooks && hooks.trim() !== '' ? hooks.trim().toLowerCase() : 'any'
+    const tickSpacingStr =
+      tickSpacing !== undefined && Number.isFinite(tickSpacing) ? String(tickSpacing) : 'any'
 
-    return `${CacheKeyTypeEnum.LIST_POOLS}:${token0Str}:${token1Str}:${chainIdsStr}:${protocolVersionsStr}:${pageSizeStr}:${pageTokenStr}`
+    return `${CacheKeyTypeEnum.LIST_POOLS}:${token0Str}:${token1Str}:${chainIdsStr}:${protocolVersionsStr}:${pageSizeStr}:${pageTokenStr}:fee:${feeStr}:hooks:${hooksStr}:ts:${tickSpacingStr}`
   }
 
   /**
@@ -2797,11 +3151,21 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftAssets', normalizedChain, address.toLowerCase()]
-    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
-    if (asc !== undefined) {parts.push(`asc:${asc}`)}
-    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (orderBy) {
+      parts.push(`orderBy:${orderBy}`)
+    }
+    if (asc !== undefined) {
+      parts.push(`asc:${asc}`)
+    }
+    if (filter) {
+      parts.push(`filter:${JSON.stringify(filter)}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -2816,9 +3180,15 @@ export class CacheKeyBuilder {
       const sortedChains = [...chains].sort().join(',')
       parts.push(`chains:${sortedChains}`)
     }
-    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (filter) {
+      parts.push(`filter:${JSON.stringify(filter)}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -2853,9 +3223,15 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftActivity', normalizedChain]
-    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (filter) {
+      parts.push(`filter:${JSON.stringify(filter)}`)
+    }
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -2870,8 +3246,12 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftCollectionBalances', normalizedChain, ownerAddress.toLowerCase()]
-    if (after) {parts.push(`after:${after}`)}
-    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (after) {
+      parts.push(`after:${after}`)
+    }
+    if (first !== undefined) {
+      parts.push(`first:${first}`)
+    }
     return parts.join(':')
   }
 
@@ -2894,7 +3274,8 @@ export class CacheKeyBuilder {
   static nftCollectionMarkets(params: { collectionId: string } & NftCollectionMarketsArgs): string {
     const { collectionId, currencies } = params
     const normalizedId = (collectionId || '').trim().toLowerCase()
-    const currenciesStr = currencies && currencies.length > 0 ? [...currencies].sort().join(',') : ''
+    const currenciesStr =
+      currencies && currencies.length > 0 ? [...currencies].sort().join(',') : ''
     return `nftCollectionMarkets:${normalizedId}:currencies:${currenciesStr}`
   }
 
@@ -2903,7 +3284,7 @@ export class CacheKeyBuilder {
    * 参数与 graphql.queries NftCollectionMarketFloorPricePercentChangeArgs 一致，需带 marketId
    */
   static nftCollectionMarketFloorPricePercentChange(
-    params: { marketId: string } & NftCollectionMarketFloorPricePercentChangeArgs
+    params: { marketId: string } & NftCollectionMarketFloorPricePercentChangeArgs,
   ): string {
     const { marketId, duration } = params
     const normalizedId = (marketId || '').trim().toLowerCase()
@@ -2916,11 +3297,12 @@ export class CacheKeyBuilder {
    * 参数与 graphql.queries NftCollectionMarketMarketplacesArgs 一致，需带 marketId
    */
   static nftCollectionMarketMarketplaces(
-    params: { marketId: string } & NftCollectionMarketMarketplacesArgs
+    params: { marketId: string } & NftCollectionMarketMarketplacesArgs,
   ): string {
     const { marketId, marketplaces } = params
     const normalizedId = (marketId || '').trim().toLowerCase()
-    const marketplacesStr = marketplaces && marketplaces.length > 0 ? [...marketplaces].sort().join(',') : 'all'
+    const marketplacesStr =
+      marketplaces && marketplaces.length > 0 ? [...marketplaces].sort().join(',') : 'all'
     return `nftCollectionMarketMarketplaces:${normalizedId}:${marketplacesStr}`
   }
 
@@ -2928,7 +3310,9 @@ export class CacheKeyBuilder {
    * 生成 NftCollectionMarket.sales 缓存键（与 schema 一致）
    * 参数与 graphql.queries NftCollectionMarketSalesArgs 一致，需带 marketId
    */
-  static nftCollectionMarketSales(params: { marketId: string } & NftCollectionMarketSalesArgs): string {
+  static nftCollectionMarketSales(
+    params: { marketId: string } & NftCollectionMarketSalesArgs,
+  ): string {
     const { marketId, duration } = params
     const normalizedId = (marketId || '').trim().toLowerCase()
     const durationStr = duration !== undefined && duration !== null ? String(duration) : 'default'
@@ -2939,7 +3323,9 @@ export class CacheKeyBuilder {
    * 生成 NftCollectionMarket.volume 缓存键（与 schema 一致）
    * 参数与 graphql.queries NftCollectionMarketVolumeArgs 一致，需带 marketId
    */
-  static nftCollectionMarketVolume(params: { marketId: string } & NftCollectionMarketVolumeArgs): string {
+  static nftCollectionMarketVolume(
+    params: { marketId: string } & NftCollectionMarketVolumeArgs,
+  ): string {
     const { marketId, duration } = params
     const normalizedId = (marketId || '').trim().toLowerCase()
     const durationStr = duration !== undefined && duration !== null ? String(duration) : 'default'
@@ -2951,7 +3337,7 @@ export class CacheKeyBuilder {
    * 参数与 graphql.queries NftCollectionMarketVolumePercentChangeArgs 一致，需带 marketId
    */
   static nftCollectionMarketVolumePercentChange(
-    params: { marketId: string } & NftCollectionMarketVolumePercentChangeArgs
+    params: { marketId: string } & NftCollectionMarketVolumePercentChangeArgs,
   ): string {
     const { marketId, duration } = params
     const normalizedId = (marketId || '').trim().toLowerCase()
@@ -2969,7 +3355,9 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedAddress = (address || '').trim().toLowerCase()
     const normalizedHash = (transactionHash || '').trim().toLowerCase()
-    return `transactionNotification:${normalizedChain}:${normalizedAddress}:${normalizedHash}:${isBridging || false}`
+    return `transactionNotification:${normalizedChain}:${normalizedAddress}:${normalizedHash}:${
+      isBridging || false
+    }`
   }
 
   /**
@@ -3152,7 +3540,8 @@ export const CacheKeys = {
   mutationHeartbeat: CacheKeyBuilder.mutationHeartbeat,
   mutationUnsubscribe: CacheKeyBuilder.mutationUnsubscribe,
   portfolioAssetActivities: CacheKeyBuilder.portfolioAssetActivities,
-  portfolioTokensTotalDenominatedValueChange: CacheKeyBuilder.portfolioTokensTotalDenominatedValueChange,
+  portfolioTokensTotalDenominatedValueChange:
+    CacheKeyBuilder.portfolioTokensTotalDenominatedValueChange,
   exploreStats: CacheKeyBuilder.exploreStats,
   cacheKeyMatchesExploreStatsChainId: CacheKeyBuilder.cacheKeyMatchesExploreStatsChainId,
   protocolStats: CacheKeyBuilder.protocolStats,
@@ -3174,7 +3563,8 @@ export const CacheKeys = {
   nftCollectionBalances: CacheKeyBuilder.nftCollectionBalances,
   nftAssetListings: CacheKeyBuilder.nftAssetListings,
   nftCollectionMarkets: CacheKeyBuilder.nftCollectionMarkets,
-  nftCollectionMarketFloorPricePercentChange: CacheKeyBuilder.nftCollectionMarketFloorPricePercentChange,
+  nftCollectionMarketFloorPricePercentChange:
+    CacheKeyBuilder.nftCollectionMarketFloorPricePercentChange,
   nftCollectionMarketMarketplaces: CacheKeyBuilder.nftCollectionMarketMarketplaces,
   nftCollectionMarketSales: CacheKeyBuilder.nftCollectionMarketSales,
   nftCollectionMarketVolume: CacheKeyBuilder.nftCollectionMarketVolume,
@@ -3197,4 +3587,3 @@ export const CacheKeys = {
   isType: CacheKeyBuilder.isType,
   isLayer: CacheKeyBuilder.isLayer,
 }
-

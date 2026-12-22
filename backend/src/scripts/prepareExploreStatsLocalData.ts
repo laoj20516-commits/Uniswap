@@ -37,6 +37,7 @@ const TOKEN_INFO_RPC = path.join(WEB, 'tokenInfoFromRpc.json')
 function parseArgs(argv: string[]): {
   dryRun: boolean
   skipHistoricalFetch: boolean
+  skipPoolVolumeFetch: boolean
   skipProjectPrefetch: boolean
   skipMarketEnrich: boolean
   pullV4Rewards: boolean
@@ -44,6 +45,7 @@ function parseArgs(argv: string[]): {
   return {
     dryRun: argv.includes('--dry-run'),
     skipHistoricalFetch: argv.includes('--skip-historical-fetch'),
+    skipPoolVolumeFetch: argv.includes('--skip-pool-volume-fetch'),
     skipProjectPrefetch: argv.includes('--skip-project-prefetch'),
     skipMarketEnrich: argv.includes('--skip-market-enrich'),
     pullV4Rewards: argv.includes('--pull-v4-rewards'),
@@ -96,7 +98,7 @@ function runYarn(script: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const { dryRun, skipHistoricalFetch, skipProjectPrefetch, skipMarketEnrich, pullV4Rewards } =
+  const { dryRun, skipHistoricalFetch, skipPoolVolumeFetch, skipProjectPrefetch, skipMarketEnrich, pullV4Rewards } =
     parseArgs(process.argv)
 
   console.log('prepareExploreStatsLocalData — Explore：project + 价历 + market + consolidate\n')
@@ -111,6 +113,7 @@ async function main(): Promise<void> {
     console.log('  将运行: yarn generate:token-info-from-rpc（除非 --skip-project-prefetch）')
     console.log('  将运行: yarn enrich:local-tokens-from-rpc（除非 --skip-project-prefetch）')
     console.log('  将运行: yarn generate:historical-price-data（除非 --skip-historical-fetch）')
+    console.log('  将运行: yarn generate:pool-historical-volume-data（除非 --skip-pool-volume-fetch）')
     console.log('  将运行: yarn enrich:local-tokens-market（除非 --skip-market-enrich）')
     console.log(
       '  将运行: consolidateDataSource()（等同 yarn consolidate:unified-data-source' +
@@ -149,6 +152,19 @@ async function main(): Promise<void> {
     }
   } else {
     console.log('\n▶ [price] 已跳过（--skip-historical-fetch）')
+  }
+
+  if (!skipPoolVolumeFetch) {
+    console.log('\n▶ [pool-volume] yarn generate:pool-historical-volume-data …')
+    const pvCode = await runYarn('generate:pool-historical-volume-data')
+    if (pvCode !== 0) {
+      console.error(
+        `\n❌ generate:pool-historical-volume-data 退出码 ${pvCode}。可改用 --skip-pool-volume-fetch 仅合并已有文件。`,
+      )
+      process.exit(pvCode)
+    }
+  } else {
+    console.log('\n▶ [pool-volume] 已跳过（--skip-pool-volume-fetch）')
   }
 
   if (!skipMarketEnrich) {

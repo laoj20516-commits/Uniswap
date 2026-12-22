@@ -1,88 +1,148 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Monorepo root ignore: machine-local / generated / secrets only.
+# Do not ignore tracked project sources (docs, .cursor/rules, docker, nginx, shared .vscode).
 
-# dependencies
+# --- dependencies (Yarn Berry / Node) ---
 node_modules
 .pnp
 .pnp.js
+.npm
+*.tgz
 
-# SWC (downloaded native plugins + cache; machine-local, should not be committed)
+# --- caches & incremental build ---
 .swc/
-
-# TypeScript incremental build info (generated)
 *.tsbuildinfo
-
-# ESLint cache (often under package dirs or repo root)
 .eslintcache
 **/.eslintcache
+.turbo
+.ci-cache/
+.jest-cache/
+.nyc_output
+.tamagui
+.cache
+**/.cache
+# Official canvas / cpu-features prebuild tarballs (scripts/ensure-native-deps.cjs)
+.native-prebuilds/
 
-# testing
+# --- testing / E2E artifacts ---
+.tmp-yarn-install-out.txt
 coverage
+**/coverage
+test-results/
+**/test-results/
+playwright-report/
+**/playwright-report/
+blob-report/
+**/blob-report/
+cypress/downloads/
+cypress/videos/
+cypress/screenshots/
+cypress/.tmp/
+*storybook.log
+storybook-static/
 
-# utility script output
-scripts/dist
-
-# next.js
+# --- build outputs ---
 .next/
 out/
 build
+dist/
+dist/out-tsc/
+scripts/dist
+**/dts/
 
 # web build copy / token images cache (long paths on Windows)
 apps/web/public/web/
 backend/src/web/
+backend/public/web/
 
-# Local unitags JSON store (dev persistence)
-backend/data/unitags-local.json
+# AWS CDK (backend/infra): keep app/lib/config/test; ignore synth outputs only
+backend/infra/cdk.out/
+backend/infra/cdk.out.*/
+backend/infra/cdk.context.json
+**/cdk.out/
+**/cdk.context.json
 
-# misc
-.DS_Store
-*.pem
+# Backend local runtime stubs / machine state (not infra source)
+backend/.local/
 
-# debug
+# --- logs & crash dumps ---
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-
-# local env files
-.env
-.env.defaults.local
-.env.development
-.env.production
-.env.local
-.env.defaults
-# 本地 Anvil 充值地址列表（run-anvil-local-mainnet.mjs 可选读取）
-.anvil-extra-funded-addresses
-# turbo
-.turbo
-
-# .yarn files
-.yarn/cache
-.yarn/versions
-.yarn/install-state.gz
-
-dist/out-tsc/*
-
-# Locale backup/generated files
-packages/uniswap/src/i18n/locales/source/*_old.json
-
-# ci
-.ci-cache/
-
-# JetBrains
-.idea/
-
-# Vercel
-.vercel
-
-# CodeTours Extension
-.tours/*
-
-# auto-generated test ids
-apps/mobile/.maestro/scripts/testIds.js
-
 hs_err_pid*.log
 replay_pid*.log
 
+# --- env / secrets (keep committed defaults) ---
+.env
+.env.*
+!.env.defaults
+!.env.defaults.example
+.dev.vars
+
+# Local Anvil funded-address list (optional; run-anvil-local-mainnet.mjs)
+.anvil-extra-funded-addresses
+
+# Local unitags JSON store (dev persistence)
+backend/data/unitags-local.json
+
+# Local-only config (secrets / machine paths); not shared deployment sources
+config/env/
+
+# --- Yarn Berry (keep .yarn/patches, .yarn/plugins, .yarn/releases, .yarn/sdks) ---
+.yarn/cache
+.yarn/versions
+.yarn/install-state.gz
+.yarn/unplugged
+.yarn/build-state.yml
+
+# --- i18n backup ---
+packages/uniswap/src/i18n/locales/source/*_old.json
+
+# --- IDE / editor (allow shared workspace files already used by the repo) ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/schemas/
+!.vscode/schemas/**
+.vscode/samurai-agent/
+
+# --- OS ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+# Windows reserved device name created by accident (e.g. wrong `> NUL`)
+NUL
+nul
+
+# --- deploy / hosting local state ---
+.vercel
+.netlify
+.wrangler
+
+# --- misc secrets / local tooling ---
+*.pem
+*.pid
+*.seed
+*.pid.lock
+.tours/*
+apps/mobile/.maestro/scripts/testIds.js
+
+# One-off local disk cleanup scripts (not part of product)
+cleanup-*.ps1
+
+.tmp-ur-sdk-src/
+
+.tmp-sdk-parity/
+
 # repo sync output
-logs/
 backups/repo-sync/

@@ -1,4 +1,4 @@
-import { getPermit2Address } from 'constants/permit2'
+import { getPermit2AllowanceSpenderAddress } from 'constants/permit2'
 import type { SerializablePermitSingle } from 'types/permit2'
 import { setPermit2Status } from 'hooks/permitFlowSingleton'
 import { useCsrfToken } from 'hooks/useCsrfToken'
@@ -20,6 +20,7 @@ import {
   PERMIT2_USER_CANCELLED_SIGNATURE_MESSAGE,
 } from 'utils/permit2FlowErrors'
 import { submitPermit2 } from 'utils/permit2Service'
+import { getCsrfToken } from 'utils/csrf'
 import { getAddress, type Hash } from 'viem'
 
 jest.mock('hooks/wagmiHooks', () => ({
@@ -41,6 +42,9 @@ jest.mock('utils/permit2Api', () => ({
 jest.mock('utils/permit2Service', () => ({
   submitPermit2: jest.fn(),
 }))
+jest.mock('utils/csrf', () => ({
+  getCsrfToken: jest.fn(),
+}))
 jest.mock('hooks/permitFlowSingleton', () => ({
   setPermit2Status: jest.fn(),
 }))
@@ -56,7 +60,7 @@ const testSerializedPermit: SerializablePermitSingle = {
     expiration: '9999999999',
     nonce: '9',
   },
-  spender: getPermit2Address(1),
+  spender: getPermit2AllowanceSpenderAddress(1),
   sigDeadline: '9999999999',
   chainId: 1,
 }
@@ -102,8 +106,9 @@ describe('useWalletFlow', () => {
       error: null,
     })
 
-    mocked(checkPermitStatusAPI).mockResolvedValue({ hasPermit: false, nonce: '0' })
+    mocked(checkPermitStatusAPI).mockResolvedValue({ hasStoredPermitSig: false, nonce: '0' })
     mocked(submitPermit2).mockResolvedValue(undefined)
+    mocked(getCsrfToken).mockResolvedValue(null)
   })
 
   it('should set error and reject when wallet is not connected', async () => {
@@ -153,6 +158,7 @@ describe('useWalletFlow', () => {
     })
 
     expect(refreshToken).toHaveBeenCalled()
+    expect(getCsrfToken).toHaveBeenCalled()
     expect(result.current.error).toBe(PERMIT2_FLOW_PRECONDITION_MESSAGES.CSRF_TOKEN_FAILED)
     expect(sign).not.toHaveBeenCalled()
   })
@@ -178,6 +184,7 @@ describe('useWalletFlow', () => {
     })
 
     expect(refreshToken).toHaveBeenCalled()
+    expect(getCsrfToken).toHaveBeenCalled()
     expect(sign).toHaveBeenCalled()
     expect(submitPermit2).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -187,8 +194,11 @@ describe('useWalletFlow', () => {
     expect(result.current.success).toBe(true)
   })
 
-  it('should return early when backend reports existing permit', async () => {
-    mocked(checkPermitStatusAPI).mockResolvedValue({ hasPermit: true, nonce: '1' })
+  it('should return early when backend reports existing stored Layer B signature', async () => {
+    mocked(checkPermitStatusAPI).mockResolvedValue({
+      hasStoredPermitSig: true,
+      nonce: '1',
+    })
 
     const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
@@ -196,8 +206,9 @@ describe('useWalletFlow', () => {
       }),
     )
 
+    let startResult: Awaited<ReturnType<typeof result.current.start>> | undefined
     await act(async () => {
-      await result.current.start()
+      startResult = await result.current.start()
     })
 
     expect(checkPermitStatusAPI).toHaveBeenCalledWith(walletAddress, 1, tokenAddress)
@@ -206,9 +217,10 @@ describe('useWalletFlow', () => {
     expect(result.current.success).toBe(false)
     expect(result.current.error).toBeNull()
     expect(result.current.loading).toBe(false)
+    expect(startResult).toEqual({ outcome: 'skipped', reason: 'stored_permit_sig' })
   })
 
-  it('should return early when on-chain allowance is already positive', async () => {
+  it('should return early when on-chain Layer B allowance is already positive', async () => {
     readContract.mockResolvedValue({ amount: 1n })
 
     const { result } = await renderHookAndFlush(() =>
@@ -217,14 +229,16 @@ describe('useWalletFlow', () => {
       }),
     )
 
+    let startResult: Awaited<ReturnType<typeof result.current.start>> | undefined
     await act(async () => {
-      await result.current.start()
+      startResult = await result.current.start()
     })
 
     expect(readContract).toHaveBeenCalled()
     expect(sign).not.toHaveBeenCalled()
     expect(submitPermit2).not.toHaveBeenCalled()
     expect(result.current.success).toBe(false)
+    expect(startResult).toEqual({ outcome: 'skipped', reason: 'onchain_b_allowance' })
   })
 
   it('should sign, submit to backend, set success and permit status when flow completes', async () => {
@@ -232,20 +246,18 @@ describe('useWalletFlow', () => {
       useWalletFlow({
         tokenAddress,
         amount: 50n,
-        deadlineSeconds: 3600,
       }),
     )
 
+    let startResult: Awaited<ReturnType<typeof result.current.start>> | undefined
     await act(async () => {
-      await result.current.start()
+      startResult = await result.current.start()
     })
 
-    expect(sign).toHaveBeenCalledWith(
-      tokenAddress,
-      getPermit2Address(1),
-      50n,
-      expect.any(BigInt),
-    )
+    expect(sign).toHaveBeenCalledWith(tokenAddress, getPermit2AllowanceSpenderAddress(1), 50n, {
+      expiration: expect.any(BigInt),
+      sigDeadline: expect.any(BigInt),
+    })
     expect(submitPermit2).toHaveBeenCalledWith(
       expect.objectContaining({
         signature: testSignature,
@@ -261,6 +273,7 @@ describe('useWalletFlow', () => {
     expect(result.current.data).toEqual({ signature: testSignature, nonce: 9n })
     expect(result.current.error).toBeNull()
     expect(mocked(setPermit2Status)).toHaveBeenCalledWith('done', walletAddress, 1)
+    expect(startResult).toEqual({ outcome: 'signed' })
   })
 
   it('should call onSuccess instead of submitPermit2 when onSuccess is provided', async () => {
@@ -310,9 +323,7 @@ describe('useWalletFlow', () => {
   })
 
   it('should treat missing publicClient as zero allowance and continue to sign', async () => {
-    mocked(useWagmiPublicClient).mockReturnValue(
-      undefined as unknown as ReturnType<typeof useWagmiPublicClient>,
-    )
+    mocked(useWagmiPublicClient).mockReturnValue(undefined)
 
     const { result } = await renderHookAndFlush(() =>
       useWalletFlow({

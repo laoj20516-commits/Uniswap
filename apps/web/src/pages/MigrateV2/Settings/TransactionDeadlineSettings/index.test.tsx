@@ -19,7 +19,9 @@ describe('TransactionDeadlineSettings', () => {
     })
     it('is not expanded by default', async () => {
       await renderTransactionDeadlineSettings()
-      expect(getDeadlineInput()).not.toBeVisible()
+      const input = getDeadlineInput()
+      expect(input).toBeInTheDocument()
+      expect(input.parentElement?.offsetHeight).toBe(0)
     })
     it('is expanded by default when custom deadline is set', async () => {
       store.dispatch(updateUserDeadline({ userDeadline: DEFAULT_DEADLINE_FROM_NOW * 2 }))

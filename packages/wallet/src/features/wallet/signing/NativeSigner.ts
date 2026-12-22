@@ -9,10 +9,7 @@ import { PlatformSplitStubError } from 'utilities/src/errors'
  */
 
 export class NativeSigner extends Signer implements SignsTypedData {
-  constructor(
-    private readonly _address: string,
-    _provider?: providers.Provider,
-  ) {
+  constructor(private readonly _address: string, _provider?: providers.Provider) {
     super()
 
     throw new PlatformSplitStubError('NativeSigner')

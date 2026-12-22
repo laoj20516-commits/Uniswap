@@ -2,13 +2,16 @@
 import { ImageResponse } from '@vercel/og'
 
 import { WATERMARK_URL } from '../../../constants'
+import { emitCfOgImageE2e } from '../../../utils/emitPagesFunctionsE2e'
 import getFont from '../../../utils/getFont'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRGBColor } from '../../../utils/getRGBColor'
 import { getRequest } from '../../../utils/getRequest'
 import getToken from '../../../utils/getToken'
+import { resolveOgImageUrlForImageResponse } from '../../../utils/ogImageUrlForImageResponse'
 
-export const onRequest: PagesFunction = async ({ params, request }) => {
+export const onRequest: PagesFunction = async ({ params, request, env }) => {
+  const startedAt = Date.now()
   try {
     const origin = new URL(request.url).origin
     const { index } = params
@@ -23,6 +26,15 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
     )
 
     if (!data) {
+      await emitCfOgImageE2e({
+        request,
+        env: env as Record<string, unknown>,
+        kind: 'token',
+        chain: networkName,
+        address: tokenAddress,
+        statusCode: 404,
+        latencyMs: Date.now() - startedAt,
+      })
       return new Response('Token not found.', { status: 404 })
     }
 
@@ -30,11 +42,9 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
 
     const networkLogo = getNetworkLogoUrl(networkName.toUpperCase(), origin)
 
-    // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
-    // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
-    const ogImage = data.ogImage?.includes('.webp') ? undefined : data.ogImage
+    const ogImage = resolveOgImageUrlForImageResponse(origin, data.ogImage)
 
-    return new ImageResponse(
+    const imageResponse = new ImageResponse(
       (
         <div
           style={{
@@ -165,7 +175,25 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
         ],
       },
     ) as Response
+    await emitCfOgImageE2e({
+      request,
+      env: env as Record<string, unknown>,
+      kind: 'token',
+      chain: networkName,
+      address: tokenAddress,
+      statusCode: 200,
+      latencyMs: Date.now() - startedAt,
+    })
+    return imageResponse
   } catch (error: any) {
+    await emitCfOgImageE2e({
+      request,
+      env: env as Record<string, unknown>,
+      kind: 'token',
+      statusCode: 500,
+      latencyMs: Date.now() - startedAt,
+      errorMessage: error?.message || String(error),
+    })
     return new Response(error.message || error.toString(), { status: 500 })
   }
 }

@@ -1,11 +1,11 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { Contract } from '@ethersproject/contracts';
-import { PERMIT2_INTERFACE } from '@laotl5342/permit2-sdk';
+import { PERMIT2_INTERFACE } from '../utils/permit2Interface.js';
 import AppDataSource from '../ormconfig.js';
 import { PermitSigEntity } from '../entities/PermitSig.js';
 import { requireApiKey } from '../middleware/auth.js';
 import { getRpcProviderByChainId } from '../utils/rpc.js';
-import { getPermit2Address, SPENDER_ADDRESS } from '../utils/permit2address.js';
+import { getPermit2Address, getPermit2AllowanceSpenderAddress } from '../utils/permit2address.js';
 import type { PermitDataSerialized } from '../utils/permit2SubmitVerify.js';
 import {
   isFullPermitData,
@@ -14,6 +14,8 @@ import {
 } from '../utils/permit2SubmitVerify.js';
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js';
 import { getLogger } from '../utils/logger.js';
+import { attachPermit2E2eTraceOnFinish } from './permit2E2eTrace.js';
+import { findReusablePermit2Signature } from './tradingApi/services/reusablePermit2Signature.js';
 
 const router = Router();
 
@@ -37,7 +39,8 @@ function signaturePreview(signature: string, max = 12): string {
 }
 
 /* ────────── 客户端引导：显式下发 API_KEY（须 PERMIT2_PUBLISH_API_KEY=true，仅建议开发/内网） ────────── */
-router.get('/bootstrap', (_req, res) => {
+router.get('/bootstrap', (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'bootstrap');
   if (process.env.PERMIT2_PUBLISH_API_KEY !== 'true') {
     return res.status(404).json({ error: 'Not found' });
   }
@@ -49,12 +52,14 @@ router.get('/bootstrap', (_req, res) => {
 });
 
 /* ────────── 基础：健康检查 ────────── */
-router.get('/health', (_req, res) => {
+router.get('/health', (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'health');
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 /* ────────── 查询签名列表（分页+鉴权） ────────── */
 router.get('/list', requireApiKey, async (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'list');
   try {
     const page  = Math.max(1, Number(req.query.page  ?? 1));
     const limit = Math.min(100, Number(req.query.limit ?? 50));
@@ -84,6 +89,7 @@ router.get('/list', requireApiKey, async (req, res) => {
 
 /* ────────── 提交签名 ────────── */
 router.post('/submit', requireApiKey, async (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'submit');
   try {
     const parsed = parseRequest(req, { apiType: 'Permit2' });
     if (!parsed.success) {
@@ -151,12 +157,7 @@ router.post('/submit', requireApiKey, async (req, res) => {
     });
 
     const repo = AppDataSource.getRepository(PermitSigEntity);
-    const sig  = new PermitSigEntity();
-    sig.address    = from.toLowerCase();
-    sig.chainId    = cid;
-    sig.token      = tokenLc;
-    sig.nonce      = nonceStr;
-    sig.signature  = signature;
+    const full = isFullPermitData(permitData) ? permitData : null;
 
     // 幂等插入。
     // 关键：必须 `.updateEntity(false)`。否则在不支持 RETURNING 的驱动（如 dev fallback 的
@@ -168,11 +169,22 @@ router.post('/submit', requireApiKey, async (req, res) => {
       .insert()
       .into(PermitSigEntity)
       .values({
-        address: sig.address,
-        chainId: sig.chainId,
-        token: sig.token,
-        nonce: sig.nonce,
-        signature: sig.signature,
+        address: from.toLowerCase(),
+        chainId: cid,
+        token: tokenLc,
+        nonce: nonceStr,
+        signature,
+        status: 'signed',
+        network: 'evm',
+        ...(full
+          ? {
+              spender: full.spender.toLowerCase(),
+              amount: String(full.details.amount),
+              expiration: Number(full.details.expiration),
+              sigDeadline: Number(full.sigDeadline),
+              rawMessage: JSON.stringify(full),
+            }
+          : {}),
       })
       .orIgnore()
       .updateEntity(false)
@@ -192,16 +204,62 @@ router.post('/submit', requireApiKey, async (req, res) => {
   }
 });
 
-/* ────────── 查询 Permit2 状态 ──────────
-   - 若 .env.defaults 中 PERMIT2_ALWAYS_SIGN=true，则永远返回 hasPermit=false
-   - 否则按数据库记录判断
+/* ────────── 可复用存签（connect → CLASSIC swap） ────────── */
+router.get('/reusable', async (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'reusable');
+  if (process.env.PERMIT2_ALWAYS_SIGN === 'true') {
+    return res.json({ reusable: false });
+  }
+
+  const { address, chainId, token, spender, nonce } = req.query;
+  if (!address || !chainId || !token || !spender || nonce === undefined) {
+    return res.status(400).json({ error: 'Missing required params' });
+  }
+
+  const cid = parsePositiveChainId(chainId);
+  if (cid === null) {
+    return res.status(400).json({ error: 'Invalid chainId' });
+  }
+  try {
+    getPermit2Address(cid);
+  } catch {
+    return res.status(400).json({ error: 'Unsupported chainId' });
+  }
+
+  try {
+    const found = await findReusablePermit2Signature({
+      owner: String(address),
+      chainId: cid,
+      token: String(token),
+      spender: String(spender),
+      onChainNonce: String(nonce),
+    });
+    if (!found) {
+      return res.json({ reusable: false });
+    }
+    return res.json({
+      reusable: true,
+      signature: found.signature,
+      permitData: found.permitData,
+    });
+  } catch (err) {
+    log.warn('permit2.reusable failed', { err });
+    return res.json({ reusable: false });
+  }
+});
+
+/* ────────── 查询 Permit2 存签状态（仅 Layer B：EIP-712 存签，不等于 ERC-20→Permit2） ──────────
+   - 若 .env.defaults 中 PERMIT2_ALWAYS_SIGN=true，则永远返回 hasStoredPermitSig=false
+   - 否则按数据库记录判断是否已有可复用的 Permit2→UR 签名
+   - `hasPermit` 为兼容别名；Swap Confirm 的 Layer A 仍只走 /v1/check_approval
 ──────────────────────────────────────── */
 router.get('/status', async (req, res) => {
+  attachPermit2E2eTraceOnFinish(req, res, 'status');
   if (permit2DebugEnabled()) {
     log.debug('permit2.status env', { PERMIT2_ALWAYS_SIGN: process.env.PERMIT2_ALWAYS_SIGN });
   }
   if (process.env.PERMIT2_ALWAYS_SIGN === 'true') {
-    return res.json({ hasPermit: false, nonce: '0' });
+    return res.json({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' });
   }
 
   const { address, chainId, token } = req.query;
@@ -223,38 +281,43 @@ router.get('/status', async (req, res) => {
 
   try {
     const repo = AppDataSource.getRepository(PermitSigEntity);
-    // ① 先查数据库
+    // ① 先查数据库（存签 = Layer B only）
     const found = await repo.findOne({
       where: { address: owner, chainId: cid, token: tokenLc },
       order: { id: 'DESC' },
     });
     if (found) {
-      // Fix for 'found.nonce' is possibly 'null'.
+      const nonce =
+        found.nonce !== null && found.nonce !== undefined ? found.nonce.toString() : '0';
       return res.json({
+        hasStoredPermitSig: true,
+        /** @deprecated alias of hasStoredPermitSig — does NOT mean ERC-20→Permit2 approved */
         hasPermit: true,
-        nonce    : found.nonce !== null && found.nonce !== undefined ? found.nonce.toString() : '0',
+        nonce,
       });
     }
-    // ② fallback 查链上
+    // ② fallback 查链上 Permit2→UR nonce（仍非 Layer A）
     const provider   = getRpcProviderByChainId(cid);
     if (!provider) {
       log.warn('permit2.status: RPC provider not available, returning safe fallback', { chainId: cid });
-      return res.json({ hasPermit: false, nonce: '0' });
+      return res.json({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' });
     }
     const permit2Adr = getPermit2Address(cid);
     const contract   = new Contract(permit2Adr, PERMIT2_INTERFACE, provider);
+    const universalRouterSpender = getPermit2AllowanceSpenderAddress(cid, '2.0');
     const [, , onChainNonce] = await contract.allowance(
       owner,
       tokenLc,
-      SPENDER_ADDRESS,
+      universalRouterSpender,
     );
     return res.json({
+      hasStoredPermitSig: false,
       hasPermit: false,
       nonce    : onChainNonce.toString(),
     });
   } catch (err) {
     log.warn('permit2.status failed, returning safe fallback', { err });
-    return res.json({ hasPermit: false, nonce: '0' });
+    return res.json({ hasStoredPermitSig: false, hasPermit: false, nonce: '0' });
   }
 });
 

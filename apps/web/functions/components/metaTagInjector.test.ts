@@ -71,6 +71,31 @@ test('should append meta tag to element', () => {
   expect(element.append).toHaveBeenCalledTimes(14)
 })
 
+test('should use name as description fallback when description is absent', () => {
+  const element = {
+    append: jest.fn(),
+  } as unknown as Element
+  const injector = new MetaTagInjector(
+    {
+      title: 'WBTC/WETH on Uniswap',
+      url: 'http://localhost/explore/pools/ethereum/0xabc',
+      image: 'http://localhost/api/image/pools/ethereum/0xabc',
+      name: 'WBTC/WETH',
+    },
+    new Request('http://localhost'),
+  )
+  injector.element(element)
+  expect(element.append).toHaveBeenCalledWith(`<meta name="description" content="WBTC/WETH" data-rh="true">`, {
+    html: true,
+  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:description" content="WBTC/WETH" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+})
+
 test('should pass through header blocked paths', () => {
   const element = {
     append: jest.fn(),

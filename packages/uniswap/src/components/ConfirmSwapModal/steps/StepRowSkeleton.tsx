@@ -1,6 +1,14 @@
 import { Currency } from '@uniswap/sdk-core'
 import { PropsWithChildren, useMemo } from 'react'
-import { Anchor, ColorTokens, Flex, SpinningLoader, Text, useExtractedTokenColor, useSporeColors } from 'ui/src'
+import {
+  Anchor,
+  ColorTokens,
+  Flex,
+  SpinningLoader,
+  Text,
+  useExtractedTokenColor,
+  useSporeColors,
+} from 'ui/src'
 import { Check } from 'ui/src/components/icons/Check'
 import { PulseRipple } from 'ui/src/loading/PulseRipple'
 import { fonts, iconSizes, spacing } from 'ui/src/theme'
@@ -52,11 +60,19 @@ export function StepRowSkeleton(props: StepRowSkeletonProps): JSX.Element {
     /*default=*/ colors.neutral3?.val ?? '',
   )
 
-  const titleColor = status === StepStatus.Active || status === StepStatus.InProgress ? '$neutral1' : '$neutral2'
+  const titleColor =
+    status === StepStatus.Active || status === StepStatus.InProgress ? '$neutral1' : '$neutral2'
 
   return (
     <Flex row alignItems="center" justifyContent="space-between">
-      <Flex row alignItems="center" gap="$gap12" height="$spacing40" justifyContent="space-between" py={8}>
+      <Flex
+        row
+        alignItems="center"
+        gap="$gap12"
+        height="$spacing40"
+        justifyContent="space-between"
+        py={8}
+      >
         <StepIconWrapper rippleColor={rippleColor ?? tokenColor ?? undefined} stepStatus={status}>
           {currency0Info && currency1Info ? (
             <SplitLogo

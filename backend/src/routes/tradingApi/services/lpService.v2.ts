@@ -7,6 +7,7 @@
  */
 
 import { Contract } from '@ethersproject/contracts'
+import { resolveLpDepositAmounts } from './resolveLpDepositAmounts.js'
 import type {
   CreateLPPositionRequest,
   CreateLPPositionResponse,
@@ -48,12 +49,6 @@ function resolvePoolTokenAddress(chainId: number, address: string): string {
   return address
 }
 
-function parseAmount(v: string | { amount?: string } | undefined): string {
-  if (v == null) {return '0'}
-  const s = typeof v === 'string' ? v : (v as { amount?: string })?.amount
-  return s && s !== '0' ? String(BigInt(s)) : '0'
-}
-
 function sortTokenPair(addr0: string, addr1: string): [string, string] {
   const a = addr0.toLowerCase()
   const b = addr1.toLowerCase()
@@ -81,7 +76,7 @@ export async function createLPPositionV2(
 export async function increaseLPPositionV2(
   request: IncreaseLPPositionRequest
 ): Promise<IncreaseLPPositionResponse> {
-  return addLiquidityV2(request as unknown as CreateLPPositionRequest, 'increase')
+  return addLiquidityV2(request, 'increase')
 }
 
 async function addLiquidityV2(
@@ -105,8 +100,7 @@ async function addLiquidityV2(
     throw new LPNotImplementedError('INVALID_REQUEST', 'position.pool with token0, token1 is required')
   }
 
-  const amount0Raw = parseAmount((request.amount0 as { amount?: string })?.amount ?? (request.amount0 as string))
-  const amount1Raw = parseAmount((request.amount1 as { amount?: string })?.amount ?? (request.amount1 as string))
+  const { amount0: amount0Raw, amount1: amount1Raw } = resolveLpDepositAmounts(request)
   if (BigInt(amount0Raw) === 0n && BigInt(amount1Raw) === 0n) {
     throw new LPNotImplementedError('INVALID_REQUEST', 'amount0 and amount1 cannot both be zero')
   }

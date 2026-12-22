@@ -1,9 +1,9 @@
 {
-  "extends": "./tsconfig.base.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "CommonJS",
-    "moduleResolution": "Node",
-    "types": ["node", "jest"]
+    "moduleResolution": "Node"
   },
-  "include": ["src/**/*.ts", "abis/**/*.json"]
+  "include": ["src/**/*.ts", "src/jest-globals.d.ts", "abis/**/*.json", "abis/**/*.ts"],
+  "exclude": ["dist", "node_modules"]
 }

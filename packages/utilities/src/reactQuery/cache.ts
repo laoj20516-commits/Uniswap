@@ -2,6 +2,7 @@
 export enum ReactQueryCacheKey {
   CameraPermission = 'CameraPermission',
   DensityChartData = 'DensityChartData',
+  LiquidityBarData = 'LiquidityBarData',
   LocalActivities = 'localActivities',
   OnchainBalances = 'OnchainBalances',
   OnchainENS = 'OnchainENS',
@@ -9,6 +10,7 @@ export enum ReactQueryCacheKey {
   PositionTokenURI = 'PositionTokenURI',
   SignatureToActivity = 'SignatureToActivity',
   TradingApi = 'TradingApi',
+  LiquidityService = 'LiquidityService',
   TransactionToActivity = 'TransactionToActivity',
   UniswapApi = 'UniswapApi',
   UnitagsApi = 'UnitagsApi',
@@ -16,4 +18,5 @@ export enum ReactQueryCacheKey {
   MismatchAccount = 'MismatchAccount',
   IsSmartContractAddress = 'IsSmartContractAddress',
   TokenList = 'TokenList',
+  PermissionedTokenStatus = 'PermissionedTokenStatus',
 }

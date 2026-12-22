@@ -1,6 +1,6 @@
 import prometheus from 'prom-client';
 import { config } from '../config/env.js';
-import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+import { elapsedMonotonicMs, getMonotonicMs } from '../services/time-helpers/index.js';
 
 // 创建 Prometheus 注册表
 const register = new prometheus.Registry();
@@ -67,6 +67,25 @@ export const poolRequestsTotal = new prometheus.Counter({
   registers: [register],
 });
 
+export const forApiRequestsTotal = new prometheus.Counter({
+  name: 'for_api_requests_total',
+  help: 'Total FOR API requests',
+  labelNames: ['path', 'outcome', 'statusCode'],
+  registers: [register],
+});
+
+export function recordForApiRequest(params: {
+  path: string
+  outcome: string
+  statusCode: number
+}): void {
+  forApiRequestsTotal.inc({
+    path: params.path,
+    outcome: params.outcome,
+    statusCode: String(params.statusCode),
+  })
+}
+
 /**
  * GraphQL 进程内 / Redis 读缓存路径结果（与 graphQLcache 中 cacheStats 一致方向）。
  * key_class 仅 `token` | `other`，避免按地址等高基数打标签。
@@ -94,15 +113,15 @@ export const metricsMiddleware = (req: any, res: any, next: any) => {
     return next();
   }
 
-  const start = getCurrentTimestamp();
+  const startMark = getMonotonicMs();
   const route = req.route?.path || req.path;
 
   // 增加活跃请求计数
   httpRequestsInProgress.inc();
 
   // 请求完成后的回调
-  res.on('finish', () => {
-    const duration = (getCurrentTimestamp() - start) / 1000; // 转换为秒
+  res.once('finish', () => {
+    const duration = elapsedMonotonicMs(startMark) / 1000; // 转换为秒
 
     // 记录请求持续时间
     httpRequestDurationMicroseconds

@@ -20,6 +20,8 @@ export default defineConfig({
     'src/planner.ts',
     'src/expect.ts',
     'src/deploy-addresses.ts',
+    'src/contractEncoding.ts',
+    'src/commandParser.ts',
   ],
 
   //--------------------------
@@ -46,7 +48,14 @@ export default defineConfig({
     '@types/mocha',
     'bignumber.js',
     'chai',
+    // Keep ethers / UR-sdk / ethers-lib-utils as real imports. Nest-bundling
+    // @uniswap/universal-router-sdk while externalizing ethers produces
+    // esbuild `__require("ethers")`, which throws in browser ESM consumers
+    // (e.g. Extension onboarding via webpack).
     'ethers',
+    'ethers/lib/utils',
+    '@uniswap/universal-router-sdk',
+    '@laotl5342/ethers-lib-utils',
     'hardhat-preprocessor',
     'hardhat-typechain',
     'mocha-chai-jest-snapshot',
@@ -55,7 +64,7 @@ export default defineConfig({
     'ts-generator',
     'ts-node',
     'typechain',
-    '@uniswap/snapshot-gas-cost'
+    '@laotl5342/snapshot-gas-cost',
   ],
 
   //--------------------------

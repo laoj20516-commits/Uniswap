@@ -3,6 +3,9 @@ import '@nomiclabs/hardhat-ethers'
 import '@nomicfoundation/hardhat-chai-matchers'
 import '@nomiclabs/hardhat-etherscan'
 
+// Shared mainnet-aligned Hardhat network (Osaka + EIP-170).
+import { v3HardhatNetwork } from '@uniswap/v3-hardhat-network'
+
 export default {
   typechain: {
     outDir: 'typechain',
@@ -10,7 +13,7 @@ export default {
   },
   networks: {
     hardhat: {
-      allowUnlimitedContractSize: false,
+      ...v3HardhatNetwork,
     },
     mainnet: {
       url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,

@@ -136,11 +136,13 @@ export function ConfirmSwapModal({
     if (swapError instanceof UniswapXv2HardQuoteError) {
       return PendingModalError.XV2_HARD_QUOTE_ERROR
     }
-    if (swapError && !didUserReject(swapError)) {
+    // Production: on-chain revert (deadline / slippage / etc.) must surface the same failure UI
+    // as a local submission error — not leave the modal in a perpetual confirming state.
+    if (swapReverted || (swapError && !didUserReject(swapError))) {
       return PendingModalError.CONFIRMATION_ERROR
     }
     return undefined
-  }, [approvalError, swapError])
+  }, [approvalError, swapError, swapReverted])
 
   // Determine which view to show based on confirm modal state and other conditions
   const {

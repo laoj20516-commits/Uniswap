@@ -1,9 +1,8 @@
 import { cleanup, render, waitFor } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import type { ImageRequireSource } from 'react-native'
-import { Text } from 'react-native'
+import { Image as RNImage, Text } from 'react-native'
 import FastImage from 'react-native-fast-image'
-import { Image as RNImage } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { Image as TamaguiImage } from 'tamagui'
 import { UniversalImage } from 'ui/src/components/UniversalImage/UniversalImage'
@@ -119,20 +118,20 @@ describe('UniversalImage', () => {
   })
 
   describe('SVG URIs (async fetch via useSvgData)', () => {
-    const originalFetch = global.fetch
+    const originalFetch = globalThis.fetch
 
     afterEach(() => {
-      global.fetch = originalFetch
+      globalThis.fetch = originalFetch
     })
 
     it('resolves SVG via fetch then mounts native SvgImage output (WebView with inlined SVG HTML)', async () => {
       const svgMarkup = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20"></svg>'
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: true,
-          text: () => Promise.resolve(svgMarkup),
-        }),
-      ) as unknown as typeof fetch
+      const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) => {
+          return { text: async (): Promise<string> => svgMarkup } as Response
+        },
+      )
+      globalThis.fetch = fetchMock
 
       const uri = 'https://example.com/icon.svg'
       const { UNSAFE_getByType, getByTestId } = renderWithProviders(
@@ -143,8 +142,7 @@ describe('UniversalImage', () => {
 
       await waitFor(
         () => {
-          expect(global.fetch).toHaveBeenCalled()
-          const fetchMock = global.fetch as jest.Mock
+          expect(fetchMock).toHaveBeenCalled()
           expect(fetchMock.mock.calls.some((call) => call[0] === uri)).toBe(true)
           // RN resolves `SvgImage.native.tsx`: fetched SVG is shown in a WebView, not `PlainImage` / RN Image.
           const webView = UNSAFE_getByType(WebView)

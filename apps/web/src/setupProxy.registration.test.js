@@ -5,6 +5,7 @@ const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
   __dirname,
   '../../../packages/utilities/src/time/connect-rpc-long-timeout-ms.json',
 )).milliseconds
+const { GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS } = require('./setupProxy.utils')
 
 describe('setupProxy registration', () => {
   const ENV_KEYS = [
@@ -126,6 +127,8 @@ describe('setupProxy registration', () => {
         typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/anything') === '/v1/graphql',
     )
     expect(gql).toBeDefined()
+    expect(gql.opts.timeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
+    expect(gql.opts.proxyTimeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
   })
 
   it('should rewrite /web paths to backend /web static', () => {
@@ -183,6 +186,26 @@ describe('setupProxy registration', () => {
       jest.spyOn(fs, 'existsSync').mockReturnValue(false)
 
       expect(bypass({ url: '/web/token-logos/does-not-exist-xyz.bin' })).toBe(false)
+    })
+
+    it('should bypass with mount-stripped req.url when mirror file exists', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+      const root = resolveAppsWebPublicWebDir()
+      const rel = 'token-icons.s3.amazonaws.com/eth.png'
+      const expectedAbs = path.join(root, rel)
+
+      jest.spyOn(fs, 'existsSync').mockImplementation((abs) => abs === expectedAbs)
+      jest.spyOn(fs, 'statSync').mockImplementation((abs) => {
+        if (abs === expectedAbs) {
+          return { isFile: () => true }
+        }
+        return { isFile: () => false }
+      })
+
+      expect(bypass({ url: `/${rel}` })).toBe(`/web/${rel}`)
     })
 
     it('should return false when path exists but is not a file', () => {
@@ -268,6 +291,9 @@ describe('setupProxy registration', () => {
           '/Uniswap/assets/master/web/token-logos/x.png',
     )
     expect(raw).toBeDefined()
+    expect(raw.opts.timeout).toBe(GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS)
+    expect(raw.opts.proxyTimeout).toBe(GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS)
+    expect(typeof raw.opts.onError).toBe('function')
   })
 
   it('should rewrite statsig and trading paths as in dev server', () => {
@@ -310,6 +336,17 @@ describe('setupProxy registration', () => {
     expect(webVitalsRoute).toBeDefined()
   })
 
+  it('should register Playwright e2e-ready probe before SPA fallback', () => {
+    const { setupProxy } = loadSetupProxyWithMockProxy()
+    const app = { use: jest.fn() }
+    setupProxy(app)
+
+    const e2eReadyRoute = app.use.mock.calls.find(
+      (call) => call[0] === '/__dev/e2e-ready' && typeof call[1] === 'function',
+    )
+    expect(e2eReadyRoute).toBeDefined()
+  })
+
   // Real TCP to 127.0.0.1 + aggregation assertions: `setupProxy.webVitals.smoke.test.js` (node-http-smoke Jest project).
 
   it('should register fewer routes when SETUP_PROXY_SKIP_SSR_META is set', () => {
@@ -318,8 +355,8 @@ describe('setupProxy registration', () => {
     const app = { use: jest.fn() }
     setupProxy(app)
 
-    /** 未设 REACT_APP_DEV_RPC_STUB_URL 时共 14 条 `app.use`（含 /__dev JSON、/web、/web/raw.githubusercontent.com、/wc-relay、/__dev/wc-relay-telemetry、/__dev/web-vitals）；SETUP_PROXY_SKIP_SSR_META 跳过 /explore/pools、/explore/tokens（2 条）→ 12。 */
-    expect(app.use.mock.calls.length).toBe(12)
+    /** 未设 REACT_APP_DEV_RPC_STUB_URL 时共 19 条 `app.use`（含 /__dev JSON、/%PUBLIC_URL% rewrite、/__dev/e2e-ready、…）；SETUP_PROXY_SKIP_SSR_META 跳过 2 条 explore SSR → 17。 */
+    expect(app.use.mock.calls.length).toBe(17)
   })
 
   it('should leave graphqlWsUpgrade null until setupProxy(app) runs', () => {

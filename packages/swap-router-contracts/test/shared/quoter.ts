@@ -1,4 +1,4 @@
-import type { Contract, Signer } from 'ethers'
+﻿import type { Contract, Signer } from 'ethers'
 import { FeeAmount, TICK_SPACINGS } from './constants'
 import { encodePriceSqrt } from './encodePriceSqrt'
 import { getMaxTick, getMinTick } from './ticks'

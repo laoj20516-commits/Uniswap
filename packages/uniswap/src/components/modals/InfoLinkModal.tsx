@@ -55,7 +55,13 @@ export function InfoLinkModal({
   }
 
   return (
-    <Modal backgroundColor={colors.surface1?.val} isModalOpen={isOpen} name={name} height={height} onClose={onDismiss}>
+    <Modal
+      backgroundColor={colors.surface1?.val}
+      isModalOpen={isOpen}
+      name={name}
+      height={height}
+      onClose={onDismiss}
+    >
       {showCloseButton && (
         <TouchableArea
           p="$spacing16"

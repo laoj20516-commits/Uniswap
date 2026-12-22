@@ -1,10 +1,24 @@
 import { Currency, CurrencyAmount, Token, TradeType } from '@uniswap/sdk-core'
-import { FeeAmount, Pool, Route } from '@uniswap/v3-sdk'
-import { UNI, USDC, USDC_OPTIMISM, USDC_OPTIMISM_LEGACY, WBTC, WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
+import { FeeAmount, Pool, Route, encodeSqrtRatioX96 } from '@laotl5342/v3-sdk'
+import {
+  DAI,
+  UNI,
+  USDC,
+  USDC_MAINNET,
+  USDC_OPTIMISM,
+  USDC_OPTIMISM_LEGACY,
+  WBTC,
+  WRAPPED_NATIVE_CURRENCY,
+} from 'uniswap/src/constants/tokens'
 import { ClassicQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { ClassicTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
-import { validateTrade } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import {
+  transformTradingApiResponseToTrade,
+  validateTrade,
+} from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { getLogger } from 'utilities/src/logger/logger'
 
@@ -125,5 +139,137 @@ describe('validateTrade', () => {
     })
 
     expect(result).toBe(trade)
+  })
+
+  it('should accept native ETH EXACT_OUTPUT when Classic route amountOut matches form exact (DAI→ETH)', () => {
+    const eth = NativeCurrency.onChain(UniverseChainId.Mainnet)
+    const weth = WRAPPED_NATIVE_CURRENCY[UniverseChainId.Mainnet]
+    if (!weth) {
+      throw new Error('Expected WETH on mainnet')
+    }
+    const outRaw = '8000000000000000000'
+    const inRaw = '15416906272666696429860'
+    // QuoteResponse envelope (requestId + permitData) matches Trading API OpenAPI / ClassicQuoteResponse.
+    const data: ClassicQuoteResponse = {
+      requestId: 'validate-trade-dai-eth',
+      routing: Routing.CLASSIC,
+      permitData: null,
+      quote: {
+        slippage: 0.5,
+        route: [
+          [
+            {
+              type: 'v3-pool',
+              fee: '500',
+              sqrtRatioX96: encodeSqrtRatioX96(1, 1).toString(),
+              liquidity: '1000000000000000000',
+              tickCurrent: '0',
+              tokenIn: {
+                address: DAI.address,
+                chainId: UniverseChainId.Mainnet,
+                symbol: 'DAI',
+                decimals: '18',
+              },
+              tokenOut: {
+                address: weth.address,
+                chainId: UniverseChainId.Mainnet,
+                symbol: 'ETH',
+                decimals: '18',
+              },
+              amountIn: inRaw,
+              amountOut: outRaw,
+            },
+          ],
+        ],
+      },
+    }
+
+    const trade = transformTradingApiResponseToTrade({
+      currencyIn: DAI,
+      currencyOut: eth,
+      tradeType: TradeType.EXACT_OUTPUT,
+      deadline: Date.now() + 60_000,
+      data,
+    })
+    expect(trade).not.toBeNull()
+    expect(trade?.outputAmount.toExact()).toBe('8')
+
+    const exactAmount = CurrencyAmount.fromRawAmount(eth, outRaw)
+    const result = validateTrade({
+      trade,
+      currencyIn: DAI,
+      currencyOut: eth,
+      exactAmount,
+      exactCurrencyField: CurrencyField.OUTPUT,
+      logMismatch: true,
+    })
+
+    expect(result).not.toBeNull()
+    expect(result?.outputAmount.quotient.toString()).toBe(outRaw)
+  })
+
+  it('should accept native ETH EXACT_INPUT when Classic route amountIn matches form exact (ETH→USDC)', () => {
+    const eth = NativeCurrency.onChain(UniverseChainId.Mainnet)
+    const weth = WRAPPED_NATIVE_CURRENCY[UniverseChainId.Mainnet]
+    if (!weth) {
+      throw new Error('Expected WETH on mainnet')
+    }
+    const inRaw = '8000000000000000000'
+    const outRaw = '15377064623'
+    const data: ClassicQuoteResponse = {
+      requestId: 'validate-trade-eth-usdc',
+      routing: Routing.CLASSIC,
+      permitData: null,
+      quote: {
+        slippage: 0.5,
+        route: [
+          [
+            {
+              type: 'v3-pool',
+              fee: '500',
+              // Live local-backend pool state (reproduced from /v1/quote)
+              sqrtRatioX96: '1806651163884437098322078221322415',
+              liquidity: '15377612296214162552',
+              tickCurrent: '200703',
+              tokenIn: {
+                address: weth.address,
+                chainId: UniverseChainId.Mainnet,
+                symbol: 'ETH',
+                decimals: '18',
+              },
+              tokenOut: {
+                address: USDC_MAINNET.address,
+                chainId: UniverseChainId.Mainnet,
+                symbol: 'USDC',
+                decimals: '6',
+              },
+              amountIn: inRaw,
+              amountOut: outRaw,
+            },
+          ],
+        ],
+      },
+    }
+
+    const trade = transformTradingApiResponseToTrade({
+      currencyIn: eth,
+      currencyOut: USDC_MAINNET,
+      tradeType: TradeType.EXACT_INPUT,
+      deadline: Date.now() + 60_000,
+      data,
+    })
+    expect(trade).not.toBeNull()
+
+    const exactAmount = CurrencyAmount.fromRawAmount(eth, inRaw)
+    const result = validateTrade({
+      trade,
+      currencyIn: eth,
+      currencyOut: USDC_MAINNET,
+      exactAmount,
+      exactCurrencyField: CurrencyField.INPUT,
+      logMismatch: true,
+    })
+
+    expect(result).not.toBeNull()
   })
 })

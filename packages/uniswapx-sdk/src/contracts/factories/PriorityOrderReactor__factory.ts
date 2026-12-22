@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   PriorityOrderReactor,
   PriorityOrderReactorInterface,
-} from "../PriorityOrderReactor.js";
+} from "../PriorityOrderReactor";
 
 const _abi = [
   {

@@ -119,9 +119,29 @@ async function createConnectRpcTestApp(): Promise<Express> {
 
 describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
   let app: Express
+  const savedFixtureEnv = {
+    CONNECT_RPC_USE_GENERATED_FIXTURES: process.env.CONNECT_RPC_USE_GENERATED_FIXTURES,
+    CONNECT_RPC_FIXTURE_DIR: process.env.CONNECT_RPC_FIXTURE_DIR,
+  }
 
   beforeAll(async () => {
+    // This suite asserts mocked connectrpcService wiring — disable wire fixtures so handlers reach services.
+    process.env.CONNECT_RPC_USE_GENERATED_FIXTURES = '0'
+    delete process.env.CONNECT_RPC_FIXTURE_DIR
     app = await createConnectRpcTestApp()
+  })
+
+  afterAll(() => {
+    if (savedFixtureEnv.CONNECT_RPC_USE_GENERATED_FIXTURES === undefined) {
+      delete process.env.CONNECT_RPC_USE_GENERATED_FIXTURES
+    } else {
+      process.env.CONNECT_RPC_USE_GENERATED_FIXTURES = savedFixtureEnv.CONNECT_RPC_USE_GENERATED_FIXTURES
+    }
+    if (savedFixtureEnv.CONNECT_RPC_FIXTURE_DIR === undefined) {
+      delete process.env.CONNECT_RPC_FIXTURE_DIR
+    } else {
+      process.env.CONNECT_RPC_FIXTURE_DIR = savedFixtureEnv.CONNECT_RPC_FIXTURE_DIR
+    }
   })
 
   beforeEach(() => {
@@ -296,6 +316,36 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     expect(res.body.tokens[0].chainName).toBeDefined()
   })
 
+  it('HookList: returns a hooks array for the create-position registry query', async () => {
+    const res = await request(app)
+      .get('/v2/uniswap.liquidity.v2.LiquidityService/HookList')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify({ limit: 1000 }),
+      })
+      .expect(200)
+    expect(Array.isArray(res.body.hooks)).toBe(true)
+  })
+
+  it('unregistered ConnectRPC: returns 404 UNIMPLEMENTED when fail-closed (default)', async () => {
+    const prev = process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL
+    delete process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL
+    try {
+      const res = await request(app)
+        .post('/v2/uniswap.example.v1.ExampleService/UnknownMethod')
+        .send({})
+        .expect(404)
+      expect(res.body.code).toBe('UNIMPLEMENTED')
+    } finally {
+      if (prev === undefined) {
+        delete process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL
+      } else {
+        process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL = prev
+      }
+    }
+  })
+
   const validProxyRequestBody = {
     requestType: 'Wallet Connected - Web - CAPI',
     identifier: '0xnamehash',
@@ -456,6 +506,98 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     expect(mockGetPoolService).toHaveBeenCalledTimes(1)
     expect(mockGetPoolService.mock.calls[0][0]).toMatchObject(message)
     expect(res.body.chainName).toBeDefined()
+  })
+
+  describe('EmbeddedWallet: local stub (EMBEDDED_WALLET_LOCAL_STUB=true)', () => {
+    let fetchSpy: jest.SpiedFunction<typeof fetch>
+    let prevEmbeddedWalletLocalStub: string | undefined
+
+    beforeAll(() => {
+      prevEmbeddedWalletLocalStub = process.env.EMBEDDED_WALLET_LOCAL_STUB
+      process.env.EMBEDDED_WALLET_LOCAL_STUB = 'true'
+    })
+
+    afterAll(() => {
+      if (prevEmbeddedWalletLocalStub === undefined) {
+        delete process.env.EMBEDDED_WALLET_LOCAL_STUB
+      } else {
+        process.env.EMBEDDED_WALLET_LOCAL_STUB = prevEmbeddedWalletLocalStub
+      }
+    })
+
+    beforeEach(() => {
+      fetchSpy = jest.spyOn(globalThis, 'fetch')
+    })
+
+    afterEach(() => {
+      fetchSpy.mockRestore()
+    })
+
+    it('POST Challenge returns challengeOptions with localhost rpId and does not call upstream fetch', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/Challenge')
+        .set('Content-Type', 'application/json')
+        .set('Connect-Protocol-Version', '1')
+        .set('Origin', 'http://localhost:3000')
+        .send({
+          type: 1,
+          action: 'CREATE_WALLET',
+          options: { username: 'integration-smoke' },
+        })
+        .expect(200)
+        .expect('Content-Type', /json/)
+
+      expect(fetchSpy).not.toHaveBeenCalled()
+      const body = res.body as { challengeOptions: string }
+      const options = JSON.parse(body.challengeOptions) as { challenge?: string; rp?: { id?: string } }
+      expect(typeof options.challenge).toBe('string')
+      expect(options.challenge?.length).toBeGreaterThan(0)
+      expect(options.rp?.id).toBe('localhost')
+    })
+
+    it('POST DisconnectWallet returns empty JSON and does not call upstream fetch', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/DisconnectWallet')
+        .set('Content-Type', 'application/json')
+        .set('Connect-Protocol-Version', '1')
+        .set('Origin', 'http://localhost:3000')
+        .send({})
+        .expect(200)
+
+      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(res.body).toEqual({})
+    })
+
+    it('POST Challenge without Origin returns 400 INVALID_ARGUMENT', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/Challenge')
+        .set('Content-Type', 'application/json')
+        .send({ type: 1, action: 'CREATE_WALLET' })
+        .expect(400)
+
+      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(res.body.code).toBe('INVALID_ARGUMENT')
+      expect(String(res.body.message)).toContain('Origin')
+    })
+
+    it('POST ExportSeedPhrase without credential returns 400 and does not call upstream fetch', async () => {
+      const { publicKey } = await import('node:crypto').then((crypto) =>
+        crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 0x10001 }),
+      )
+      const b64Spki = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/ExportSeedPhrase')
+        .set('Content-Type', 'application/json')
+        .set('Connect-Protocol-Version', '1')
+        .set('Origin', 'http://localhost:3000')
+        .send({ b64EncryptionPublicKey: b64Spki })
+        .expect(400)
+
+      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(res.body.code).toBe('INVALID_ARGUMENT')
+      expect(String(res.body.message)).toContain('credential')
+    })
   })
 
   describe('EmbeddedWallet: upstream forward (fetch)', () => {

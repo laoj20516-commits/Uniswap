@@ -2,7 +2,8 @@
 // 解锁：UNLOCK_* 可用时优先；usExitPol 有「自动选择」时优先池否则 pickUsLeaf（与 Script.js 同）；p 通用/Cursor/npm；api.bilibili.com→twPol；wcPol WalletConnect 等。
 // 时区：align-windows-timezone.ps1；以 IP 为准闭环时可不改 OS 时区。
 // DNS：剔除订阅里 tls/https 到 1.1.1.1/8.8.8.8 的字面端点（避免 DoT :853 走 MATCH→代理）；补 223/119 fallback；与 Script.js 同。
-// 同步：`yarn sync:clash-verge-rev` → Verge `profiles`；刷新订阅。日志 bind 9097/7897/53 占用：**托盘退出 Verge** 后 `yarn stop:verge-mihomo-orphans` 再开。Chat/Agent 代理缓冲：**先退出 Verge** 再 `yarn patch:verge-cursor-bypass`，开 Verge 后开关系统代理并重启 Cursor。
+// 同步：`yarn sync:clash-verge-rev` → Verge `profiles`；刷新订阅。日志 bind 9097/7897/53 占用：**托盘退出 Verge** 后 `yarn stop:verge-mihomo-orphans` 再开。
+// Cursor：TUN 绕过 WinINet bypass；CURSOR_FIX_AUTO 全 AnyTLS → Chat/Agent 流式被缓冲。脚本将 Cursor 域名/进程一律 DIRECT，并配合 `yarn patch:verge-cursor-bypass`。
 // 169.254.169.254 Azure IMDS：本机不可达时 prepend 首条 REJECT（与 Script.js 同）；Azure VM 需 IMDS 时删此行。
 // Verge「YouTube Premium」解锁格测的是 /premium 页面解析，易误报「测试失败」；路由已走 ytPol 时仍红多为检测/Cookie 页问题，以浏览器实际为准（clash-verge-rev#6204）。
 
@@ -495,6 +496,253 @@ function normalizeCursorFixAutoProxies(config) {
   }
   if (g.proxies.length === 0) return
   applyCursorFixAutoAsSequentialFallback(g)
+  appendUltimateFallbacksToCursorFixAuto(config)
+}
+
+/** Cursor API：Hy2 池优先；TUN 下 DIRECT 对 SSE 会缓冲（Chat/Agent 诊断失败），故不放 DIRECT。 */
+function ensureCursorStreamPolicyGroup(config) {
+  if (!config) return
+  if (!Array.isArray(config['proxy-groups'])) config['proxy-groups'] = []
+  var list = allProxyGroups(config)
+  if (groupByName(list, 'CURSOR_STREAM')) return
+
+  var chain = []
+  if (groupByName(list, 'CURSOR_FIX_AUTO') || groupUsable(list, 'CURSOR_FIX_AUTO'))
+    chain.push('CURSOR_FIX_AUTO')
+  var autoNm = firstGroupNameMatching(list, /自动选择/)
+  var fbNm = firstGroupNameMatching(list, /故障转移/)
+  if (autoNm) chain.push(autoNm)
+  if (fbNm) chain.push(fbNm)
+  if (chain.length === 0) chain.push('DIRECT')
+
+  config['proxy-groups'].push({
+    name: 'CURSOR_STREAM',
+    type: 'fallback',
+    proxies: chain,
+    url: 'https://www.gstatic.com/generate_204',
+    interval: 45,
+    lazy: false,
+    timeout: 15000,
+  })
+}
+
+/** 订阅里 CURSOR_STREAM 若含 DIRECT，TUN fake-ip 路径会缓冲 Chat/Agent SSE。 */
+function normalizeCursorStreamNoDirect(config) {
+  var groups = config && config['proxy-groups']
+  if (!Array.isArray(groups)) return
+  var i, g, list, chain, autoNm, fbNm
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i]
+    if (!g || g.name !== 'CURSOR_STREAM' || !Array.isArray(g.proxies)) continue
+    g.proxies = g.proxies.filter(function (name) {
+      return String(name).toUpperCase() !== 'DIRECT'
+    })
+    if (g.proxies.length > 0) break
+    list = allProxyGroups(config)
+    chain = []
+    if (groupByName(list, 'CURSOR_FIX_AUTO') || groupUsable(list, 'CURSOR_FIX_AUTO'))
+      chain.push('CURSOR_FIX_AUTO')
+    autoNm = firstGroupNameMatching(list, /自动选择/)
+    fbNm = firstGroupNameMatching(list, /故障转移/)
+    if (autoNm) chain.push(autoNm)
+    if (fbNm) chain.push(fbNm)
+    g.proxies = chain.length ? chain : ['DIRECT']
+    break
+  }
+}
+
+/** yarn dev / Anvil / Uniswap：禁止 CURSOR_AUTO 的 DIRECT（大陆 TLS 超时）；走 故障转移→自动选择→Hy2。 */
+function ensureDevProxyGroup(config) {
+  if (!config) return
+  if (!Array.isArray(config['proxy-groups'])) config['proxy-groups'] = []
+  var list = allProxyGroups(config)
+  if (groupByName(list, 'DEV_PROXY')) return
+  var chain = []
+  var fbNm = firstGroupNameMatching(list, /故障转移/)
+  var autoNm = firstGroupNameMatching(list, /自动选择/)
+  if (fbNm) chain.push(fbNm)
+  if (autoNm) chain.push(autoNm)
+  if (groupByName(list, 'CURSOR_FIX_AUTO') || groupUsable(list, 'CURSOR_FIX_AUTO'))
+    chain.push('CURSOR_FIX_AUTO')
+  var dogNm = firstGroupNameMatching(list, /狗狗加速/)
+  if (dogNm) chain.push(dogNm)
+  if (chain.length === 0) return
+  config['proxy-groups'].push({
+    name: 'DEV_PROXY',
+    type: 'fallback',
+    proxies: chain,
+    url: 'https://www.gstatic.com/generate_204',
+    interval: 45,
+    lazy: false,
+    timeout: 15000,
+  })
+}
+
+/** (M) 混合中继在日志里常见 socks5 TIMEOUT；url-test/fallback 池里有其它叶子时剔除。 */
+function filterMixedRelayFromUrlTestGroups(config) {
+  var groups = config && config['proxy-groups']
+  if (!Array.isArray(groups)) return
+  var i, g, pl, j, nm, keptMixed
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i]
+    if (!g || (g.type !== 'url-test' && g.type !== 'fallback')) continue
+    pl = g.proxies
+    if (!Array.isArray(pl) || pl.length === 0) continue
+    keptMixed = false
+    for (j = 0; j < pl.length; j++) {
+      nm = String(pl[j])
+      if (/^[♻️🔯]|^CURSOR|^狗狗|^UNLOCK|^GLOBAL$|^DIRECT$|^REJECT$|^AnyTLS$|^Tuic$|^M$|^专线$|^🔥/i.test(nm))
+        continue
+      if (!isLikelyMixedRelayName(nm)) {
+        keptMixed = true
+        break
+      }
+    }
+    if (!keptMixed) continue
+    g.proxies = pl.filter(function (nm) {
+      var s = String(nm)
+      if (/^[♻️🔯]|^CURSOR|^狗狗|^UNLOCK|^GLOBAL$|^DIRECT$|^REJECT$|^AnyTLS$|^Tuic$|^M$|^专线$|^🔥/i.test(s))
+        return true
+      return !isLikelyMixedRelayName(s)
+    })
+  }
+}
+
+/** 非 M 子组的 select 里去掉 (M) 叶子，避免列表重复；手选走 M 组即可。 */
+function filterMixedRelayFromSelectGroups(config) {
+  var groups = config && config['proxy-groups']
+  if (!Array.isArray(groups)) return
+  var i, g, pl
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i]
+    if (!g || g.type !== 'select') continue
+    if (String(g.name) === 'M') continue
+    pl = g.proxies
+    if (!Array.isArray(pl)) continue
+    g.proxies = pl.filter(function (nm) {
+      return !isLikelyMixedRelayName(nm)
+    })
+  }
+}
+
+/**
+ * mieru/(M) 混合中继不稳；Clash Verge 一键测速对单节点用内置 http://cp.cloudflare.com/generate_204，
+ * 与 url-test 组上的 gstatic 无关 → 从整表剔除，M 组无节点时回退 DIRECT。
+ */
+function pruneMieruMixedRelayProxies(config) {
+  var proxies = config && config.proxies
+  if (!Array.isArray(proxies)) return
+  var removed = {}
+  var i, px, nm, groups, g, j
+  for (i = proxies.length - 1; i >= 0; i--) {
+    px = proxies[i]
+    if (!px || px.name == null) continue
+    nm = String(px.name)
+    if (String(px.type || '').toLowerCase() === 'mieru' || isLikelyMixedRelayName(nm)) {
+      removed[nm] = true
+      proxies.splice(i, 1)
+    }
+  }
+  if (!Object.keys(removed).length) return
+  groups = config['proxy-groups']
+  if (!Array.isArray(groups)) return
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i]
+    if (!g || !Array.isArray(g.proxies)) continue
+    g.proxies = g.proxies.filter(function (n) {
+      return !removed[String(n)]
+    })
+    if (String(g.name) === 'M' && g.proxies.length === 0) g.proxies = ['DIRECT']
+  }
+}
+
+var GSTATIC_PROBE_URL = 'https://www.gstatic.com/generate_204'
+
+function isCloudflareGenerate204Probe(u) {
+  var s = String(u || '')
+  return /generate_204/i.test(s) && /cloudflare/i.test(s)
+}
+
+function swapHealthProbeUrl(obj) {
+  if (!obj || obj.url == null) return false
+  if (!isCloudflareGenerate204Probe(obj.url)) return false
+  obj.url = GSTATIC_PROBE_URL
+  if (!obj.timeout || obj.timeout < 10000) obj.timeout = 10000
+  return true
+}
+
+/** Cloudflare generate_204 探测改 gstatic；所有带 url 的 proxy-group + proxy-providers.health-check。 */
+function patchUrlTestProbesAwayFromCloudflare(config) {
+  if (!config) return
+  var groups = config['proxy-groups']
+  if (Array.isArray(groups)) {
+    var i, g
+    for (i = 0; i < groups.length; i++) {
+      g = groups[i]
+      if (!g) continue
+      if (g.interval && (!g.url || isCloudflareGenerate204Probe(g.url))) {
+        g.url = GSTATIC_PROBE_URL
+        if (!g.timeout || g.timeout < 10000) g.timeout = 10000
+      }
+      if (swapHealthProbeUrl(g)) {
+        if (g.type === 'url-test' || g.type === 'fallback' || g.type === 'load-balance') {
+          g.lazy = false
+          if (!g.interval || g.interval > 600) g.interval = 600
+        }
+      }
+    }
+  }
+  var pvp = config['proxy-providers']
+  if (pvp && typeof pvp === 'object' && !Array.isArray(pvp)) {
+    var k, pv, hc
+    for (k in pvp) {
+      if (!Object.prototype.hasOwnProperty.call(pvp, k)) continue
+      pv = pvp[k]
+      hc = pv && pv['health-check']
+      if (!hc || typeof hc !== 'object') continue
+      swapHealthProbeUrl(hc)
+    }
+  }
+}
+
+/** Merge 末条 MATCH：CURSOR_AUTO 小池易超时；GLOBAL 跟托盘手选死节点 → 改 狗狗加速.com / 自动选择。 */
+function patchMatchRuleAwayFromCursorAuto(config, fallbackPol) {
+  if (!config || !Array.isArray(config.rules)) return
+  var list = allProxyGroups(config)
+  var dog = firstGroupNameMatching(list, /狗狗加速/)
+  var auto = firstGroupNameMatching(list, /自动选择/)
+  var stable = dog || fallbackPol || auto
+  if (!stable) return
+  var i, r, parts, pol
+  for (i = 0; i < config.rules.length; i++) {
+    r = config.rules[i]
+    if (typeof r !== 'string') continue
+    parts = r.trim().split(',')
+    if (parts.length < 2 || parts[0].trim().toUpperCase() !== 'MATCH') continue
+    pol = parts.slice(1).join(',').trim()
+    if (pol === 'CURSOR_AUTO' || pol === 'GLOBAL') config.rules[i] = 'MATCH,' + stable
+  }
+}
+
+function appendUltimateFallbacksToCursorFixAuto(config) {
+  var list = allProxyGroups(config)
+  var g = groupByName(list, 'CURSOR_FIX_AUTO')
+  if (!g || !Array.isArray(g.proxies)) return
+  var extras = []
+  var autoNm = firstGroupNameMatching(list, /自动选择/)
+  var fbNm = firstGroupNameMatching(list, /故障转移/)
+  if (autoNm) extras.push(autoNm)
+  if (fbNm) extras.push(fbNm)
+  if (groupUsable(list, 'CURSOR_AUTO')) extras.push('CURSOR_AUTO')
+  var seen = {}
+  var i, nm
+  for (i = 0; i < g.proxies.length; i++) seen[String(g.proxies[i])] = 1
+  for (i = 0; i < extras.length; i++) {
+    nm = extras[i]
+    if (!nm || seen[nm]) continue
+    seen[nm] = 1
+    g.proxies.push(nm)
+  }
 }
 
 /** 规则行「类型 + 匹配键」用于识别是否为本脚本注入过的同一行（换策略名时可整块剥掉重注） */
@@ -527,6 +775,49 @@ function filterWcGlobalRules(rules) {
     if (
       /walletconnect|reown|relay\.wallet|verify\.walletconnect|wc-relay|pulse\.walletconnect|registry\.npmjs|npmjs\.org|applicationinsights\.azure\.com/i.test(
         t,
+      )
+    )
+      return false
+    return true
+  })
+}
+
+/** 去掉 Merge 里 PROCESS-NAME,node.exe/anvil.exe（脚本 prepend 已覆盖，避免重复规则干扰排查）。 */
+function filterDevProcessOverrideRules(rules) {
+  if (!Array.isArray(rules)) return []
+  return rules.filter(function (line) {
+    if (typeof line !== 'string') return true
+    return !/^PROCESS-NAME,(node|anvil)\.exe,/i.test(line.trim())
+  })
+}
+
+/** 去掉订阅/Merge 里把 Cursor 族指到代理组的行（脚本 prepend 已 DIRECT） */
+function filterCursorProxyRules(rules) {
+  if (!Array.isArray(rules)) return []
+  return rules.filter(function (line) {
+    if (typeof line !== 'string') return true
+    var t = line.trim()
+    if (!/cursor\.(sh|com)|cursorapi\.com|PROCESS-NAME,cursor/i.test(t)) return true
+    var parts = t.split(',')
+    var pol = parts.length ? parts[parts.length - 1].trim().toUpperCase() : ''
+    if (pol === 'DIRECT' || pol === 'REJECT') return true
+    return false
+  })
+}
+
+/** 去掉订阅里把 Google/YouTube/GitHub 族指到 ♻️自动选择/故障转移 的重复行（脚本 prepend 已覆盖；留着易误导且叠 DNS 噪声）。 */
+function filterSubscriptionGoogleYoutubeProxyRules(rules) {
+  if (!Array.isArray(rules)) return []
+  return rules.filter(function (line) {
+    if (typeof line !== 'string') return true
+    var parts = line.trim().split(',')
+    if (parts.length < 3) return true
+    var pol = parts[parts.length - 1].trim()
+    if (pol !== '♻️自动选择' && pol !== '🔯故障转移' && !/自动选择|故障转移/.test(pol)) return true
+    var head = line.toLowerCase()
+    if (
+      /google|youtube|gstatic|googleapis|googlevideo|ytimg|github|githubassets|githubusercontent|raw\.githubusercontent|ghcr\.io/.test(
+        head,
       )
     )
       return false
@@ -599,6 +890,38 @@ function stripForeignLiteralDnsEndpoints(config) {
   }
 }
 
+/** fake-ip + 大陆 DNS：勿 respect-rules / 8.8.8.8 / system 污染 → google 假 IP（185.45.x 等）直连超时。 */
+function ensureChinaSafeDnsResolver(config) {
+  if (!config || !config.dns || config.dns.enable === false) return
+  var dns = config.dns
+  dns.ipv6 = false
+  config.ipv6 = false
+  dns['respect-rules'] = false
+  stripForeignLiteralDnsEndpoints(config)
+  dns['default-nameserver'] = ['223.5.5.5', '119.29.29.29']
+  function chinaFirst(arr) {
+    if (!Array.isArray(arr)) return arr
+    var preferred = []
+    var rest = []
+    var i, s
+    for (i = 0; i < arr.length; i++) {
+      s = String(arr[i])
+      if (/^(1\.1\.1\.1|1\.0\.0\.1|8\.8\.8\.8|8\.8\.4\.4|system|dhcp:)/i.test(s.trim())) continue
+      if (/alidns|doh\.pub|223\.5\.|223\.6\.|119\.29\./i.test(s)) preferred.push(arr[i])
+      else rest.push(arr[i])
+    }
+    var out = preferred.concat(rest)
+    return out.length
+      ? out
+      : ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query', '223.5.5.5', '119.29.29.29']
+  }
+  dns.nameserver = chinaFirst(dns.nameserver)
+  if (dns['proxy-server-nameserver'] != null)
+    dns['proxy-server-nameserver'] = chinaFirst(dns['proxy-server-nameserver'])
+  var ff = dns['fallback-filter']
+  if (ff && typeof ff === 'object' && !Array.isArray(ff) && Array.isArray(ff.domain)) delete ff.domain
+}
+
 function ensureDnsFallbackChain(config) {
   if (!config || !config.dns) return
   var dns = config.dns
@@ -646,6 +969,9 @@ function main(config, profileName) {
   stripBrokenDnsOfficialPlaceholders(config)
   ensureCursorFixProxyGroups(config)
   normalizeCursorFixAutoProxies(config)
+  ensureCursorStreamPolicyGroup(config)
+  ensureDevProxyGroup(config)
+  patchUrlTestProbesAwayFromCloudflare(config)
 
   var list = allProxyGroups(config)
   var p = pickAutoPolicy(config)
@@ -666,14 +992,21 @@ function main(config, profileName) {
   }
 
   var ytPol = pickYtPremiumPolicy(config, p)
-  var ytUsPol = firstGroupNameMatching(list, /自动选择/) || pickUsLeafProxy(config) || ytPol
+  var ytUsPol =
+    (groupUsable(list, 'CURSOR_AUTO') ? 'CURSOR_AUTO' : null) ||
+    (groupByName(list, 'CURSOR_AUTO') ? 'CURSOR_AUTO' : null) ||
+    firstGroupNameMatching(list, /自动选择/) ||
+    pickUsLeafProxy(config) ||
+    ytPol
   var twPol = pickTwHkPolicy(config, p)
-  // WC/Reown 勿绑 CURSOR_AUTO：Merge 里该组末尾是 DIRECT，HK/JP 全挂时会 dial DIRECT 直连 AWS → 超时
+  // WC/Reown：与 Merge.yaml CURSOR_AUTO 对齐；♻️自动选择 全挂时勿再绑死该组
   var glWc = allProxyGroups(config)
   var wcPol =
-    firstGroupNameMatching(glWc, /自动选择/) ||
+    (groupUsable(glWc, 'CURSOR_AUTO') ? 'CURSOR_AUTO' : null) ||
+    (groupByName(glWc, 'CURSOR_AUTO') ? 'CURSOR_AUTO' : null) ||
     firstGroupNameMatching(glWc, /故障转移/) ||
     firstGroupNameMatching(glWc, /狗狗加速/) ||
+    firstGroupNameMatching(glWc, /自动选择/) ||
     p
   // Cursor 专线：优先 CURSOR_FIX_AUTO（流式友好）→ CURSOR_FIX → CURSOR_AUTO（会过滤 AnyTLS/Tuic）→ 故障转移 → 自动选择。
   var cursorPol =
@@ -703,18 +1036,34 @@ function main(config, profileName) {
   var gaStack = usExitPol
   var ttStack = usExitPol
   var msAuthStack = usExitPol
+  // TUN 下 WinINet bypass 不生效；Chat/Agent SSE 须 Hy2 池（DIRECT 经 fake-ip 会缓冲流式包）。
+  var cursorDirectPol = 'DIRECT'
+  var cursorApiPol = groupByName(allProxyGroups(config), 'CURSOR_STREAM') ? 'CURSOR_STREAM' : cursorCorePol
+  var cursorSsePol =
+    (groupUsable(glWc, 'CURSOR_FIX_AUTO') ? 'CURSOR_FIX_AUTO' : null) ||
+    (groupByName(glWc, 'CURSOR_FIX_AUTO') ? 'CURSOR_FIX_AUTO' : null) ||
+    (groupUsable(glWc, 'CURSOR_FIX') ? 'CURSOR_FIX' : null) ||
+    (groupByName(glWc, 'CURSOR_FIX') ? 'CURSOR_FIX' : null) ||
+    cursorApiPol
+  var devPol =
+    (groupByName(allProxyGroups(config), 'DEV_PROXY') ? 'DEV_PROXY' : null) ||
+    firstGroupNameMatching(glWc, /故障转移/) ||
+    firstGroupNameMatching(glWc, /自动选择/) ||
+    p
 
   // IMDS 先于 relay；relay 仍紧接其后以压过订阅里同后缀的宽规则
   var prepend = [
     'IP-CIDR,169.254.169.254/32,REJECT',
     'DST-PORT,1900,REJECT',
+    'DOMAIN,ipv6.msftconnecttest.com,REJECT',
+    'DOMAIN,ipv6.msftncsi.com,REJECT',
     'DOMAIN,www.google.com,' + gaStack,
     'DOMAIN,www.youtube.com,CURSOR_FIX',
-    'DOMAIN,relay.walletconnect.org,' + wcPol,
-    'DOMAIN-KEYWORD,walletconnect,' + wcPol,
-    'DOMAIN-SUFFIX,walletconnect.org,' + wcPol,
-    'DOMAIN-SUFFIX,walletconnect.com,' + wcPol,
-    'DOMAIN-SUFFIX,reown.com,' + wcPol,
+    'DOMAIN,relay.walletconnect.org,' + devPol,
+    'DOMAIN-KEYWORD,walletconnect,' + devPol,
+    'DOMAIN-SUFFIX,walletconnect.org,' + devPol,
+    'DOMAIN-SUFFIX,walletconnect.com,' + devPol,
+    'DOMAIN-SUFFIX,reown.com,' + devPol,
     'DOMAIN-SUFFIX,applicationinsights.azure.com,' + cursorPol,
     // 大陆站其余 *.bilibili.com 直连；解锁测「港澳台」会打 api.bilibili.com，必须走 twPol（见日志）。若「大陆」测变红再改策略。
     'DOMAIN,api.bilibili.com,' + twPol,
@@ -755,8 +1104,12 @@ function main(config, profileName) {
     'DOMAIN,disney.api.edge.bamgrid.com,' + usExitPol,
     'DOMAIN-SUFFIX,disneyplus.com,' + usExitPol,
     'DOMAIN-SUFFIX,disney-plus.net,' + usExitPol,
-    'DOMAIN-SUFFIX,msftconnecttest.com,' + p,
-    'DOMAIN-SUFFIX,msftncsi.com,' + p,
+    'DOMAIN-SUFFIX,cursor.com,' + cursorDirectPol,
+    'DOMAIN-SUFFIX,status.cursor.com,' + cursorDirectPol,
+    'DOMAIN-SUFFIX,coingecko.com,' + devPol,
+    'DOMAIN-SUFFIX,www.coingecko.com,' + devPol,
+    'DOMAIN-SUFFIX,msftconnecttest.com,DIRECT',
+    'DOMAIN-SUFFIX,msftncsi.com,DIRECT',
     // Premium 探针：早于 googleapis 宽后缀
     'DOMAIN-SUFFIX,youtubei.googleapis.com,' + gaStack,
     'DOMAIN-SUFFIX,clientservices.googleapis.com,' + gaStack,
@@ -792,40 +1145,64 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,github.com,' + wcPol,
     'DOMAIN-SUFFIX,github.io,' + wcPol,
     'DOMAIN-SUFFIX,ghcr.io,' + wcPol,
-    // Node.js 开发链路常访问 IPFS / Jupiter，若落到订阅里的 PROCESS-NAME,node.exe 规则易被错误送入 CURSOR_AUTO
-    // （出现 socks5 error code 2）。显式域名规则放在前面，优先于进程规则。
-    'DOMAIN-SUFFIX,cloudflare-ipfs.com,' + wcPol,
-    'DOMAIN-SUFFIX,ipfs.io,' + wcPol,
-    'DOMAIN-SUFFIX,gateway.ipfs.io,' + wcPol,
-    'DOMAIN-SUFFIX,jup.ag,' + p,
-    'DOMAIN,price.jup.ag,' + p,
-    'DOMAIN-SUFFIX,infura.io,' + p,
-    'DOMAIN-SUFFIX,alchemy.com,' + p,
-    'DOMAIN-SUFFIX,alchemyapi.io,' + p,
-    'DOMAIN-SUFFIX,quicknode.com,' + p,
-    // quiknode.pro：QuickNode RPC 主机名（与 quicknode.com 不同后缀）。部分地区直连会 TLS InternalError；与 infura/alchemy 一致走自动选择。
-    // 若你方环境「代理反而握手失败」，可在订阅里把该行改回 DIRECT。
-    'DOMAIN-SUFFIX,quiknode.pro,' + p,
-    // Cursor 硬覆盖段：强制命中 CURSOR_FIX_AUTO，尽量避免 select 组手动项导致流式被缓冲。
-    'DOMAIN,api2.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,api3.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,api4.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,agent.api5.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,prod.authentication.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,authenticator.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,repo42.cursor.sh,CURSOR_FIX_AUTO',
-    'DOMAIN,downloads.cursor.com,CURSOR_FIX_AUTO',
-    'DOMAIN,cursor-cdn.com,CURSOR_FIX_AUTO',
-    'DOMAIN,marketplace.cursorapi.com,CURSOR_FIX_AUTO',
-    'DOMAIN,knowledge-mcp.global.api.aws,CURSOR_FIX_AUTO',
-    'DOMAIN-SUFFIX,cursorapi.com,CURSOR_FIX_AUTO',
-    'DOMAIN-SUFFIX,cursor.sh,CURSOR_FIX_AUTO',
-    'PROCESS-NAME,cursor.exe,CURSOR_FIX_AUTO',
-    'PROCESS-NAME,Cursor.exe,CURSOR_FIX_AUTO',
-    'PROCESS-NAME,cursor,CURSOR_FIX_AUTO',
-    'PROCESS-NAME,anvil.exe,' + p,
+    // yarn dev / Anvil / Uniswap：显式域名 + node.exe 进程规则，避免 Merge 的 PROCESS-NAME,node.exe → CURSOR_AUTO[DIRECT]。
+    'DOMAIN-SUFFIX,gateway.uniswap.org,' + devPol,
+    'DOMAIN,graphql.interface.gateway.uniswap.org,' + devPol,
+    'DOMAIN-SUFFIX,uniswap.org,' + devPol,
+    'DOMAIN-SUFFIX,thegraph.com,' + devPol,
+    'DOMAIN-SUFFIX,ankr.com,' + devPol,
+    'DOMAIN,prodregistryv2.org,' + devPol,
+    'DOMAIN,featureassets.org,' + devPol,
+    'DOMAIN-SUFFIX,statsigapi.net,' + devPol,
+    'DOMAIN-SUFFIX,cloudflare-dns.com,' + devPol,
+    'DOMAIN-SUFFIX,amazonaws.com,' + devPol,
+    // Node.js 开发链路常访问 IPFS / Jupiter；显式域名规则放在 PROCESS-NAME,node.exe 之前。
+    'DOMAIN-SUFFIX,cloudflare-ipfs.com,' + devPol,
+    'DOMAIN-SUFFIX,ipfs.io,' + devPol,
+    'DOMAIN-SUFFIX,gateway.ipfs.io,' + devPol,
+    'DOMAIN-SUFFIX,jup.ag,' + devPol,
+    'DOMAIN,price.jup.ag,' + devPol,
+    'DOMAIN-SUFFIX,infura.io,' + devPol,
+    'DOMAIN-SUFFIX,alchemy.com,' + devPol,
+    'DOMAIN-SUFFIX,alchemyapi.io,' + devPol,
+    'DOMAIN-SUFFIX,quicknode.com,' + devPol,
+    'DOMAIN-SUFFIX,quiknode.pro,' + devPol,
+    'PROCESS-NAME,anvil.exe,' + devPol,
+    'PROCESS-NAME,node.exe,' + devPol,
+    // Cursor SSE（Chat/Agent）：api2/agent.api5 固定 Hy2 池，避免 CURSOR_STREAM[DIRECT] 缓冲。
+    'DOMAIN,api2.cursor.sh,' + cursorSsePol,
+    'DOMAIN,agent.api5.cursor.sh,' + cursorSsePol,
+    // Cursor API 其余：CURSOR_STREAM（Hy2→自动选择，无 DIRECT）。
+    'DOMAIN,api3.cursor.sh,' + cursorApiPol,
+    'DOMAIN,api4.cursor.sh,' + cursorApiPol,
+    'DOMAIN,prod.authentication.cursor.sh,' + cursorApiPol,
+    'DOMAIN,authenticator.cursor.sh,' + cursorApiPol,
+    'DOMAIN,repo42.cursor.sh,' + cursorApiPol,
+    'DOMAIN,downloads.cursor.com,' + cursorApiPol,
+    'DOMAIN,cursor-cdn.com,' + cursorApiPol,
+    'DOMAIN,marketplace.cursorapi.com,' + cursorApiPol,
+    'DOMAIN,knowledge-mcp.global.api.aws,' + cursorApiPol,
+    'DOMAIN-SUFFIX,cursorapi.com,' + cursorApiPol,
+    'DOMAIN-SUFFIX,cursor.sh,' + cursorApiPol,
+    'PROCESS-NAME,cursor.exe,' + cursorApiPol,
+    'PROCESS-NAME,Cursor.exe,' + cursorApiPol,
+    'PROCESS-NAME,cursor,' + cursorApiPol,
+    // 避免 Match/,CURSOR_AUTO 误接 telemetry / Adobe / 证书 CRL
+    'DOMAIN,settings-win.data.microsoft.com,' + msAuthStack,
+    'DOMAIN-SUFFIX,data.microsoft.com,' + msAuthStack,
+    'DOMAIN-SUFFIX,vortex.data.microsoft.com,' + msAuthStack,
+    'DOMAIN-SUFFIX,adobe.io,' + p,
+    'DOMAIN-SUFFIX,adobe.com,' + p,
+    'DOMAIN-SUFFIX,metamask.io,' + p,
+    'DOMAIN-SUFFIX,metamask.com,' + p,
+    'DOMAIN-SUFFIX,digicert.com,DIRECT',
+    'DOMAIN-SUFFIX,akamaized.net,' + p,
+    'DOMAIN,api.msn.cn,DIRECT',
+    'DOMAIN-SUFFIX,msn.cn,DIRECT',
+    'DOMAIN-SUFFIX,mm.bing.net,DIRECT',
+    'DOMAIN,config.edge.skype.com,' + msAuthStack,
     // Microsoft office/Edge / 体验遥测：与 Script 一致走 msAuthStack，先于 chrome/msedge 进程规则
-    'DOMAIN,substrate.office.com,' + cursorPol,
+    'DOMAIN,substrate.office.com,' + cursorDirectPol,
     'DOMAIN,go.microsoft.com,' + msAuthStack,
     'DOMAIN-SUFFIX,edge.microsoft.com,' + msAuthStack,
     'DOMAIN,functional.events.data.microsoft.com,' + msAuthStack,
@@ -865,16 +1242,16 @@ function main(config, profileName) {
     prepend.splice(ins, 0, fq)
   })()
 
-  /** fake-ip-filter + msft 连接性探测走 system；activity.windows.com 已走代理，不强制 system DNS */
+  /** Windows 关 IPv6 时 IPv6 探测域名无 A 记录 → REJECT；www.msftconnecttest.com 仍走 system/DIRECT。 */
   function ensureMicrosoftProbeDns() {
     if (!config.dns) config.dns = {}
+    var ipv6Msft = ['ipv6.msftconnecttest.com', '*.ipv6.microsoft.com', 'ipv6.msftncsi.com']
     var f = config.dns['fake-ip-filter']
-    if (!Array.isArray(f)) config.dns['fake-ip-filter'] = f = []
-    ;['ipv6.msftconnecttest.com', '*.ipv6.microsoft.com', 'ipv6.msftncsi.com'].forEach(function (
-      x,
-    ) {
-      if (f.indexOf(x) === -1) f.push(x)
-    })
+    if (Array.isArray(f)) {
+      config.dns['fake-ip-filter'] = f.filter(function (x) {
+        return ipv6Msft.indexOf(String(x)) === -1
+      })
+    }
     var pol = config.dns['nameserver-policy']
     if (!pol || typeof pol !== 'object' || Array.isArray(pol)) pol = {}
     config.dns['nameserver-policy'] = pol
@@ -882,12 +1259,28 @@ function main(config, profileName) {
     if (!pol['+.msftncsi.com']) pol['+.msftncsi.com'] = ['system']
   }
 
-  function ensureGoogleYouTubeDnsPolicy() {
+  /** Cursor 直连：跳过 fake-ip，用大陆可达 DNS 解析真实 AWS IP，避免 198.18.0.x 与 3s DNS 超时 */
+  function ensureCursorDirectDns() {
     if (!config.dns) config.dns = {}
+    var f = config.dns['fake-ip-filter']
+    if (!Array.isArray(f)) config.dns['fake-ip-filter'] = f = []
+    ;['+.cursor.sh', '+.cursor.com', '+.cursorapi.com'].forEach(function (x) {
+      if (f.indexOf(x) === -1) f.push(x)
+    })
     var pol = config.dns['nameserver-policy']
     if (!pol || typeof pol !== 'object' || Array.isArray(pol)) pol = {}
     config.dns['nameserver-policy'] = pol
     var trusted = ['223.5.5.5', '119.29.29.29']
+    ;['+.cursor.sh', '+.cursor.com', '+.cursorapi.com'].forEach(function (key) {
+      if (pol[key] == null) pol[key] = trusted.slice()
+    })
+  }
+
+  /** Google/YouTube：勿用 223/119 nameserver-policy — 大陆 DNS 污染 → Meta 等错误 IP；走 fake-ip + 代理远端解析。 */
+  function stripGoogleYouTubeDomesticDnsPolicy(config) {
+    if (!config.dns) return
+    var pol = config.dns['nameserver-policy']
+    if (!pol || typeof pol !== 'object' || Array.isArray(pol)) return
     var keys = [
       '+.google.com',
       '+.youtube.com',
@@ -897,41 +1290,7 @@ function main(config, profileName) {
     ]
     var ki
     for (ki = 0; ki < keys.length; ki++) {
-      if (pol[keys[ki]] == null) pol[keys[ki]] = trusted.slice()
-    }
-  }
-
-  /** Cloudflare generate_204：对叶子做 HEAD 时国内/AnyTLS 易失败。url-test / fallback / load-balance 的 group.url 及 proxy-providers.health-check.url 一律改 gstatic。 */
-  function patchUrlTestProbesAwayFromCloudflare() {
-    function cfProbe(u) {
-      return /cloudflare\.com\/generate|cp\.cloudflare/i.test(String(u || ''))
-    }
-    function swapProbeUrl(obj) {
-      if (!obj || obj.url == null) return
-      if (!cfProbe(obj.url)) return
-      obj.url = 'https://www.gstatic.com/generate_204'
-      if (!obj.timeout || obj.timeout < 10000) obj.timeout = 10000
-    }
-    var groups = config['proxy-groups']
-    if (Array.isArray(groups)) {
-      var i, g
-      for (i = 0; i < groups.length; i++) {
-        g = groups[i]
-        if (!g || !g.url) continue
-        if (g.type !== 'url-test' && g.type !== 'fallback' && g.type !== 'load-balance') continue
-        swapProbeUrl(g)
-      }
-    }
-    var pvp = config['proxy-providers']
-    if (pvp && typeof pvp === 'object' && !Array.isArray(pvp)) {
-      var k, pv, hc
-      for (k in pvp) {
-        if (!Object.prototype.hasOwnProperty.call(pvp, k)) continue
-        pv = pvp[k]
-        hc = pv && pv['health-check']
-        if (!hc || typeof hc !== 'object') continue
-        swapProbeUrl(hc)
-      }
+      delete pol[keys[ki]]
     }
   }
 
@@ -947,6 +1306,7 @@ function main(config, profileName) {
       g.proxies = g.proxies.filter(function (name) {
         var s = String(name)
         if (/anytls|tuic/i.test(s)) return false
+        if (s.toUpperCase() === 'DIRECT') return false
         return true
       })
       g.proxies = filterOutDnsMasqueradeProxyNames(config, g.proxies)
@@ -956,7 +1316,7 @@ function main(config, profileName) {
         var leaves = pickStreamSafeProxyLeaves(config).filter(function (n) {
           return !/anytls|tuic/i.test(String(n))
         })
-        g.proxies = leaves.length ? leaves : [fb, auto, 'DIRECT'].filter(Boolean)
+        g.proxies = leaves.length ? leaves : [fb, auto].filter(Boolean)
       }
       g.url = 'https://www.gstatic.com/generate_204'
       if (!g.timeout || g.timeout < 10000) g.timeout = 10000
@@ -992,11 +1352,23 @@ function main(config, profileName) {
     }
     prependGlobalDnsWhenChineseTemplate(config)
     stripForeignLiteralDnsEndpoints(config)
+    ensureChinaSafeDnsResolver(config)
     ensureDnsFallbackChain(config)
     ensureMicrosoftProbeDns()
-    ensureGoogleYouTubeDnsPolicy()
-    patchUrlTestProbesAwayFromCloudflare()
+    ensureCursorDirectDns()
+    stripGoogleYouTubeDomesticDnsPolicy(config)
+    config['unified-delay'] = false
+    patchUrlTestProbesAwayFromCloudflare(config)
     ensureCursorAutoStreamSafe()
+    normalizeCursorStreamNoDirect(config)
+    filterMixedRelayFromUrlTestGroups(config)
+    filterMixedRelayFromSelectGroups(config)
+    pruneMieruMixedRelayProxies(config)
+    var matchFallback =
+      firstGroupNameMatching(allProxyGroups(config), /自动选择/) ||
+      firstGroupNameMatching(allProxyGroups(config), /故障转移/) ||
+      p
+    patchMatchRuleAwayFromCursorAuto(config, matchFallback)
   }
 
   var rules = config.rules
@@ -1008,7 +1380,10 @@ function main(config, profileName) {
 
   rules = stripOldInjected(rules, prepend)
   rules = filterWcGlobalRules(rules)
+  rules = filterDevProcessOverrideRules(rules)
+  rules = filterCursorProxyRules(rules)
   rules = filterGoogleFamilyDirectRules(rules)
+  rules = filterSubscriptionGoogleYoutubeProxyRules(rules)
   config.rules = prepend.concat(rules)
   applyNetTuning()
   return config

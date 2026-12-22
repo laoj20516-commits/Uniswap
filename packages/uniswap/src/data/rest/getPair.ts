@@ -5,10 +5,16 @@ import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { getPair } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetPairRequest, GetPairResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
-import { fetchGetPairFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
 import { poolsFixtureBasenameGetPair } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
-import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+import { fetchGetPairFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
+import {
+  requirePoolsFixtureBasename,
+  usePoolsRestFixtureBranch,
+} from 'uniswap/src/data/rest/restFixtureBranch'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * ConnectRPC GetPair: get pair reserves (V2 Pair) by chainId and pairAddress.
@@ -26,17 +32,15 @@ export function useGetPair(
 ): UseQueryResult<GetPairResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = poolsFixtureBasenameGetPair(input)
-  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
-    basename,
-    liveEnabled,
-  )
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } =
+    usePoolsRestFixtureBranch(basename, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'GetPair', basename],
     queryFn: () => fetchGetPairFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
   })
 
@@ -56,8 +60,7 @@ export function useGetPair(
     retry: false,
   })
 
-  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
-    GetPairResponse,
-    ConnectError
-  >
+  return (
+    useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery
+  ) as UseQueryResult<GetPairResponse, ConnectError>
 }

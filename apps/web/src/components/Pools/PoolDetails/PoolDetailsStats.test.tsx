@@ -1,13 +1,16 @@
 import 'test-utils/tokens/mocks'
 
 import { PoolDetailsStats } from 'components/Pools/PoolDetails/PoolDetailsStats'
+import type { PoolData } from 'graphql/data/pools/usePoolData'
 import { enableNetConnect } from 'nock'
 import store from 'state'
 import mockMediaSize from 'test-utils/mockMediaSize'
+import { createMockUsdcWethPoolData } from 'test-utils/poolDataTestDoubles'
 import { validPoolDataResponse } from 'test-utils/pools/fixtures'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('ui/src/tamagui/useMedia', () => ({
   useMedia: jest.fn(),
@@ -60,7 +63,7 @@ describe('PoolDetailsStats', () => {
     expect(screen.getByText('ETH')).toBeInTheDocument()
     expect(screen.getByText(/TVL/i)).toBeInTheDocument()
     expect(screen.getByText('$223.2M')).toBeInTheDocument()
-    expect(screen.getByTestId('pool-balance-chart')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.PoolBalanceChart)).toBeInTheDocument()
   })
 
   it('pool balance chart not visible on mobile', async () => {
@@ -68,6 +71,41 @@ describe('PoolDetailsStats', () => {
     const { asFragment } = await renderAndFlush(<PoolDetailsStats {...mockProps} />)
     expect(asFragment()).toMatchSnapshot()
 
-    expect(screen.queryByTestId('pool-balance-chart')).toBeNull()
+    expect(screen.queryByTestId(TestID.PoolBalanceChart)).toBeNull()
+  })
+
+  it('should render Stats and TVL when poolData is ready but token USD prices are missing', async () => {
+    mockMediaSize('xxl')
+    const poolDataWithoutUsdPrices: PoolData = createMockUsdcWethPoolData({
+      token0Price: undefined,
+      token1Price: undefined,
+    })
+
+    await renderAndFlush(
+      <PoolDetailsStats poolData={poolDataWithoutUsdPrices} isReversed={false} chainId={1} loading={false} />,
+    )
+
+    expect(screen.getByTestId(TestID.PoolDetailsStats)).toBeInTheDocument()
+    expect(screen.getByText(/Stats/i)).toBeInTheDocument()
+    expect(screen.getByText(/TVL/i)).toBeInTheDocument()
+    expect(screen.getByText('$223.2M')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.queryByTestId(TestID.PoolBalanceChart)).toBeNull()
+  })
+
+  it('should show quantity placeholders in Text when token TVL is zero', async () => {
+    mockMediaSize('xxl')
+    const poolDataWithZeroTokenTvl: PoolData = createMockUsdcWethPoolData({
+      tvlToken0: 0,
+      tvlToken1: 0,
+    })
+
+    await renderAndFlush(
+      <PoolDetailsStats poolData={poolDataWithZeroTokenTvl} isReversed={false} chainId={1} loading={false} />,
+    )
+
+    expect(screen.getAllByText('-')).toHaveLength(2)
+    expect(screen.getByText('USDC')).toBeInTheDocument()
+    expect(screen.getByText('ETH')).toBeInTheDocument()
   })
 })

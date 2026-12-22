@@ -14,7 +14,11 @@ export const UnitagWithProfilePicture = ({
 }): JSX.Element => {
   return (
     <Flex centered pb="$spacing28" position="relative" width="100%">
-      <UnitagProfilePicture address={address} size={imageSizes.image100} unitagAvatarUri={profilePictureUri} />
+      <UnitagProfilePicture
+        address={address}
+        size={imageSizes.image100}
+        unitagAvatarUri={profilePictureUri}
+      />
       <Flex
         row
         position="absolute"

@@ -12,21 +12,20 @@ import type { ScrollViewProps, View } from 'react-native'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { GestureResponderEvent } from 'react-native'
 import Reanimated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
-import { isWeb } from 'tamagui'
+import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { Flex, type FlexProps } from 'ui/src/components/layout'
+import { TouchableArea } from 'ui/src/components/touchable/TouchableArea/TouchableArea'
+import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
+import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
 import { AnimatePresence } from 'ui/src/tamagui/animatePresence'
 import { Portal } from 'ui/src/tamagui/portal'
 import { styled } from 'ui/src/tamagui/styled'
-import { TouchableArea } from 'ui/src/components/touchable/TouchableArea/TouchableArea'
-import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
-import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
-import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { iconSizes, spacing, zIndexes } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { Scrollbar } from 'uniswap/src/components/misc/Scrollbar'
 import { MenuItemProp } from 'uniswap/src/components/modals/ActionSheetModal'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
-import { isAndroid, isInterface, isTouchable } from 'utilities/src/platform'
+import { isAndroid, isInterface, isTouchable, isWeb } from 'utilities/src/platform'
 import { executeWithFrameDelay } from 'utilities/src/react/delayUtils'
 import { useTimeout } from 'utilities/src/time/timing'
 
@@ -228,7 +227,10 @@ const ActionSheetBackdropWithContent = memo(function ActionSheetBackdropWithCont
       <AnimatePresence custom={{ isOpen }}>
         {isOpen && toggleMeasurements && (
           <>
-            <Backdrop handleClose={closeDropdown} opacity={!isInterface || isTouchable ? styles?.backdropOpacity : 0} />
+            <Backdrop
+              handleClose={closeDropdown}
+              opacity={!isInterface || isTouchable ? styles?.backdropOpacity : 0}
+            />
             <DropdownContent
               {...contentProps}
               alignment={styles?.alignment}
@@ -317,7 +319,10 @@ function DropdownContent({
   const bottomOffset = insets.bottom + spacing.spacing12
   const maxHeight =
     (isInterface && dropdownMaxHeight) ||
-    Math.max(fullHeight - toggleMeasurements.y - toggleMeasurements.height - bottomOffset, MIN_HEIGHT)
+    Math.max(
+      fullHeight - toggleMeasurements.y - toggleMeasurements.height - bottomOffset,
+      MIN_HEIGHT,
+    )
   const overflowsContainer = contentHeight > maxHeight
 
   const initialScrollY = useMemo(() => window.scrollY, [])

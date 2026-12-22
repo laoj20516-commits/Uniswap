@@ -17,7 +17,7 @@ const nodeBin = process.platform === 'win32' ? 'node.exe' : 'node'
 const candidates = [
   process.env.UNISWAP_OFFICIAL_NODE_HOME,
   'D:\\tools\\node-v22.13.1-win-x64',
-  'D:\\tools\\nodejs',
+  'D:\\tools\\node-v18.19.1-win-x64',
   path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs'),
   path.join(process.env.LOCALAPPDATA || '', 'Programs', 'node'),
   '/opt/homebrew/bin',

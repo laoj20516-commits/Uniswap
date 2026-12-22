@@ -15,7 +15,6 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { SearchResultType, TokenSearchResult } from 'uniswap/src/features/search/SearchResult'
-import { Address } from 'viem'
 
 function tokenStatsToTokenSearchResult(token: Maybe<TokenRankingsStat>): TokenSearchResult | null {
   if (!token) {
@@ -46,7 +45,11 @@ function tokenStatsToTokenSearchResult(token: Maybe<TokenRankingsStat>): TokenSe
   }
 }
 
-export function SearchPopularTokens({ selectedChain }: { selectedChain: UniverseChainId | null }): JSX.Element {
+export function SearchPopularTokens({
+  selectedChain,
+}: {
+  selectedChain: UniverseChainId | null
+}): JSX.Element {
   const { data, isLoading } = useTokenRankingsQuery({
     chainId: selectedChain?.toString() ?? ALL_NETWORKS_ARG,
   })
@@ -57,7 +60,10 @@ export function SearchPopularTokens({ selectedChain }: { selectedChain: Universe
   )
 
   const formattedTokens = useMemo(
-    () => popularTokens?.map(tokenStatsToTokenSearchResult).filter((t): t is TokenSearchResult => Boolean(t)),
+    () =>
+      popularTokens
+        ?.map(tokenStatsToTokenSearchResult)
+        .filter((t): t is TokenSearchResult => Boolean(t)),
     [popularTokens],
   )
 
@@ -69,7 +75,13 @@ export function SearchPopularTokens({ selectedChain }: { selectedChain: Universe
     )
   }
 
-  return <FlatList data={formattedTokens} keyExtractor={getSearchResultId} renderItem={renderTokenItem} />
+  return (
+    <FlatList
+      data={formattedTokens}
+      keyExtractor={getSearchResultId}
+      renderItem={renderTokenItem}
+    />
+  )
 }
 
 const renderTokenItem = ({ item }: ListRenderItemInfo<TokenSearchResult>): JSX.Element => (

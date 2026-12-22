@@ -1,5 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit'
-import { Address } from 'viem'
+import { MISMATCH_TOAST_POPUP_KEY } from 'components/Popups/constants'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { useRef } from 'react'
@@ -12,7 +12,15 @@ import { selectHasShownMismatchToast } from 'uniswap/src/features/behaviorHistor
 import { setHasShownMismatchToast } from 'uniswap/src/features/behaviorHistory/slice'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
+import {
+  createHasMismatchUtil,
+  type HasMismatchUtil,
+} from 'uniswap/src/features/smartWallet/mismatch/mismatch'
+import {
+  isMismatchToastShowScheduled,
+  markMismatchToastShowScheduled,
+} from 'uniswap/src/features/smartWallet/mismatch/mismatchToastLock'
+import { isPermit2MismatchDelegate } from 'uniswap/src/features/smartWallet/mismatch/permit2MismatchDelegates'
 import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { getLogger } from 'utilities/src/logger/logger'
@@ -22,10 +30,7 @@ import { useEvent } from 'utilities/src/react/hooks'
  * [private] useHasMismatchCallback -- gets the mismatch account status for the current account
  * @returns a stable callback that gets the mismatch account status for the current account
  */
-export function useHasMismatchCallback(): (input: {
-  address: Address
-  chainId: number
-}) => Promise<boolean> {
+export function useHasMismatchCallback(): HasMismatchUtil {
   const { mutateAsync } = useWalletGetCapabilitiesMutation()
   const getIsAtomicBatchingSupportedByChainId = useIsAtomicBatchingSupportedByChainIdCallback()
   const isWalletGetCapabilitiesDisabled = useIsWalletGetCapabilitiesDisabled()
@@ -74,6 +79,8 @@ export function useHasMismatchCallback(): (input: {
       delegationService,
       getIsAtomicBatchingSupported,
       onMismatchDetected,
+      // limit the mismatch fallback flow to delegates that reject raw Permit2 signatures
+      shouldTreatAsMismatch: isPermit2MismatchDelegate,
     }),
   )
 }
@@ -101,11 +108,12 @@ function useShowMismatchToastCallback(): (input: { id: string }) => void {
   const hasShownMismatchToast = useAppSelector(selectHasShownMismatchToast)
   const dispatch = useAppDispatch()
   return useEvent((input: { id: string }) => {
-    // only show the toast if it hasn't been shown yet
-    if (!hasShownMismatchToast) {
-      showMismatchToast(input)
-      dispatch(setHasShownMismatchToast(true))
+    if (hasShownMismatchToast || isMismatchToastShowScheduled()) {
+      return
     }
+    markMismatchToastShowScheduled()
+    dispatch(setHasShownMismatchToast(true))
+    showMismatchToast(input)
   })
 }
 
@@ -113,13 +121,12 @@ function useShowMismatchToastCallback(): (input: { id: string }) => void {
  * [private] showMismatchToast -- shows the mismatch toast
  * @param input - the input object: id (unique id for the toast)
  */
-function showMismatchToast(input: { id: string }): void {
-  const key = `mismatch-${input.id}`
+function showMismatchToast(_input: { id: string }): void {
   popupRegistry.addPopup(
     {
       type: PopupType.Mismatch,
     },
-    key,
+    MISMATCH_TOAST_POPUP_KEY,
     Infinity,
   )
 }

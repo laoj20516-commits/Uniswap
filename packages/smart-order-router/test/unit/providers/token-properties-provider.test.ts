@@ -1,4 +1,4 @@
-import { BigNumber } from '@ethersproject/bignumber'
+﻿import { BigNumber } from '@ethersproject/bignumber'
 import { JsonRpcProvider } from '@ethersproject/providers'
 import { beforeEach, describe, expect, it } from '@jest/globals'
 import { ChainId, Token, WETH9 } from '@uniswap/sdk-core'
@@ -17,8 +17,6 @@ import {
 } from '../../../src'
 import { ITokenFeeFetcher, OnChainTokenFeeFetcher, TokenFeeMap } from '../../../src/providers/token-fee-fetcher'
 import { BITBOY } from '../../test-util/mock-data'
-
-require('../../../scripts/load-monorepo-env.cjs')()
 
 describe('TokenPropertiesProvider', () => {
   let mockTokenFeeFetcher: sinon.SinonStubbedInstance<ITokenFeeFetcher>

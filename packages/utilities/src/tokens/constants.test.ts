@@ -23,7 +23,9 @@ describe('tokens/constants native conventions', () => {
   it('should treat zero-address native sentinel as native input (case-insensitive)', () => {
     expect(isNativeTokenAddressInput(ZERO_ADDRESS_NATIVE_SENTINEL)).toBe(true)
     expect(isNativeTokenAddressInput('0x0000000000000000000000000000000000000000')).toBe(true)
-    expect(isNativeTokenAddressInput('0x0000000000000000000000000000000000000000'.toUpperCase())).toBe(true)
+    expect(
+      isNativeTokenAddressInput('0x0000000000000000000000000000000000000000'.toUpperCase()),
+    ).toBe(true)
   })
 
   it('should not treat 0xeeee or arbitrary non-zero ERC-20 addresses as zero-address native sentinel', () => {

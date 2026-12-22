@@ -1,7 +1,10 @@
 import { PropsWithChildren, ReactNode, useCallback, useRef, useState } from 'react'
 import { Flex, TouchableArea, isWeb } from 'ui/src'
 import { InfoCircle } from 'ui/src/components/icons/InfoCircle'
-import { WarningModal, WarningModalProps } from 'uniswap/src/components/modals/WarningModal/WarningModal'
+import {
+  WarningModal,
+  WarningModalProps,
+} from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { InfoTooltip } from 'uniswap/src/components/tooltip/InfoTooltip'
 import { InfoTooltipProps } from 'uniswap/src/components/tooltip/InfoTooltipProps'
 import { UniswapEventName } from 'uniswap/src/features/telemetry/events'

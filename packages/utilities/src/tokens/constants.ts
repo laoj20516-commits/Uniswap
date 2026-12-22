@@ -16,8 +16,7 @@ export const DEFAULT_ERC20_DECIMALS = 18
  * ERC-20 tokens are **contracts** deployed at non-zero addresses; this value is a UI/API convention
  * for “ETH-like native asset”, same family of sentinels as {@link ZERO_ADDRESS_NATIVE_SENTINEL}.
  */
-export const DEFAULT_NATIVE_CURRENCY_ADDRESS =
-  '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as const
+export const DEFAULT_NATIVE_CURRENCY_ADDRESS = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as const
 
 /**
  * **全零地址原生占位**（Trading API 等请求里常用）：表示「当前链的原生币」，不是 `address(0)` 上的 ERC-20 合约。
@@ -25,8 +24,7 @@ export const DEFAULT_NATIVE_CURRENCY_ADDRESS =
  * 后端等价常量：`backend/src/constants/chainAddresses.ts` 的 `NATIVE_ADDRESS_FOR_TRADING_API`；
  * 解析逻辑见 `isNativeTokenAddress` / `normalizeNativeAddress` / `mapNativePlaceholderToAddress`。
  */
-export const ZERO_ADDRESS_NATIVE_SENTINEL =
-  '0x0000000000000000000000000000000000000000' as const
+export const ZERO_ADDRESS_NATIVE_SENTINEL = '0x0000000000000000000000000000000000000000' as const
 
 /**
  * Backend GraphQL resolvers and cache keys often use an empty string for “native token” on EVM.

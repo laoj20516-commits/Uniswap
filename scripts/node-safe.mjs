@@ -6,7 +6,6 @@ import { spawn } from 'node:child_process'
 
 const PREFERRED_NODE_DIRS = [
   'D:\\tools\\node-v22.13.1-win-x64',
-  'D:\\tools\\nodejs',
 ]
 
 function prependPath(entries) {

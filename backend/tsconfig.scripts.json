@@ -7,9 +7,13 @@
   "compilerOptions": {
     "noEmit": true,
     "baseUrl": "..",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "paths": {
       "@/*": ["backend/src/*"],
-      "uniswap/*": ["packages/uniswap/src/*"]
+      "uniswap/*": ["packages/uniswap/src/*"],
+      "utilities": ["packages/utilities"],
+      "utilities/*": ["packages/utilities/*"]
     }
   },
   "include": ["scripts/**/*.ts"],

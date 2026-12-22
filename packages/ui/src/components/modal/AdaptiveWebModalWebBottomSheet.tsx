@@ -1,12 +1,11 @@
-import { RemoveScroll } from '@tamagui/remove-scroll'
 import {
-  type ComponentProps,
-  type ComponentType,
-  type FunctionComponent,
   useCallback,
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
+  type ComponentType,
+  type FunctionComponent,
   type TransitionEvent,
 } from 'react'
 import { DimensionValue } from 'react-native'
@@ -14,7 +13,9 @@ import { Sheet, useIsTouchDevice } from 'tamagui'
 import { Flex, FlexProps } from 'ui/src/components/layout'
 import type { WebBottomSheetProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
 import { WEB_MODAL_EXIT_FALLBACK_MS } from 'ui/src/components/modal/adaptiveWebModalConstants'
+import { RemoveScroll } from 'ui/src/components/RemoveScroll/RemoveScroll'
 import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
+import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
 import { isInterface } from 'utilities/src/platform'
 
 /** Tamagui `Sheet.Frame` props omit web-only `onTransitionEnd`; runtime supports it on the underlying DOM view. */
@@ -34,6 +35,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
     hideHandlebar,
     onExitAnimationComplete,
     isDismissible = true,
+    disableRemoveScroll = false,
     ...rest
   } = props
   const isTouchDevice = useIsTouchDevice()
@@ -51,31 +53,6 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
   useEffect(() => {
     if (isOpen) {
       setHasBeenOpened(true)
-    }
-  }, [isOpen])
-
-  // Chrome a11y: RemoveScroll / modal may set `aria-hidden` on an ancestor while focus stays in a
-  // background input → "Blocked aria-hidden..." and flaky behavior. Blur after paint when trapped.
-  useEffect(() => {
-    if (!isOpen || typeof document === 'undefined') {
-      return undefined
-    }
-    const id = window.setTimeout(() => {
-      const el = document.activeElement
-      if (!(el instanceof HTMLElement)) {
-        return
-      }
-      let p: HTMLElement | null = el
-      while (p) {
-        if (p.getAttribute('aria-hidden') === 'true') {
-          el.blur()
-          return
-        }
-        p = p.parentElement
-      }
-    }, 0)
-    return (): void => {
-      window.clearTimeout(id)
     }
   }, [isOpen])
 
@@ -170,13 +147,17 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
   }
 
   return (
-    <RemoveScroll enabled={isOpen}>
+    // Upstream: outer `ui` RemoveScroll (CSS overflow via @tamagui/remove-scroll by default).
+    // Sheet also mounts react-remove-scroll when modal+open — disable that duplicate
+    // (getComputedStyle crash + aria-hidden on page siblings while focus stays on a CTA).
+    <RemoveScroll enabled={isOpen && !disableRemoveScroll}>
       <Sheet
         modal
         animation="200ms"
         dismissOnOverlayPress={isDismissible}
         dismissOnSnapToBottom={isDismissible}
         disableDrag={isTouchDevice && !isHandlePressed}
+        forceRemoveScrollEnabled={false}
         open={isOpen}
         snapPointsMode="fit"
         zIndex={zIndexes.modal}
@@ -190,6 +171,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
           borderWidth="$spacing1"
           px="$spacing8"
           zIndex={zIndexes.modal}
+          data-state={isOpen ? 'open' : 'closed'}
           onTransitionEnd={onFrameTransitionEnd}
           {...sheetOverrideStyles}
           {...sheetHeightStyles}
@@ -205,7 +187,12 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
               onMouseDown={() => setHandlePressed(true)}
               onMouseUp={() => setHandlePressed(false)}
             >
-              <Flex backgroundColor="$neutral3" height="$spacing4" width="$spacing32" borderRadius="$roundedFull" />
+              <Flex
+                backgroundColor="$neutral3"
+                height="$spacing4"
+                width="$spacing32"
+                borderRadius="$roundedFull"
+              />
             </Sheet.Handle>
           ) : null}
           <Flex
@@ -217,7 +204,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
           </Flex>
         </SheetFrame>
         <Sheet.Overlay
-          animation="lazy"
+          {...coalesceTestIdProps({ testID: 'account-drawer-overlay' })}
           backgroundColor="$scrim"
           enterStyle={{ opacity: 0 }}
           exitStyle={{ opacity: 0 }}

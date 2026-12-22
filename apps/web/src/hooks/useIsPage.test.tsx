@@ -1,13 +1,13 @@
 import { MatchType, PageType, useIsPage } from 'hooks/useIsPage'
 import { BrowserRouter } from 'react-router-dom'
 import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
-import { renderHook as renderHookBase } from '@testing-library/react'
+import { renderHook, type RenderHookUnitOptions } from 'test-utils/renderHookUnit'
 
 async function renderHookWithFlush<Result, Props>(
   hook: (initialProps: Props) => Result,
-  options?: Parameters<typeof renderHookBase<Result, Props>>[1],
+  options?: RenderHookUnitOptions<Props>,
 ) {
-  const result = renderHookBase(hook, options)
+  const result = renderHook(hook, options)
   await flushProviderAsyncState()
   return result
 }

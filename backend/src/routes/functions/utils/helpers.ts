@@ -9,7 +9,7 @@ import path from 'path'
 import fs from 'fs'
 import type { Data } from '../types.js'
 import { getLogger } from '../../../utils/logger.js'
-import { getRepoRootDir, resolveFirstExistingPath } from '../../../utils/runtimePaths.js'
+import { getRepoRootDir } from '../../../utils/runtimePaths.js'
 
 export function getBaseUrl(): string {
   const url = process.env.META_PAGE_BASE_URL || process.env.REACT_APP_DOMAIN || process.env.DOMAIN
@@ -37,40 +37,70 @@ function indexHtmlFetchOrigins(baseUrl: string): string[] {
   return [...new Set(out)]
 }
 
-export async function fetchIndexHtml(): Promise<string> {
+/** Dev: short TTL (CRA HMR). Prod: longer; Workers also cache HTML at the edge. */
+function indexHtmlCacheTtlMs(): number {
+  const raw = Number.parseInt(process.env.META_INDEX_HTML_CACHE_TTL_MS ?? '', 10)
+  if (Number.isFinite(raw) && raw >= 0) {
+    return raw
+  }
+  return process.env.NODE_ENV === 'development' ? 30_000 : 300_000
+}
+
+/** Dev: fail fast to disk fallback instead of blocking meta SSR behind a busy webpack. */
+function indexHtmlFetchTimeoutMs(): number {
+  const raw = Number.parseInt(process.env.META_INDEX_HTML_FETCH_TIMEOUT_MS ?? '', 10)
+  if (Number.isFinite(raw) && raw > 0) {
+    return raw
+  }
+  return process.env.NODE_ENV === 'development' ? 3_000 : 20_000
+}
+
+/** Webpack-processed SPA shell — not CRA `public/index.html` (literal `%PUBLIC_URL%`). */
+export function isProcessedSpaIndexHtml(html: string): boolean {
+  if (!html || html.length <= 100) {
+    return false
+  }
+  if (html.includes('%PUBLIC_URL%')) {
+    return false
+  }
+  return html.includes('id="root"') || html.includes("id='root'")
+}
+
+type IndexHtmlCacheEntry = { html: string; expiresAt: number }
+let indexHtmlCache: IndexHtmlCacheEntry | null = null
+let indexHtmlInflight: Promise<string> | null = null
+
+/** Test-only: drop in-process index.html cache / coalesced fetch. */
+export function clearFetchIndexHtmlCacheForTests(): void {
+  indexHtmlCache = null
+  indexHtmlInflight = null
+}
+
+async function loadIndexHtmlUncached(): Promise<string> {
   const repoRoot = getRepoRootDir()
   const configuredPath = process.env.META_INDEX_HTML_PATH || process.env.WEB_INDEX_HTML_PATH
-  const isProduction = process.env.NODE_ENV === 'production'
-  const defaultIndexCandidates = isProduction
-    ? [
-        path.join(repoRoot, 'apps', 'web', 'build', 'index.html'),
-        path.join(repoRoot, 'apps', 'web', 'public', 'index.html'),
-      ]
-    : [
-        path.join(repoRoot, 'apps', 'web', 'public', 'index.html'),
-        path.join(repoRoot, 'apps', 'web', 'build', 'index.html'),
-      ]
-  const webBuildPath =
-    resolveFirstExistingPath(
-      [
-        configuredPath || '',
-        ...defaultIndexCandidates,
-      ].filter(Boolean),
-    ) ?? defaultIndexCandidates[0]
+  const defaultIndexCandidates = [
+    path.join(repoRoot, 'apps', 'web', 'build', 'index.html'),
+    path.join(repoRoot, 'apps', 'web', 'public', 'index.html'),
+  ]
   const baseUrl = getBaseUrl()
   // 优先从 baseUrl 拉取 index.html；失败再回退到本地 build。
   // 这样无需区分“开发/生产”，并且避免 hash 不一致导致的 Unexpected token '<'。
   if (baseUrl) {
     const origins = indexHtmlFetchOrigins(baseUrl)
+    const timeout = indexHtmlFetchTimeoutMs()
     for (const origin of origins) {
       try {
         const res = await axios.get(`${origin}/`, {
-          timeout: 20_000,
+          timeout,
           responseType: 'text',
           validateStatus: () => true,
         })
-        if (res.status === 200 && typeof res.data === 'string' && res.data.length > 100) {
+        if (res.status === 200 && typeof res.data === 'string' && isProcessedSpaIndexHtml(res.data)) {
           return res.data
+        }
+        if (res.status === 200 && typeof res.data === 'string' && res.data.includes('%PUBLIC_URL%')) {
+          getLogger().debug('[functions] fetch index.html unprocessed (%PUBLIC_URL%)', { origin })
         }
         if (res.status !== 200) {
           getLogger().debug('[functions] fetch index.html non-200', { origin, status: res.status })
@@ -84,11 +114,53 @@ export async function fetchIndexHtml(): Promise<string> {
     }
     getLogger().debug('[functions] Failed to fetch index.html from base URL (using fallback)', { baseUrl, tried: origins })
   }
-  // baseUrl 不可用时回退到本地 build
-  if (fs.existsSync(webBuildPath)) {
-    return fs.readFileSync(webBuildPath, 'utf-8')
+  // baseUrl 不可用时回退到本地 build / public — skip unprocessed CRA template.
+  const diskFallbackPaths = [
+    ...(configuredPath ? [configuredPath] : []),
+    ...defaultIndexCandidates,
+  ]
+  const seenDiskPaths = new Set<string>()
+  for (const candidatePath of diskFallbackPaths) {
+    const resolved = path.resolve(candidatePath)
+    if (seenDiskPaths.has(resolved)) {
+      continue
+    }
+    seenDiskPaths.add(resolved)
+    if (!fs.existsSync(resolved)) {
+      continue
+    }
+    const diskHtml = fs.readFileSync(resolved, 'utf-8')
+    if (isProcessedSpaIndexHtml(diskHtml)) {
+      return diskHtml
+    }
+    getLogger().debug('[functions] skip unprocessed index.html disk fallback', { path: resolved })
   }
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Loading...</title></head><body><div id="root"></div></body></html>`
+}
+
+/**
+ * Load SPA shell for meta injection. Coalesces concurrent callers and caches briefly so
+ * explore/tokens SSR does not re-fetch CRA/webpack on every request (local Slow Request source).
+ */
+export async function fetchIndexHtml(): Promise<string> {
+  const now = Date.now()
+  if (indexHtmlCache && indexHtmlCache.expiresAt > now) {
+    return indexHtmlCache.html
+  }
+  if (indexHtmlInflight) {
+    return indexHtmlInflight
+  }
+  indexHtmlInflight = loadIndexHtmlUncached()
+    .then((html) => {
+      if (isProcessedSpaIndexHtml(html)) {
+        indexHtmlCache = { html, expiresAt: Date.now() + indexHtmlCacheTtlMs() }
+      }
+      return html
+    })
+    .finally(() => {
+      indexHtmlInflight = null
+    })
+  return indexHtmlInflight
 }
 
 function escapeAttr(s: string): string {
@@ -112,6 +184,24 @@ function resolveMetaDescriptionContent(data: { description?: string; name?: stri
 
 /** buildMetaTags 接受的 payload，与前端 Data / MetaTagInjectorInput 兼容 */
 type MetaPayload = Data & { description?: string }
+
+export function buildBlockedPathsMetaTag(blockedPathsHeader?: string | null): string {
+  const content = trimmedNonEmpty(blockedPathsHeader) ?? trimmedNonEmpty(process.env.BLOCKED_PATHS)
+  if (!content) {
+    return ''
+  }
+  return `<meta property="x:blocked-paths" content="${escapeAttr(content)}" data-rh="true">`
+}
+
+export function buildExplorePageMetaTags(
+  data: MetaPayload | undefined,
+  requestUrl: string,
+  blockedPathsHeader?: string | null,
+): string {
+  return [data ? buildMetaTags(data, requestUrl) : '', buildBlockedPathsMetaTag(blockedPathsHeader)]
+    .filter(Boolean)
+    .join('\n    ')
+}
 
 export function buildMetaTags(data: MetaPayload, requestUrl: string): string {
   const title = escapeAttr(data.title)

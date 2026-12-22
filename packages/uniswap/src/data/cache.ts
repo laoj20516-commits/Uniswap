@@ -1,6 +1,6 @@
 import { FieldFunctionOptions, InMemoryCache } from '@apollo/client'
 import { Reference, StoreObject, relayStylePagination } from '@apollo/client/utilities'
-import { isTestEnv } from 'utilities/src/environment/env'
+import { isUnitTestEnv } from 'utilities/src/environment/env'
 
 export function setupSharedApolloCache(): InMemoryCache {
   return new InMemoryCache({
@@ -26,9 +26,9 @@ export function setupSharedApolloCache(): InMemoryCache {
            * see https://music.youtube.com/watch?v=twd4Pb4o_fU&feature=share
            */
 
-          // Cache redirects don't work in test environment, so we don't use them in tests
-          ...(!isTestEnv()
-            ? {
+          ...(isUnitTestEnv()
+            ? {}
+            : {
                 // simply use chain / address pair as id instead for tokens
                 token: {
                   read(_, { args, toReference }): Reference | undefined {
@@ -39,8 +39,7 @@ export function setupSharedApolloCache(): InMemoryCache {
                     })
                   },
                 },
-              }
-            : {}),
+              }),
 
           // Ignore `valueModifiers` and `onRampAuth` when caching `portfolios`.
           // IMPORTANT: This assumes that `valueModifiers` are always the same when querying `portfolios` across the entire app.
@@ -104,6 +103,20 @@ export function setupSharedApolloCache(): InMemoryCache {
             // There's a bug in our graphql backend where `protectionInfo` can incorrectly be `null` for certain queries (`topTokens`).
             // This field policy ensures that the cache doesn't get overwritten with `null` values triggering unnecessary re-renders.
             merge: ignoreIncomingNullValue,
+          },
+          // Token detail / useTokenTransactions: initial query + fetchMore updateQuery hit the same
+          // Token fields; without merge + keyArgs Apollo warns "Cache data may be lost" (invariant #14).
+          v2Transactions: {
+            keyArgs: ['first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
+          },
+          v3Transactions: {
+            keyArgs: ['first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
+          },
+          v4Transactions: {
+            keyArgs: ['first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
           },
         },
       },

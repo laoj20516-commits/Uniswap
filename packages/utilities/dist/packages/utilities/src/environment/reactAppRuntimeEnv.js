@@ -7,7 +7,7 @@
  *
  * @see 仓库根目录 `ENV_LAYERING_STANDARD.md`
  */
-import { readReactAppEnvVar } from './env';
+import { readReactAppEnvVar } from 'utilities/src/environment/env';
 export { readReactAppEnvVar };
 export function readReactAppEnvVarRequired(key, missingMessage) {
     const value = readReactAppEnvVar(key);

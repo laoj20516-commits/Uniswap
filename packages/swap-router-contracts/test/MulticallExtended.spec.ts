@@ -1,6 +1,6 @@
-import { ZeroHash } from 'ethers'
+﻿import { ZeroHash } from 'ethers'
 import { ethers } from 'hardhat'
-import type { TestMulticallExtended } from '../typechain-types'
+import type { TestMulticallExtended } from '../typechain'
 import { asDeployedContract } from './shared/asDeployedContract'
 import { expect } from './shared/expect'
 

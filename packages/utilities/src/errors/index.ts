@@ -14,7 +14,10 @@ export class NotImplementedError extends Error {
   }
 }
 
-export function assert<T>(predicate: T | null | undefined, errorMessage: string): asserts predicate is T {
+export function assert<T>(
+  predicate: T | null | undefined,
+  errorMessage: string,
+): asserts predicate is T {
   if (!predicate) {
     throw new Error(errorMessage)
   }
@@ -50,7 +53,9 @@ type TryCatchResult<T> = { data: T; error: null } | { data: null; error: Error }
  */
 export function tryCatch<T>(valueFnOrPromise: Promise<T>): Promise<TryCatchResult<T>>
 export function tryCatch<T>(valueFnOrPromise: () => T): TryCatchResult<T>
-export function tryCatch<T>(valueFnOrPromise: Promise<T> | (() => T)): TryCatchResult<T> | Promise<TryCatchResult<T>> {
+export function tryCatch<T>(
+  valueFnOrPromise: Promise<T> | (() => T),
+): TryCatchResult<T> | Promise<TryCatchResult<T>> {
   // Handle promises by recursively calling tryCatch
   if (valueFnOrPromise instanceof Promise) {
     return valueFnOrPromise

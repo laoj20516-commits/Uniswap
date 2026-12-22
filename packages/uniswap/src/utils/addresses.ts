@@ -13,8 +13,7 @@ import {
   normalizeAddress,
 } from 'utilities/src/addresses'
 
-export { asAddress, ensureLeading0x, isSolanaAddress, normalizeAddress }
-export { AddressStringFormat }
+export { AddressStringFormat, asAddress, ensureLeading0x, isSolanaAddress, normalizeAddress }
 
 export function getValidAddress(
   address: Maybe<string>,

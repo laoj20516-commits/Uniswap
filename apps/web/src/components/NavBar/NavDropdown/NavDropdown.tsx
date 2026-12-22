@@ -1,4 +1,4 @@
-import { ReactNode, RefObject } from 'react'
+import { ReactNode, RefObject, useLayoutEffect } from 'react'
 import {
   Flex,
   Popover,
@@ -7,6 +7,7 @@ import {
   useScrollbarStyles,
   useShadowPropsMedium,
 } from 'ui/src'
+import { blurActiveElementBeforeOverlay } from 'ui/src/components/modal/blurActiveElementBeforeOverlay'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 
 const NavDropdownContent = styled(Flex, {
@@ -61,8 +62,15 @@ export function NavDropdown({
   const shadowProps = useShadowPropsMedium()
   const scrollbarStyles = useScrollbarStyles()
 
+  useLayoutEffect(() => {
+    if (isOpen) {
+      blurActiveElementBeforeOverlay()
+    }
+  }, [isOpen])
+
   return (
     <>
+      {isOpen ? (
       <Popover.Content
         backgroundColor="transparent"
         enterStyle={{ transform: [{ scale: 0.95 }], opacity: 0 }}
@@ -93,6 +101,7 @@ export function NavDropdown({
           {children}
         </NavDropdownContent>
       </Popover.Content>
+      ) : null}
       <Popover.Adapt when="sm">
         <WebBottomSheet isOpen={isOpen} p={0}>
           <Popover.Adapt.Contents />

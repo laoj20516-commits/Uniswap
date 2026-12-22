@@ -35,7 +35,11 @@ export function useRefetchQueries(): (
   const client = useApolloClient()
 
   return useCallback(
-    async (include: Parameters<ApolloClient<NormalizedCacheObject>['refetchQueries']>[0]['include'] = 'active') => {
+    async (
+      include: Parameters<
+        ApolloClient<NormalizedCacheObject>['refetchQueries']
+      >[0]['include'] = 'active',
+    ) => {
       await client?.refetchQueries({ include })
     },
     [client],

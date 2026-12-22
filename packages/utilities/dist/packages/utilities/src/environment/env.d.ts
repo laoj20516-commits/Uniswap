@@ -1,3 +1,4 @@
+export declare function isUnitTestEnv(): boolean;
 export declare function isTestEnv(): boolean;
 export declare function isPlaywrightEnv(): boolean;
 export declare function isDevEnv(): boolean;

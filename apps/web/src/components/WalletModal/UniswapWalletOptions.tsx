@@ -16,6 +16,7 @@ import { PhoneDownload } from 'ui/src/components/icons/PhoneDownload'
 import { ScanQr } from 'ui/src/components/icons/ScanQr'
 import { iconSizes } from 'ui/src/theme'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isMobileWeb, isWebIOS } from 'utilities/src/platform'
 import { openDownloadApp } from 'utils/openDownloadApp'
 
@@ -77,7 +78,7 @@ export function UniswapWalletOptions() {
           // If the extension is detected, show the option to connect
           <OptionContainer
             onPress={() => handleConnect(uniswapExtensionConnector)}
-            testID="connect-uniswap-extension"
+            testID={TestID.ConnectUniswapExtension}
           >
             <Image height={iconSizes.icon40} source={UNISWAP_LOGO} width={iconSizes.icon40} />
             <Flex row gap={4}>

@@ -34,6 +34,10 @@ export const GET_TOP_V4_POOLS_QUERY: DocumentNode = gql`
       totalValueLockedToken1
       totalValueLockedUSD
       volumeUSD
+      poolDayData(first: 1, orderBy: date, orderDirection: desc) {
+        date
+        volumeUSD
+      }
     }
   }
 `
@@ -68,6 +72,10 @@ export const GET_TOP_V4_POOLS_SIMPLE_QUERY: DocumentNode = gql`
       totalValueLockedToken1
       totalValueLockedUSD
       volumeUSD
+      poolDayData(first: 1, orderBy: date, orderDirection: desc) {
+        date
+        volumeUSD
+      }
     }
   }
 `

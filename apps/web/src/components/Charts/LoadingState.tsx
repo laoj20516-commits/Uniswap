@@ -1,6 +1,5 @@
 import { ChartType } from 'components/Charts/utils'
 import { MissingDataIcon } from 'components/Table/icons'
-import Column from 'components/deprecated/Column'
 import styled, { useTheme } from 'lib/styled-components'
 import { lighten } from 'polished'
 import { PropsWithChildren, ReactNode } from 'react'
@@ -28,22 +27,18 @@ const ChartErrorContainer = styled.div`
   ${textFadeIn};
   z-index: 1;
 `
-const ErrorTextColumn = styled(Column)`
-  white-space: normal;
-`
-
-export function ChartErrorView({ children }: PropsWithChildren) {
+function ChartErrorView({ children }: PropsWithChildren) {
   return (
     <ChartErrorContainer data-cy="chart-error-view">
       <Flex>
         <MissingDataIcon />
       </Flex>
-      <ErrorTextColumn gap="xs">
+      <Flex flexDirection="column" gap="$gap4" style={{ whiteSpace: 'normal' }}>
         <ThemedText.SubHeader color="neutral1">
           <Trans i18nKey="chart.missingData" />
         </ThemedText.SubHeader>
         <ThemedText.BodySmall color="neutral2">{children}</ThemedText.BodySmall>
-      </ErrorTextColumn>
+      </Flex>
     </ChartErrorContainer>
   )
 }

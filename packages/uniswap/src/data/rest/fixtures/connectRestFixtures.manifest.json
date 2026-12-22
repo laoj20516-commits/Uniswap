@@ -10,6 +10,20 @@
       "enabled": true
     },
     {
+      "id": "exploreStats.chain10",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "message": { "chainId": "10" },
+      "outFile": "ExploreStats.chain10.json",
+      "enabled": true
+    },
+    {
+      "id": "exploreStats.chain42161",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "message": { "chainId": "42161" },
+      "outFile": "ExploreStats.chain42161.json",
+      "enabled": true
+    },
+    {
       "id": "protocolStats.chain1",
       "path": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
       "message": { "chainId": "1" },
@@ -145,6 +159,37 @@
       },
       "enabled": false,
       "note": "Page 2: same owner/chain/pageSize as page 1; pageToken must match page-1 data.nextPageToken (stable page_0_<skip> after backend listPositionsService change)."
+    },
+    {
+      "id": "getPosition.chain1.v4EthUsdt.anvilE2e",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/GetPosition",
+      "message": {
+        "chainId": 1,
+        "protocolVersion": "PROTOCOL_VERSION_V4",
+        "tokenId": "1",
+        "owner": "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f"
+      },
+      "enabled": false,
+      "note": "Parity with apps/web playwright/mocks/rest/positions/get_position.json (Anvil mock wallet). Generate via --pools against local backend when V4 PM index is seeded."
+    },
+    {
+      "id": "listPositions.anvilE2e.chain1.open",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/ListPositions",
+      "message": {
+        "address": "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f",
+        "chainIds": [1],
+        "positionStatuses": ["POSITION_STATUS_IN_RANGE", "POSITION_STATUS_OUT_OF_RANGE"],
+        "protocolVersions": [
+          "PROTOCOL_VERSION_V2",
+          "PROTOCOL_VERSION_V3",
+          "PROTOCOL_VERSION_V4"
+        ],
+        "includeHidden": true
+      },
+      "enabled": false,
+      "note": "Matches useOpenLiquidityPositions / Pool page ListPositions request shape; stub body derived from get_position.json in Playwright."
     }
   ]
 }

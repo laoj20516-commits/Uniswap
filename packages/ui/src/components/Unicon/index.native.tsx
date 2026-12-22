@@ -45,7 +45,12 @@ export function _Unicon({ address, size = 32 }: UniconProps): JSX.Element | null
   return (
     <Flex style={{ width: size, height: size }}>
       <Canvas style={{ width: size, height: size }}>
-        <Circle color={color + `${isDarkMode ? '29' : '1F'}`} cx={size / 2} cy={size / 2} r={size / 2} />
+        <Circle
+          color={color + `${isDarkMode ? '29' : '1F'}`}
+          cx={size / 2}
+          cy={size / 2}
+          r={size / 2}
+        />
         <Group transform={[{ translateX: translateAmount }, { translateY: translateAmount }]}>
           <Group transform={[{ scale: scaleValue }]}>
             {/* This is the shape generation code */}

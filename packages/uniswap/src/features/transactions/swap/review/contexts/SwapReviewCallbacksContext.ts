@@ -9,7 +9,9 @@ export interface SwapReviewCallbacks {
   onAcceptTrade: () => void
 }
 
-export const SwapReviewCallbacksContext = createContext<SwapReviewCallbacks>(null as unknown as SwapReviewCallbacks)
+export const SwapReviewCallbacksContext = createContext<SwapReviewCallbacks>(
+  null as unknown as SwapReviewCallbacks,
+)
 
 export const useSwapReviewCallbacks = (): SwapReviewCallbacks => {
   const context = useContext(SwapReviewCallbacksContext)

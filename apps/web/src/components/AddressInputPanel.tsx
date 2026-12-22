@@ -1,4 +1,8 @@
 import { AutoColumn } from 'components/deprecated/Column'
+import {
+  SEND_RECIPIENT_FIELD_ID,
+  resolveFormFieldIdentity,
+} from 'components/formFieldIdentity'
 import { useAccount } from 'hooks/useAccount'
 import styled, { useTheme } from 'lib/styled-components'
 import { ChangeEvent, ReactNode, useCallback } from 'react'
@@ -101,8 +105,15 @@ export default function AddressInputPanel({
 
   const error = Boolean(value.length > 0 && !loading && !address)
 
+  // Chrome Issues: id/name must be on the <input>, not only the panel wrapper.
+  // Production historically passed id="recipient" to AddressInputPanel.
+  const { id: fieldId, name: fieldName } = resolveFormFieldIdentity({
+    id,
+    fallbackId: SEND_RECIPIENT_FIELD_ID,
+  })
+
   return (
-    <InputPanel id={id}>
+    <InputPanel>
       <ContainerRow error={error}>
         <InputContainer>
           <AutoColumn gap="md">
@@ -120,6 +131,8 @@ export default function AddressInputPanel({
               )}
             </Flex>
             <Input
+              id={fieldId}
+              name={fieldName}
               className={className}
               type="text"
               autoComplete="off"

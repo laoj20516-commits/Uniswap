@@ -1,5 +1,6 @@
 import { Connection, PublicKey } from '@solana/web3.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { isDevEnv } from 'utilities/src/environment/env'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import type { SolanaProvider } from 'types/global'
@@ -67,7 +68,7 @@ export function useSolanaWeb() {
       } catch (error) {
         // 静默处理用户拒绝或未授权的情况
         // 只在开发环境记录详细错误
-        if (process.env.NODE_ENV === 'development') {
+        if (isDevEnv()) {
           getLogger().debug('useSolanaWeb', 'connectWallet', 'Failed to auto-connect Solana wallet', error)
         }
       }

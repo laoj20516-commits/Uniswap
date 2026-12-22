@@ -13,7 +13,11 @@ interface LowNativeBalanceModalProps {
   onAcknowledge: () => void
 }
 
-export function LowNativeBalanceModal({ isOpen, onClose, onAcknowledge }: LowNativeBalanceModalProps): JSX.Element {
+export function LowNativeBalanceModal({
+  isOpen,
+  onClose,
+  onAcknowledge,
+}: LowNativeBalanceModalProps): JSX.Element {
   const { t } = useTranslation()
   const dispatch = useDispatch()
 

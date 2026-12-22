@@ -15,7 +15,8 @@ export { StatsigClient, StatsigProvider, type StatsigUser } from '@statsig/react
  */
 export function getBootstrapStatsigClientConstructor(): typeof import('@statsig/react-bindings').StatsigClient {
   try {
-    const rn = require('@statsig/react-native-bindings') as typeof import('@statsig/react-native-bindings')
+    const rn =
+      require('@statsig/react-native-bindings') as typeof import('@statsig/react-native-bindings')
     if (typeof rn.StatsigClient === 'function') {
       return rn.StatsigClient as typeof import('@statsig/react-bindings').StatsigClient
     }

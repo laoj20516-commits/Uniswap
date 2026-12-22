@@ -12,7 +12,7 @@ import { tokens } from 'ui/src/theme/tokens'
 export const configWithoutAnimations = {
   shorthands,
   fonts: allFonts,
-  themes: themes as CreateTamaguiProps['themes'],
+  themes,
   tokens,
   media,
   settings: {

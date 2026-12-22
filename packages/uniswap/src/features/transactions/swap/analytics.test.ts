@@ -1,7 +1,10 @@
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { getRouteAnalyticsData, logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
+import {
+  getRouteAnalyticsData,
+  logSwapQuoteFetch,
+} from 'uniswap/src/features/transactions/swap/analytics'
 import { ClassicTrade, Trade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { timestampTracker } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
 import { setupFakeTimersWithStubbedPerformanceMark } from 'uniswap/src/test/utils'
@@ -27,8 +30,8 @@ const mockV2Pool = {
 const { Pair: V2Pool } = jest.requireActual('@laotl5342/v2-sdk')
 Object.setPrototypeOf(mockV2Pool, V2Pool.prototype)
 
-jest.mock('@uniswap/v3-sdk', () => {
-  const originalModule = jest.requireActual('@uniswap/v3-sdk')
+jest.mock('@laotl5342/v3-sdk', () => {
+  const originalModule = jest.requireActual('@laotl5342/v3-sdk')
   originalModule.Pool.getAddress = (): string => {
     return `0xv3PoolAddress`
   }
@@ -40,7 +43,7 @@ const mockV3Pool = {
   token1: { address: 'token1Address' },
   fee: 0,
 }
-const { Pool: V3Pool } = jest.requireActual('@uniswap/v3-sdk')
+const { Pool: V3Pool } = jest.requireActual('@laotl5342/v3-sdk')
 Object.setPrototypeOf(mockV3Pool, V3Pool.prototype)
 //
 const mockV4Pool = { poolId: '0xpool1', v4: true }

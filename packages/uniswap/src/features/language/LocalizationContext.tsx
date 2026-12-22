@@ -17,7 +17,8 @@ export type LocalizationContextState = {
 export const LocalizationContext = createContext<LocalizationContextState | undefined>(undefined)
 
 export function LocalizationContextProvider({ children }: { children: ReactNode }): JSX.Element {
-  const { formatNumberOrString, formatCurrencyAmount, formatPercent, addFiatSymbolToNumber } = useLocalizedFormatter()
+  const { formatNumberOrString, formatCurrencyAmount, formatPercent, addFiatSymbolToNumber } =
+    useLocalizedFormatter()
 
   const { convertFiatAmount, convertFiatAmountFormatted, conversionRate } = useFiatConverter({
     formatNumberOrString,

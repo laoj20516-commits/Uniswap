@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import express from 'express'
-import { getAddress, isAddress } from 'viem'
+import { getAddress, isAddress, recoverMessageAddress } from 'viem'
+import { validateAuthDataTimestamp } from '../types/auth.js'
 import { getLogger } from '../utils/logger.js'
 import { getBackendRootDir } from '../utils/runtimePaths.js'
 
@@ -197,12 +198,17 @@ function normAddress(input: unknown): `0x${string}` | null {
   return getAddress(input)
 }
 
+/** Mirror packages/uniswap `UNITAG_VALID_REGEX` + 3–20 length (useCanClaimUnitagName). */
+const UNITAG_MIN_LENGTH = 3
+const UNITAG_MAX_LENGTH = 20
+const UNITAG_VALID_REGEX = /^[a-z0-9]+$/
+
 function normUsername(input: unknown): string | null {
   if (typeof input !== 'string') {
     return null
   }
   const u = input.trim().toLowerCase()
-  if (!u) {
+  if (!u || u.length < UNITAG_MIN_LENGTH || u.length > UNITAG_MAX_LENGTH || !UNITAG_VALID_REGEX.test(u)) {
     return null
   }
   return u
@@ -219,21 +225,137 @@ function profileToAddressResponse(p?: UnitagProfile): Record<string, unknown> {
   }
 }
 
+/**
+ * Production client sends a plain JSON object (`createSignedRequestBody`).
+ * Do not unwrap `{ data: "<json string>" }` — that was the broken axios arg shape and must fail closed.
+ */
 function readBodyData(req: express.Request): Record<string, unknown> {
-  const b = req.body as Record<string, unknown> | undefined
-  if (!b || typeof b !== 'object') {
-    return {}
-  }
-  const wrapped = b['data']
-  if (typeof wrapped === 'string') {
+  const b = req.body as Record<string, unknown> | string | undefined
+  if (typeof b === 'string') {
     try {
-      const parsed = JSON.parse(wrapped) as Record<string, unknown>
-      return parsed && typeof parsed === 'object' ? parsed : {}
+      const parsed = JSON.parse(b) as unknown
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {}
     } catch {
       return {}
     }
   }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) {
+    return {}
+  }
   return b
+}
+
+/**
+ * Production client puts the wallet on `x-uni-address` (AuthData). Prefer that over legacy `address`.
+ */
+function resolveClaimAddress(payload: Record<string, unknown>, req: express.Request): `0x${string}` | null {
+  return normAddress(
+    payload['x-uni-address'] ??
+      (typeof req.headers['x-uni-address'] === 'string' ? req.headers['x-uni-address'] : undefined) ??
+      payload.address ??
+      req.query.address,
+  )
+}
+
+/** Mirror `uniswap/src/data/objectToQueryString` — must stay byte-identical (parity tests). */
+function objectToQueryString(obj: Record<string, string | number | boolean>): string {
+  return Object.entries(obj)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&')
+}
+
+function readQueryScalar(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value
+  }
+  if (Array.isArray(value) && typeof value[0] === 'string') {
+    return value[0]
+  }
+  return undefined
+}
+
+function readSignedQueryParams(req: express.Request): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {}
+  for (const [key, raw] of Object.entries(req.query)) {
+    const scalar = readQueryScalar(raw)
+    if (typeof scalar === 'undefined') {
+      continue
+    }
+    if (key === 'x-uni-timestamp') {
+      const n = Number(scalar)
+      if (Number.isFinite(n)) {
+        out[key] = n
+      }
+      continue
+    }
+    out[key] = scalar
+  }
+  return out
+}
+
+function readUniSigHeader(req: express.Request): string | null {
+  const raw = req.headers['x-uni-sig']
+  if (typeof raw === 'string' && raw.length > 0) {
+    return raw
+  }
+  if (Array.isArray(raw) && typeof raw[0] === 'string' && raw[0].length > 0) {
+    return raw[0]
+  }
+  return null
+}
+
+/**
+ * Production Unitags gateway verifies EIP-191 over `JSON.stringify(requestBody)` and
+ * `x-uni-sig` (see packages/uniswap `createSignedRequestBody`). Local closed-loop must match.
+ */
+async function verifyUnitagSignedPayload(
+  req: express.Request,
+  payload: Record<string, unknown>,
+  expectedAddress: `0x${string}`,
+  message: string = JSON.stringify(payload),
+): Promise<{ ok: true } | { ok: false; errorCode: string }> {
+  const signature = readUniSigHeader(req)
+  if (!signature) {
+    return { ok: false, errorCode: 'unitags-1' }
+  }
+  const timestamp = payload['x-uni-timestamp']
+  if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) {
+    return { ok: false, errorCode: 'unitags-1' }
+  }
+  if (
+    !validateAuthDataTimestamp({
+      'x-uni-address': expectedAddress,
+      'x-uni-timestamp': timestamp,
+    })
+  ) {
+    return { ok: false, errorCode: 'unitags-1' }
+  }
+  try {
+    const recovered = await recoverMessageAddress({
+      message,
+      signature: signature as `0x${string}`,
+    })
+    if (getAddress(recovered) !== getAddress(expectedAddress)) {
+      return { ok: false, errorCode: 'unitags-1' }
+    }
+  } catch {
+    return { ok: false, errorCode: 'unitags-1' }
+  }
+  return { ok: true }
+}
+
+/**
+ * Signed GET parity with `createSignedRequestParams` — message is sorted query string, not JSON body.
+ */
+async function verifyUnitagSignedQuery(
+  req: express.Request,
+  queryParams: Record<string, string | number | boolean>,
+  expectedAddress: `0x${string}`,
+): Promise<{ ok: true } | { ok: false; errorCode: string }> {
+  return verifyUnitagSignedPayload(req, queryParams as Record<string, unknown>, expectedAddress, objectToQueryString(queryParams))
 }
 
 function upsertProfile(profile: UnitagProfile): void {
@@ -369,22 +491,33 @@ router.get('/username', (req, res) => {
   })
 })
 
-router.get('/claim/eligibility', (_req, res) => {
+router.get('/claim/eligibility', (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
+  }
+  const address = normAddress(req.query.address)
+  if (address && profilesByAddress.has(address.toLowerCase())) {
+    return res.status(200).json({ canClaim: false, errorCode: 'unitags-4' })
   }
   return res.status(200).json({ canClaim: true })
 })
 
-router.post('/username', (req, res) => {
+router.post('/username', async (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
   }
   const payload = readBodyData(req)
   const username = normUsername(payload.username)
-  const address = normAddress((payload as Record<string, unknown>).address ?? req.query.address)
+  const address = resolveClaimAddress(payload, req)
   if (!username || !address) {
     return res.status(200).json({ success: false, errorCode: 'unitags-1' })
+  }
+  const auth = await verifyUnitagSignedPayload(req, payload, address)
+  if (!auth.ok) {
+    return res.status(200).json({ success: false, errorCode: auth.errorCode })
+  }
+  if (profilesByAddress.has(address.toLowerCase())) {
+    return res.status(200).json({ success: false, errorCode: 'unitags-4' })
   }
   if (addressByUsername.has(username)) {
     return res.status(200).json({ success: false, errorCode: 'unitags-1' })
@@ -397,15 +530,19 @@ router.post('/username', (req, res) => {
   return res.status(200).json({ success: true })
 })
 
-router.post('/username/change', (req, res) => {
+router.post('/username/change', async (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
   }
   const payload = readBodyData(req)
   const username = normUsername(payload.username)
-  const address = normAddress((payload as Record<string, unknown>).address ?? req.query.address)
+  const address = resolveClaimAddress(payload, req)
   if (!username || !address) {
     return res.status(200).json({ success: false, errorCode: 'unitags-1' })
+  }
+  const auth = await verifyUnitagSignedPayload(req, payload, address)
+  if (!auth.ok) {
+    return res.status(200).json({ success: false, errorCode: auth.errorCode })
   }
   const existing = profilesByAddress.get(address.toLowerCase())
   if (!existing) {
@@ -418,20 +555,24 @@ router.post('/username/change', (req, res) => {
   return res.status(200).json({ success: true })
 })
 
-router.delete('/username', (req, res) => {
+router.delete('/username', async (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
   }
   const payload = readBodyData(req)
-  const address = normAddress((payload as Record<string, unknown>).address ?? req.query.address)
+  const address = resolveClaimAddress(payload, req)
   if (!address) {
     return res.status(200).json({ success: false, errorCode: 'unitags-8' })
+  }
+  const auth = await verifyUnitagSignedPayload(req, payload, address)
+  if (!auth.ok) {
+    return res.status(200).json({ success: false, errorCode: auth.errorCode })
   }
   removeByAddress(address)
   return res.status(200).json({ success: true })
 })
 
-router.put('/username/:username/metadata', (req, res) => {
+router.put('/username/:username/metadata', async (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
   }
@@ -439,28 +580,42 @@ router.put('/username/:username/metadata', (req, res) => {
   if (!username) {
     return res.status(200).json({ success: false })
   }
+  const payload = readBodyData(req)
+  const address = resolveClaimAddress(payload, req)
+  if (!address) {
+    return res.status(200).json({ success: false, errorCode: 'unitags-8' })
+  }
+  const auth = await verifyUnitagSignedPayload(req, payload, address)
+  if (!auth.ok) {
+    return res.status(200).json({ success: false, errorCode: auth.errorCode })
+  }
   const addr = addressByUsername.get(username)
-  if (!addr) {
+  if (!addr || addr !== address.toLowerCase()) {
     return res.status(200).json({ success: false, errorCode: 'unitags-8' })
   }
   const profile = profilesByAddress.get(addr)
   if (!profile) {
     return res.status(200).json({ success: false, errorCode: 'unitags-8' })
   }
-  const payload = readBodyData(req)
   const metadata = canonicalizeMetadata(payload.metadata)
   const next: UnitagProfile = { ...profile, metadata }
   upsertProfile(next)
   return res.status(200).json({ success: true, metadata })
 })
 
-router.get('/username/avatar-upload-url', (req, res) => {
+router.get('/username/avatar-upload-url', async (req, res) => {
   if (!isLocalUnitagsEnabled()) {
     return res.status(503).json({ message: 'UNITAGS_USE_LOCAL disabled' })
   }
-  const username = normUsername(req.query.username)
-  if (!username) {
-    return res.status(200).json({ success: false })
+  const queryParams = readSignedQueryParams(req)
+  const username = normUsername(queryParams.username)
+  const address = resolveClaimAddress(queryParams as Record<string, unknown>, req)
+  if (!username || !address) {
+    return res.status(200).json({ success: false, errorCode: 'unitags-1' })
+  }
+  const auth = await verifyUnitagSignedQuery(req, queryParams, address)
+  if (!auth.ok) {
+    return res.status(200).json({ success: false, errorCode: auth.errorCode })
   }
   return res.status(200).json({
     success: true,

@@ -1,7 +1,9 @@
 /**
  * 仓库内读取 Web / Storybook / Jest 中 `REACT_APP_*` 的**统一运行时装入口**。
  *
- * - 在 Storybook 预览中由 `__RUNTIME_REACT_APP_ENV__` 注入的值会优先于此处返回。
+ * - `__RUNTIME_REACT_APP_ENV__` 由 `apps/web/cracoNodeEnv.cjs` 的
+ *   `buildRuntimeReactAppEnvDefineValue` / `applyReactAppEnvDefinePluginContract` 注入
+ *  （CRA/craco 与 Storybook 同源），优先于 `process.env[key]`，保证动态键读取在浏览器 bundle 中可用。
  * - 业务与共享包代码应通过 {@link readReactAppEnvVar} / {@link readReactAppEnvVarRequired} 读取，
  *   避免直接写 `process.env.REACT_APP_*`（易被 CRA/Babel 内联或漏注导致运行时 `undefined`）。
  *

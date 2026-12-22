@@ -24,17 +24,14 @@
  * @see {@link ./localDataService.ts} getLocalTokenForLookup = 合并元数据；Token.market 另由 tokenMarketService
  */
 
-import { getLogger } from '../../utils/logger.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { AddressValidator } from '../utils/validation.js'
-import { CACHE_TTL } from '../utils/graphQLcache.js'
-import { cleanTokenData } from '../utils/cleanup.js'
 import type { Chain } from '../../types/chain.js'
-import { TokenStandard } from '../../types/graphql.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
-import { normalizeFromContractInput } from './contractService.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
-import type { TokenReference } from '../../types/dataSource.types.js'
+import { getLogger } from '../../utils/logger.js'
+import { CACHE_TTL } from '../utils/graphQLcache.js'
+import { localTokenToGraphQLParent } from '../utils/graphqlTokenParent.js'
+import { AddressValidator } from '../utils/validation.js'
+import { normalizeFromContractInput } from './contractService.js'
 
 /**
  * Tokens 查询选项
@@ -69,7 +66,7 @@ export interface TokensQueryOptions {
  */
 export async function queryTokens(
   contracts: ContractInput[],
-  options: TokensQueryOptions = {}
+  options: TokensQueryOptions = {},
 ): Promise<Array<ResolversParentTypes['Token'] | null>> {
   const {
     enableCache = true,
@@ -107,7 +104,9 @@ export async function queryTokens(
   const uniqueContracts: Array<{ chain: Chain; address: string }> = []
 
   const buildContractKey = (c: { chain: Chain; address?: string | null }) =>
-    `${c.chain}:${AddressValidator.isSolana(c.chain) ? (c.address ?? '') : (c.address?.toLowerCase() ?? '')}`
+    `${c.chain}:${
+      AddressValidator.isSolana(c.chain) ? c.address ?? '' : c.address?.toLowerCase() ?? ''
+    }`
 
   for (const shape of normalizedShapes) {
     const entry = { chain: shape.chain, address: shape.address ?? '' }
@@ -126,11 +125,14 @@ export async function queryTokens(
   // ✅ Solana 不支持 Uniswap pools（但可以查询 Solana tokens）
   // 注意：Solana tokens 使用不同的查询方式，这里先跳过，后续可以扩展
   const nonSolanaContracts = uniqueContracts.filter(
-    (contract) => !AddressValidator.isSolana(contract.chain)
+    (contract) => !AddressValidator.isSolana(contract.chain),
   )
 
   if (nonSolanaContracts.length === 0) {
-    getLogger().debug('queryTokens: Only Solana contracts, skipping (Solana uses different query method)', context)
+    getLogger().debug(
+      'queryTokens: Only Solana contracts, skipping (Solana uses different query method)',
+      context,
+    )
     return []
   }
 
@@ -184,8 +186,8 @@ export async function queryTokens(
             batchSize,
             concurrency,
             context: {},
-          })
-        )
+          }),
+        ),
       )
       allBatchResults.push(...results)
     } else {
@@ -202,8 +204,8 @@ export async function queryTokens(
               batchSize,
               concurrency,
               context: {},
-            })
-          )
+            }),
+          ),
         )
         allBatchResults.push(...chainResults)
       }
@@ -234,32 +236,11 @@ export async function queryTokens(
             const localToken = getLocalTokenForLookup(chain, contract.address)
 
             if (localToken) {
-              // ✅ 转换为 TokenReference 格式用于 cleanTokenData
-              const tokenRef: TokenReference = {
-                id: localToken.id || '',
-                address: localToken.address || '',
-                chain: localToken.chain || chain,
-                symbol: localToken.symbol,
-                name: localToken.name,
-                decimals: localToken.decimals,
-              }
-
-              // ✅ 使用 cleanTokenData 清理和转换 token 数据
-              const cleanedToken = cleanTokenData(localToken, chain, tokenRef)
-              if (cleanedToken) {
-                const currency = currencyFromChainAndAddress(chain, contract.address)
-                const isNative = currency !== null && isNativeCurrency(currency)
-                contractToTokenMap.set(contractKey, {
-                  ...cleanedToken,
-                  id: cleanedToken.id || `${chain}:${contract.address}`,
-                  chain: cleanedToken.chain || chain,
-                  address: isNative ? TokenStandard.Native : (cleanedToken.address || undefined),
-                  decimals: cleanedToken.decimals ?? undefined,
-                  _localData: localToken,
-                } as ResolversParentTypes['Token'])
-              } else {
-                contractToTokenMap.set(contractKey, null)
-              }
+              const graphqlToken = localTokenToGraphQLParent(localToken, chain, {
+                lookupAddress: contract.address,
+                attachLocalData: true,
+              })
+              contractToTokenMap.set(contractKey, graphqlToken)
             } else {
               contractToTokenMap.set(contractKey, null)
             }
@@ -310,11 +291,10 @@ export async function queryTokens(
  */
 export async function batchQueryTokens(
   contractsArray: ContractInput[][],
-  options: TokensQueryOptions = {}
+  options: TokensQueryOptions = {},
 ): Promise<Array<Array<ResolversParentTypes['Token'] | null>>> {
   const results = await Promise.all(
-    contractsArray.map((contracts) => queryTokens(contracts, options))
+    contractsArray.map((contracts) => queryTokens(contracts, options)),
   )
   return results
 }
-

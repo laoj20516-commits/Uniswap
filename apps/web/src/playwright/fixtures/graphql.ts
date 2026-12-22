@@ -2,7 +2,10 @@
 import { test as base, type Page, type Response, type Route } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
+import { GRAPHQL_E2E_RESPONSE_TIMEOUT_MS } from 'playwright/fixtures/e2eTimeouts'
+import { captureE2eIssueTraceOnFailure } from 'playwright/utils/e2eIssueTraceSnapshot'
 import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
+import { addPlaywrightBindingInitScript } from 'utilities/src/environment/playwrightBinding'
 import { getLogger } from 'utilities/src/logger/logger'
 
 type GraphqlFixture = {
@@ -25,14 +28,61 @@ type GraphqlFixture = {
     waitForResponse: (operationName: string) => Promise<void>
   }
   interceptLongRunning: void
+  /** Captures in-app trace/issue snapshot to run diary on test failure. */
+  e2eIssueTrace: void
 }
+
+export type PlaywrightGraphqlClient = GraphqlFixture['graphql']
 
 type InterceptConfig = {
   mockPath: string
   variables?: Record<string, unknown>
 }
 
-const interceptConfigs = new Map<string, InterceptConfig>()
+/** One or more stubs per operation — variable-matched TokenWeb (UNI + USDT) can coexist. */
+const interceptConfigs = new Map<string, InterceptConfig[]>()
+
+function interceptVariablesMatch(
+  configVariables: Record<string, unknown>,
+  requestVariables: Record<string, unknown>,
+): boolean {
+  return Object.keys(configVariables).every(
+    (key) =>
+      requestVariables[key]?.toString().toLowerCase() ===
+      configVariables[key]?.toString().toLowerCase(),
+  )
+}
+
+function sameInterceptVariables(
+  a: Record<string, unknown> | undefined,
+  b: Record<string, unknown> | undefined,
+): boolean {
+  if (!a && !b) {
+    return true
+  }
+  if (!a || !b) {
+    return false
+  }
+  const aKeys = Object.keys(a)
+  const bKeys = Object.keys(b)
+  if (aKeys.length !== bKeys.length) {
+    return false
+  }
+  return aKeys.every(
+    (key) => a[key]?.toString().toLowerCase() === b[key]?.toString().toLowerCase(),
+  )
+}
+
+function getGraphqlRoutePostData(request: {
+  postData?: () => string | null
+  postDataBuffer?: () => Buffer | null
+}): string | null {
+  const buffer = request.postDataBuffer?.()
+  if (buffer && buffer.length > 0) {
+    return buffer.toString('utf-8')
+  }
+  return request.postData?.() ?? null
+}
 
 /** 与 setupProxy / `getGraphqlHttpMountPath` 一致：生产 gateway + 本地 localhost/127.0.0.1 同源 GraphQL 路径 */
 export function isPlaywrightGraphqlRequestUrl(url: string | URL): boolean {
@@ -57,12 +107,14 @@ export function isPlaywrightGraphqlRequestUrl(url: string | URL): boolean {
 }
 
 export const test = base.extend<GraphqlFixture>({
-  async graphql({ page }, use) {
-    // Enables isPlaywrightEnv() in the app (DevFlags, test-only branches).
-    await page.addInitScript(() => {
-      ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
-    })
+  page: async ({ page }, use) => {
+    // Runs for every spec using this `test` export (including merged `testWithAnvil`), not only
+    // when the `graphql` fixture is requested — required for wagmi mock auto-connect.
+    await addPlaywrightBindingInitScript(page)
+    await use(page)
+  },
 
+  async graphql({ page }, use) {
     interceptConfigs.clear()
 
     const intercept = async (
@@ -70,47 +122,73 @@ export const test = base.extend<GraphqlFixture>({
       mockPath: string,
       variables?: Record<string, unknown>,
     ) => {
-      interceptConfigs.set(operationName, { mockPath, variables })
+      const next: InterceptConfig = { mockPath, variables }
+      // Catch-all (no variables) replaces the whole list — legacy single-stub contract.
+      if (!variables) {
+        interceptConfigs.set(operationName, [next])
+        return
+      }
+      const existing = interceptConfigs.get(operationName) ?? []
+      const withoutCatchAll = existing.filter((config) => config.variables !== undefined)
+      const idx = withoutCatchAll.findIndex((config) =>
+        sameInterceptVariables(config.variables, variables),
+      )
+      if (idx >= 0) {
+        withoutCatchAll[idx] = next
+      } else {
+        withoutCatchAll.push(next)
+      }
+      interceptConfigs.set(operationName, withoutCatchAll)
     }
 
     const waitForResponse = async (operationName: string) => {
-      await page.waitForResponse((response) => {
-        if (!isPlaywrightGraphqlRequestUrl(response.request().url())) {
-          return false
-        }
-
-        const postDataBuffer = response.request().postDataBuffer?.()
-        if (!postDataBuffer) {
-          return false
-        }
-        const postData = postDataBuffer.toString('utf-8')
-        const data = JSON.parse(postData)
-        return data.operationName === operationName
-      })
+      // Match on request (postData available) then await that request's response —
+      // response-phase postDataBuffer is often empty in Playwright (false 30s timeouts).
+      const request = await page.waitForRequest(
+        (req) => {
+          if (!isPlaywrightGraphqlRequestUrl(req.url())) {
+            return false
+          }
+          const postData = getGraphqlRoutePostData(req)
+          return postDataHasOperationName(postData, operationName)
+        },
+        { timeout: GRAPHQL_E2E_RESPONSE_TIMEOUT_MS },
+      )
+      const response = await request.response()
+      if (!response) {
+        throw new Error(`GraphQL ${operationName}: request observed but response missing`)
+      }
     }
 
     const graphqlRouteHandler = async (route: Route) => {
       const request = route.request()
-      const postData = request.postData()
+      const postData = getGraphqlRoutePostData(request)
       if (!postData) {
         return route.continue()
       }
 
       try {
         const { operationName, variables } = JSON.parse(postData)
-        const config = interceptConfigs.get(operationName)
+        const configs = interceptConfigs.get(operationName) ?? []
 
-        if (config?.variables) {
-          const matches = Object.keys(config.variables).every(
-            (key) =>
-              variables[key]?.toString().toLowerCase() ===
-              config.variables?.[key]?.toString().toLowerCase(),
-          )
-          if (matches) {
-            return route.fulfill({ path: path.resolve(__dirname, config.mockPath) })
+        for (const config of configs) {
+          if (config.variables) {
+            if (
+              variables &&
+              typeof variables === 'object' &&
+              interceptVariablesMatch(config.variables, variables as Record<string, unknown>)
+            ) {
+              const mockFile = path.isAbsolute(config.mockPath)
+                ? config.mockPath
+                : path.resolve(__dirname, config.mockPath)
+              return route.fulfill({ path: mockFile })
+            }
+          } else {
+            const mockFile = path.isAbsolute(config.mockPath)
+              ? config.mockPath
+              : path.resolve(__dirname, config.mockPath)
+            return route.fulfill({ path: mockFile })
           }
-        } else if (config) {
-          return route.fulfill({ path: path.resolve(__dirname, config.mockPath) })
         }
 
         return route.continue()
@@ -131,6 +209,18 @@ export const test = base.extend<GraphqlFixture>({
     async ({ graphql }, use) => {
       graphql.intercept('PortfolioBalances', Mocks.PortfolioBalances.test_wallet)
       await use(undefined)
+    },
+    { auto: true },
+  ],
+  e2eIssueTrace: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({ page, request, baseURL }, use, testInfo) => {
+      await use(undefined)
+      const tracePath = await captureE2eIssueTraceOnFailure(page, request, testInfo, baseURL ?? '')
+      if (tracePath) {
+        // eslint-disable-next-line no-console -- E2E failure diagnostics for CI / local trace
+        getLogger().warn('graphql', 'e2eIssueTrace', 'Wrote E2E trace snapshot', { tracePath })
+      }
     },
     { auto: true },
   ],
@@ -157,14 +247,12 @@ function postDataHasOperationName(postData: string | null | undefined, name: str
  * `"operationName":"PortfolioBalances"`; Response 200 + `data.portfolios`. Pending/failed → loading UI.
  */
 export async function stubPortfolioBalancesGraphql(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
-  })
+  await addPlaywrightBindingInitScript(page)
 
   await page.route(
     (url) => isPlaywrightGraphqlRequestUrl(url),
     async (route: Route) => {
-      const postData = route.request().postData()
+      const postData = getGraphqlRoutePostData(route.request())
       if (!postData) {
         await route.continue()
         return
@@ -183,15 +271,34 @@ export async function stubPortfolioBalancesGraphql(page: Page): Promise<void> {
   )
 }
 
-/** Waits for `PortfolioBalances` GraphQL to finish with HTTP 200 (pair with `stubPortfolioBalancesGraphql`). */
-export async function waitForPortfolioBalancesResponse(page: Page): Promise<Response> {
-  return page.waitForResponse((response) => {
-    if (!isPlaywrightGraphqlRequestUrl(response.url())) {
-      return false
-    }
-    if (!postDataHasOperationName(response.request().postData(), 'PortfolioBalances')) {
-      return false
-    }
-    return response.status() === 200
-  })
+/**
+ * Waits for `PortfolioBalances` GraphQL to finish with HTTP 200 (pair with `stubPortfolioBalancesGraphql`).
+ *
+ * Match on **request** (`postData` / `postDataBuffer`), then await that request's response —
+ * same contract as `graphql.waitForResponse` above. Response-phase `request().postData()` is often
+ * empty for `route.fulfill` (GetStarted.localStub diary: PortfolioBalances 200 in network, waiter
+ * hung until test timeout).
+ */
+export async function waitForPortfolioBalancesResponse(
+  page: Page,
+  options?: { timeout?: number },
+): Promise<Response> {
+  const timeout = options?.timeout ?? GRAPHQL_E2E_RESPONSE_TIMEOUT_MS
+  const request = await page.waitForRequest(
+    (req) => {
+      if (!isPlaywrightGraphqlRequestUrl(req.url())) {
+        return false
+      }
+      return postDataHasOperationName(getGraphqlRoutePostData(req), 'PortfolioBalances')
+    },
+    { timeout },
+  )
+  const response = await request.response()
+  if (!response) {
+    throw new Error('PortfolioBalances: request observed but response missing')
+  }
+  if (response.status() !== 200) {
+    throw new Error(`PortfolioBalances: expected HTTP 200, got ${response.status()}`)
+  }
+  return response
 }

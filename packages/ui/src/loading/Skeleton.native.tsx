@@ -30,7 +30,11 @@ export function Skeleton({ children, contrast, disabled }: SkeletonProps): JSX.E
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       {
-        translateX: interpolate(xPosition.value, [0, 1], [layout ? -layout.width : 0, layout ? layout.width : 0]),
+        translateX: interpolate(
+          xPosition.value,
+          [0, 1],
+          [layout ? -layout.width : 0, layout ? layout.width : 0],
+        ),
       },
     ],
   }))
@@ -44,7 +48,9 @@ export function Skeleton({ children, contrast, disabled }: SkeletonProps): JSX.E
       <Flex
         opacity={0}
         testID="shimmer-placeholder"
-        onLayout={(event: { nativeEvent: { layout: SetStateAction<LayoutRectangle | null | undefined> } }): void => {
+        onLayout={(event: {
+          nativeEvent: { layout: SetStateAction<LayoutRectangle | null | undefined> }
+        }): void => {
           setLayout(event.nativeEvent.layout)
         }}
       >

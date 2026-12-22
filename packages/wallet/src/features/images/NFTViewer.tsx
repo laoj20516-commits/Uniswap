@@ -34,12 +34,20 @@ export function NFTViewer(props: Props): JSX.Element {
   const { t } = useTranslation()
 
   // if svgRenderingDisabled is true, use thumbnailUrl which is a PNG, otherwise use uri
-  const imageHttpUri = svgRenderingDisabled && thumbnailUrl ? thumbnailUrl : uri ? uriToHttpUrls(uri)[0] : undefined
+  const imageHttpUri =
+    svgRenderingDisabled && thumbnailUrl ? thumbnailUrl : uri ? uriToHttpUrls(uri)[0] : undefined
 
   const fallback = useMemo(() => {
     const isPlaceholderAddress = isAddress(placeholderContent)
     return (
-      <Flex centered fill aspectRatio={1} backgroundColor="$surface2" maxHeight={maxHeight ?? '100%'} p="$spacing8">
+      <Flex
+        centered
+        fill
+        aspectRatio={1}
+        backgroundColor="$surface2"
+        maxHeight={maxHeight ?? '100%'}
+        p="$spacing8"
+      >
         <Text color="$neutral2" textAlign="center" variant="subheading2">
           {isPlaceholderAddress
             ? shortenAddress(isPlaceholderAddress)
@@ -56,7 +64,9 @@ export function NFTViewer(props: Props): JSX.Element {
 
   const isGif = isGifUri(imageHttpUri)
   const formattedUri =
-    isGif && limitGIFSize ? convertGIFUriToSmallImageFormat(imageHttpUri, limitGIFSize) : imageHttpUri
+    isGif && limitGIFSize
+      ? convertGIFUriToSmallImageFormat(imageHttpUri, limitGIFSize)
+      : imageHttpUri
 
   const imageProps: ImageUriProps = {
     fallback,
@@ -85,7 +95,13 @@ export function NFTViewer(props: Props): JSX.Element {
     return fallback
   }
 
-  return <WebSvgUri autoplay={autoplay} maxHeight={squareGridView ? undefined : maxHeight} uri={imageHttpUri} />
+  return (
+    <WebSvgUri
+      autoplay={autoplay}
+      maxHeight={squareGridView ? undefined : maxHeight}
+      uri={imageHttpUri}
+    />
+  )
 }
 
 const style = StyleSheet.create({

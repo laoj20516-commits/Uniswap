@@ -33,8 +33,8 @@ export function Ticker({ itemPoint }: { itemPoint: ItemPoint<InteractiveToken> }
     const value =
       standard === TokenStandard.ERC20
         ? tokenPromoQuery.data?.token?.market?.pricePercentChange?.value ?? 0
-        : collectionPromoQuery.data?.nftCollections?.edges?.[0].node.markets?.[0]
-            .floorPricePercentChange?.value
+        : collectionPromoQuery.data?.nftCollections?.edges?.[0]?.node?.markets?.[0]
+            ?.floorPricePercentChange?.value
     return value ?? 0
   }, [
     collectionPromoQuery.data?.nftCollections?.edges,

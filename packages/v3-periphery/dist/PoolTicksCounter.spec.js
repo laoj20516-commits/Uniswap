@@ -2,13 +2,16 @@
 
 // test/PoolTicksCounter.spec.ts
 var import_hardhat = require("hardhat");
-var import_smock2 = require("@defi-wonderland/smock");
+var import_smock = require("@defi-wonderland/smock");
 
 // test/shared/expect.ts
-var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // test/PoolTicksCounter.spec.ts
 describe("PoolTicksCounter", () => {
@@ -24,7 +27,7 @@ describe("PoolTicksCounter", () => {
       PoolAbi = await import_hardhat.artifacts.readArtifact("IUniswapV3Pool");
       const poolTicksHelperFactory = await import_hardhat.ethers.getContractFactory("PoolTicksCounterTest");
       PoolTicksCounter = await poolTicksHelperFactory.deploy();
-      pool = await import_smock2.smock.fake(PoolAbi.abi);
+      pool = await import_smock.smock.fake(PoolAbi.abi);
       await pool.tickSpacing.returns(TICK_SPACING);
     });
     describe(`[Tick Spacing: ${TICK_SPACING}]: tick after is bigger`, async () => {

@@ -1,3 +1,5 @@
+import { isInvalidExplorePoolMetaPath } from 'shared-cloud/metaPathValidation'
+import { exploreUrlParamToGraphqlChain } from 'shared-cloud/cloudApiPaths'
 import {
   V2PairDocument,
   V2PairQuery,
@@ -6,16 +8,23 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Data } from './cache'
 import { getFunctionsApolloClient } from '../client'
+import { resolveAbsoluteAssetUrl } from './resolveAbsoluteAssetUrl'
 
 export default async function getPool(networkName: string, poolAddress: string, url: string) {
+  if (isInvalidExplorePoolMetaPath(networkName, poolAddress)) {
+    return undefined
+  }
+  const gqlChain = exploreUrlParamToGraphqlChain(networkName)
+  if (!gqlChain) {
+    return undefined
+  }
   const origin = new URL(url).origin
   const client = getFunctionsApolloClient(origin)
   const image = origin + '/api/image/pools/' + networkName + '/' + poolAddress
-  const uppercaseNetworkName = networkName.toUpperCase()
   const { data: v3Data } = await client.query<V3PoolQuery>({
     query: V3PoolDocument,
     variables: {
-      chain: uppercaseNetworkName,
+      chain: gqlChain,
       address: poolAddress,
     },
     errorPolicy: 'all',
@@ -23,7 +32,7 @@ export default async function getPool(networkName: string, poolAddress: string, 
   const { data: v2Data } = await client.query<V2PairQuery>({
     query: V2PairDocument,
     variables: {
-      chain: uppercaseNetworkName,
+      chain: gqlChain,
       address: poolAddress,
     },
     errorPolicy: 'all',
@@ -50,8 +59,8 @@ export default async function getPool(networkName: string, poolAddress: string, 
       token1Symbol: token1?.symbol,
       feeTier,
       protocolVersion,
-      token0Image: token0?.project?.logo?.url,
-      token1Image: token1?.project?.logo?.url,
+      token0Image: resolveAbsoluteAssetUrl(origin, token0?.project?.logo?.url),
+      token1Image: resolveAbsoluteAssetUrl(origin, token1?.project?.logo?.url),
     },
   }
   return formattedAsset

@@ -1,6 +1,6 @@
 import ms from 'ms'
 import { useCallback, useEffect, useMemo } from 'react'
-import { OnActivityUpdate } from 'state/activity/types'
+import { OnActivityUpdate, type TransactionUpdate } from 'state/activity/types'
 import { useMultichainTransactions } from 'state/transactions/hooks'
 import {
   ConfirmedTransactionDetails,
@@ -23,8 +23,58 @@ function isBridgeTransactionDetails(tx: TransactionDetails): tx is BridgeTransac
   return isBridgeTransactionInfo(tx.info)
 }
 
-type BridgeTransactionDetailsWithChainId = BridgeTransactionDetails & { chainId: UniverseChainId }
-function usePendingDepositedBridgeTransactions(): BridgeTransactionDetailsWithChainId[] {
+export type BridgeTransactionDetailsWithChainId = BridgeTransactionDetails & { chainId: UniverseChainId }
+
+const SWAP_STATUS_TO_FINALIZED_STATUS: Partial<
+  Record<SwapStatus, ConfirmedTransactionDetails['status']>
+> = {
+  [SwapStatus.SUCCESS]: TransactionStatus.Confirmed,
+  [SwapStatus.FAILED]: TransactionStatus.Failed,
+  [SwapStatus.EXPIRED]: TransactionStatus.Failed,
+  /** Tx not on chain (e.g. invalid hash or not yet indexed); show as failed so activity stops polling */
+  [SwapStatus.NOT_FOUND]: TransactionStatus.Failed,
+}
+
+export function buildBridgeTransactionUpdate(
+  fullTxDetails: BridgeTransactionDetailsWithChainId,
+  updatedStatus: ConfirmedTransactionDetails['status'],
+): TransactionUpdate {
+  const { chainId, ...original } = fullTxDetails
+  return {
+    type: 'transaction',
+    chainId,
+    original,
+    update: {
+      status: updatedStatus,
+      info: fullTxDetails.info,
+      hash: fullTxDetails.hash,
+    },
+  }
+}
+
+export function notifyBridgeSwapStatusesFromResponse(params: {
+  txs: BridgeTransactionDetailsWithChainId[]
+  swaps: { txHash?: string; status?: SwapStatus }[]
+  onActivityUpdate: OnActivityUpdate
+}): void {
+  const { txs, swaps, onActivityUpdate } = params
+  const allTxMap: Record<string, BridgeTransactionDetailsWithChainId> = {}
+  for (const tx of txs) {
+    allTxMap[tx.hash] = tx
+  }
+
+  for (const swap of swaps ?? []) {
+    const { txHash, status } = swap
+    const fullTxDetails = allTxMap[txHash ?? '']
+    const updatedStatus = status ? SWAP_STATUS_TO_FINALIZED_STATUS[status] : undefined
+    if (txHash && updatedStatus && fullTxDetails) {
+      onActivityUpdate(buildBridgeTransactionUpdate(fullTxDetails, updatedStatus))
+    }
+  }
+}
+
+type BridgeTransactionDetailsWithChainIdLocal = BridgeTransactionDetailsWithChainId
+function usePendingDepositedBridgeTransactions(): BridgeTransactionDetailsWithChainIdLocal[] {
   const multichainTransactions = useMultichainTransactions()
 
   return useMemo(
@@ -38,16 +88,6 @@ function usePendingDepositedBridgeTransactions(): BridgeTransactionDetailsWithCh
       }),
     [multichainTransactions],
   )
-}
-
-const SWAP_STATUS_TO_FINALIZED_STATUS: Partial<
-  Record<SwapStatus, ConfirmedTransactionDetails['status']>
-> = {
-  [SwapStatus.SUCCESS]: TransactionStatus.Confirmed,
-  [SwapStatus.FAILED]: TransactionStatus.Failed,
-  [SwapStatus.EXPIRED]: TransactionStatus.Failed,
-  /** Tx not on chain (e.g. invalid hash or not yet indexed); show as failed so activity stops polling */
-  [SwapStatus.NOT_FOUND]: TransactionStatus.Failed,
 }
 
 export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpdate) {
@@ -71,20 +111,14 @@ export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpd
             continue
           }
           const response = await fetchSwaps({ txHashes, chainId: tradingApiChainId })
-          for (const swap of response.swaps ?? []) {
-            const { txHash, status } = swap
-
-            const fullTxDetails = allTxMap[txHash ?? '']
-            const updatedStatus = status ? SWAP_STATUS_TO_FINALIZED_STATUS[status] : undefined
-            if (txHash && updatedStatus && fullTxDetails) {
-              onActivityUpdate({
-                type: 'transaction',
-                chainId,
-                update: { ...fullTxDetails, status: updatedStatus },
-                original: fullTxDetails,
-              })
-            }
-          }
+          const chainTxs = txHashes
+            .map((hash) => allTxMap[hash])
+            .filter((tx): tx is BridgeTransactionDetailsWithChainId => tx !== undefined)
+          notifyBridgeSwapStatusesFromResponse({
+            txs: chainTxs,
+            swaps: response.swaps ?? [],
+            onActivityUpdate,
+          })
         } catch {
           getLogger().debug(
             'bridge',

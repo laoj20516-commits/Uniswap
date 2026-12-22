@@ -403,9 +403,9 @@ describe('createProcessSwapResponse', () => {
           activeEstimate: response.gasEstimates[0],
           shadowEstimates: [],
         },
-        wrapEstimates: undefined,
       },
       swapRequestArgs: { quote: swapQuote, v4Enabled: false },
+      atomicBatch: false,
     })
   })
 

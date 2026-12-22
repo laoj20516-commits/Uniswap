@@ -1,7 +1,7 @@
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+﻿import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { MaxUint256, type Contract } from 'ethers'
 import { ethers } from 'hardhat'
-import { QuoterV2, TestERC20 } from '../typechain-types'
+import { QuoterV2, TestERC20 } from '../typechain'
 import { asDeployedContract } from './shared/asDeployedContract'
 import completeFixture from './shared/completeFixture'
 import { FeeAmount, MaxUint128 } from './shared/constants'
@@ -10,7 +10,7 @@ import { expandTo18Decimals } from './shared/expandTo18Decimals'
 import { expect } from './shared/expect'
 import { encodePath } from './shared/path'
 import { createPool, createPoolWithMultiplePositions, createPoolWithZeroTickInitialized } from './shared/quoter'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('QuoterV2', function () {
   this.timeout(40000)

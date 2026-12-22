@@ -76,8 +76,8 @@ export function ContextMenu({
             ? 'top-start' // above & to the right
             : 'top-end' // above & to the left
           : isPlacementRight
-            ? 'bottom-start' // below & to the right
-            : 'bottom-end' // below & to the left
+          ? 'bottom-start' // below & to the right
+          : 'bottom-end' // below & to the left
       }
       offset={{
         mainAxis: y + (isPlacementAbove ? -offsetY : offsetY),

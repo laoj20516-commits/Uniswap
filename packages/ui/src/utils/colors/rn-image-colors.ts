@@ -1,6 +1,5 @@
 import Vibrant from 'node-vibrant'
-import type { Palette } from 'node-vibrant/lib/color'
-import type { Swatch } from 'node-vibrant/lib/color'
+import type { Palette, Swatch } from 'node-vibrant/lib/color'
 
 type ImageColorsQuality = 'lowest' | 'low' | 'high' | 'highest' | undefined
 

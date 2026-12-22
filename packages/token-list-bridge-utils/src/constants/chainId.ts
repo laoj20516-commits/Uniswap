@@ -1,28 +1,34 @@
-export enum ChainId {
-  MAINNET = 1,
-  RINKEBY = 4,
+import { ChainId } from '@laotl5342/sdk-core'
 
-  ARBITRUM_ONE = 42161,
-  ARBITRUM_RINKEBY = 421611,
+export { ChainId }
 
-  OPTIMISM = 10,
-  OPTIMISTIC_KOVAN = 69,
+/** L2 chains passed to `chainify()` / `buildList()` — keep in sync with `index.ts` `chainify`. */
+export const CHAINIFY_L2_CHAIN_IDS = [
+  ChainId.POLYGON,
+  ChainId.ARBITRUM_ONE,
+  ChainId.OPTIMISM,
+  ChainId.CELO,
+  ChainId.BNB,
+  ChainId.AVALANCHE,
+  ChainId.BASE,
+  ChainId.UNICHAIN,
+  ChainId.SONEIUM,
+  ChainId.MONAD,
+] as const
 
-  POLYGON = 137,
-  POLYGON_MUMBAI = 80001,
+/** Chains with local_mappings JSON + mapping providers (same set as chainify today). */
+export const CHAINS_WITH_MAPPING_PROVIDERS = [...CHAINIFY_L2_CHAIN_IDS] as const
 
-  CELO = 42220,
-  CELO_ALFAJORES = 44787,
-
-  BNB = 56,
-
-  AVALANCHE = 43114,
-
-  BASE = 8453,
-
-  UNICHAIN = 130,
-
-  SONEIUM = 1868,
-
-  MONAD = 143,
-}
+/** Basenames under `src/local_mappings/` that are officially supported (no blast/zora/etc.). */
+export const OFFICIAL_LOCAL_MAPPING_BASENAMES = [
+  'arbitrum',
+  'avax',
+  'base',
+  'bnb',
+  'celo',
+  'monad',
+  'optimism',
+  'polygon',
+  'soneium',
+  'unichain',
+] as const

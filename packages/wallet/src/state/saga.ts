@@ -8,38 +8,48 @@ import {
   sendTokenSaga,
   sendTokenSagaName,
 } from 'wallet/src/features/transactions/send/sendTokenSaga'
-import { SagaState } from 'wallet/src/utils/saga'
+import { type MonitoredSagaDefinition, SagaState } from 'wallet/src/utils/saga'
+
+export type { MonitoredSaga, MonitoredSagaDefinition } from 'wallet/src/utils/saga'
 
 // Sagas that are spawned at startup
 const walletSagas = [initProviders, notificationWatcher] as const
 
-export interface MonitoredSaga {
-  // TODO(MOB-645): Add more specific types
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any
-}
-
 export type MonitoredSagaReducer = Reducer<Record<string, SagaState>>
 
-export function getMonitoredSagaReducers(monitoredSagas: Record<string, MonitoredSaga>): MonitoredSagaReducer {
+/**
+ * Preserves each entry's concrete `actions.trigger` payload type in the registry literal.
+ * For typed dispatch, import saga actions directly (e.g. `sendTokenActions`); dynamic lookup
+ * by string (e.g. `useSagaStatus`) only sees shared saga fields.
+ */
+export function defineMonitoredSagaRegistry<const T>(registry: T): T {
+  return registry
+}
+
+export function getMonitoredSagaReducers<
+  const T extends Record<string, Pick<MonitoredSagaDefinition, 'reducer'>>,
+>(monitoredSagas: T): MonitoredSagaReducer {
   return combineReducers(
-    Object.keys(monitoredSagas).reduce((acc: { [name: string]: Reducer<SagaState> }, sagaName: string) => {
-      // Safe non-null assertion because key `sagaName` comes from `Object.keys(monitoredSagas)`
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      acc[sagaName] = monitoredSagas[sagaName]!.reducer
-      return acc
-    }, {}),
+    Object.keys(monitoredSagas).reduce(
+      (acc: { [name: string]: Reducer<SagaState> }, sagaName: string) => {
+        // Safe non-null assertion because key `sagaName` comes from `Object.keys(monitoredSagas)`
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        acc[sagaName] = monitoredSagas[sagaName]!.reducer
+        return acc
+      },
+      {},
+    ),
   )
 }
 
-export const walletMonitoredSagas: Record<string, MonitoredSaga> = {
+export const walletMonitoredSagas = defineMonitoredSagaRegistry({
   [sendTokenSagaName]: {
     name: sendTokenSagaName,
     wrappedSaga: sendTokenSaga,
     reducer: sendTokenReducer,
     actions: sendTokenActions,
   },
-}
+})
 
 export function* rootWalletSaga() {
   for (const s of walletSagas) {

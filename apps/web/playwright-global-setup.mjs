@@ -1,90 +1,139 @@
 /**
- * Playwright globalSetup：仅 Anvil :8545（PLAYWRIGHT_SKIP_ANVIL 跳过）。
- * 后端由 playwright.config.ts 的 webServer 拉起，stdout/stderr 会打到当前终端，便于边跑边看。
+ * Playwright globalSetup：manual-server health probes when SKIP_* is set.
+ * Anvil :8545 is started by the first webServer entry (playwright/start-anvil-e2e.mjs) so it
+ * binds before backend/frontend plugins — not here (plugin setup runs before globalSetup).
  */
-import { spawn } from 'node:child_process'
-import fsPromises from 'node:fs/promises'
-import net from 'node:net'
+import { chromium } from '@playwright/test'
+import dotenv from 'dotenv'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  probeHttpOk,
+  resolveBackendHealthUrl,
+  resolvePlaywrightFrontendBaseURL,
+  resolvePlaywrightFrontendReadyUrl,
+  resolvePlaywrightWebServerAnvilTimeoutMs,
+  resolveAnvilE2eReadyUrl,
+} from './playwright/resolve-e2e-urls.mjs'
+import { ensurePlaywrightLoopbackBypassesProxy } from './playwright/e2e-local-proxy-bypass.mjs'
+import { ensurePlaywrightRunDiaryInitialized } from './playwright/run-diary.cjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-/** 供 run-anvil-fork.mjs 定位 .env.defaults（不依赖子进程 cwd / Playwright 工作目录） */
 const monorepoRoot = path.resolve(__dirname, '..', '..')
 
-const ANVIL_HOST = '127.0.0.1'
-const ANVIL_PORT = 8545
-const ANVIL_START_TIMEOUT_MS = 120000
-
-const anvilPidPath = path.join(__dirname, 'test-results', '.playwright-anvil-pid')
-
-function portOpen(host, port) {
-  return new Promise((resolve) => {
-    const socket = net.createConnection({ host, port }, () => {
-      socket.end()
-      resolve(true)
-    })
-    socket.on('error', () => resolve(false))
-  })
+if (process.env.CI !== 'true') {
+  dotenv.config({ path: path.join(monorepoRoot, '.env.defaults'), override: false })
+  dotenv.config({ path: path.join(monorepoRoot, '.env'), override: true })
+  dotenv.config({ path: path.join(monorepoRoot, '.env.local'), override: true })
 }
+ensurePlaywrightLoopbackBypassesProxy()
 
-/**
- * @param {{ exitCode: number | null; signalCode: NodeJS.Signals | null; pid?: number }} child
- */
-async function waitForAnvil(child) {
-  const deadline = Date.now() + ANVIL_START_TIMEOUT_MS
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null || child.signalCode !== null) {
+const envBaseURL = (
+  process.env.REACT_APP_DOMAIN ||
+  process.env.DOMAIN ||
+  'http://127.0.0.1:3000'
+).replace(/\/$/, '')
+
+const MANUAL_SERVER_PROBE_MS = 15_000
+const PLAYWRIGHT_E2E_FRONTEND_START =
+  'yarn workspace @uniswap/interface playwright:e2e:frontend  (REACT_APP_PLAYWRIGHT_E2E=1 + mock connector + diagnostics hook)'
+
+async function assertPlaywrightE2eFrontendBundle(frontendURL) {
+  const browser = await chromium.launch({ headless: true })
+  try {
+    const page = await browser.newPage()
+    await page.addInitScript(() => {
+      globalThis.__playwright__binding__ = true
+    })
+    await page.goto(`${frontendURL}/swap?eagerlyConnect=false`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    })
+    const hasHook = await page.evaluate(
+      () =>
+        typeof globalThis.__playwrightReadWagmiConnectDiagnostics__ === 'function' &&
+        typeof globalThis.__playwrightReadE2eTraces__ === 'function',
+    )
+    if (!hasHook) {
       throw new Error(
-        `[playwright-global-setup] run-anvil-fork.mjs exited before Anvil listened (pid=${child.pid}, code=${child.exitCode}, signal=${child.signalCode}). ` +
-          `Check: Foundry anvil installed (anvil --version), ANVIL_PATH, ANVIL_FORK_URL / QuickNode / ETH_RPC_URL in .env.defaults. ` +
-          `Run manually: node scripts/run-anvil-fork.mjs mainnet --pinned`,
+        `[playwright-global-setup] Frontend at ${frontendURL} is reachable but missing Playwright E2E bundle (diagnostics hook).\n` +
+          `  Do not use plain \`yarn start\` for wallet E2E — mock connector and wagmi diagnostics require compile-time env.\n` +
+          `  Start: ${PLAYWRIGHT_E2E_FRONTEND_START}\n` +
+          `  Or unset PLAYWRIGHT_SKIP_WEB_SERVER to let Playwright start the E2E frontend webServer.`,
       )
     }
-    if (await portOpen(ANVIL_HOST, ANVIL_PORT)) {
-      return
-    }
-    await new Promise((r) => setTimeout(r, 400))
+    console.log('[playwright-global-setup] Playwright E2E frontend bundle OK (wagmi + trace diagnostics hooks present)')
+  } finally {
+    await browser.close()
   }
-  throw new Error(
-    `[playwright-global-setup] Anvil did not accept connections on ${ANVIL_HOST}:${ANVIL_PORT} within ${ANVIL_START_TIMEOUT_MS}ms. ` +
-      `If run-anvil-fork is still running, fork RPC may be slow or blocked; otherwise see logs above. ` +
-      `Skip Anvil tests: PLAYWRIGHT_SKIP_ANVIL=1`,
-  )
+}
+
+async function assertAnvilPreparedForE2e() {
+  const skipAnvil =
+    process.env.PLAYWRIGHT_SKIP_ANVIL === '1' || process.env.PLAYWRIGHT_SKIP_ANVIL === 'true'
+  if (skipAnvil) {
+    return
+  }
+  const readyUrl = resolveAnvilE2eReadyUrl()
+  const timeoutMs = resolvePlaywrightWebServerAnvilTimeoutMs()
+  const ok = await probeHttpOk(readyUrl, timeoutMs)
+  if (!ok) {
+    throw new Error(
+      `[playwright-global-setup] Anvil prepare not ready at ${readyUrl}.\n` +
+        '  Wallet prepare (fund + Permit2 snapshot) must finish before swap E2E.\n' +
+        '  If logs show `prepareAnvilTestWallets failed` / `historical state ... is not available`, upstream fork RPC lacks archive at the pinned block — Anvil will try the next fork-url.\n' +
+        '  Restart: yarn workspace @uniswap/interface playwright:cleanup && yarn workspace @uniswap/interface playwright:test:permit2',
+    )
+  }
+  console.log('[playwright-global-setup] Anvil prepare ready at', readyUrl)
+}
+
+async function assertManualServersReachable() {
+  const skipWebServer =
+    process.env.PLAYWRIGHT_SKIP_WEB_SERVER === '1' || process.env.PLAYWRIGHT_SKIP_WEB_SERVER === 'true'
+  const skipBackend =
+    process.env.PLAYWRIGHT_SKIP_BACKEND === '1' || process.env.PLAYWRIGHT_SKIP_BACKEND === 'true'
+
+  if (skipWebServer) {
+    const frontendURL = resolvePlaywrightFrontendBaseURL(true, envBaseURL)
+    const frontendReadyUrl = resolvePlaywrightFrontendReadyUrl(frontendURL)
+    const ok = await probeHttpOk(frontendReadyUrl, MANUAL_SERVER_PROBE_MS)
+    if (!ok) {
+      throw new Error(
+        `[playwright-global-setup] Frontend stack not ready at ${frontendReadyUrl} (PLAYWRIGHT_SKIP_WEB_SERVER=1).\n` +
+          `  webpack may be up while backend :4000 is still starting — wait for GET ${frontendReadyUrl} → 200.\n` +
+          `  Start: ${PLAYWRIGHT_E2E_FRONTEND_START}\n` +
+          `  Or unset PLAYWRIGHT_SKIP_WEB_SERVER to let Playwright start the E2E frontend webServer.`,
+      )
+    }
+    console.log('[playwright-global-setup] Frontend stack ready at', frontendReadyUrl)
+    await assertPlaywrightE2eFrontendBundle(frontendURL)
+  }
+
+  if (skipBackend) {
+    const healthUrl = resolveBackendHealthUrl()
+    const ok = await probeHttpOk(healthUrl, MANUAL_SERVER_PROBE_MS)
+    if (!ok) {
+      throw new Error(
+        `[playwright-global-setup] Backend not reachable at ${healthUrl} (PLAYWRIGHT_SKIP_BACKEND=1).\n` +
+          `  Start: yarn workspace backend dev:lean\n` +
+          `  Or unset PLAYWRIGHT_SKIP_BACKEND to let Playwright start the backend.`,
+      )
+    }
+    console.log('[playwright-global-setup] Backend reachable at', healthUrl)
+  }
 }
 
 export default async function globalSetup() {
-  const skip =
-    process.env.PLAYWRIGHT_SKIP_ANVIL === '1' || process.env.PLAYWRIGHT_SKIP_ANVIL === 'true'
-  if (skip) {
-    console.log('[playwright-global-setup] PLAYWRIGHT_SKIP_ANVIL: not starting Anvil')
-    return
+  await assertAnvilPreparedForE2e()
+  await assertManualServersReachable()
+  const diary = ensurePlaywrightRunDiaryInitialized()
+  if (diary?.runDir) {
+    return {
+      env: {
+        PLAYWRIGHT_RUN_DIR: diary.runDir,
+      },
+    }
   }
-
-  if (await portOpen(ANVIL_HOST, ANVIL_PORT)) {
-    console.log('[playwright-global-setup] Anvil already listening on', `${ANVIL_HOST}:${ANVIL_PORT}`)
-    return
-  }
-
-  const script = path.join(__dirname, 'scripts', 'run-anvil-fork.mjs')
-  // 必须 inherit：run-anvil-fork.mjs 里 anvil 使用 stdio:'inherit'。若此处为 ignore，Windows 上子进程无有效 tty/管道，anvil 常起不来或立刻退出。
-  const child = spawn(process.execPath, [script, 'mainnet', '--pinned'], {
-    cwd: __dirname,
-    stdio: 'inherit',
-    detached: true,
-    windowsHide: true,
-    env: { ...process.env, UNISWAP_MONOREPO_ROOT: monorepoRoot },
-  })
-
-  child.on('error', (err) => {
-    console.error('[playwright-global-setup] Failed to spawn Anvil:', err.message)
-  })
-
-  child.unref()
-
-  await fsPromises.mkdir(path.dirname(anvilPidPath), { recursive: true })
-  await fsPromises.writeFile(anvilPidPath, String(child.pid), 'utf8')
-
-  await waitForAnvil(child)
-  console.log('[playwright-global-setup] Started Anvil via run-anvil-fork.mjs (pid', child.pid, ')')
+  return undefined
 }

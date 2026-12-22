@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { flushSync } from 'react-dom'
 import { ParsedWarnings } from 'uniswap/src/components/modals/WarningModal/types'
 import { AuthTrigger } from 'uniswap/src/features/auth/types'
 import { TransactionScreen } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModalContext'
@@ -77,7 +78,12 @@ export function useCreateSwapReviewCallbacks(ctx: {
   const onSuccess = useCallback(() => {
     // On interface, the swap component stays mounted; after swap we reset the form to avoid showing the previous values.
     if (isInterface) {
-      updateSwapForm({ exactAmountFiat: undefined, exactAmountToken: '', isSubmitting: false, showPendingUI: false })
+      updateSwapForm({
+        exactAmountFiat: undefined,
+        exactAmountToken: '',
+        isSubmitting: false,
+        showPendingUI: false,
+      })
       setScreen(TransactionScreen.Form)
     }
     onClose?.()
@@ -101,7 +107,15 @@ export function useCreateSwapReviewCallbacks(ctx: {
         setSteps,
         getSwapTxContext,
       }),
-    [getExecuteSwapService, onSuccess, onFailure, onPending, setCurrentStep, setSteps, getSwapTxContext],
+    [
+      getExecuteSwapService,
+      onSuccess,
+      onFailure,
+      onPending,
+      setCurrentStep,
+      setSteps,
+      getSwapTxContext,
+    ],
   )
 
   const submitTransaction = useCallback(() => {
@@ -122,7 +136,15 @@ export function useCreateSwapReviewCallbacks(ctx: {
   ])
 
   const onSwapButtonClick = useCallback(async () => {
-    updateSwapForm({ isSubmitting: true })
+    // WEB-3854: `useAcceptedTrade` must see `isSubmitting` before quote refresh can dispatch
+    // `interruptTransactionFlow` and cancel the saga before the first wallet RPC.
+    if (isInterface) {
+      flushSync(() => {
+        updateSwapForm({ isSubmitting: true })
+      })
+    } else {
+      updateSwapForm({ isSubmitting: true })
+    }
 
     if (authTrigger) {
       await authTrigger({

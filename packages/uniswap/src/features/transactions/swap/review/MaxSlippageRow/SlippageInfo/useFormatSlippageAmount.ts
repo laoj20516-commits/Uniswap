@@ -18,7 +18,9 @@ export function useFormatSlippageAmount(trade: TradeWithSlippage): string {
       type: NumberType.TokenTx,
     })
     const tokenSymbol =
-      trade.tradeType === TradeType.EXACT_INPUT ? trade.outputAmount.currency.symbol : trade.inputAmount.currency.symbol
+      trade.tradeType === TradeType.EXACT_INPUT
+        ? trade.outputAmount.currency.symbol
+        : trade.inputAmount.currency.symbol
 
     return `${amount} ${tokenSymbol}`
   }, [trade, formatCurrencyAmount])

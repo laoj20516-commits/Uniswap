@@ -24,12 +24,21 @@ type AssetChanges = NonNullable<
 export default function parseBridgingTransaction(
   transaction: NonNullable<TransactionListQueryResponse>,
 ): BridgeTransactionInfo | undefined {
-  if (transaction.details && transaction.details.__typename !== TransactionDetailsType.Transaction) {
+  if (
+    transaction.details &&
+    transaction.details.__typename !== TransactionDetailsType.Transaction
+  ) {
     return undefined
   }
 
-  const outTokenTransfer = findTokenTransfer(transaction.details.assetChanges, TransactionDirection.Out)
-  const inTokenTransfer = findTokenTransfer(transaction.details.assetChanges, TransactionDirection.In)
+  const outTokenTransfer = findTokenTransfer(
+    transaction.details.assetChanges,
+    TransactionDirection.Out,
+  )
+  const inTokenTransfer = findTokenTransfer(
+    transaction.details.assetChanges,
+    TransactionDirection.In,
+  )
 
   const outChainId = fromGraphQLChain(outTokenTransfer?.asset.chain)
   const inChainId = fromGraphQLChain(inTokenTransfer?.asset.chain)
@@ -42,15 +51,15 @@ export default function parseBridgingTransaction(
     outTokenTransfer.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(outChainId)
       : outTokenTransfer.asset.address
-        ? buildCurrencyId(outChainId, outTokenTransfer.asset.address)
-        : undefined
+      ? buildCurrencyId(outChainId, outTokenTransfer.asset.address)
+      : undefined
 
   const inCurrencyId =
     inTokenTransfer.tokenStandard === TokenStandard.Native
       ? buildNativeCurrencyId(inChainId)
       : inTokenTransfer.asset.address
-        ? buildCurrencyId(inChainId, inTokenTransfer.asset.address)
-        : undefined
+      ? buildCurrencyId(inChainId, inTokenTransfer.asset.address)
+      : undefined
 
   if (!outCurrencyId || !inCurrencyId) {
     return undefined
@@ -82,7 +91,10 @@ export default function parseBridgingTransaction(
   }
 }
 
-function findTokenTransfer(assetChanges: AssetChanges, direction: TransactionDirection): TokenTransfer | undefined {
+function findTokenTransfer(
+  assetChanges: AssetChanges,
+  direction: TransactionDirection,
+): TokenTransfer | undefined {
   return assetChanges.find(
     (t): t is Extract<TokenTransfer, { __typename: 'TokenTransfer' }> =>
       t?.__typename === 'TokenTransfer' && t.direction === direction,

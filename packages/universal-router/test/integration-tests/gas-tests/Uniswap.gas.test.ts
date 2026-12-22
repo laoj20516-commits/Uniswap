@@ -1,26 +1,13 @@
 import type { Contract } from '@ethersproject/contracts'
-import { CurrencyAmount, Ether, Percent, Token, TradeType } from '@uniswap/sdk-core'
-import { Route as V2RouteSDK, Pair } from '@laotl5342/v2-sdk'
-import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
-import { SwapRouter, Trade } from '@uniswap/router-sdk'
 import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
-import deployUniversalRouter from '../shared/deployUniversalRouter'
-import { getPermitBatchSignature } from '../shared/protocolHelpers/permit2'
-import {
-  makePair,
-  expandTo18Decimals,
-  pool_DAI_WETH,
-  pool_DAI_USDC,
-  pool_USDC_WETH,
-  pool_USDC_USDT,
-  pool_WETH_USDT,
-  encodePathExactOutput,
-  encodePathExactInput,
-} from '../shared/swapRouter02Helpers'
+import { Pair, Route as V2RouteSDK } from '@laotl5342/v2-sdk'
+import { Route as V3RouteSDK } from '@laotl5342/v3-sdk'
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { SwapRouter, Trade } from '@uniswap/router-sdk'
+import { CurrencyAmount, Ether, Percent, Token, TradeType } from '@uniswap/sdk-core'
 import { BigNumber, BigNumberish } from 'ethers'
-import { IPermit2, UniversalRouter } from '../../../typechain'
-import { abi as TOKEN_ABI } from '../../artifacts-stub/ERC20'
-import { approveAndExecuteSwapRouter02, resetFork, WETH, DAI, USDC, USDT, PERMIT2 } from '../shared/mainnetForkHelpers'
+import hre, { ethers } from 'hardhat'
+import { IPermit2, UniversalRouter } from '../../typechain'
 import {
   ADDRESS_THIS,
   ALICE_ADDRESS,
@@ -34,12 +21,32 @@ import {
   SOURCE_MSG_SENDER,
   SOURCE_ROUTER,
 } from '../shared/constants'
+import deployUniversalRouter from '../shared/deployUniversalRouter'
 import { expandTo18DecimalsBN, expandTo6DecimalsBN } from '../shared/helpers'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
-import hre from 'hardhat'
-import { RoutePlanner, CommandType } from '../shared/planner'
-const ethers = (hre as any).ethers as { getSigner: (a: string) => Promise<SignerWithAddress>; getSigners: () => Promise<SignerWithAddress[]>; Contract: new (address: string, abi: unknown[], signer?: unknown) => Contract }
-
+import {
+  approveAndExecuteSwapRouter02,
+  DAI,
+  PERMIT2,
+  resetFork,
+  seedMainnetTestBalances,
+  TOKEN_ABI,
+  USDC,
+  USDT,
+  WETH,
+} from '../shared/mainnetForkHelpers'
+import { CommandType, RoutePlanner } from '../shared/planner'
+import { getPermitBatchSignature } from '../shared/protocolHelpers/permit2'
+import {
+  encodePathExactInput,
+  encodePathExactOutput,
+  expandTo18Decimals,
+  makePair,
+  pool_DAI_USDC,
+  pool_DAI_WETH,
+  pool_USDC_USDT,
+  pool_USDC_WETH,
+  pool_WETH_USDT,
+} from '../shared/swapRouter02Helpers'
 describe('Uniswap Gas Tests', () => {
   let alice: SignerWithAddress
   let bob: SignerWithAddress
@@ -70,9 +77,10 @@ describe('Uniswap Gas Tests', () => {
     pair_DAI_USDC = await makePair(bob, DAI, USDC)
     pair_USDC_WETH = await makePair(bob, USDC, WETH)
 
-    // alice gives bob some tokens
-    await daiContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100000))
-    await wethContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100))
+    await seedMainnetTestBalances(bob, {
+      dai: expandTo18DecimalsBN(100000),
+      weth: expandTo18DecimalsBN(100),
+    })
 
     // Bob max-approves the permit2 contract to access his DAI and WETH
     await daiContract.connect(bob).approve(permit2.address, MAX_UINT)

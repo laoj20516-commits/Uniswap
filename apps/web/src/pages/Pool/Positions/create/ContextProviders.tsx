@@ -1,7 +1,11 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
+import type { HookEntry } from '@uniswap/client-liquidity/dist/uniswap/liquidity/v2/types_pb'
 import { FeeTierSearchModal } from 'components/Liquidity/FeeTierSearchModal'
 import { useCreatePositionDependentAmountFallback } from 'components/Liquidity/hooks/useDependentAmountFallback'
 import { DepositState } from 'components/Liquidity/types'
+import { HookSearchModal } from 'features/Liquidity/HookSearchModal'
+import { useSyncHookToUrl } from 'features/Liquidity/Create/hooks/useLiquidityUrlState'
+import { useRecommendedHookPrefill } from 'features/Liquidity/Create/hooks/useRecommendedPermissionedHook'
 import {
   CreatePositionContext,
   CreateTxContext,
@@ -27,6 +31,11 @@ import {
   PriceRangeState,
 } from 'pages/Pool/Positions/create/types'
 import {
+  applySelectedHookAddress,
+  clearHookLifecycle,
+  shouldClearHookOnTokenChainChange,
+} from 'pages/Pool/Positions/create/hookLifecycle'
+import {
   generateAddLiquidityApprovalParams,
   generateCreateCalldataQueryParams,
   generateCreatePositionTxRequest,
@@ -36,6 +45,8 @@ import { PositionField } from 'types/position'
 import { useAccountMeta, useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { useCheckLpApprovalQuery } from 'uniswap/src/data/apiClients/tradingApi/useCheckLpApprovalQuery'
 import { useCreateLpPositionCalldataQuery } from 'uniswap/src/data/apiClients/tradingApi/useCreateLpPositionCalldataQuery'
+import type { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { isUniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { useTransactionGasFee, useUSDCurrencyAmountOfGasFee } from 'uniswap/src/features/gas/hooks'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
@@ -47,6 +58,7 @@ import {
 } from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { getLogger } from 'utilities/src/logger/logger'
+import { usePrevious } from 'utilities/src/react/hooks'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 export function CreatePositionContextProvider({
@@ -66,6 +78,8 @@ export function CreatePositionContextProvider({
   >()
   const derivedPositionInfo = useDerivedPositionInfo(positionState)
   const [feeTierSearchModalOpen, setFeeTierSearchModalOpen] = useState(false)
+  const [hookSearchModalOpen, setHookSearchModalOpen] = useState(false)
+  const [selectedHookEntry, setSelectedHookEntry] = useState<HookEntry | undefined>(undefined)
   const [dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData] =
     useState<DynamicFeeTierSpeedbumpData>({
       open: false,
@@ -77,6 +91,8 @@ export function CreatePositionContextProvider({
       ...DEFAULT_POSITION_STATE,
       ...initialState,
     })
+    setSelectedHookEntry(undefined)
+    setHookSearchModalOpen(false)
     setStep(PositionFlowStep.SELECT_TOKENS_AND_FEE_TIER)
   }, [initialState])
 
@@ -89,6 +105,43 @@ export function CreatePositionContextProvider({
       }))
     }
   }, [initialState.currencyInputs])
+
+  const tokenChainId =
+    positionState.currencyInputs[PositionField.TOKEN0]?.chainId ??
+    positionState.currencyInputs[PositionField.TOKEN1]?.chainId
+  const previousTokenChainId = usePrevious(tokenChainId)
+
+  useEffect(() => {
+    if (shouldClearHookOnTokenChainChange(previousTokenChainId, tokenChainId)) {
+      setSelectedHookEntry(undefined)
+      setPositionState((prevState) => clearHookLifecycle(prevState))
+    }
+  }, [previousTokenChainId, tokenChainId])
+
+  useSyncHookToUrl(positionState.hook)
+
+  const hookChainId = isUniverseChainId(tokenChainId)
+    ? (tokenChainId as UniverseChainId)
+    : undefined
+
+  const onSelectRegisteredHook = useCallback((entry: HookEntry) => {
+    setSelectedHookEntry(entry)
+    setPositionState((prevState) => applySelectedHookAddress(prevState, entry.address))
+  }, [])
+
+  const onSelectHookAddress = useCallback((address: string) => {
+    setSelectedHookEntry(undefined)
+    setPositionState((prevState) => applySelectedHookAddress(prevState, address))
+  }, [])
+
+  useRecommendedHookPrefill({
+    tokenA: positionState.currencyInputs[PositionField.TOKEN0],
+    tokenB: positionState.currencyInputs[PositionField.TOKEN1],
+    protocolVersion: positionState.protocolVersion,
+    hook: positionState.hook,
+    urlHook: initialState.hook,
+    setPositionState,
+  })
 
   return (
     <CreatePositionContext.Provider
@@ -105,11 +158,23 @@ export function CreatePositionContextProvider({
         setFeeTierSearchModalOpen,
         dynamicFeeTierSpeedbumpData,
         setDynamicFeeTierSpeedbumpData,
+        hookSearchModalOpen,
+        setHookSearchModalOpen,
+        selectedHookEntry,
+        setSelectedHookEntry,
       }}
     >
       {children}
       <FeeTierSearchModal />
       <DynamicFeeTierSpeedbump />
+      <HookSearchModal
+        isOpen={hookSearchModalOpen}
+        onClose={() => setHookSearchModalOpen(false)}
+        onSelectHook={onSelectRegisteredHook}
+        onSelectAddress={onSelectHookAddress}
+        chainId={hookChainId}
+        selectedHook={positionState.hook}
+      />
     </CreatePositionContext.Provider>
   )
 }
@@ -134,12 +199,25 @@ export function PriceRangeContextProvider({ children }: { children: React.ReactN
   }, [fullRange])
 
   useEffect(() => {
-    // When the price is inverted, reset the state so that LiquidityChartRangeInput can redraw the default range if needed.
+    // When the price is inverted, reset so D3 can redraw defaults (clear ticks + price strings).
     setPriceRangeState((prevState) => {
       if (prevState.fullRange) {
-        return { ...prevState, fullRange, minPrice: '', maxPrice: '' }
-      } else {
-        return { ...prevState, fullRange: false, minPrice: undefined, maxPrice: undefined }
+        return {
+          ...prevState,
+          fullRange,
+          minPrice: '',
+          maxPrice: '',
+          minTick: undefined,
+          maxTick: undefined,
+        }
+      }
+      return {
+        ...prevState,
+        fullRange: false,
+        minPrice: undefined,
+        maxPrice: undefined,
+        minTick: undefined,
+        maxTick: undefined,
       }
     })
   }, [priceRangeState.priceInverted, fullRange])

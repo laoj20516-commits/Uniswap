@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   V2DutchOrderReactor,
   V2DutchOrderReactorInterface,
-} from "../V2DutchOrderReactor.js";
+} from "../V2DutchOrderReactor";
 
 const _abi = [
   {

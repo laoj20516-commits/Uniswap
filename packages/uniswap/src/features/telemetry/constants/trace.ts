@@ -79,6 +79,7 @@ export const ModalName = {
   HiddenNFTInfoModal: 'hidden-nft-info-modal',
   HiddenTokenInfoModal: 'hidden-token-info-modal',
   Hook: 'hook',
+  HookSearch: 'hook-search-modal',
   KoreaCexTransferInfoModal: 'korea-cex-transfer-info-modal',
   LanguageSelector: 'language-selector-modal',
   Legal: 'legal',
@@ -220,7 +221,7 @@ export const ElementName = {
   ChainAvalanche: 'chain-avalanche',
   ChainBase: 'chain-base',
   ChainBlast: 'chain-blast',
-  ChainMonadTestnet: 'chain-monad-testnet',
+  ChainMonad: 'chain-monad',
   ChainSoneium: 'chain-soneium',
   ChainWorldChain: 'chain-world-chain',
   ChainZora: 'chain-zora',
@@ -372,6 +373,7 @@ export const InterfacePageNameLocal = {
   MigrateV2: 'migrate-v2-page',
   MigrateV2Pair: 'migrate-v2-pair-page',
   MigrateV3: 'migrate-v3-page',
+  ExtensionPasskeySignInPage: 'extension-passkey-sign-in-page',
 }
 
 export type InterfacePageNameType =

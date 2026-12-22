@@ -12,6 +12,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import { usePrevious } from 'utilities/src/react/hooks'
 
 export enum Page {
   GetStarted = 0,
@@ -35,9 +36,18 @@ export function GetTheAppModal() {
   const accountDrawer = useAccountDrawer()
 
   const [unitag, setUnitag] = useState('')
+  const wasOpen = usePrevious(isOpen)
+  // Seed the entry page only when the modal opens. Resetting on every `initialPage` change
+  // (Statsig / feature-flag flicker) unmounts ChooseUnitag mid-flow via AnimateTransition and
+  // aborts in-flight `/api/unitags/username` checks (net::ERR_ABORTED in Playwright).
   useEffect(() => {
-    setPage(initialPage)
-  }, [initialPage, setPage])
+    if (isOpen && !wasOpen) {
+      if (page === Page.ChooseUnitag || page === Page.PasskeyGeneration) {
+        return
+      }
+      setPage(initialPage)
+    }
+  }, [isOpen, wasOpen, initialPage, page, setPage])
 
   return (
     <Modal

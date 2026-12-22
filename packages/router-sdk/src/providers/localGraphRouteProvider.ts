@@ -1,10 +1,12 @@
 import { Currency, CurrencyAmount, Token, TradeType } from '@laotl5342/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
 import { Pool } from '@laotl5342/v3-sdk'
+import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { MixedRouteTrade } from '../entities/mixedRoute/trade.js'
 import type { IRouteProvider } from '../alphaRouter.js'
 
-export type LocalGraphPool = Pair | Pool
+/** Local adjacency graph pools: V2 pairs, V3 pools, and V4 pools (mixed routes). */
+export type LocalGraphPool = Pair | Pool | V4Pool
 
 type TokenAddress = string
 
@@ -136,8 +138,8 @@ export class LocalGraphRouteProvider implements IRouteProvider {
     const scored: ScoredPool[] = []
 
     for (const pool of pools) {
-      const token0Address = normalizeAddress(pool.token0.address)
-      const token1Address = normalizeAddress(pool.token1.address)
+      const token0Address = normalizeAddress(poolTokenAddress(pool.token0))
+      const token1Address = normalizeAddress(poolTokenAddress(pool.token1))
       const forward = scoreEdge(token0Address, token1Address, fromInput, fromOutput)
       const reverse = scoreEdge(token1Address, token0Address, fromInput, fromOutput)
       const bestScore = Math.min(forward, reverse)
@@ -191,12 +193,16 @@ function bfsDepths(
   return depths
 }
 
+function poolTokenAddress(token: Currency | Token): string {
+  return token.wrapped.address
+}
+
 function buildAdjacency(pools: readonly LocalGraphPool[]): Map<TokenAddress, Set<TokenAddress>> {
   const adjacency = new Map<TokenAddress, Set<TokenAddress>>()
 
   for (const pool of pools) {
-    const token0Address = normalizeAddress(pool.token0.address)
-    const token1Address = normalizeAddress(pool.token1.address)
+    const token0Address = normalizeAddress(poolTokenAddress(pool.token0))
+    const token1Address = normalizeAddress(poolTokenAddress(pool.token1))
 
     const token0Neighbors = adjacency.get(token0Address) ?? new Set<TokenAddress>()
     token0Neighbors.add(token1Address)
@@ -239,6 +245,9 @@ function dedupePools(pools: readonly LocalGraphPool[]): LocalGraphPool[] {
 }
 
 function poolKey(pool: LocalGraphPool): string {
+  if (pool instanceof V4Pool) {
+    return `v4:${pool.poolId}`
+  }
   if (pool instanceof Pool) {
     return `v3:${Pool.getAddress(pool.token0, pool.token1, pool.fee)}`
   }

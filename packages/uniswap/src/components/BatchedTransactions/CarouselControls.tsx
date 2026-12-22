@@ -3,7 +3,13 @@ import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { iconSizes, opacify, spacing, zIndexes } from 'ui/src/theme'
 import { isExtension } from 'utilities/src/platform'
 
-export const ScrollArrow = ({ onPress, side }: { onPress: () => void; side: 'left' | 'right' }): JSX.Element => {
+export const ScrollArrow = ({
+  onPress,
+  side,
+}: {
+  onPress: () => void
+  side: 'left' | 'right'
+}): JSX.Element => {
   const colors = useSporeColors()
   const iconSize = iconSizes.icon24
 
@@ -25,7 +31,12 @@ export const ScrollArrow = ({ onPress, side }: { onPress: () => void; side: 'lef
       justifyContent="center"
     >
       <TouchableArea onPress={onPress}>
-        <RotatableChevron color={colors.neutral2?.val} direction={side} height={iconSize} width={iconSize} />
+        <RotatableChevron
+          color={colors.neutral2?.val}
+          direction={side}
+          height={iconSize}
+          width={iconSize}
+        />
       </TouchableArea>
     </Flex>
   )
@@ -59,8 +70,12 @@ export const GradientOverlay = ({
         pointerEvents="none"
         background={
           (position === 'right'
-            ? `linear-gradient(to right, ${opacify(0, colors.background?.val ?? '')}, ${colors.background?.val ?? ''})`
-            : `linear-gradient(to left, ${opacify(0, colors.background?.val ?? '')}, ${colors.background?.val ?? ''})`) as string
+            ? `linear-gradient(to right, ${opacify(0, colors.background?.val ?? '')}, ${
+                colors.background?.val ?? ''
+              })`
+            : `linear-gradient(to left, ${opacify(0, colors.background?.val ?? '')}, ${
+                colors.background?.val ?? ''
+              })`) as string
         }
       />
     )

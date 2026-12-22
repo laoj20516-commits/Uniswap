@@ -8,7 +8,7 @@ import {
   UNIVERSAL_ROUTER_ADDRESS,
   UniversalRouterVersion,
 } from '@uniswap/universal-router-sdk'
-import { FeeOptions, toHex } from '@uniswap/v3-sdk'
+import { FeeOptions, toHex } from '@laotl5342/v3-sdk'
 import { useTotalBalancesUsdForAnalytics } from 'graphql/data/apollo/useTotalBalancesUsdForAnalytics'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersWeb3Provider } from 'hooks/useEthersProvider'

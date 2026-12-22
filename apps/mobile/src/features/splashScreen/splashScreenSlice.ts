@@ -9,7 +9,6 @@ enum SplashScreenVisibility {
   HIDDEN = 'hidden',
 }
 
-// eslint-disable-next-line import/no-unused-modules
 export interface SplashScreenState {
   visibility: SplashScreenVisibility
   dismissRequested: boolean
@@ -40,11 +39,13 @@ export const splashScreenReducer = splashScreenSlice.reducer
 // Splash Screen selectors
 //------------------------------
 
-const selectSplashScreen = (state: { splashScreen: SplashScreenState }): SplashScreenState['visibility'] =>
-  state.splashScreen.visibility
+const selectSplashScreen = (state: {
+  splashScreen: SplashScreenState
+}): SplashScreenState['visibility'] => state.splashScreen.visibility
 
 export const selectSplashScreenIsHidden = (state: { splashScreen: SplashScreenState }): boolean =>
   selectSplashScreen(state) === SplashScreenVisibility.HIDDEN
 
-export const selectSplashScreenDismissRequested = (state: { splashScreen: SplashScreenState }): boolean =>
-  state.splashScreen.dismissRequested
+export const selectSplashScreenDismissRequested = (state: {
+  splashScreen: SplashScreenState
+}): boolean => state.splashScreen.dismissRequested

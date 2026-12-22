@@ -10,10 +10,16 @@ import { ScrollHeader } from 'src/components/layout/screens/ScrollHeader'
 import { Loader } from 'src/components/loading/loaders'
 import { ListPriceBadge } from 'src/features/nfts/collection/ListPriceCard'
 import { NFTCollectionContextMenu } from 'src/features/nfts/collection/NFTCollectionContextMenu'
-import { NFTCollectionHeader, NFT_BANNER_HEIGHT } from 'src/features/nfts/collection/NFTCollectionHeader'
+import {
+  NFTCollectionHeader,
+  NFT_BANNER_HEIGHT,
+} from 'src/features/nfts/collection/NFTCollectionHeader'
 import { ExploreModalAwareView } from 'src/screens/ModalAwareView'
 import { Flex, Text, TouchableArea } from 'ui/src'
-import { AnimatedBottomSheetFlashList, AnimatedFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
+import {
+  AnimatedBottomSheetFlashList,
+  AnimatedFlashList,
+} from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { iconSizes, spacing } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
@@ -25,7 +31,6 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { isIOS } from 'utilities/src/platform'
-import { Address } from 'viem'
 import { isError } from 'wallet/src/data/utils'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 import { NFTItem } from 'wallet/src/features/nfts/types'
@@ -135,7 +140,9 @@ export function NFTCollectionScreen({
 
   const onPressItem = (asset: NFTItem): void => {
     const contractAddress =
-      asset.contractAddress && asset.contractAddress.startsWith('0x') ? asset.contractAddress : undefined
+      asset.contractAddress && asset.contractAddress.startsWith('0x')
+        ? asset.contractAddress
+        : undefined
     if (!contractAddress) {
       return
     }
@@ -175,7 +182,12 @@ export function NFTCollectionScreen({
         {typeof item === 'string' ? (
           <Loader.Box height="100%" width="100%" />
         ) : (
-          <TouchableArea activeOpacity={1} alignItems="center" flex={1} onPress={(): void => onPressItem(item)}>
+          <TouchableArea
+            activeOpacity={1}
+            alignItems="center"
+            flex={1}
+            onPress={(): void => onPressItem(item)}
+          >
             <NFTViewer
               autoplay
               svgRenderingDisabled
@@ -212,13 +224,18 @@ export function NFTCollectionScreen({
       return LOADING_ITEMS_ARRAY
     }
 
-    const extraLoadingItems: NFTItem[] = extraLoadingItemAmount ? Array(extraLoadingItemAmount).fill(LOADING_ITEM) : []
+    const extraLoadingItems: NFTItem[] = extraLoadingItemAmount
+      ? Array(extraLoadingItemAmount).fill(LOADING_ITEM)
+      : []
 
     return [...(collectionItems ?? []), ...extraLoadingItems]
   }, [collectionItems, extraLoadingItemAmount, gridDataLoading])
 
   const traceProperties = useMemo(
-    () => (collectionData?.name ? { collectionAddress, collectionName: collectionData?.name } : undefined),
+    () =>
+      collectionData?.name
+        ? { collectionAddress, collectionName: collectionData?.name }
+        : undefined,
     [collectionAddress, collectionData?.name],
   )
 
@@ -251,16 +268,25 @@ export function NFTCollectionScreen({
         <Screen noInsets={true}>
           <ScrollHeader
             fullScreen
-            centerElement={collectionData?.name ? <Text variant="body1">{collectionData.name}</Text> : undefined}
+            centerElement={
+              collectionData?.name ? <Text variant="body1">{collectionData.name}</Text> : undefined
+            }
             listRef={listRef}
-            rightElement={<NFTCollectionContextMenu collectionAddress={collectionAddress} data={collectionData} />}
+            rightElement={
+              <NFTCollectionContextMenu
+                collectionAddress={collectionAddress}
+                data={collectionData}
+              />
+            }
             scrollY={scrollY}
             showHeaderScrollYDistance={NFT_BANNER_HEIGHT}
           />
           <List
             ref={listRef}
             ListEmptyComponent={
-              gridDataLoading ? null : <BaseCard.EmptyState description={t('tokens.nfts.empty.description')} />
+              gridDataLoading ? null : (
+                <BaseCard.EmptyState description={t('tokens.nfts.empty.description')} />
+              )
             }
             ListHeaderComponent={
               <NFTCollectionHeader

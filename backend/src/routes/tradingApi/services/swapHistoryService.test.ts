@@ -16,9 +16,11 @@ import { getSwapHistoryService } from './swapHistoryService.js'
 import { ChainId } from '../../../types/tradingApi.js'
 import { SwapStatus } from '../../../types/tradingApi.js'
 import { MAX_TX_HASHES_PER_REQUEST } from '../config/swapsConfig.js'
+import { fromTradingApiChainId } from '../utils/tradingApiChainId.js'
 
 describe('swapHistoryService', () => {
-  const chainId = ChainId._1 as unknown as number
+  const tradingApiChainId = ChainId._1
+  const rpcChainId = fromTradingApiChainId(tradingApiChainId)
 
   let mockGetTransactionReceipt: ReturnType<typeof jest.fn>
   let mockGetTransaction: ReturnType<typeof jest.fn>
@@ -30,7 +32,7 @@ describe('swapHistoryService', () => {
       getTransactionReceipt: mockGetTransactionReceipt,
       getTransaction: mockGetTransaction,
     }
-    setRpcProviderOverride(chainId, mockProvider)
+    setRpcProviderOverride(rpcChainId, mockProvider)
   })
 
   afterEach(() => {
@@ -38,7 +40,7 @@ describe('swapHistoryService', () => {
   })
 
   it('should return empty swaps when txHashes is empty', async () => {
-    const res = await getSwapHistoryService([], chainId as any)
+    const res = await getSwapHistoryService([], tradingApiChainId)
     expect(res).toHaveProperty('requestId')
     expect(res.requestId).toMatch(/^req_/)
     expect(res.swaps).toEqual([])
@@ -48,7 +50,7 @@ describe('swapHistoryService', () => {
   it('should return SUCCESS when receipt status is 1', async () => {
     mockGetTransactionReceipt.mockResolvedValue({ status: 1 })
     const txHash = '0xabc'
-    const res = await getSwapHistoryService([txHash], chainId as any)
+    const res = await getSwapHistoryService([txHash], tradingApiChainId)
     expect(res.swaps).toHaveLength(1)
     expect(res.swaps![0]).toEqual({
       swapType: 'CLASSIC',
@@ -62,7 +64,7 @@ describe('swapHistoryService', () => {
   it('should return FAILED when receipt status is 0', async () => {
     mockGetTransactionReceipt.mockResolvedValue({ status: 0 })
     const txHash = '0xdef'
-    const res = await getSwapHistoryService([txHash], chainId as any)
+    const res = await getSwapHistoryService([txHash], tradingApiChainId)
     expect(res.swaps).toHaveLength(1)
     expect(res.swaps![0].status).toBe(SwapStatus.FAILED)
     expect(mockGetTransaction).not.toHaveBeenCalled()
@@ -72,7 +74,7 @@ describe('swapHistoryService', () => {
     mockGetTransactionReceipt.mockResolvedValue(null)
     mockGetTransaction.mockResolvedValue(null)
     const txHash = '0x123'
-    const res = await getSwapHistoryService([txHash], chainId as any)
+    const res = await getSwapHistoryService([txHash], tradingApiChainId)
     expect(res.swaps).toHaveLength(1)
     expect(res.swaps![0].status).toBe(SwapStatus.NOT_FOUND)
     expect(mockGetTransaction).toHaveBeenCalledWith(txHash)
@@ -82,7 +84,7 @@ describe('swapHistoryService', () => {
     mockGetTransactionReceipt.mockResolvedValue(null)
     mockGetTransaction.mockResolvedValue({ hash: '0x456' })
     const txHash = '0x456'
-    const res = await getSwapHistoryService([txHash], chainId as any)
+    const res = await getSwapHistoryService([txHash], tradingApiChainId)
     expect(res.swaps).toHaveLength(1)
     expect(res.swaps![0].status).toBe(SwapStatus.PENDING)
     expect(mockGetTransaction).toHaveBeenCalledWith(txHash)
@@ -91,7 +93,7 @@ describe('swapHistoryService', () => {
   it('should return PENDING when getTransactionStatus returns null (e.g. RPC error)', async () => {
     mockGetTransactionReceipt.mockRejectedValue(new Error('RPC error'))
     mockGetTransaction.mockRejectedValue(new Error('RPC error'))
-    const res = await getSwapHistoryService(['0x789'], chainId as any)
+    const res = await getSwapHistoryService(['0x789'], tradingApiChainId)
     expect(res.swaps).toHaveLength(1)
     expect(res.swaps![0].status).toBe(SwapStatus.PENDING)
   })
@@ -103,7 +105,7 @@ describe('swapHistoryService', () => {
       return Promise.resolve(idx >= 0 && idx % 2 === 0 ? { status: 1 } : null)
     })
     mockGetTransaction.mockResolvedValue(null)
-    const res = await getSwapHistoryService(manyHashes, chainId as any)
+    const res = await getSwapHistoryService(manyHashes, tradingApiChainId)
     expect(res.swaps).toHaveLength(MAX_TX_HASHES_PER_REQUEST)
     expect(mockGetTransactionReceipt).toHaveBeenCalledTimes(MAX_TX_HASHES_PER_REQUEST)
   })

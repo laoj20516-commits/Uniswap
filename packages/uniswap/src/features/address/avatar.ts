@@ -14,7 +14,7 @@ export function useAvatar(address: Maybe<string>): {
   avatar: Maybe<string>
   loading: boolean
 } {
-  const validated = getValidAddress(address)
+  const validated = getValidAddress(address, false, false)
   const { data: ensAvatar, isLoading: ensLoading } = useENSAvatar(validated)
   const { unitag, loading: unitagLoading } = useUnitagByAddress(validated as `0x${string}`)
 

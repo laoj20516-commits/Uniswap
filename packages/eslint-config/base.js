@@ -19,7 +19,6 @@ const typescriptProjects = [
   path.join(monorepoRoot, 'packages/routing-api/tsconfig.json'),
   path.join(monorepoRoot, 'packages/trading-api-route-types/tsconfig.json'),
   path.join(monorepoRoot, 'packages/permit2-sdk/tsconfig.json'),
-  path.join(monorepoRoot, 'packages/uniswap-permit2-sdk/tsconfig.json'),
   /** 与根 `package.json` 中 `@uniswap/sdk-core` → `@laotl5342/sdk-core` 别名一致；import 解析需覆盖 fork 与 SOR 双入口 */
   path.join(monorepoRoot, 'packages/sdk-core/tsconfig.json'),
   path.join(monorepoRoot, 'packages/smart-order-router/tsconfig.eslint.json'),
@@ -47,6 +46,11 @@ module.exports = {
   parserOptions: {
     ecmaVersion: 2020,
     sourceType: 'module',
+  },
+  settings: {
+    react: {
+      version: 'detect',
+    },
   },
   rules: {
     // Imports and file naming
@@ -173,7 +177,12 @@ module.exports = {
       },
       extends: ['plugin:jest/recommended'],
       plugins: ['jest'],
+      rules: {
+        // Custom helpers named expect* (e.g. expectV3RangeWithoutSdkCycles) contain the real expect()s.
+        'jest/expect-expect': ['warn', { assertFunctionNames: ['expect', 'expect*'] }],
+      },
     },
+    ...require('./overrides/outOfProjectJs'),
     // Cypress Files
     {
       files: ['**/cypress/**/*.[jt]s?(x)'],

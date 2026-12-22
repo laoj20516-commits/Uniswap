@@ -1,4 +1,4 @@
-const fs = require('fs');
+﻿const fs = require('fs');
 const { execSync } = require('child_process');
 
 // 已发布包的版本映射
@@ -21,7 +21,7 @@ const publishedVersions = {
   '@laotl5342/snapshot-gas-cost': '1.0.0',
   '@laotl5342/lib': '4.0.1-alpha',
   '@laotl5342/interface': '1.0.0',
-  '@laotl5342/router-sdk': '2.0.2',
+  '@laotl5342/router-sdk': '2.11.2',
   '@laotl5342/swap-router-contracts': '1.1.0',
   '@laotl5342/ethers-rs-mobile': '0.0.5'
 };

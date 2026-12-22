@@ -68,7 +68,11 @@ export const PoolOptionItemContextMenu = memo(function _PoolOptionItemContextMen
     [onNavigateToPoolDetails, t, onCopyAddress, copied],
   )
 
-  const { value: isOpen, setTrue: openContextMenu, setFalse: closeContextMenu } = useBooleanState(false)
+  const {
+    value: isOpen,
+    setTrue: openContextMenu,
+    setFalse: closeContextMenu,
+  } = useBooleanState(false)
 
   return (
     <ContextMenu

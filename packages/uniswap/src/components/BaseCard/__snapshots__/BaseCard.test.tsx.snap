@@ -129,23 +129,29 @@ exports[`ErrorState renders without error 1`] = `
 `;
 
 exports[`Header renders without error 1`] = `
-<View
+<RNGestureHandlerButton
   cancelable={true}
-  disabled={false}
-  focusVisibleStyle={{}}
+  collapsable={false}
+  enabled={true}
   focusable={true}
+  hitSlop={
+    {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    }
+  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
   onLayout={[Function]}
   onMouseEnter={[Function]}
   onMouseLeave={[Function]}
-  onPress={[Function]}
-  onPressIn={[Function]}
-  onPressOut={[Function]}
-  role="button"
+  rippleColor={0}
   style={
     [
+      {},
       {
         "backgroundColor": "transparent",
         "borderBottomColor": "rgba(255,255,255,0.12)",
@@ -156,13 +162,11 @@ exports[`Header renders without error 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
+        "opacity": 1,
         "paddingBottom": 12,
         "paddingLeft": 16,
         "paddingRight": 16,
         "paddingTop": 12,
-      },
-      {
-        "opacity": 1,
         "transform": [
           {
             "scale": 1,
@@ -173,12 +177,9 @@ exports[`Header renders without error 1`] = `
   }
 >
   <View
-    onBlur={[Function]}
-    onFocus={[Function]}
     style={
       {
         "alignItems": "center",
-        "color": "#FFFFFF",
         "flexDirection": "row",
         "gap": 16,
         "justifyContent": "space-between",
@@ -186,8 +187,6 @@ exports[`Header renders without error 1`] = `
     }
   >
     <View
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "flexDirection": "column",
@@ -196,8 +195,6 @@ exports[`Header renders without error 1`] = `
       }
     >
       <View
-        onBlur={[Function]}
-        onFocus={[Function]}
         style={
           {
             "alignItems": "center",
@@ -209,8 +206,6 @@ exports[`Header renders without error 1`] = `
         <Text
           allowFontScaling={false}
           maxFontSizeMultiplier={1.4}
-          onBlur={[Function]}
-          onFocus={[Function]}
           style={
             {
               "color": "rgba(255, 255, 255, 0.65)",
@@ -227,27 +222,21 @@ exports[`Header renders without error 1`] = `
       </View>
     </View>
     <View
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
-        [
-          {
-            "alignItems": "center",
-            "flexDirection": "column",
-            "justifyContent": "center",
-          },
-          {
-            "borderBottomLeftRadius": 999999,
-            "borderBottomRightRadius": 999999,
-            "borderTopLeftRadius": 999999,
-            "borderTopRightRadius": 999999,
-            "transform": [
-              {
-                "rotate": "180deg",
-              },
-            ],
-          },
-        ]
+        {
+          "alignItems": "center",
+          "borderBottomLeftRadius": 999999,
+          "borderBottomRightRadius": 999999,
+          "borderTopLeftRadius": 999999,
+          "borderTopRightRadius": 999999,
+          "flexDirection": "column",
+          "justifyContent": "center",
+          "transform": [
+            {
+              "rotate": "180deg",
+            },
+          ],
+        }
       }
     >
       <RNSVGSvgView
@@ -312,7 +301,7 @@ exports[`Header renders without error 1`] = `
       </RNSVGSvgView>
     </View>
   </View>
-</View>
+</RNGestureHandlerButton>
 `;
 
 exports[`InlineErrorState renders without error 1`] = `

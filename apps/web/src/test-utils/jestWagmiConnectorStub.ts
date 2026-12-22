@@ -3,23 +3,32 @@
  * (`getProvider` → `window.ethereum`, optional `eth_accounts` / `eth_chainId`), without loading
  * WalletConnect / node-fetch chains.
  *
+ * Owns inventory category **B/C** connector shell: returns a real wagmi `Connector` (emitter + uid)
+ * without `as unknown as Connector`.
+ *
  * @see node_modules/@wagmi/core/dist/esm/connectors/injected.js (`getProvider`, `isAuthorized`)
  */
 import { ProviderNotFoundError } from '@wagmi/core'
+import { createEmitter, uid } from '@wagmi/core/internal'
+import type { Connector } from 'wagmi'
 import { getAddress, numberToHex } from 'viem'
 
-type EIP1193Provider = {
+type EIP1193RequestProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
   removeListener?: (event: string, handler: (...args: unknown[]) => void) => void
   on?: (event: string, handler: (...args: unknown[]) => void) => void
   off?: (event: string, handler: (...args: unknown[]) => void) => void
 }
 
-function normalizeInjectedProvider(eth: unknown): EIP1193Provider | undefined {
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function normalizeInjectedProvider(eth: unknown): EIP1193RequestProvider | undefined {
   if (!eth || typeof eth !== 'object') {
     return undefined
   }
-  const provider = eth as EIP1193Provider
+  const provider = eth as EIP1193RequestProvider
   if (typeof provider.request !== 'function') {
     return undefined
   }
@@ -36,24 +45,33 @@ function normalizeInjectedProvider(eth: unknown): EIP1193Provider | undefined {
   return provider
 }
 
+/**
+ * Build a wagmi `Connector` usable in Jest account mocks and config stubs.
+ * Uses `@wagmi/core/internal` `createEmitter` + `uid` so the value is a real `Connector`
+ * (not `as unknown as Connector`).
+ */
 export function buildJestWagmiConnector(
   _config: unknown,
   meta: Readonly<{ id: string; name: string; type: string }>,
-) {
-  return {
+): Connector {
+  const connectorUid = uid()
+  const emitter = createEmitter(connectorUid)
+
+  const connector = {
     id: meta.id,
     name: meta.name,
     type: meta.type,
+    uid: connectorUid,
+    emitter,
 
     async setup() {},
 
     /** Same idea as `injected`’s getProvider: jsdom has `window`, usually no `ethereum`. */
-    async getProvider(_parameters?: { chainId?: number }): Promise<EIP1193Provider | undefined> {
+    async getProvider(_parameters?: { chainId?: number }): Promise<EIP1193RequestProvider | undefined> {
       if (typeof window === 'undefined') {
         return undefined
       }
-      const ethereum = (window as unknown as { ethereum?: unknown }).ethereum
-      return normalizeInjectedProvider(ethereum)
+      return normalizeInjectedProvider(window.ethereum)
     },
 
     async getAccounts() {
@@ -61,7 +79,10 @@ export function buildJestWagmiConnector(
       if (!provider) {
         throw new ProviderNotFoundError()
       }
-      const accounts = (await provider.request({ method: 'eth_accounts' })) as string[]
+      const accounts = await provider.request({ method: 'eth_accounts' })
+      if (!isStringArray(accounts)) {
+        return []
+      }
       return accounts.map((x) => getAddress(x))
     },
 
@@ -80,7 +101,7 @@ export function buildJestWagmiConnector(
         return false
       }
       try {
-        const accounts = (await provider.request({ method: 'eth_accounts' })) as unknown
+        const accounts = await provider.request({ method: 'eth_accounts' })
         return Array.isArray(accounts) && accounts.length > 0
       } catch {
         return false
@@ -92,15 +113,13 @@ export function buildJestWagmiConnector(
       if (!provider) {
         throw new ProviderNotFoundError()
       }
-      let accounts: string[] = []
-      if (isReconnecting) {
-        accounts = (await provider.request({ method: 'eth_accounts' })) as string[]
-      } else {
-        accounts = (await provider.request({ method: 'eth_requestAccounts' })) as string[]
-      }
-      if (!accounts?.length) {
+      const rawAccounts = await provider.request({
+        method: isReconnecting ? 'eth_accounts' : 'eth_requestAccounts',
+      })
+      if (!isStringArray(rawAccounts) || rawAccounts.length === 0) {
         throw new ProviderNotFoundError()
       }
+      const accounts = rawAccounts
       let currentChainId = await this.getChainId()
       if (chainId !== undefined && currentChainId !== chainId) {
         await provider
@@ -123,7 +142,15 @@ export function buildJestWagmiConnector(
         throw new ProviderNotFoundError()
       }
     },
+
+    // Required CreateConnectorFn provider listeners (Jest no-ops / emitter fan-out).
+    onAccountsChanged(_accounts: string[]) {},
+    onChainChanged(_chainId: string) {},
+    onDisconnect(_error?: Error) {},
   }
+
+  // CreateConnectorFn return + emitter/uid is exactly Connector; assert once (no `unknown`).
+  return connector as Connector
 }
 
 function connectorFactory(meta: Readonly<{ id: string; name: string; type: string }>) {

@@ -6,12 +6,13 @@ import { useIsDarkMode } from 'theme/components/ThemeToggle'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty } from 'uniswap/src/features/telemetry/user'
+import { isDevEnv } from 'utilities/src/environment'
 import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getDevLogger } from 'utilities/src/logger/logger'
 import { Metric, getCLS, getFCP, getFID, getLCP } from 'web-vitals'
 
 function reportWebVitalLocally(metricName: string, delta: number): void {
-  if (process.env.NODE_ENV !== 'development') {
+  if (!isDevEnv()) {
     return
   }
   const payload = {

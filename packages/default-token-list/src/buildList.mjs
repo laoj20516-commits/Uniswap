@@ -32,6 +32,17 @@ function dedupeTokensByChainAndAddress(tokens) {
   return out;
 }
 
+async function resolveChainifyFn() {
+  const mod = await import("@laotl5342/token-list-bridge-utils");
+  const chainifyFn = mod.chainify ?? mod.default?.chainify;
+  if (typeof chainifyFn !== "function") {
+    throw new Error(
+      "@laotl5342/token-list-bridge-utils.chainify is not a function. Run: yarn workspace @laotl5342/token-list-bridge-utils build",
+    );
+  }
+  return chainifyFn;
+}
+
 // 与 Uniswap 官方 default-token-list 一致：EVM 先 chainify，再追加 solana
 const mainnet = JSON.parse(readFileSync(join(__dirname, "tokens", "mainnet.json"), "utf8"));
 const ropsten = JSON.parse(readFileSync(join(__dirname, "tokens", "ropsten.json"), "utf8"));
@@ -146,8 +157,8 @@ export default async function buildList() {
     listWithBridgeInfo = { ...l1List, tokens: [...l1List.tokens] };
   } else {
     try {
-      const bridgeUtils = await import("@laotl5342/token-list-bridge-utils");
-      listWithBridgeInfo = await bridgeUtils.chainify(l1List);
+      const chainifyFn = await resolveChainifyFn();
+      listWithBridgeInfo = await chainifyFn(l1List);
     } catch (err) {
       console.error("chainify failed (RPC timeout/revert), building without bridgeInfo:", err.message);
       listWithBridgeInfo = { ...l1List, tokens: [...l1List.tokens] };

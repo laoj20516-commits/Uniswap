@@ -89,13 +89,13 @@ export function baseClassic(overrides: DeepPartial<ClassicQuoteData> = {}): Clas
     address: CLASSIC_FIXTURE_USDC_MAINNET,
     chainId: 1,
     symbol: 'USDC',
-    decimals: 6,
+    decimals: '6',
   }
   const tokenOut = {
     address: CLASSIC_FIXTURE_USDT_MAINNET,
     chainId: 1,
     symbol: 'USDT',
-    decimals: 6,
+    decimals: '6',
   }
   const defaults: ClassicQuoteData = {
     blockNumber: '19000000',

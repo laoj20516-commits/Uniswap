@@ -1,4 +1,4 @@
-import { FeeAmount, nearestUsableTick, TICK_SPACINGS, TickMath } from '@uniswap/v3-sdk'
+import { FeeAmount, nearestUsableTick, TICK_SPACINGS, TickMath } from '@laotl5342/v3-sdk'
 
 import { alignHoppedTick } from 'state/mint/v3/rangeHopTick'
 

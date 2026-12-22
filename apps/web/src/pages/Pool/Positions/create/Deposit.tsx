@@ -1,6 +1,8 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
+import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { DepositInputForm } from 'components/Liquidity/DepositInputForm'
 import { useUpdatedAmountsFromDependentAmount } from 'components/Liquidity/hooks/useDependentAmountFallback'
+import { useAccount } from 'hooks/useAccount'
 import ConfirmCreatePositionModal from 'pages/Pool/Positions/create/ConfirmCreatePositionModal'
 import {
   useCreatePositionContext,
@@ -14,12 +16,15 @@ import { Trans, useTranslation } from 'react-i18next'
 import { PositionField } from 'types/position'
 import { Button, Flex, Text } from 'ui/src'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export const DepositStep = () => {
   const {
     derivedPositionInfo: { currencies },
   } = useCreatePositionContext()
   const { t } = useTranslation()
+  const account = useAccount()
+  const accountDrawer = useAccountDrawer()
   const { derivedPriceRangeInfo } = usePriceRangeContext()
   const {
     depositState: { exactField },
@@ -65,6 +70,14 @@ export const DepositStep = () => {
     setIsReviewModalOpen(true)
   }, [priceDifference?.warning])
 
+  const handleDepositButtonPress = useCallback(() => {
+    if (!account.isConnected) {
+      accountDrawer.open()
+      return
+    }
+    handleReview()
+  }, [account.isConnected, accountDrawer, handleReview])
+
   const [token0, token1] = currencies
 
   const {
@@ -88,13 +101,15 @@ export const DepositStep = () => {
     return null
   }
 
-  const disabled = !!inputError || !txInfo?.txRequest
+  // Align with LimitForm / SwapFormButton: connect-wallet CTA stays enabled and opens the drawer.
+  const disabled = account.isConnected && (!!inputError || !txInfo?.txRequest)
   const invalidRange =
     derivedPriceRangeInfo.protocolVersion !== ProtocolVersion.V2 &&
     derivedPriceRangeInfo.invalidRange
 
   const requestLoading = Boolean(
-    !dataFetchingError &&
+    account.isConnected &&
+      !dataFetchingError &&
       !inputError &&
       !txInfo?.txRequest &&
       currencyAmounts?.TOKEN0 &&
@@ -135,9 +150,10 @@ export const DepositStep = () => {
         <Button
           size="large"
           variant="branded"
-          onPress={handleReview}
+          emphasis={account.isConnected ? 'primary' : 'secondary'}
+          onPress={handleDepositButtonPress}
           isDisabled={disabled}
-          key="Position-Create-DepositButton"
+          testID={TestID.CreatePositionDepositButton}
           loading={requestLoading}
         >
           {inputError ? inputError : t('swap.button.review')}

@@ -1,6 +1,6 @@
-import { constants } from 'ethers'
+﻿import { constants } from 'ethers'
 import { ethers } from 'hardhat'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { loadFixture } from './shared/loadFixture'
 
 import { PoolAddressTest } from '../typechain'
 import { POOL_BYTECODE_HASH } from './shared/computePoolAddress'

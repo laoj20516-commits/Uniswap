@@ -83,7 +83,11 @@ export const useAutoHitSlop = (
 
       // Use functional update to prevent stale state issues if onLayout changes
       setFrameSize((prevFrameSize) => {
-        if (!prevFrameSize || layout.width !== prevFrameSize.width || layout.height !== prevFrameSize.height) {
+        if (
+          !prevFrameSize ||
+          layout.width !== prevFrameSize.width ||
+          layout.height !== prevFrameSize.height
+        ) {
           return { width: layout.width, height: layout.height }
         }
         return prevFrameSize

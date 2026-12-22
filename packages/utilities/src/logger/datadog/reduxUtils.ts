@@ -15,7 +15,8 @@ export function handleReduxAction({
 
   if (shouldLogState) {
     const stateIsObject = typeof newState === 'object' && newState !== null
-    const allObjectKeysString = stateIsObject && Object.keys(newState).every((k) => typeof k === 'string')
+    const allObjectKeysString =
+      stateIsObject && Object.keys(newState).every((k) => typeof k === 'string')
     const validState = stateIsObject && allObjectKeysString
 
     return {

@@ -1,8 +1,20 @@
-import { Identify, flush, getUserId, identify, init, setDeviceId, track } from '@amplitude/analytics-react-native'
+import {
+  Identify,
+  flush,
+  getUserId,
+  identify,
+  init,
+  setDeviceId,
+  track,
+} from '@amplitude/analytics-react-native'
 import { ANONYMOUS_DEVICE_ID } from '@uniswap/analytics'
 import { ApplicationTransport } from 'utilities/src/telemetry/analytics/ApplicationTransport'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { Analytics, TestnetModeConfig, UserPropertyValue } from 'utilities/src/telemetry/analytics/analytics'
+import {
+  Analytics,
+  TestnetModeConfig,
+  UserPropertyValue,
+} from 'utilities/src/telemetry/analytics/analytics'
 import {
   AMPLITUDE_NATIVE_TRACKING_OPTIONS,
   AMPLITUDE_SHARED_TRACKING_OPTIONS,
@@ -89,7 +101,8 @@ export const analytics: Analytics = {
     })
 
     if (processedTestnetEvent) {
-      const { eventName: processedEventName, eventProperties: processedEventProperties } = processedTestnetEvent
+      const { eventName: processedEventName, eventProperties: processedEventProperties } =
+        processedTestnetEvent
       loggers.sendEvent(processedEventName, processedEventProperties)
       track(processedEventName, processedEventProperties)
     }

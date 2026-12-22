@@ -68,7 +68,8 @@ import { MULTICALL_ADDRESSES } from '@uniswap/sdk-core'
 import { getQuicknodeEndpointUrl } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getJestErc20SymbolReadFixture } from 'test-utils/jestErc20RpcReadFixtures'
-import { resolveJestTokenGraphqlReplyBody } from 'test-utils/jestTokenGraphqlFixtures'
+import { tryEncodeNpmOrInterfaceMulticallEthCallReturn } from 'test-utils/jestNpmPositionManagerRpcFixtures'
+import { isJestStubbedGraphqlOperationBody, resolveJestGraphqlReplyBody } from 'test-utils/jestTokenGraphqlFixtures'
 
 /**
  * 与 `wagmi/chains` / 应用 `chainInfo` 重叠的 EVM 链；用于按 `chainId` 解析 `contracts.multicall3`。
@@ -275,7 +276,7 @@ function encodeAggregate3EthCallReturn(data: Hex, chainId: number): Hex {
   })
 }
 
-function encodeJestEthCallReturn(to: Hex, data: Hex, chainId: number): Hex {
+export function encodeJestEthCallReturn(to: Hex, data: Hex, chainId: number): Hex {
   const multicall3 = resolveMulticall3Address(chainId)
   const toLower = to.toLowerCase()
   if (toLower === multicall3.toLowerCase()) {
@@ -284,6 +285,10 @@ function encodeJestEthCallReturn(to: Hex, data: Hex, chainId: number): Hex {
   const directMc = tryEncodeInterfaceMulticallGetCurrentBlockTimestampReturn(to, data, chainId)
   if (directMc !== undefined) {
     return directMc
+  }
+  const npmOrInterfaceMulticall = tryEncodeNpmOrInterfaceMulticallEthCallReturn(to, data, chainId)
+  if (npmOrInterfaceMulticall !== undefined) {
+    return npmOrInterfaceMulticall
   }
   try {
     const decoded = decodeFunctionData({
@@ -498,13 +503,8 @@ function installPersistentLocalhost8545RpcNocks(): void {
   }
 }
 
-function isTokenGraphqlBody(body: unknown): boolean {
-  try {
-    const parsed = typeof body === 'string' ? JSON.parse(body) : body
-    return parsed?.operationName === 'Token'
-  } catch {
-    return false
-  }
+function isJestStubbedGraphqlBody(body: unknown): boolean {
+  return isJestStubbedGraphqlOperationBody(body)
 }
 
 /** 与 {@link installPersistentLocalhostApiNocks} 一起在 setupTests 中安装。 */
@@ -525,19 +525,19 @@ function installPersistentCloudflareGatewayNocks(): void {
 
   nock('https://graphql.interface.gateway.uniswap.org')
     .persist()
-    .post('/v1/graphql', (body) => isTokenGraphqlBody(body))
-    .reply(200, (_uri: string, requestBody: string) => resolveJestTokenGraphqlReplyBody(requestBody))
+    .post('/v1/graphql', (body) => isJestStubbedGraphqlBody(body))
+    .reply(200, (_uri: string, requestBody: string) => resolveJestGraphqlReplyBody(requestBody))
   nock('https://graphql.wallet.gateway.uniswap.org')
     .persist()
-    .post('/v1/graphql', (body) => isTokenGraphqlBody(body))
-    .reply(200, (_uri: string, requestBody: string) => resolveJestTokenGraphqlReplyBody(requestBody))
+    .post('/v1/graphql', (body) => isJestStubbedGraphqlBody(body))
+    .reply(200, (_uri: string, requestBody: string) => resolveJestGraphqlReplyBody(requestBody))
 
   // `globalThis.origin` / 部分环境下相对 `/api/...` 会解析到生产 host。
   nock('https://app.uniswap.org').persist().get('/api/unitags/address').query(true).reply(200, {})
   nock('https://app.uniswap.org')
     .persist()
-    .post('/v1/graphql', (body) => isTokenGraphqlBody(body))
-    .reply(200, (_uri: string, requestBody: string) => resolveJestTokenGraphqlReplyBody(requestBody))
+    .post('/v1/graphql', (body) => isJestStubbedGraphqlBody(body))
+    .reply(200, (_uri: string, requestBody: string) => resolveJestGraphqlReplyBody(requestBody))
 }
 
 /**
@@ -551,8 +551,8 @@ function installPersistentLoopbackBackendGraphqlTokenNocks(): void {
     registerJsonRpcOptionsPreflight(origin)
     nock(origin)
       .persist()
-      .post('/v1/graphql', (body) => isTokenGraphqlBody(body))
-      .reply(200, (_uri: string, requestBody: string) => resolveJestTokenGraphqlReplyBody(requestBody), {
+      .post('/v1/graphql', (body) => isJestStubbedGraphqlBody(body))
+      .reply(200, (_uri: string, requestBody: string) => resolveJestGraphqlReplyBody(requestBody), {
         ...JSON_RPC_REPLY_HEADERS,
       })
   }
@@ -583,6 +583,15 @@ export function installPersistentLocalhostApiNocks(): void {
     nock(origin).persist().get('/api/csrf-token').reply(200, { token: 'jest-csrf-stub' })
     nock(origin).persist().get('/api/trading/csrf-token').reply(200, { token: 'jest-csrf-stub' })
 
+    // Permit2: `ConnectionProvider` + `autoStartPermitFlow` → `usePermitAfterConnect` → `safeSubmitPermit2`
+    // → `api.post('/permit2/submit')`. Backend returns `{ ok: true }` (see `backend/src/routes/permit2.ts`).
+    nock(origin).persist().post('/api/permit2/submit').reply(200, { ok: true })
+    nock(origin)
+      .persist()
+      .get('/api/permit2/status')
+      .query(true)
+      .reply(200, { hasPermit: false, nonce: '0' })
+
     // FOR: `useFiatOnRampAggregatorTransferServiceProvidersQuery` POSTs here when AccountDrawer shows `EmptyWallet`.
     // Body matches backend `getTransferServiceProvidersLocalStub` (see transferServiceProvidersLocalStubResponse.ts).
     nock(origin)
@@ -602,8 +611,8 @@ export function installPersistentLocalhostApiNocks(): void {
     // `apolloClient.query(TokenDocument)` (e.g. `useFilterPossiblyMaliciousPositions`) bypasses MockedProvider.
     nock(origin)
       .persist()
-      .post('/v1/graphql', (body) => isTokenGraphqlBody(body))
-      .reply(200, (_uri: string, requestBody: string) => resolveJestTokenGraphqlReplyBody(requestBody))
+      .post('/v1/graphql', (body) => isJestStubbedGraphqlBody(body))
+      .reply(200, (_uri: string, requestBody: string) => resolveJestGraphqlReplyBody(requestBody))
   }
 
   installPersistentLocalhostJsonRpcProxyNocks()

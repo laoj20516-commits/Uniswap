@@ -1,7 +1,7 @@
 jest.mock('uniswap/src/data/rest/fixtures/connectRestFixtureEnv', () => {
-  const actual = jest.requireActual<typeof import('uniswap/src/data/rest/fixtures/connectRestFixtureEnv')>(
-    'uniswap/src/data/rest/fixtures/connectRestFixtureEnv',
-  )
+  const actual = jest.requireActual<
+    typeof import('uniswap/src/data/rest/fixtures/connectRestFixtureEnv')
+  >('uniswap/src/data/rest/fixtures/connectRestFixtureEnv')
   return {
     ...actual,
     isConnectRestExploreFixtureActive: jest.fn(() => false),
@@ -34,7 +34,9 @@ describe('usePoolsRestFixtureBranch', () => {
     global.fetch = jest.fn() as unknown as typeof fetch
     envMocks.isConnectRestExploreFixtureActive.mockReturnValue(false)
     baseSeq += 1
-    envMocks.getConnectRestFixtureBaseUrl.mockReturnValue(`http://localhost/connect-rest-fixtures-${baseSeq}`)
+    envMocks.getConnectRestFixtureBaseUrl.mockReturnValue(
+      `http://localhost/connect-rest-fixtures-${baseSeq}`,
+    )
   })
 
   afterEach(() => {

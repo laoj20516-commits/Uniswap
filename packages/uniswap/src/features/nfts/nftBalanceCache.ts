@@ -5,13 +5,10 @@
 export function getNftBalanceCacheIds(
   owner: string,
   contractAddress: string,
-  tokenId: string
+  tokenId: string,
 ): [string, string] {
   const o = owner.toLowerCase()
   const a = contractAddress.toLowerCase()
   const t = String(tokenId)
-  return [
-    `NftBalance:nftBalance:${o}:${a}:${t}`,
-    `NftBalance:nft_balance_${a}:${t}_${o}`,
-  ]
+  return [`NftBalance:nftBalance:${o}:${a}:${t}`, `NftBalance:nft_balance_${a}:${t}_${o}`]
 }

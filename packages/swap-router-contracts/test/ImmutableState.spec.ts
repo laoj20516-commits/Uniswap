@@ -1,8 +1,8 @@
-import type { Contract } from 'ethers'
+﻿import type { Contract } from 'ethers'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { ethers } from 'hardhat'
 
-import { ImmutableStateTest } from '../typechain-types'
+import { ImmutableStateTest } from '../typechain'
 import { asDeployedContract } from './shared/asDeployedContract'
 import { expect } from './shared/expect'
 import completeFixture from './shared/completeFixture'

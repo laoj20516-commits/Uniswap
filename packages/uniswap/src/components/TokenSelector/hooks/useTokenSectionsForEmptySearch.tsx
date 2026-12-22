@@ -6,7 +6,10 @@ import { MAX_DEFAULT_TRENDING_TOKEN_RESULTS_AMOUNT } from 'uniswap/src/component
 import { useRecentlySearchedTokens } from 'uniswap/src/components/TokenSelector/hooks/useRecentlySearchedTokens'
 import { useTrendingTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions'
 import { TokenSectionsHookProps } from 'uniswap/src/components/TokenSelector/types'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
@@ -29,7 +32,10 @@ export function useTokenSectionsForEmptySearch({
 }: Omit<TokenSectionsHookProps, 'input'>): GqlResult<OnchainItemSection<TokenOption>[]> {
   const dispatch = useDispatch()
 
-  const { data: trendingTokenOptions, loading } = useTrendingTokensOptions(activeAccountAddress, chainFilter)
+  const { data: trendingTokenOptions, loading } = useTrendingTokensOptions(
+    activeAccountAddress,
+    chainFilter,
+  )
 
   const recentlySearchedTokenOptions = useRecentlySearchedTokens(chainFilter)
 

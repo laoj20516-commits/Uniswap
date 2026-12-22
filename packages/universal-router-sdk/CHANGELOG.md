@@ -1,0 +1,227 @@
+# @uniswap/universal-router-sdk
+
+## 5.11.3
+
+### Patch Changes
+
+- 0d91d5f: Encode the ACROSS_V4_DEPOSIT_V3 command input as a single offset-prefixed tuple, matching ChainedActions.sol's `abi.decode(input, (AcrossV4DepositV3Params))`. The previous flat 13-value encoding reverted with empty data at the dispatcher's decode, so every payload built via `addAcrossBridge` / `swapCallParameters` `bridgeOptions` was unexecutable.
+- 4600c8d: Update permissioned pools deployment addresses for mainnet and Sepolia
+- Updated dependencies [4600c8d]
+  - @uniswap/sdk-core@7.19.1
+  - @uniswap/router-sdk@2.11.2
+  - @uniswap/v2-sdk@4.21.2
+  - @uniswap/v3-sdk@3.31.2
+  - @uniswap/v4-sdk@2.3.2
+
+## 5.11.2
+
+### Patch Changes
+
+- 842f63f: Update the Ethereum Sepolia (11155111) Universal Router 2.1.1 address to the fresh deployment at `0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468` (creation block 11343084), replacing the previous deployment at `0x8B844f885672f333Bc0042cB669255f93a4C1E6b`.
+
+## 5.11.1
+
+### Patch Changes
+
+- Updated dependencies [8dc2570]
+- Updated dependencies [0b2b31c]
+  - @uniswap/sdk-core@7.19.0
+  - @uniswap/router-sdk@2.11.1
+  - @uniswap/v2-sdk@4.21.1
+  - @uniswap/v3-sdk@3.31.1
+  - @uniswap/v4-sdk@2.3.1
+
+## 5.11.0
+
+### Minor Changes
+
+- `SwapRouter.encodeSwaps`: add `allowDirectTransfers`, an opt-in regime letting routing-supplied steps move funds directly between the user and pools (per-step `payerIsUser` on V2/V3 swaps and v4 SETTLE, step recipients equal to the spec recipient, v4 SETTLE_ALL/TAKE_ALL). The SDK enforces an inbound budget (direct pulls never exceed `exactOrMaxAmountIn`; ingress pulls only the remainder) and outbound coverage (direct output minimums reduce the final sweep floor, with a small tolerance for per-leg rounding). Portion fees still require full output custody. Without the flag, v4 `SETTLE_ALL`/`TAKE_ALL` are now rejected at encode time. Also exports `computeEncodeSwapsAmounts` (and `EncodeSwapsAmounts`); it takes a `NormalizedSwapSpecification`, so run `normalizeEncodeSwapsSpec` first.
+
+## 5.10.0
+
+### Minor Changes
+
+- 124bfcd: V4 exact-output legs encoded via `swapCallParameters` now `TAKE` the exact leg output amount instead of `OPEN_DELTA`, so under-delivery (e.g. pool liquidity exhausted at the price limit) reverts at unlock settlement instead of silently partial-filling. Hook pools that overcredit output beyond the exact amount will also revert. Zero exact-output amounts now throw at encode time (`ZERO_EXACT_OUTPUT_AMOUNT`). Scope: SDK-generated trade encoding through `addV4Swap` only — caller-authored `encodeSwaps` V4 action plans are unaffected.
+
+## 5.9.0
+
+### Minor Changes
+
+- d0718a9: Aligning our slippage tolerance equation around the same definition: slippage represents loss in output, not price worsening.
+
+### Patch Changes
+
+- f4f3a9e: Fix `CommandParser.parseCalldata` to decode the `minHopPriceX36` per-hop slippage parameter added in UniversalRouter V2.1.1. The decoder now accepts an optional `UniversalRouterVersion` (defaulting to `V2_0` for backwards compatibility) and uses the V2.1.1 V2/V3 swap command definitions plus the versioned V4 action parser so the trailing `minHopPriceX36` array is no longer silently dropped.
+- Updated dependencies [d0718a9]
+  - @uniswap/router-sdk@2.11.0
+  - @uniswap/v2-sdk@4.21.0
+  - @uniswap/v3-sdk@3.31.0
+  - @uniswap/v4-sdk@2.3.0
+
+## 5.8.0
+
+### Minor Changes
+
+- 4263dcf: Add Ink chain and Universal Router deployment config (v2.2.0 router also exposed as v2.1.1)
+
+### Patch Changes
+
+- Updated dependencies [4263dcf]
+  - @uniswap/sdk-core@7.18.0
+  - @uniswap/router-sdk@2.10.5
+  - @uniswap/v2-sdk@4.20.5
+  - @uniswap/v3-sdk@3.30.5
+  - @uniswap/v4-sdk@2.2.3
+
+## 5.7.0
+
+### Minor Changes
+
+- aafa8fc: Add `nativeErc20Input` swap option for chains whose native gas token is exposed via an ERC20 predeploy (e.g. USDC on Arc). When set, swaps are funded by attaching `msg.value = maximumAmountIn * 10^(18 - token.decimals)` instead of pulling the input via Permit2: the Universal Router self-funds (`payerIsUser = false`), no ERC20 approval or permit is ever needed, and unused input is swept back to the recipient on exact-output / partial-fill-risk trades. Off by default; incompatible with native input, `inputTokenPermit`, and `TokenTransferMode.ApproveProxy`.
+
+### Patch Changes
+
+- a8a1cb1: `nativeErc20Input` exact-output / partial-fill refunds now sweep the leftover input as native (`ETH_ADDRESS`) instead of the ERC20. The router's leftover lives in its native balance (18 decimals); an ERC20 sweep floors to the token's decimals (e.g. 6 for Arc USDC) and can strand sub-decimal dust in the router.
+
+## 5.6.0
+
+### Minor Changes
+
+- ca82bac: Add Robinhood (4663) and Arc (5042) chain and Universal Router deployment config.
+
+  Also corrects `ChainId.ROBINHOOD` from `46630` to `4663` to match the canonical Robinhood
+  mainnet chain ID used across Uniswap's backend and the contracts deployments repo. Robinhood
+  had no addresses wired up previously, so this is shipped as a minor bump.
+
+### Patch Changes
+
+- Updated dependencies [ca82bac]
+  - @uniswap/sdk-core@7.17.0
+  - @uniswap/router-sdk@2.10.4
+  - @uniswap/v2-sdk@4.20.4
+  - @uniswap/v3-sdk@3.30.4
+  - @uniswap/v4-sdk@2.2.2
+
+## 5.5.2
+
+### Patch Changes
+
+- Fix UR version mapping with v4-sdk
+
+## 5.5.1
+
+### Patch Changes
+
+- Add mainnet UniversalRouterVersion V2_2_0 router config and update sepolia V2_2_0 address (perm-pool redeploy)
+- Updated dependencies
+  - @uniswap/sdk-core@7.16.1
+  - @uniswap/v4-sdk@2.2.1
+  - @uniswap/router-sdk@2.10.3
+  - @uniswap/v2-sdk@4.20.3
+  - @uniswap/v3-sdk@3.30.3
+
+## 5.5.0
+
+### Minor Changes
+
+- Add UniversalRouterVersion V2_2_0 (Sepolia) with permissioned-pool support
+
+### Patch Changes
+
+- Updated dependencies
+  - @uniswap/sdk-core@7.16.0
+  - @uniswap/v4-sdk@2.2.0
+  - @uniswap/router-sdk@2.10.2
+  - @uniswap/v2-sdk@4.20.2
+  - @uniswap/v3-sdk@3.30.2
+
+## 5.4.0
+
+### Minor Changes
+
+- 0e30be1: Add MegaETH chain and Universal Router deployment config
+
+### Patch Changes
+
+- Updated dependencies [0e30be1]
+  - @uniswap/sdk-core@7.15.0
+  - @uniswap/router-sdk@2.10.1
+  - @uniswap/v2-sdk@4.20.1
+  - @uniswap/v3-sdk@3.30.1
+  - @uniswap/v4-sdk@2.1.1
+
+## 5.3.0
+
+### Minor Changes
+
+- e8e7bd5: Add SwapRouter.encodeSwaps(spec, swapSteps), an alternative entry point for callers that can provide explicit SwapStep[] plans
+
+## 5.2.0
+
+### Minor Changes
+
+- 5398a2c: Rename maxHopSlippage to minHopPriceX36
+
+### Patch Changes
+
+- Updated dependencies [5398a2c]
+  - @uniswap/router-sdk@2.10.0
+  - @uniswap/v4-sdk@2.1.0
+
+## 5.1.0
+
+### Minor Changes
+
+- 061f054: Use `UniversalRouterVersion` for `SwapOptions.urVersion` instead of v4-sdk's `URVersion`. Version logic (`isAtLeastV2_1_1`) is now local to universal-router-sdk. Consumers should use `UniversalRouterVersion` from this package.
+
+## 5.0.0
+
+### Major Changes
+
+- 1726505: ### Major: Universal Router 2.1.1
+
+  - Adds **`UniversalRouterVersion.V2_1_1`** addresses/blocks where deployed.
+  - **`URVersion.V2_1` removed** — use **`URVersion.V2_1_1`** for UR **2.1.1** (or **`V2_0`** for older router ABIs). **2.1** had a **per-hop slippage precision bug** (`maxHopSlippage` could fail to enforce on some high–decimal / price–skew pools); **2.1.1** fixes that with higher-precision on-chain math.
+  - **`PAY_PORTION_FULL_PRECISION`** (1e18) replaces **`PAY_PORTION`** (bips) for percentage **`fee`** options when using **`V2_1_1`** — finer fractional fees; re-check exact-output + fee calldata if you upgrade.
+  - **`maxHopSlippage`** on V2, V3, and V4 swaps: extended ABIs when using **`V2_1_1`**; **`V2_0`** stays the old encoding.
+
+### Patch Changes
+
+- Updated dependencies [1726505]
+- Updated dependencies [1726505]
+  - @uniswap/router-sdk@2.9.0
+  - @uniswap/v4-sdk@2.0.0
+
+## 4.35.0
+
+### Minor Changes
+
+- 58a58d0: Migrate build system from TSDX to tsc with separate CJS/ESM/types outputs. The new `exports` field ensures correct module resolution for all standard consumers (`import`/`require` of the package root). Deep subpath imports (e.g., `@uniswap/sdk-core/dist/...`) are no longer supported — all public APIs are re-exported from the package entry point. `tslib` is now a runtime dependency (required by `importHelpers`). Minimum Node.js version is now 18.
+
+### Patch Changes
+
+- Updated dependencies [58a58d0]
+  - @uniswap/sdk-core@7.13.0
+  - @uniswap/v2-sdk@4.20.0
+  - @uniswap/v3-sdk@3.30.0
+  - @uniswap/v4-sdk@1.30.0
+  - @uniswap/router-sdk@2.8.0
+
+## 4.34.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @uniswap/v4-sdk@1.29.3
+  - @uniswap/router-sdk@2.7.3
+
+## 4.34.1
+
+### Patch Changes
+
+- Updated dependencies [1779ed4]
+  - @uniswap/sdk-core@7.12.2
+  - @uniswap/router-sdk@2.7.2
+  - @uniswap/v2-sdk@4.19.2
+  - @uniswap/v3-sdk@3.29.2
+  - @uniswap/v4-sdk@1.29.2

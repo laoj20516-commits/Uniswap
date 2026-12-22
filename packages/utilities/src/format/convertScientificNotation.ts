@@ -34,7 +34,10 @@ export function convertScientificNotationToNumber(value: string): string {
         x *= Math.pow(10, decimalPlaces)
       }
       try {
-        convertedValue = JSBI.multiply(JSBI.BigInt(x), JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(e))).toString()
+        convertedValue = JSBI.multiply(
+          JSBI.BigInt(x),
+          JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(e)),
+        ).toString()
       } catch {
         getLogger().debug(
           'convertScientificNotation',

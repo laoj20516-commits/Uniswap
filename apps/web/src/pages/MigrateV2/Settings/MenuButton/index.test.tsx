@@ -6,6 +6,7 @@ import { mocked } from 'test-utils/mocked'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import noop from 'utilities/src/react/noop'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('state/user/hooks', () => ({
   ...jest.requireActual<typeof import('state/user/hooks')>('state/user/hooks'),
@@ -36,7 +37,7 @@ describe('MenuButton', () => {
   it('should render an icon with a custom slippage and a warning when value is out of bounds', async () => {
     mocked(useUserSlippageTolerance).mockReturnValue([new Percent(1, 10_000), noop])
     await renderButton()
-    expect(screen.getByTestId('settings-icon-with-slippage')).toHaveStyle({
+    expect(screen.getByTestId(TestID.SettingsIconWithSlippage)).toHaveStyle({
       backgroundColor: 'warning2',
     })
   })

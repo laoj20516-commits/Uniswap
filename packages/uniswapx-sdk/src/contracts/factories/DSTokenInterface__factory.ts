@@ -7,7 +7,7 @@ import { Contract, Signer, utils } from "ethers";
 import type {
   DSTokenInterface,
   DSTokenInterfaceInterface,
-} from "../DSTokenInterface.js";
+} from "../DSTokenInterface";
 
 const _abi = [
   {

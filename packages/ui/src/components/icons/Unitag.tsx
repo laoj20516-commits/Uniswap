@@ -17,7 +17,10 @@ function _Unitag({ size = '$icon.24' }: { size: IconSizeTokens | number }): JSX.
   const isDarkMode = useIsDarkMode()
 
   const sizeNumber = typeof size === 'number' ? size : getTokenValue(size)
-  const universalImageSize = useMemo(() => ({ height: sizeNumber, width: sizeNumber }), [sizeNumber])
+  const universalImageSize = useMemo(
+    () => ({ height: sizeNumber, width: sizeNumber }),
+    [sizeNumber],
+  )
 
   const uri = useMemo(() => {
     if (isDarkMode) {

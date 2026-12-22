@@ -1,13 +1,14 @@
-import {
+﻿import {
   abi as FACTORY_ABI,
   bytecode as FACTORY_BYTECODE,
 } from '@uniswap/v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json'
-import { abi as FACTORY_V2_ABI, bytecode as FACTORY_V2_BYTECODE } from '@uniswap/v2-core/build/UniswapV2Factory.json'
+import { abi as FACTORY_V2_ABI, bytecode as FACTORY_V2_BYTECODE } from '@laotl5342/v2-core/build/UniswapV2Factory.json'
 import { Contract, ZeroAddress } from 'ethers'
 import { ethers } from 'hardhat'
-import { IWETH9, MockTimeSwapRouter02 } from '../../typechain-types'
+import { MockTimeSwapRouter02 } from '../../typechain'
 
 import { asDeployedContract } from './asDeployedContract'
+import type { IWETH9 } from './externalContractTypes'
 
 import WETH9 from '../contracts/WETH9.json'
 import {

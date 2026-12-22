@@ -10,7 +10,10 @@
     ".storybook/main.ts",
     "functions/**/*",
     "cypress/**/*",
-    "*.ts"
+    "scripts/**/*",
+    "*.ts",
+    "cracoNodeEnv.cjs",
+    "craco.config.utils.cjs"
   ],
   "references": []
 }

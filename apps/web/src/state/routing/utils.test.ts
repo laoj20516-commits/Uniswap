@@ -1,4 +1,5 @@
 import { Currency, Token, TradeType } from '@uniswap/sdk-core'
+import { formatTokenInRouteDecimals } from '@uniswap/trading-api-route-types'
 import {
   GetQuoteArgs,
   PoolType,
@@ -59,7 +60,7 @@ function toTokenInRoute(token: Token): TokenInRoute {
     address: token.address,
     chainId: token.chainId,
     symbol: token.symbol ?? '',
-    decimals: token.decimals,
+    decimals: formatTokenInRouteDecimals(token.decimals),
     buyFeeBps: token.buyFeeBps?.toString(),
     sellFeeBps: token.sellFeeBps?.toString(),
   }
@@ -319,7 +320,7 @@ describe('#useRoute', () => {
         address: NATIVE_ADDRESS_FOR_TRADING_API,
         chainId: 1,
         symbol: 'ETH',
-        decimals: 18,
+        decimals: '18',
       }
 
       const result = computeRoutes(constructArgs(ETH, USDC, URAQuoteType.CLASSIC), [

@@ -29,9 +29,13 @@ export function getTradeAmounts(
   // For wraps, we need to detect if WETH is input or output, because we have logic in `useDerivedSwapInfo` that
   // sets both currencyAmounts to native currency, which would result in native ETH as both tokens for this UI.
   const wrapInputCurrencyAmount =
-    wrapType === WrapType.Wrap ? currencyAmounts[CurrencyField.INPUT] : currencyAmounts[CurrencyField.INPUT]?.wrapped
+    wrapType === WrapType.Wrap
+      ? currencyAmounts[CurrencyField.INPUT]
+      : currencyAmounts[CurrencyField.INPUT]?.wrapped
   const wrapOutputCurrencyAmount =
-    wrapType === WrapType.Wrap ? currencyAmounts[CurrencyField.OUTPUT]?.wrapped : currencyAmounts[CurrencyField.OUTPUT]
+    wrapType === WrapType.Wrap
+      ? currencyAmounts[CurrencyField.OUTPUT]?.wrapped
+      : currencyAmounts[CurrencyField.OUTPUT]
 
   // Token amounts
   // On review screen, always show values directly from trade object, to match exactly what is submitted on chain
@@ -40,8 +44,8 @@ export function getTradeAmounts(
   const outputCurrencyAmount = isWrap
     ? wrapOutputCurrencyAmount
     : priceUXEnabled
-      ? displayTrade?.quoteOutputAmount
-      : displayTrade?.outputAmount
+    ? displayTrade?.quoteOutputAmount
+    : displayTrade?.outputAmount
 
   return {
     inputCurrencyAmount,

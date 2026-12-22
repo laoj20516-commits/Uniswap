@@ -1,4 +1,5 @@
 import { BigNumber } from '@ethersproject/bignumber'
+import { describe, expect, it } from '@jest/globals'
 import { MaxUint48, MaxUint160, MaxUint256, InstantExpiration } from './constants'
 
 describe('Constants', () => {

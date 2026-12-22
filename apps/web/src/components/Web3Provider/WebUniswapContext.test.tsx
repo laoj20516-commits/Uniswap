@@ -2,6 +2,7 @@ import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
 import { useAccount } from 'hooks/useAccount'
 import { useModalState } from 'hooks/useModalState'
 import { useShowSwapNetworkNotification } from 'hooks/useShowSwapNetworkNotification'
+import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { PropsWithChildren } from 'react'
 import { render } from '@testing-library/react'
@@ -138,12 +139,10 @@ describe('WebUniswapProvider', () => {
       } as unknown as ReturnType<typeof useModalState>
     })
     mocked(useAccount).mockReturnValue(
-      {
+      createMockAppAccountConnected({
         address: '0x0000000000000000000000000000000000000123',
         chainId: UniverseChainId.Mainnet,
-        connector: undefined,
-        isConnected: true,
-      } as unknown as ReturnType<typeof useAccount>,
+      }),
     )
     mocked(useFeatureFlag).mockImplementation((flag) => flag === FeatureFlags.BatchedSwaps)
     mocked(useSetActiveChainId).mockReturnValue(mockSetActiveChainId)
@@ -208,9 +207,27 @@ describe('WebUniswapProvider', () => {
     const canBatch = (
       capturedUniswapProviderProps?.getCanBatchTransactions as (
         chainId?: UniverseChainId,
-      ) => boolean
+      ) => boolean | undefined
     )?.(UniverseChainId.Mainnet)
     expect(canBatch).toBe(true)
+  })
+
+  it('preserves undefined getCanBatchTransactions while wallet capabilities are pending', async () => {
+    mockAtomicBatchingSupported.mockReturnValue(undefined)
+    mocked(useFeatureFlag).mockImplementation((flag) => flag === FeatureFlags.BatchedSwaps)
+
+    render(
+      <WebUniswapProvider>
+        <div>child</div>
+      </WebUniswapProvider>,
+    )
+
+    const canBatch = (
+      capturedUniswapProviderProps?.getCanBatchTransactions as (
+        chainId?: UniverseChainId,
+      ) => boolean | undefined
+    )?.(UniverseChainId.Mainnet)
+    expect(canBatch).toBeUndefined()
   })
 
   it('invokes chain change side effects through onSwapChainsChanged and account-chain effect', async () => {

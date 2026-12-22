@@ -85,10 +85,14 @@ export function useDebounceWithStatus({ value, delay = DEFAULT_DELAY, skipDeboun
     useEffect(() => {
         if (skipDebounce) {
             setDebouncedValue(value);
-            return;
+            return undefined;
         }
+        let cancelled = false;
         // Update debounced value after delay
         const handler = setTimeout(() => {
+            if (cancelled) {
+                return;
+            }
             setDebouncedValue(value);
             setIsDebouncing(false);
         }, delay);
@@ -96,8 +100,8 @@ export function useDebounceWithStatus({ value, delay = DEFAULT_DELAY, skipDeboun
         // Cancel the timeout if value changes (also on delay change or unmount)
         // This is how we prevent debounced value from updating if value is changed ...
         // .. within the delay period. Timeout gets cleared and restarted.
-        // eslint-disable-next-line consistent-return
         return () => {
+            cancelled = true;
             clearTimeout(handler);
         };
     }, [value, delay, skipDebounce]);

@@ -19,7 +19,12 @@ export const ReceiveUSDCElement = (): JSX.Element => {
       <Text color={validColor('#2775CA')} textAlign="center" variant="buttonLabel2">
         +100
       </Text>
-      <Image height={imageSizes.image24} resizeMode="contain" source={USDC_LOGO} width={imageSizes.image24} />
+      <Image
+        height={imageSizes.image24}
+        resizeMode="contain"
+        source={USDC_LOGO}
+        width={imageSizes.image24}
+      />
     </Flex>
   )
 }

@@ -20,7 +20,9 @@ export function UserReceiveAmount({
     placeholder: '',
   })
 
-  const formattedPostFeesAmount = outputCurrency ? `${receivedAmountPostFees} ${outputCurrency.symbol}` : '-'
+  const formattedPostFeesAmount = outputCurrency
+    ? `${receivedAmountPostFees} ${outputCurrency.symbol}`
+    : '-'
 
   return (
     <Flex row alignItems="center" justifyContent="space-between">

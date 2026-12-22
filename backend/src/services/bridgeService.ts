@@ -11,24 +11,86 @@
 
 import { getLogger } from '../utils/logger.js'
 import { BigNumber } from '@ethersproject/bignumber'
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import { BridgeQuoteUnavailableError } from '../constants/bridgeQuote.js'
+import { applyOutboundProxyToAxiosConfig } from '../utils/outboundHttpProxy.js'
+import { raceAgainstDeadline } from '../utils/rpcOperationTimeout.js'
 import type { Maybe } from '../constants/chainAddresses.js'
 import {
   NATIVE_ADDRESS_FOR_TRADING_API,
   getChainFromChainId,
   getWrappedNativeAddressByChain,
 } from '../constants/chainAddresses.js'
-import { ACROSS_ETHEREUM_SPOKE_POOL } from '../constants/transactions.js'
+import {
+  getAcrossSwapTargetAddresses,
+  isKnownAcrossSwapTarget,
+  parseAcrossSwapCalldata,
+  resolveSpokePoolAddress,
+} from '../routes/tradingApi/contracts/bridgeContractEncoding.js'
 import { getBridgedTokenAddress } from '../utils/bridgeInfo.js'
 import { getErrorMessage } from './error-helpers.js'
 
+function buildBridgeProviderAxiosConfig(url: string, config: AxiosRequestConfig): AxiosRequestConfig {
+  return applyOutboundProxyToAxiosConfig(url, config)
+}
+
+function isTransientBridgeProviderError(error: unknown): boolean {
+  if (!(error instanceof AxiosError)) {
+    return false
+  }
+  const code = error.code
+  if (
+    code === 'ECONNRESET' ||
+    code === 'ETIMEDOUT' ||
+    code === 'ECONNABORTED' ||
+    code === 'ENOTFOUND' ||
+    code === 'EAI_AGAIN'
+  ) {
+    return true
+  }
+  const status = error.response?.status
+  return status === 429 || status === 502 || status === 503 || status === 504
+}
+
+async function axiosGetBridgeProvider(
+  url: string,
+  config: AxiosRequestConfig,
+): Promise<AxiosResponse> {
+  const maxAttempts = Math.max(1, parseInt(process.env.BRIDGE_HTTP_RETRY_COUNT || '2', 10) || 2)
+  let lastError: unknown
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await axios.get(url, buildBridgeProviderAxiosConfig(url, config))
+    } catch (error) {
+      lastError = error
+      if (attempt < maxAttempts && isTransientBridgeProviderError(error)) {
+        getLogger().debug('bridgeService', 'axiosGetBridgeProvider', 'Transient error, retrying', {
+          url,
+          attempt,
+          error: getErrorMessage(error),
+        })
+        await new Promise((resolve) => setTimeout(resolve, 350))
+        continue
+      }
+      throw error
+    }
+  }
+  throw lastError
+}
+
 /**
- * 当需要用到某桥接提供方的主网合约地址时，从此处取；与前端 ACROSS_DAPP_INFO.address 保持一致。
- * When a bridge provider contract address is needed, use this; matches frontend ACROSS_DAPP_INFO.address.
+ * 当需要用到某桥接提供方的 SpokePool 合约地址时，从此处取（多链 deployed-addresses 表）。
+ * When a bridge provider contract address is needed, use resolveSpokePoolAddress for the origin chain.
  */
-export function getBridgeProviderContractAddress(providerName: string): string | undefined {
+export function getBridgeProviderContractAddress(
+  providerName: string,
+  chainId?: number,
+): string | undefined {
   if (providerName.toLowerCase() === 'across') {
-    return ACROSS_ETHEREUM_SPOKE_POOL
+    if (chainId != null) {
+      return resolveSpokePoolAddress(chainId)
+    }
+    return resolveSpokePoolAddress(1)
   }
   return undefined
 }
@@ -100,9 +162,29 @@ interface BridgeServiceConfig {
 }
 
 /**
+ * Overall budget for trying all bridge providers (must stay under Trading API quote deadline ~8.5s).
+ * Sequential Socket+LiFi+Across per-provider timeouts can otherwise exceed withServiceDeadline
+ * and surface as InternalServerError instead of BridgeQuoteUnavailable.
+ */
+function getBridgeQuoteOverallBudgetMs(): number {
+  const parsed = Number.parseInt(process.env.BRIDGE_QUOTE_OVERALL_TIMEOUT_MS || '6000', 10)
+  if (!Number.isFinite(parsed) || parsed < 1000) {
+    return 6000
+  }
+  return Math.min(parsed, 8000)
+}
+
+function capBridgeProviderTimeoutMs(timeoutMs: number): number {
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
+    return getBridgeQuoteOverallBudgetMs()
+  }
+  return Math.min(timeoutMs, getBridgeQuoteOverallBudgetMs())
+}
+
+/**
  * 加载桥接服务配置
  */
-function loadBridgeServiceConfig(): BridgeServiceConfig {
+export function loadBridgeServiceConfig(): BridgeServiceConfig {
   const enabled = process.env.BRIDGE_SERVICE_ENABLED?.trim().toLowerCase() === 'true'
   const defaultTimeout = parseInt(process.env.BRIDGE_SERVICE_TIMEOUT || '5000', 10)
 
@@ -113,14 +195,14 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
       apiUrl: process.env.SOCKET_API_URL || 'https://api.socket.tech/v2/quote',
       apiKey: process.env.SOCKET_API_KEY,
       enabled: process.env.SOCKET_ENABLED?.trim().toLowerCase() === 'true',
-      timeout: parseInt(process.env.SOCKET_TIMEOUT || '5000', 10),
+      timeout: capBridgeProviderTimeoutMs(parseInt(process.env.SOCKET_TIMEOUT || '5000', 10)),
     },
     {
       name: 'lifi',
       apiUrl: process.env.LIFI_API_URL || 'https://li.quest/v1/quote',
       apiKey: process.env.LIFI_API_KEY,
       enabled: process.env.LIFI_ENABLED?.trim().toLowerCase() === 'true',
-      timeout: parseInt(process.env.LIFI_TIMEOUT || '5000', 10),
+      timeout: capBridgeProviderTimeoutMs(parseInt(process.env.LIFI_TIMEOUT || '5000', 10)),
     },
     {
       name: 'stargate',
@@ -128,26 +210,72 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
       apiKey: process.env.STARGATE_API_KEY,
       // Opt-in: no default API URL; avoid treating unset env as enabled (unlike Socket/LI.FI).
       enabled: process.env.STARGATE_ENABLED?.trim().toLowerCase() === 'true',
-      timeout: parseInt(process.env.STARGATE_TIMEOUT || '5000', 10),
+      timeout: capBridgeProviderTimeoutMs(parseInt(process.env.STARGATE_TIMEOUT || '5000', 10)),
     },
     {
       name: 'across',
       apiUrl: process.env.ACROSS_API_URL || 'https://app.across.to/api',
       apiKey: process.env.ACROSS_INTEGRATOR_ID,
       enabled: process.env.ACROSS_ENABLED?.trim().toLowerCase() === 'true',
-      timeout: parseInt(process.env.ACROSS_TIMEOUT || '8000', 10),
+      // Default under the 6s overall budget. An 8s axios timeout lets indicative_quote + quote
+      // both lose raceAgainstDeadline while Across is still in flight (yarn-dev diary 12:56).
+      timeout: capBridgeProviderTimeoutMs(parseInt(process.env.ACROSS_TIMEOUT || '5000', 10)),
     },
   ]
 
   return {
     enabled,
     providers: providers.filter((p) => p.enabled),
-    defaultTimeout,
+    defaultTimeout: capBridgeProviderTimeoutMs(defaultTimeout),
     usePlaceholderFallback: process.env.BRIDGE_USE_PLACEHOLDER_FALLBACK?.trim().toLowerCase() === 'true',
     enableLocalDataPriority: process.env.BRIDGE_ENABLE_LOCAL_DATA_PRIORITY?.trim().toLowerCase() === 'true',
     defaultBridgeFeeBps: parseInt(process.env.BRIDGE_DEFAULT_FEE_BPS || '10', 10), // 默认 0.1%
     defaultBridgeFillTimeMs: parseInt(process.env.BRIDGE_DEFAULT_FILL_TIME_MS || '300000', 10), // 默认 5 分钟
   }
+}
+
+export function buildAcrossSwapApprovalAuth(config: {
+  bearerToken?: string | null
+  integratorId?: string | null
+}): { headers: Record<string, string>; integratorId?: string } {
+  const headers: Record<string, string> = {}
+  const bearer = config.bearerToken?.trim()
+  if (bearer) {
+    headers.Authorization = `Bearer ${bearer}`
+  }
+  const integratorId = config.integratorId?.trim() || undefined
+  return { headers, integratorId }
+}
+
+function isNativeTradingApiAddress(address: string): boolean {
+  return address.toLowerCase() === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
+}
+
+const acrossQuoteCache = new Map<string, BridgeQuoteResponse>()
+/** Coalesce parallel indicative_quote + quote Across calls for the same key. */
+const acrossQuoteInflight = new Map<string, Promise<BridgeQuoteResponse | null>>()
+
+export function clearBridgeTransactionCache(): void {
+  acrossQuoteCache.clear()
+  acrossQuoteInflight.clear()
+}
+
+function acrossQuoteCacheKey(
+  tokenIn: string,
+  tokenInChainId: number,
+  tokenOut: string,
+  tokenOutChainId: number,
+  amount: string,
+  userAddress?: string | null,
+): string {
+  return [
+    tokenIn.toLowerCase(),
+    tokenInChainId,
+    tokenOut.toLowerCase(),
+    tokenOutChainId,
+    amount,
+    (userAddress ?? '').toLowerCase(),
+  ].join(':')
 }
 
 /**
@@ -259,7 +387,7 @@ async function fetchQuoteFromSocket(
   const normalizedUserAddress = normalizeUserAddress(userAddress)
 
   try {
-    const response = await axios.get(config.apiUrl, {
+    const response = await axiosGetBridgeProvider(config.apiUrl, {
       params: {
         fromChainId: tokenInChainId,
         toChainId: tokenOutChainId,
@@ -347,8 +475,8 @@ async function fetchQuoteFromLocalData(
   config: BridgeServiceConfig
 ): Promise<BridgeQuoteResponse | null> {
   try {
-    // ✅ 获取代币信息（包括 decimals）
-    const { getTokenInfo } = await import('./quoteService.blockchain.js')
+    // ✅ 获取代币信息（包括 decimals）+ USD 价（local market → getTokenPriceUSDForQuote）
+    const { getTokenInfo, getTokenPriceUSDForQuote } = await import('./quoteService.blockchain.js')
     const { AddressValidator } = await import('../graphql/utils/validation.js')
     const { getLocalTokenForLookup } = await import('../graphql/services/localDataService.js')
 
@@ -377,38 +505,40 @@ async function fetchQuoteFromLocalData(
     const tokenInLocal = getLocalTokenForLookup(tokenInChain, resolvedTokenIn)
     const tokenOutLocal = getLocalTokenForLookup(tokenOutChain, resolvedTokenOut)
 
-    if (!tokenInLocal || !tokenOutLocal) {
-      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Token not found in local data', {
-        tokenIn: resolvedTokenIn,
-        tokenOut: resolvedTokenOut,
-        tokenInChainId,
-        tokenOutChainId,
-      })
-      return null
+    // CLASSIC-aligned: prefer local market, then getTokenPriceUSDForQuote (derivedETH / gateway).
+    const resolveUsd = async (
+      chainId: number,
+      tokenAddress: string,
+      local: { market?: { price?: { value?: number } }; price?: number | string } | null | undefined,
+    ): Promise<number | null> => {
+      const raw = local?.market?.price?.value ?? local?.price
+      if (raw != null) {
+        const n = typeof raw === 'number' ? raw : parseFloat(String(raw))
+        if (Number.isFinite(n) && n > 0) {
+          return n
+        }
+      }
+      return getTokenPriceUSDForQuote(chainId, tokenAddress)
     }
 
-    // ✅ 获取代币价格（USD）
-    const tokenInPrice = tokenInLocal.market?.price?.value || tokenInLocal.price
-    const tokenOutPrice = tokenOutLocal.market?.price?.value || tokenOutLocal.price
+    const [priceIn, priceOut] = await Promise.all([
+      resolveUsd(tokenInChainId, resolvedTokenIn, tokenInLocal),
+      resolveUsd(tokenOutChainId, resolvedTokenOut, tokenOutLocal),
+    ])
 
-    if (!tokenInPrice || !tokenOutPrice) {
-      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Price not found in local data', {
+    if (
+      priceIn == null ||
+      priceOut == null ||
+      !Number.isFinite(priceIn) ||
+      !Number.isFinite(priceOut) ||
+      priceIn <= 0 ||
+      priceOut <= 0
+    ) {
+      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Price not found for local-first bridge', {
         tokenIn: resolvedTokenIn,
         tokenOut: resolvedTokenOut,
-        hasTokenInPrice: !!tokenInPrice,
-        hasTokenOutPrice: !!tokenOutPrice,
-      })
-      return null
-    }
-
-    const priceIn = typeof tokenInPrice === 'number' ? tokenInPrice : parseFloat(String(tokenInPrice))
-    const priceOut = typeof tokenOutPrice === 'number' ? tokenOutPrice : parseFloat(String(tokenOutPrice))
-
-    if (isNaN(priceIn) || !isFinite(priceIn) || priceIn <= 0 ||
-        isNaN(priceOut) || !isFinite(priceOut) || priceOut <= 0) {
-      getLogger().debug('bridgeService', 'fetchQuoteFromLocalData', 'Invalid price values', {
-        priceIn,
-        priceOut,
+        hasTokenInPrice: priceIn != null,
+        hasTokenOutPrice: priceOut != null,
       })
       return null
     }
@@ -537,7 +667,7 @@ async function fetchQuoteFromLifi(
   const normalizedUserAddress = normalizeUserAddress(userAddress)
 
   try {
-    const response = await axios.get(config.apiUrl, {
+    const response = await axiosGetBridgeProvider(config.apiUrl, {
       params: {
         fromChain: tokenInChainId,
         toChain: tokenOutChainId,
@@ -607,8 +737,54 @@ async function fetchQuoteFromLifi(
 const ACROSS_DEFAULT_FILL_TIME_SEC = 3
 
 /**
+ * Accept Across swapTx only when `to` matches deployed SpokePool/periphery on the origin chain.
+ * Returns undefined when the API points at an unknown contract (quote amounts may still be used).
+ */
+function acceptAcrossSwapTransaction(
+  transaction: BridgeTransactionPayload,
+): BridgeTransactionPayload | undefined {
+  const originChainId = transaction.chainId
+  if (!isKnownAcrossSwapTarget(originChainId, transaction.to)) {
+    const knownTargets = getAcrossSwapTargetAddresses(originChainId)
+    // Put swapTxTo in the message — Playwright diary printf omits unstructured meta.
+    getLogger().warn(
+      'bridgeService',
+      'acceptAcrossSwapTransaction',
+      `Rejecting Across swapTx: unknown contract target originChainId=${originChainId} swapTxTo=${transaction.to} known=${knownTargets.join(',')}`,
+      {
+        originChainId,
+        swapTxTo: transaction.to,
+        expectedSpokePool: resolveSpokePoolAddress(originChainId),
+        knownTargets,
+      },
+    )
+    return undefined
+  }
+
+  const parsed = parseAcrossSwapCalldata(transaction.data)
+  if (parsed) {
+    getLogger().debug('bridgeService', 'acceptAcrossSwapTransaction', 'Parsed Across swapTx calldata', {
+      originChainId,
+      functionName: parsed.functionName,
+      signature: parsed.signature,
+      innerCalls: parsed.innerCalls?.map((c) => c.functionName),
+    })
+  } else {
+    getLogger().debug('bridgeService', 'acceptAcrossSwapTransaction', 'Across swapTx calldata could not be parsed', {
+      originChainId,
+      swapTxTo: transaction.to,
+    })
+  }
+
+  return transaction
+}
+
+/**
  * 从 Across API 获取桥接报价
  * 使用 GET /swap/approval；Ethereum 主网 deposit 目标合约地址与 ACROSS_ETHEREUM_SPOKE_POOL 一致。
+ *
+ * Parallel indicative_quote + quote share one in-flight promise and cache late successes so
+ * a timed-out waiter still warms the next request (yarn-dev diary 12:56).
  *
  * @see https://docs.across.to/reference/api-reference
  */
@@ -621,6 +797,50 @@ async function fetchQuoteFromAcross(
   config: BridgeProviderConfig,
   userAddress?: string | null
 ): Promise<BridgeQuoteResponse | null> {
+  const cacheKey = acrossQuoteCacheKey(
+    tokenIn,
+    tokenInChainId,
+    tokenOut,
+    tokenOutChainId,
+    amount,
+    userAddress,
+  )
+  const cached = acrossQuoteCache.get(cacheKey)
+  if (cached) {
+    return cached
+  }
+
+  const inflight = acrossQuoteInflight.get(cacheKey)
+  if (inflight) {
+    return inflight
+  }
+
+  const pending = fetchQuoteFromAcrossUncached(
+    tokenIn,
+    tokenInChainId,
+    tokenOut,
+    tokenOutChainId,
+    amount,
+    config,
+    userAddress,
+    cacheKey,
+  ).finally(() => {
+    acrossQuoteInflight.delete(cacheKey)
+  })
+  acrossQuoteInflight.set(cacheKey, pending)
+  return pending
+}
+
+async function fetchQuoteFromAcrossUncached(
+  tokenIn: string,
+  tokenInChainId: number,
+  tokenOut: string,
+  tokenOutChainId: number,
+  amount: string,
+  config: BridgeProviderConfig,
+  userAddress: string | null | undefined,
+  cacheKey: string,
+): Promise<BridgeQuoteResponse | null> {
   const baseUrl = config.apiUrl?.replace(/\/$/, '')
   if (!baseUrl) {
     return null
@@ -630,14 +850,21 @@ async function fetchQuoteFromAcross(
     resolveTokenInForBridgeApi(tokenIn, tokenInChainId, tokenOutChainId),
     resolveTokenOutForBridgeApi(tokenOut, tokenInChainId, tokenOutChainId),
   ])
-  const [inputToken, outputToken] = await Promise.all([
-    normalizeTokenAddressForProvider(resolvedTokenIn, tokenInChainId),
-    normalizeTokenAddressForProvider(resolvedTokenOut, tokenOutChainId),
-  ])
+  const inputToken = isNativeTradingApiAddress(tokenIn)
+    ? NATIVE_ADDRESS_FOR_TRADING_API
+    : await normalizeTokenAddressForProvider(resolvedTokenIn, tokenInChainId)
+  const outputToken = isNativeTradingApiAddress(tokenOut)
+    ? NATIVE_ADDRESS_FOR_TRADING_API
+    : await normalizeTokenAddressForProvider(resolvedTokenOut, tokenOutChainId)
   const depositor = normalizeUserAddress(userAddress)
 
+  const auth = buildAcrossSwapApprovalAuth({
+    bearerToken: process.env.ACROSS_API_KEY,
+    integratorId: process.env.ACROSS_INTEGRATOR_ID ?? config.apiKey,
+  })
+
   try {
-    const response = await axios.get(`${baseUrl}/swap/approval`, {
+    const response = await axiosGetBridgeProvider(`${baseUrl}/swap/approval`, {
       params: {
         tradeType: 'exactInput',
         amount,
@@ -648,10 +875,10 @@ async function fetchQuoteFromAcross(
         depositor,
         recipient: depositor,
         slippage: 'auto',
-        ...(config.apiKey && { integratorId: config.apiKey }),
+        ...(auth.integratorId && { integratorId: auth.integratorId }),
       },
-      headers: { 'Content-Type': 'application/json' },
-      timeout: config.timeout ?? 8000,
+      headers: auth.headers,
+      timeout: capBridgeProviderTimeoutMs(config.timeout ?? 5000),
       validateStatus: (status) => status >= 200 && status < 500,
     })
 
@@ -684,16 +911,6 @@ async function fetchQuoteFromAcross(
         ? data.expectedFillTime
         : parseInt(String(data.expectedFillTime ?? ACROSS_DEFAULT_FILL_TIME_SEC), 10) || ACROSS_DEFAULT_FILL_TIME_SEC
 
-    if (tokenInChainId === 1 && data.swapTx?.to) {
-      const spokePoolAddress = getBridgeProviderContractAddress('across')
-      if (spokePoolAddress && data.swapTx.to.toLowerCase() !== spokePoolAddress.toLowerCase()) {
-        getLogger().debug('bridgeService', 'fetchQuoteFromAcross', 'Ethereum swapTx.to differs from ACROSS_ETHEREUM_SPOKE_POOL', {
-          swapTxTo: data.swapTx.to,
-          expectedSpokePool: spokePoolAddress,
-        })
-      }
-    }
-
     const swapTx = data.swapTx as {
       to?: string
       data?: string
@@ -703,7 +920,7 @@ async function fetchQuoteFromAcross(
       maxFeePerGas?: string
       maxPriorityFeePerGas?: string
     } | undefined
-    const transaction: BridgeTransactionPayload | undefined =
+    const rawTransaction: BridgeTransactionPayload | undefined =
       swapTx?.to && swapTx?.data
         ? {
             to: swapTx.to,
@@ -716,14 +933,17 @@ async function fetchQuoteFromAcross(
             maxPriorityFeePerGas: swapTx.maxPriorityFeePerGas,
           }
         : undefined
+    const transaction = rawTransaction ? acceptAcrossSwapTransaction(rawTransaction) : undefined
 
-    return {
+    const quote: BridgeQuoteResponse = {
       outputAmount: BigNumber.from(expectedOutput).toString(),
       bridgeFee: bridgeFeeAmount ? BigNumber.from(bridgeFeeAmount).toString() : undefined,
       provider: 'across',
       estimatedFillTimeMs: expectedFillTimeSec * 1000,
       transaction,
     }
+    acrossQuoteCache.set(cacheKey, quote)
+    return quote
   } catch (error) {
     const errorMessage =
       error instanceof AxiosError
@@ -737,6 +957,31 @@ async function fetchQuoteFromAcross(
     })
     return null
   }
+}
+
+/** Fire-and-forget Across fetch so local-first responses still warm swapTx cache. */
+function warmAcrossQuoteInBackground(
+  tokenIn: string,
+  tokenInChainId: number,
+  tokenOut: string,
+  tokenOutChainId: number,
+  amount: string,
+  userAddress: string | null | undefined,
+  providers: BridgeProviderConfig[],
+): void {
+  const across = providers.find((p) => p.name.toLowerCase() === 'across')
+  if (!across) {
+    return
+  }
+  void fetchQuoteFromAcross(
+    tokenIn,
+    tokenInChainId,
+    tokenOut,
+    tokenOutChainId,
+    amount,
+    across,
+    userAddress,
+  ).catch(() => undefined)
 }
 
 /**
@@ -787,6 +1032,16 @@ export async function getBridgeQuote(
         bridgeFee: localQuote.bridgeFee,
         provider: 'local_data',
       })
+      // Return local-first under the 6s budget; warm Across so a later quote can use swapTx.
+      warmAcrossQuoteInBackground(
+        tokenIn,
+        tokenInChainId,
+        tokenOut,
+        tokenOutChainId,
+        amount,
+        userAddress,
+        config.providers,
+      )
       return localQuote
     }
 
@@ -850,7 +1105,7 @@ export async function getBridgeQuote(
       }
 
       if (quote) {
-        const providerContractAddress = getBridgeProviderContractAddress(provider.name)
+        const providerContractAddress = getBridgeProviderContractAddress(provider.name, tokenInChainId)
         getLogger().info('bridgeService', 'getBridgeQuote', 'Bridge quote fetched successfully', {
           provider: provider.name,
           ...(providerContractAddress && { providerContractAddress }),
@@ -905,8 +1160,24 @@ export async function getBridgeQuoteWithFallback(
 ): Promise<BridgeQuoteResponse> {
   const config = loadBridgeServiceConfig()
 
-  // 尝试从桥接服务获取报价
-  const quote = await getBridgeQuote(tokenIn, tokenInChainId, tokenOut, tokenOutChainId, amount, userAddress)
+  // Cap provider fan-out under Trading API request deadline so we throw BridgeQuoteUnavailable
+  // (not InternalServerError from withServiceDeadline) when providers are slow/unavailable.
+  let quote: BridgeQuoteResponse | null = null
+  try {
+    quote = await raceAgainstDeadline(
+      getBridgeQuote(tokenIn, tokenInChainId, tokenOut, tokenOutChainId, amount, userAddress),
+      getBridgeQuoteOverallBudgetMs(),
+      'bridge quote overall timeout',
+    )
+  } catch (error) {
+    getLogger().warn('bridgeService', 'getBridgeQuoteWithFallback', 'Bridge quote budget exceeded or failed', {
+      error: getErrorMessage(error),
+      tokenInChainId,
+      tokenOutChainId,
+      budgetMs: getBridgeQuoteOverallBudgetMs(),
+    })
+    quote = null
+  }
 
   if (quote) {
     return quote
@@ -973,8 +1244,8 @@ export async function getBridgeQuoteWithFallback(
     }
   }
 
-  // 如果不允许占位符回退，抛出错误
-  throw new Error('Failed to fetch bridge quote and placeholder fallback is disabled')
+  // 如果不允许占位符回退，抛出错误（与 Trading API BridgeQuoteUnavailable 契约一致）
+  throw new BridgeQuoteUnavailableError()
 }
 
 /**
@@ -1031,6 +1302,17 @@ export async function getBridgeTransactionRequest(
   }
 
   const tx = quote.transaction
+  if (!isKnownAcrossSwapTarget(tx.chainId, tx.to)) {
+    getLogger().warn('bridgeService', 'getBridgeTransactionRequest', 'Across transaction failed target validation', {
+      tokenInChainId,
+      tokenOutChainId,
+      chainId: tx.chainId,
+      to: tx.to,
+      expectedSpokePool: resolveSpokePoolAddress(tx.chainId),
+    })
+    return null
+  }
+
   const from = userAddress || '0x0000000000000000000000000000000000000000'
   const value =
     tx.value !== undefined && tx.value !== ''

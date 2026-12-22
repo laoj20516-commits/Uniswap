@@ -1,45 +1,34 @@
 import { PreferencesHeader } from 'components/NavBar/PreferencesMenu/Header'
 import { PreferencesView } from 'components/NavBar/PreferencesMenu/shared'
-import styled, { useTheme } from 'lib/styled-components'
-import { ChevronRight } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { ThemeSelector } from 'theme/components/ThemeToggle'
-import { Flex, Text } from 'ui/src'
+import { Text, XStack, YStack, styled } from 'ui/src'
+import { ChevronRight } from 'ui/src/components/icons/ChevronRight'
 import { useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { useCurrentLanguage, useLanguageInfo } from 'uniswap/src/features/language/hooks'
 
-const Pref = styled.div`
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-`
-const StyledChevron = styled(ChevronRight)`
-  opacity: 0.8;
-`
-const SelectButtonContainer = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  width: 100%;
-  justify-content: end;
-  transition: opacity 0.2s;
-  &:hover {
-    opacity: 0.6;
-  }
-`
+const Pref = styled(XStack, {
+  width: '100%',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '$gap12',
+})
+
+const SelectButtonContainer = styled(XStack, {
+  alignItems: 'center',
+  gap: '$gap4',
+  cursor: 'pointer',
+  width: '100%',
+  justifyContent: 'flex-end',
+})
 
 function SelectButton({ label, onClick }: { label: string; onClick?: () => void }) {
-  const theme = useTheme()
   return (
-    <SelectButtonContainer onClick={onClick}>
+    <SelectButtonContainer onPress={onClick} group>
       <Text variant="buttonLabel2" color="$neutral1">
         {label}
       </Text>
-      <StyledChevron size={24} color={theme.neutral1} />
+      <ChevronRight size="$icon.24" color="$neutral1" $group-hover={{ opacity: 0.6 }} />
     </SelectButtonContainer>
   )
 }
@@ -96,7 +85,7 @@ export function PreferenceSettings({
         </PreferencesHeader>
       )}
 
-      <Flex gap="$gap12">
+      <YStack gap="$gap12">
         {items.map(({ label, component }, index) => (
           <Pref key={`${label}_${index}`}>
             {label && (
@@ -107,7 +96,7 @@ export function PreferenceSettings({
             {component}
           </Pref>
         ))}
-      </Flex>
+      </YStack>
     </>
   )
 }

@@ -20,7 +20,10 @@ export function useRecentlySearchedTokens(
 
   const searchHistoryCurrencyInfos = useSearchHistoryToCurrencyInfos(
     searchHistory
-      .filter((searchResult): searchResult is TokenSearchResult => searchResult.type === SearchResultType.Token)
+      .filter(
+        (searchResult): searchResult is TokenSearchResult =>
+          searchResult.type === SearchResultType.Token,
+      )
       .filter((searchResult) => (chainFilter ? searchResult.chainId === chainFilter : true))
       .slice(0, numberOfResults),
   )
@@ -31,12 +34,14 @@ export function useRecentlySearchedTokens(
 }
 
 /** WEB-5131: Converts minimal search history (chainId + address) to CurrencyInfo via GraphQL refetch */
-function useSearchHistoryToCurrencyInfos(searchHistory: TokenSearchResult[]): Maybe<CurrencyInfo>[] {
+function useSearchHistoryToCurrencyInfos(
+  searchHistory: TokenSearchResult[],
+): Maybe<CurrencyInfo>[] {
   const currencyIds = searchHistory.map((searchResult) => {
     return searchResult.address
       ? buildCurrencyId(searchResult.chainId, searchResult.address)
       : buildNativeCurrencyId(searchResult.chainId)
   })
 
-  return useCurrencyInfos(currencyIds)
+  return useCurrencyInfos(currencyIds, { refetch: true })
 }

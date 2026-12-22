@@ -1,20 +1,5 @@
 #!/bin/bash
-
-# Default check
-mode="-c"
-
-# Can change to write with "--write"
-if [[ "$1" == "--write" ]]; then
-  mode="-w"
-fi
-
-# Store the directory from which the script was called
-CALLER_DIR="$(pwd)"
-
-# Get the directory of the script
+# Thin wrapper for Unix shells; Windows / VS Code tasks use prettier.mjs directly.
+# Default: write. Pass --check for CI-style check-only.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-# Change to the script directory
-cd "$SCRIPT_DIR/.."
-
-./node_modules/.bin/prettier $mode $CALLER_DIR --ignore-path .prettierignore
+exec node "$SCRIPT_DIR/prettier.mjs" "$@"

@@ -19,7 +19,6 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { SectionName, SectionNameType } from 'uniswap/src/features/telemetry/constants'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
-import { Address } from 'viem'
 import { useDisplayName } from 'wallet/src/features/wallet/hooks'
 
 type Props = NativeStackScreenProps<AppStackParamList, MobileScreens.ExternalProfile> & {
@@ -115,7 +114,7 @@ export function ExternalProfileScreen({
       }
       return null
     },
-    [address, sharedProps, renderedInModal],
+    [ownerAddress, sharedProps, renderedInModal],
   )
 
   const renderTabBar = useCallback(
@@ -132,8 +131,8 @@ export function ExternalProfileScreen({
           style={[
             TAB_STYLES.tabBar,
             {
-              backgroundColor: colors.surface1!.get(),
-              borderBottomColor: colors.surface3!.get(),
+              backgroundColor: colors.surface1.get(),
+              borderBottomColor: colors.surface3.get(),
               paddingLeft: spacing.spacing12,
             },
           ]}
@@ -156,7 +155,12 @@ export function ExternalProfileScreen({
   return (
     <ExploreModalAwareView>
       <Screen noInsets>
-        <Trace directFromPage logImpression properties={traceProperties} screen={MobileScreens.ExternalProfile}>
+        <Trace
+          directFromPage
+          logImpression
+          properties={traceProperties}
+          screen={MobileScreens.ExternalProfile}
+        >
           <Flex grow gap="$spacing16">
             <ProfileHeader address={ownerAddress} />
             <TraceTabView

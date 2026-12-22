@@ -1,5 +1,4 @@
 /* eslint-disable max-lines */
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { providers } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
 import {
@@ -18,10 +17,11 @@ import {
   Routing,
   TransactionFailureReason,
 } from 'uniswap/src/data/tradingApi/__generated__/index'
-import { GasStrategy } from 'uniswap/src/data/tradingApi/types'
+import { FeeType, GasEstimate, GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { getChainLabel } from 'uniswap/src/features/chains/utils'
 import { convertGasFeeToDisplayValue, useActiveGasStrategy } from 'uniswap/src/features/gas/hooks'
 import { GasFeeResult, areEqualGasStrategies } from 'uniswap/src/features/gas/types'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TransactionSettingsContextState } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { getBaseTradeAnalyticsPropertiesFromSwapInfo } from 'uniswap/src/features/transactions/swap/analytics'
@@ -52,7 +52,10 @@ import {
   validateTransactionRequest,
   validateTransactionRequests,
 } from 'uniswap/src/features/transactions/swap/utils/trade'
-import { SWAP_GAS_URGENCY_OVERRIDE, isClassicQuote } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import {
+  SWAP_GAS_URGENCY_OVERRIDE,
+  isClassicQuote,
+} from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { CurrencyField } from 'uniswap/src/types/currency'
@@ -66,6 +69,8 @@ export interface TransactionRequestInfo {
   gasFeeResult: GasFeeResult
   gasEstimate: SwapGasFeeEstimation
   swapRequestArgs: CreateSwapRequest | undefined
+  /** True when instructions came from `/v1/swap_5792` — use wallet_sendCalls even for a single call. */
+  atomicBatch?: boolean
 }
 
 export function processWrapResponse({
@@ -75,11 +80,21 @@ export function processWrapResponse({
   gasFeeResult: GasFeeResult
   wrapTxRequest: providers.TransactionRequest | undefined
 }): TransactionRequestInfo {
-  const wrapTxRequestWithGasFee = { ...wrapTxRequest, ...(gasFeeResult.params ?? {}) }
-
   const gasEstimate: SwapGasFeeEstimation = {
     wrapEstimates: gasFeeResult.gasEstimates,
   }
+
+  // Do not invent an empty txRequest — INTERFACE_WRAP would enable a silent no-op CTA.
+  if (!wrapTxRequest) {
+    return {
+      gasFeeResult,
+      txRequests: undefined,
+      gasEstimate,
+      swapRequestArgs: undefined,
+    }
+  }
+
+  const wrapTxRequestWithGasFee = { ...wrapTxRequest, ...(gasFeeResult.params ?? {}) }
 
   return {
     gasFeeResult,
@@ -93,10 +108,12 @@ export function createPrepareSwapRequestParams({
   activeGasStrategy,
   shadowGasStrategies,
   v4SwapEnabled,
+  isPermissionedToken,
 }: {
   activeGasStrategy: GasStrategy
   shadowGasStrategies: GasStrategy[]
   v4SwapEnabled: boolean
+  isPermissionedToken?: boolean
 }) {
   return function prepareSwapRequestParams({
     swapQuoteResponse,
@@ -119,6 +136,8 @@ export function createPrepareSwapRequestParams({
      */
     const shouldSimulateTxn = isBridgeTrade ? false : alreadyApproved
 
+    // Absolute deadline is applied in useTradingApiSwapQuery queryFn (deadlineMinutes) so the
+    // React Query key stays stable. Keep a snapshot here for swapRequestArgs / async permit flows.
     const deadline = getTradeSettingsDeadline(transactionSettings.customDeadline)
 
     return {
@@ -131,11 +150,16 @@ export function createPrepareSwapRequestParams({
       gasStrategies: [activeGasStrategy, ...(shadowGasStrategies ?? [])],
       urgency: SWAP_GAS_URGENCY_OVERRIDE,
       v4Enabled: v4SwapEnabled,
+      isPermissionedToken,
     }
   }
 }
 
-export function getSwapInputExceedsBalance({ derivedSwapInfo }: { derivedSwapInfo: DerivedSwapInfo }): boolean {
+export function getSwapInputExceedsBalance({
+  derivedSwapInfo,
+}: {
+  derivedSwapInfo: DerivedSwapInfo
+}): boolean {
   const { currencyBalances, currencyAmounts } = derivedSwapInfo
   const currencyAmount = currencyAmounts[CurrencyField.INPUT]
   const currencyBalance = currencyBalances[CurrencyField.INPUT]
@@ -148,17 +172,22 @@ export function getShouldSkipSwapRequest({
   tokenApprovalInfo,
   signature,
   permitsDontNeedSignature,
+  approvalCheckSettled,
 }: {
   derivedSwapInfo: DerivedSwapInfo
   tokenApprovalInfo: TokenApprovalInfo | undefined
   signature: string | undefined
   permitsDontNeedSignature?: boolean
+  approvalCheckSettled?: boolean
 }): boolean {
   const { trade } = derivedSwapInfo.trade
 
   const requiresPermit2Sig = !!trade?.quote?.permitData
   const missingSig = requiresPermit2Sig && !signature && !permitsDontNeedSignature
-  const approvalInfoMissing = !tokenApprovalInfo?.action || tokenApprovalInfo?.action === ApprovalAction.Unknown
+  const approvalInfoMissing =
+    !tokenApprovalInfo?.action ||
+    tokenApprovalInfo?.action === ApprovalAction.Unknown ||
+    approvalCheckSettled === false
 
   return (
     getIsWrapApplicable({ derivedSwapInfo }) ||
@@ -181,7 +210,8 @@ export function getSimulationError({
   }
 
   const validSimulationErrors = swapQuote?.txFailureReasons?.filter((reason) => {
-    const isExpectedErrorFromRevoke = isRevokeNeeded && reason === TransactionFailureReason.SIMULATION_ERROR
+    const isExpectedErrorFromRevoke =
+      isRevokeNeeded && reason === TransactionFailureReason.SIMULATION_ERROR
     return !isExpectedErrorFromRevoke
   })
 
@@ -195,7 +225,11 @@ export function getSimulationError({
   return null
 }
 
-export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStrategy: GasStrategy }) {
+export function createProcessSwapResponse({
+  activeGasStrategy,
+}: {
+  activeGasStrategy: GasStrategy
+}) {
   return function processSwapResponse({
     response,
     error,
@@ -205,6 +239,7 @@ export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStra
     swapRequestParams,
     isRevokeNeeded,
     permitsDontNeedSignature,
+    atomicBatch,
   }: {
     response: SwapData | undefined
     error: Error | null
@@ -214,6 +249,7 @@ export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStra
     swapRequestParams: WithV4Flag<CreateSwapRequest> | undefined
     isRevokeNeeded: boolean
     permitsDontNeedSignature?: boolean
+    atomicBatch?: boolean
   }): TransactionRequestInfo {
     // We use the gasFee estimate from quote, as its more accurate
     const swapGasFee = {
@@ -233,7 +269,9 @@ export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStra
       error: gasEstimateError,
     }
 
-    const activeGasEstimate = response?.gasEstimates?.find((e) => areEqualGasStrategies(e.strategy, activeGasStrategy))
+    const activeGasEstimate = response?.gasEstimates?.find((e) =>
+      areEqualGasStrategies(e.strategy, activeGasStrategy),
+    )
     const swapGasEstimate: GasFeeEstimates | undefined = activeGasEstimate
       ? {
           activeEstimate: activeGasEstimate,
@@ -250,11 +288,16 @@ export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStra
       permitData: permitsDontNeedSignature ? undefined : permitData,
       gasEstimate,
       swapRequestArgs: swapRequestParams,
+      atomicBatch: Boolean(atomicBatch),
     }
   }
 }
 
-export function getIsWrapApplicable({ derivedSwapInfo }: { derivedSwapInfo: DerivedSwapInfo }): boolean {
+export function getIsWrapApplicable({
+  derivedSwapInfo,
+}: {
+  derivedSwapInfo: DerivedSwapInfo
+}): boolean {
   return derivedSwapInfo.wrapType !== WrapType.NotApplicable
 }
 
@@ -295,23 +338,40 @@ export function createLogSwapRequestErrors({ trace }: { trace: ITraceContext }) 
     const swapQuote = getBridgeOrClassicQuoteResponse({ quote })?.quote
 
     if (gasFeeResult.error) {
-      getLogger().warn('useTransactionRequestInfo', 'useTransactionRequestInfo', UNKNOWN_SIM_ERROR, {
-        ...getBaseTradeAnalyticsPropertiesFromSwapInfo({ derivedSwapInfo, transactionSettings, trace }),
-        // we explicitly log it here to show on Datadog dashboard
-        chainLabel: getChainLabel(derivedSwapInfo.chainId),
-        requestId: quote?.requestId,
-        quoteId: swapQuote?.quoteId,
-        error: gasFeeResult.error,
-        simulationFailureReasons: isClassicQuote(swapQuote) ? swapQuote?.txFailureReasons : undefined,
-        txRequest,
-      })
+      getLogger().warn(
+        'useTransactionRequestInfo',
+        'useTransactionRequestInfo',
+        UNKNOWN_SIM_ERROR,
+        {
+          ...getBaseTradeAnalyticsPropertiesFromSwapInfo({
+            derivedSwapInfo,
+            transactionSettings,
+            trace,
+          }),
+          // we explicitly log it here to show on Datadog dashboard
+          chainLabel: getChainLabel(derivedSwapInfo.chainId),
+          requestId: quote?.requestId,
+          quoteId: swapQuote?.quoteId,
+          error: gasFeeResult.error,
+          simulationFailureReasons: isClassicQuote(swapQuote)
+            ? swapQuote?.txFailureReasons
+            : undefined,
+          txRequest,
+        },
+      )
 
       if (!(isMobileApp || isExtension)) {
         sendAnalyticsEvent(SwapEventName.SWAP_ESTIMATE_GAS_CALL_FAILED, {
-          ...getBaseTradeAnalyticsPropertiesFromSwapInfo({ derivedSwapInfo, transactionSettings, trace }),
+          ...getBaseTradeAnalyticsPropertiesFromSwapInfo({
+            derivedSwapInfo,
+            transactionSettings,
+            trace,
+          }),
           error: gasFeeResult.error,
           txRequest,
-          simulationFailureReasons: isClassicQuote(swapQuote) ? swapQuote?.txFailureReasons : undefined,
+          simulationFailureReasons: isClassicQuote(swapQuote)
+            ? swapQuote?.txFailureReasons
+            : undefined,
         })
       }
     }
@@ -355,14 +415,48 @@ export function createApprovalFields({
 }: {
   approvalTxInfo: ApprovalTxInfo
 }): Pick<BaseSwapTxAndGasInfo, 'approveTxRequest' | 'revocationTxRequest'> {
-  const { tokenApprovalInfo } = approvalTxInfo
-  const approveTxRequest = validateTransactionRequest(tokenApprovalInfo?.txRequest)
-  const revocationTxRequest = validateTransactionRequest(tokenApprovalInfo?.cancelTxRequest)
+  const { tokenApprovalInfo, approvalGasFeeResult, revokeGasFeeResult } = approvalTxInfo
+  const approveTxRequest = withEmbeddedApprovalGas(
+    validateTransactionRequest(tokenApprovalInfo?.txRequest),
+    approvalGasFeeResult?.gasEstimates?.activeEstimate,
+  )
+  const revocationTxRequest = withEmbeddedApprovalGas(
+    validateTransactionRequest(tokenApprovalInfo?.cancelTxRequest),
+    revokeGasFeeResult?.gasEstimates?.activeEstimate,
+  )
 
   return {
     approveTxRequest,
     revocationTxRequest,
   }
+}
+
+/**
+ * Trading API should return broadcast-ready approve txs (gasLimit embedded).
+ * If gasEstimates exist but txRequest omitted gas (Anvil skip-live-estimate path),
+ * merge here so ethers `sendTransaction` does not hang on client `eth_estimateGas`.
+ * Preserves {@link ValidatedTransactionRequest} (`to` + `chainId`) from
+ * {@link validateTransactionRequest} — do not widen back to bare TransactionRequest.
+ */
+function withEmbeddedApprovalGas(
+  txRequest: ValidatedTransactionRequest | undefined,
+  estimate: GasEstimate | undefined,
+): ValidatedTransactionRequest | undefined {
+  if (!txRequest || txRequest.gasLimit || !estimate?.gasLimit) {
+    return txRequest
+  }
+  const next: ValidatedTransactionRequest = {
+    ...txRequest,
+    gasLimit: estimate.gasLimit,
+  }
+  if (estimate.type === FeeType.EIP1559) {
+    next.maxFeePerGas = estimate.maxFeePerGas
+    next.maxPriorityFeePerGas = estimate.maxPriorityFeePerGas
+    delete next.gasPrice
+  } else if (estimate.type === FeeType.LEGACY) {
+    next.gasPrice = estimate.gasPrice
+  }
+  return next
 }
 
 export function getClassicSwapTxAndGasInfo({
@@ -377,14 +471,14 @@ export function getClassicSwapTxAndGasInfo({
   permitTxInfo: PermitTxInfo
 }): ClassicSwapTxAndGasInfo {
   const txRequests = validateTransactionRequests(swapTxInfo.txRequests)
-  const unsigned = Boolean(isInterface && swapTxInfo.permitData)
+  const unsigned = Boolean(isInterface && swapTxInfo.permitData && !swapTxInfo.swapRequestArgs?.signature)
   const typedData = validatePermit(swapTxInfo.permitData)
 
   const permit = typedData
     ? ({ method: PermitMethod.TypedData, typedData } as const)
     : permitTxInfo?.permitTxRequest
-      ? ({ method: PermitMethod.Transaction, txRequest: permitTxInfo.permitTxRequest } as const)
-      : undefined
+    ? ({ method: PermitMethod.Transaction, txRequest: permitTxInfo.permitTxRequest } as const)
+    : undefined
 
   return {
     routing: trade.routing,
@@ -395,6 +489,7 @@ export function getClassicSwapTxAndGasInfo({
     unsigned,
     txRequests,
     permit,
+    atomicBatch: Boolean(swapTxInfo.atomicBatch),
   }
 }
 
@@ -417,7 +512,10 @@ export function usePermitTxInfo({ quote }: { quote?: DiscriminatedQuoteResponse 
   const classicQuote = quote && isClassic(quote) ? quote : undefined
   const activeGasStrategy = useActiveGasStrategy(classicQuote?.quote.chainId, 'swap')
 
-  const getPermitTxInfo = useMemo(() => createGetPermitTxInfo({ activeGasStrategy }), [activeGasStrategy])
+  const getPermitTxInfo = useMemo(
+    () => createGetPermitTxInfo({ activeGasStrategy }),
+    [activeGasStrategy],
+  )
   return useMemo(() => {
     if (!classicQuote) {
       return EMPTY_PERMIT_TX_INFO
@@ -507,5 +605,6 @@ export function getFallbackSwapTxAndGasInfo({
     permit: undefined,
     swapRequestArgs: swapTxInfo.swapRequestArgs,
     unsigned: false,
+    atomicBatch: Boolean(swapTxInfo.atomicBatch),
   }
 }

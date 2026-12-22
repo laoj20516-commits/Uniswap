@@ -1,19 +1,42 @@
-import { Address, createTestClient, http } from 'viem'
+import { Address, createTestClient, erc20Abi, http, publicActions, walletActions } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
+import { PLAYWRIGHT_ANVIL_TEST_WALLET_PRIVATE_KEY } from 'test-fixtures/anvil/anvilTestWalletAddress'
 import { mainnet } from 'viem/chains'
 import { concat, keccak256, pad, toHex } from 'viem/utils'
-
-const TEST_WALLET_PRIVATE_KEY = '0xdbda1821b80551c9d65939329250298aa3472ba22feea921c0cf5d620ea67b97'
+import { evmMineOneBlock } from 'test-fixtures/anvil/evmMine'
+import { resolveAnvilMainnetRpcHttpUrl } from 'test-fixtures/anvil/anvilRpcUrl'
+import type { AnvilRpcClient, AnvilTestClient } from 'playwright/anvil/types'
+import { ANVIL_E2E_RPC_TRANSPORT_TIMEOUT_MS } from 'playwright/fixtures/e2eTimeouts'
 
 export const ONE_MILLION_USDT = 1_000_000_000_000n
 
 // This client must be in "anvil" mode:
 export const anvilClient = createTestClient({
-  account: privateKeyToAccount(TEST_WALLET_PRIVATE_KEY),
+  account: privateKeyToAccount(PLAYWRIGHT_ANVIL_TEST_WALLET_PRIVATE_KEY),
   chain: mainnet,
   mode: 'anvil',
   transport: http('http://127.0.0.1:8545'),
 })
+
+/** Same stack as `test-fixtures/anvil/permit2Anvil.ts` — test client + public + wallet actions. */
+export function createAnvilRpcClient(): AnvilTestClient {
+  return anvilClient.extend(publicActions).extend(walletActions) as AnvilTestClient
+}
+
+/** Playwright global setup / fork warmup — same client stack with a custom Anvil RPC URL. */
+export function createAnvilRpcClientForUrl(rpcHttpUrl: string): AnvilTestClient {
+  return createTestClient({
+    chain: mainnet,
+    mode: 'anvil',
+    transport: http(rpcHttpUrl, { timeout: ANVIL_E2E_RPC_TRANSPORT_TIMEOUT_MS }),
+  })
+    .extend(publicActions)
+    .extend(walletActions) as AnvilTestClient
+}
+
+export const anvilRpcClient = createAnvilRpcClient()
+
+export type { AnvilPublicRpcClient, AnvilRpcClient, AnvilTestClient } from 'playwright/anvil/types'
 
 /**
  * For a mapping(address => uint256) at slot `mappingSlot`,
@@ -36,7 +59,7 @@ function getBalanceSlotKey(user: Address, mappingSlot: number): `0x${string}` {
  * @param mappingSlot The storage slot number where `_balances` mapping is located.
  */
 async function setErc20BalanceViaStorage(
-  client: typeof anvilClient,
+  client: AnvilRpcClient,
   erc20Address: Address,
   user: Address,
   newBalance: bigint,
@@ -57,26 +80,42 @@ async function setErc20BalanceViaStorage(
     value: encodedBalance,
   })
 
-  // 4. Optionally mine a block to "lock in" the state (some frameworks need it):
-  await client.mine({ blocks: 1 })
+  // 4. Mine a block to lock in state (Foundry `evm_mine`, not viem `anvil_mine`).
+  await evmMineOneBlock(resolveAnvilMainnetRpcHttpUrl(), ANVIL_E2E_RPC_TRANSPORT_TIMEOUT_MS)
 }
 
 /**
- * Try setting the ERC20 balance using multiple common storage slots
+ * Try setting the ERC20 balance using common `_balances` mapping slots until `balanceOf` matches.
+ * Writing every candidate slot (previous behavior) could leave a wrong final slot and zero `balanceOf`.
  */
 export async function setErc20BalanceWithMultipleSlots(
-  client: typeof anvilClient,
+  client: AnvilRpcClient,
   erc20Address: Address,
   user: Address,
   newBalance: bigint,
 ) {
-  // Try common slots used by different ERC20 implementations
   const commonSlots = [0, 1, 2, 3, 9]
+  let lastError: unknown
 
   for (const slot of commonSlots) {
-    await setErc20BalanceViaStorage(client, erc20Address, user, newBalance, slot)
-
-    // You could add a verification step here to check if it worked
-    // For example, call the balanceOf function and see if it returns the expected value
+    try {
+      await setErc20BalanceViaStorage(client, erc20Address, user, newBalance, slot)
+      const onChain = await client.readContract({
+        address: erc20Address,
+        abi: erc20Abi,
+        functionName: 'balanceOf',
+        args: [user],
+      })
+      if (onChain === newBalance) {
+        return
+      }
+    } catch (error) {
+      lastError = error
+    }
   }
+
+  throw new Error(
+    `Failed to set ERC20 balance for ${erc20Address} (user=${user}, amount=${newBalance.toString()})` +
+      (lastError instanceof Error ? `: ${lastError.message}` : ''),
+  )
 }

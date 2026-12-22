@@ -1,28 +1,20 @@
-import { Web3Provider } from '@ethersproject/providers'
+import type { JsonRpcSigner } from '@ethersproject/providers'
+import type { GetConnectorClientReturnType } from '@wagmi/core'
+import { useConnectorClient } from 'hooks/wagmiConnectorClientHook'
 import { useMemo } from 'react'
-import type { Account, Chain, Client, Transport } from 'viem'
-import { useConnectorClient } from 'wagmi'
+import { viemClientToJsonRpcSigner } from 'uniswap/src/features/providers/viemClientToEthersProject'
+import type { Config } from 'wagmi'
 
-function clientToSigner(client?: Client<Transport, Chain, Account>) {
-  if (!client || !client.chain) {
-    return undefined
-  }
-  const { chain, transport, account } = client
-  const ensAddress = chain.contracts?.ensRegistry?.address
-  const network = {
-    chainId: chain.id,
-    name: chain.name,
-    ensAddress,
-  }
-  const provider = new Web3Provider(transport, network)
-  return provider.getSigner(account.address)
+/** Connected connector client from app `wagmi` config (`LocalRegister` in `wagmiConfig.ts`). */
+export type WagmiConnectorClient = GetConnectorClientReturnType<Config>
+
+/** @see viemClientToJsonRpcSigner */
+export function clientToSigner(client?: WagmiConnectorClient | null): JsonRpcSigner | undefined {
+  return viemClientToJsonRpcSigner(client ?? undefined)
 }
 
-/** Hook to convert a Viem Client to an ethers.js Signer. */
-export function useEthersSigner() {
+/** Hook to convert a connected wagmi connector client to an ethers.js Signer. */
+export function useEthersSigner(): JsonRpcSigner | undefined {
   const { data: client } = useConnectorClient()
-  return useMemo(
-    () => clientToSigner(client as unknown as Client<Transport, Chain, Account>),
-    [client],
-  )
+  return useMemo(() => clientToSigner(client), [client])
 }

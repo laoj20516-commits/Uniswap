@@ -12,7 +12,10 @@ import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
 
-type Props = NativeStackScreenProps<SettingsStackParamList, MobileScreens.SettingsCloudBackupPasswordCreate>
+type Props = NativeStackScreenProps<
+  SettingsStackParamList,
+  MobileScreens.SettingsCloudBackupPasswordCreate
+>
 
 // This screen is visited when no iCloud backup exists (checked from settings)
 export function SettingsCloudBackupPasswordCreateScreen({
@@ -64,7 +67,7 @@ export function SettingsCloudBackupPasswordCreateScreen({
         </Flex>
         <CloudBackupPassword.PasswordInput />
         {showCloudBackupInfoModal && (
-          <Modal backgroundColor={colors.surface2!.val} name={ModalName.CloudBackupInfo}>
+          <Modal backgroundColor={colors.surface2.val} name={ModalName.CloudBackupInfo}>
             <Flex px="$spacing16" py="$spacing12">
               <Flex centered gap="$spacing16">
                 <Flex backgroundColor="$DEP_accentSoft" borderRadius="$rounded12" p="$spacing12">
@@ -83,12 +86,20 @@ export function SettingsCloudBackupPasswordCreateScreen({
               </Flex>
               <Flex centered row gap="$spacing12" pt="$spacing24">
                 <Flex row fill>
-                  <Button emphasis="secondary" size="large" onPress={(): void => navigation.goBack()}>
+                  <Button
+                    emphasis="secondary"
+                    size="large"
+                    onPress={(): void => navigation.goBack()}
+                  >
                     {t('common.button.cancel')}
                   </Button>
                 </Flex>
                 <Flex row fill>
-                  <Button variant="branded" size="large" onPress={(): void => setShowCloudBackupInfoModal(false)}>
+                  <Button
+                    variant="branded"
+                    size="large"
+                    onPress={(): void => setShowCloudBackupInfoModal(false)}
+                  >
                     {t('common.button.continue')}
                   </Button>
                 </Flex>

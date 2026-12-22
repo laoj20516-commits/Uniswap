@@ -9,7 +9,6 @@ import { getLogger } from '../../../utils/logger.js'
 import { parseSafe } from '../../../types/scalars.js'
 import { ChainId, Routing, OrderStatus as BackendOrderStatus } from '../../../types/tradingApi.js'
 import { TradingApiOrderStatus } from '../../../types/tradingApi.js'
-import { SupportedChainsType } from '@uniswap/sdk-core'
 import type {
   OrderRequest,
   OrderResponse,
@@ -53,6 +52,12 @@ import {
   getPermit2,
   OrderType as UniswapXOrderType,
   CosignedV2DutchOrder,
+  CosignedV3DutchOrder,
+  CosignedPriorityOrder,
+  UnsignedV2DutchOrder,
+  UnsignedV3DutchOrder,
+  UnsignedPriorityOrder,
+  DutchOrder,
 } from '@laotl5342/uniswapx-sdk'
 import { parseExclusiveFillerData, ValidationType } from '@laotl5342/uniswapx-sdk'
 import {
@@ -67,6 +72,9 @@ import { keccak256 } from '@ethersproject/keccak256'
 import { getAddress } from '@ethersproject/address'
 import { defaultAbiCoder } from '@ethersproject/abi'
 
+/** OpenAPI SettledAmount shape (tokenIn/amountIn/tokenOut/amountOut). */
+export type OrderSettledAmount = NonNullable<UniswapXOrder['settledAmounts']>[number]
+
 /**
  * In-memory order storage (for development/testing)
  * In production, this should be replaced with a database
@@ -79,6 +87,12 @@ interface StoredOrder {
   createdAt: number
   expiresAt: number
   status: BackendOrderStatus
+  /** Set when a filler settles the order on-chain (local Anvil or indexed fill). */
+  txHash?: string
+  filler?: string
+  settledAmounts?: OrderSettledAmount[]
+  /** Persisted cosignature when RFQ hard-quote cosigns DUTCH_V2. */
+  cosignature?: string
 }
 
 const orderStorage = new Map<string, StoredOrder>()
@@ -519,7 +533,7 @@ interface DutchV2EIP712Message {
  */
 async function buildDutchV2Message(quote: DutchQuoteV2): Promise<DutchV2EIP712Message> {
   const dutchV2OrderInfo = quote.orderInfo
-  const chainId = dutchV2OrderInfo.chainId as unknown as ChainId
+  const chainId = Number(dutchV2OrderInfo.chainId)
   const chainAddresses = await getChainAddressesV2(chainId)
   return {
     info: {
@@ -625,11 +639,11 @@ function getEIP712Types(routingType: Routing): EIP712Types {
 async function buildEIP712Message(
   quote: DutchQuote | DutchQuoteV2 | DutchQuoteV3 | PriorityQuote,
   routingType: Routing
-): Promise<Record<string, unknown>> {
+): Promise<DutchLimitEIP712Message | DutchV2EIP712Message> {
   if (routingType === Routing.DUTCH_LIMIT && 'orderInfo' in quote) {
-    return buildDutchLimitMessage(quote as DutchQuote) as unknown as Record<string, unknown>
+    return buildDutchLimitMessage(quote as DutchQuote)
   } else if (routingType === Routing.DUTCH_V2 && 'orderInfo' in quote) {
-    return (await buildDutchV2Message(quote as DutchQuoteV2)) as unknown as Record<string, unknown>
+    return await buildDutchV2Message(quote as DutchQuoteV2)
   }
 
   // V3 and PRIORITY use keccak256 hash, not EIP-712
@@ -648,6 +662,87 @@ function getPrimaryType(routingType: Routing): string {
   }
 
   throw new Error(`Primary type not defined for routing type: ${routingType}`)
+}
+
+/**
+ * Normalize ethers BigNumber / JSON `{type,hex}` values for viem `verifyTypedData`.
+ */
+function normalizeEip712ValueForViem(value: unknown): unknown {
+  if (value == null) {
+    return value
+  }
+  if (BigNumber.isBigNumber(value)) {
+    return BigInt(value.toString())
+  }
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { type?: string; hex?: string }).type === 'BigNumber' &&
+    typeof (value as { hex?: string }).hex === 'string'
+  ) {
+    return BigInt((value as { hex: string }).hex)
+  }
+  if (Array.isArray(value)) {
+    return value.map(normalizeEip712ValueForViem)
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = normalizeEip712ValueForViem(nested)
+    }
+    return out
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return BigInt(Math.trunc(value))
+  }
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return BigInt(value)
+  }
+  return value
+}
+
+/**
+ * Production web signs Permit2 `PermitWitnessTransferFrom` for DUTCH_V2 (not bare `V2DutchOrder`).
+ */
+async function verifyDutchV2Permit2Signature(
+  orderRequest: OrderRequest,
+  swapper: string,
+  chainId: number,
+  signature: string,
+): Promise<boolean> {
+  const quote = orderRequest.quote as DutchQuoteV2
+  const encodedOrder =
+    typeof quote.encodedOrder === 'string' && quote.encodedOrder.length >= 10
+      ? quote.encodedOrder
+      : ''
+  if (!encodedOrder) {
+    getLogger().warn('orderService', 'verifyDutchV2Permit2Signature', 'Missing encodedOrder', {
+      swapper,
+      chainId,
+    })
+    return false
+  }
+
+  const unsigned = UnsignedV2DutchOrder.parse(encodedOrder, chainId)
+  const permit = unsigned.permitData()
+  const types = { ...permit.types } as Record<string, Array<{ name: string; type: string }>>
+  delete (types as { EIP712Domain?: unknown }).EIP712Domain
+
+  const message = normalizeEip712ValueForViem(permit.values) as Record<string, unknown>
+  return await verifyTypedData({
+    address: swapper as Address,
+    domain: {
+      name: permit.domain.name ?? 'Permit2',
+      chainId: Number(permit.domain.chainId ?? chainId),
+      verifyingContract: (permit.domain.verifyingContract ??
+        '0x000000000022D473030F116dDEE9F6B43aC78BA3') as Address,
+      ...(permit.domain.version ? { version: String(permit.domain.version) } : {}),
+    },
+    types,
+    primaryType: 'PermitWitnessTransferFrom',
+    message,
+    signature: signature as `0x${string}`,
+  })
 }
 
 /**
@@ -695,8 +790,8 @@ async function validateOrderSignature(
       return false
     }
 
-    // For DUTCH_LIMIT and DUTCH_V2, use EIP-712 signature verification
-    if (routingType === Routing.DUTCH_LIMIT || routingType === Routing.DUTCH_V2) {
+    // For DUTCH_LIMIT use ExclusiveDutchOrder EIP-712; DUTCH_V2 uses Permit2 witness transfer.
+    if (routingType === Routing.DUTCH_LIMIT) {
       try {
         const domain = await getEIP712Domain(chainId)
         const types = getEIP712Types(routingType)
@@ -709,7 +804,7 @@ async function validateOrderSignature(
           domain,
           types,
           primaryType,
-          message,
+          message: Object.fromEntries(Object.entries(message)),
           signature: signature as `0x${string}`,
         })
 
@@ -741,6 +836,39 @@ async function validateOrderSignature(
       }
     }
 
+    if (routingType === Routing.DUTCH_V2) {
+      try {
+        const isValid = await verifyDutchV2Permit2Signature(
+          orderRequest,
+          swapper,
+          chainId,
+          signature,
+        )
+        if (!isValid) {
+          getLogger().warn('orderService', 'validateOrderSignature', 'DUTCH_V2 Permit2 signature verification failed', {
+            routingType,
+            swapper,
+            chainId,
+          })
+          return false
+        }
+        getLogger().debug('orderService', 'validateOrderSignature', 'DUTCH_V2 Permit2 signature verification passed', {
+          routingType,
+          swapper,
+          chainId,
+        })
+        return true
+      } catch (error) {
+        getLogger().error('orderService', 'validateOrderSignature', 'DUTCH_V2 Permit2 signature verification error', {
+          routingType,
+          swapper,
+          chainId,
+          error: getErrorMessage(error),
+        })
+        return false
+      }
+    }
+
     // For V3 and PRIORITY orders, signature verification uses keccak256 hash
     // Generate order hash and recover signer address from signature
     if (routingType === Routing.DUTCH_V3 && 'orderInfo' in orderRequest.quote) {
@@ -754,8 +882,7 @@ async function validateOrderSignature(
           try {
             expectedReactor = getReactor(chainId, UniswapXOrderType.Dutch)
           } catch {
-            const chainIdAsSupportedChain = chainId as unknown as SupportedChainsType
-            const chainAddressesV3 = await getChainAddressesV3(chainIdAsSupportedChain)
+            const chainAddressesV3 = await getChainAddressesV3(chainId)
             expectedReactor = chainAddressesV3.reactor
           }
           if (expectedReactor && quoteV3.orderInfo.reactor && quoteV3.orderInfo.reactor.toLowerCase() !== expectedReactor.toLowerCase()) {
@@ -1017,13 +1144,54 @@ function getRoutingTypeFromQuote(
   return Routing.DUTCH_LIMIT
 }
 
+function isLikelyOrderHash(id: string): boolean {
+  return /^0x[0-9a-fA-F]{64}$/.test(id)
+}
+
 /**
- * Generate order ID
+ * Resolve the production tracking id for an UniswapX order.
+ * Prefer cryptographic orderHash / hash-shaped orderId (web polls orderHashes=).
+ */
+function resolveOrderTrackingId(
+  quote: OrderRequest['quote'],
+  requestId: string,
+): string {
+  if (quote && typeof quote === 'object') {
+    const orderHash =
+      'orderHash' in quote && typeof quote.orderHash === 'string' ? quote.orderHash : undefined
+    const orderId = 'orderId' in quote && typeof quote.orderId === 'string' ? quote.orderId : undefined
+    if (orderHash && isLikelyOrderHash(orderHash)) {
+      return orderHash
+    }
+    if (orderId && isLikelyOrderHash(orderId)) {
+      return orderId
+    }
+    if (orderHash && orderHash.length > 0) {
+      return orderHash
+    }
+    if (orderId && orderId.length > 0) {
+      return orderId
+    }
+    if ('quoteId' in quote && typeof quote.quoteId === 'string' && quote.quoteId.length > 0) {
+      getLogger().warn('orderService', 'resolveOrderTrackingId', 'Falling back to quoteId (no order hash)', {
+        requestId,
+        quoteId: quote.quoteId,
+      })
+      return quote.quoteId
+    }
+  }
+  getLogger().warn('orderService', 'resolveOrderTrackingId', 'Synthesizing order id (no hash on quote)', {
+    requestId,
+  })
+  return generateOrderId(requestId)
+}
+
+/**
+ * Generate a synthetic order ID only when the quote has no tracking hash/id.
  */
 function generateOrderId(requestId: string, quoteId?: string): string {
   const timestamp = getCurrentTimestamp()
   const random = Math.random().toString(36).substring(2, 9)
-  // Use quoteId if available, otherwise use requestId
   const baseId = quoteId || requestId
   return `order_${baseId}_${timestamp}_${random}`
 }
@@ -1038,7 +1206,8 @@ function storeOrder(
   routingType: Routing,
   deadline: number,
   status: BackendOrderStatus,
-  config: ReturnType<typeof loadOrderServiceConfig>
+  config: ReturnType<typeof loadOrderServiceConfig>,
+  extras?: { cosignature?: string },
 ): void {
   // deadline is in Unix seconds; cleanupExpiredOrders compares with getCurrentTimestamp() (ms), so store expiresAt in ms
   const storedOrder: StoredOrder = {
@@ -1049,6 +1218,7 @@ function storeOrder(
     createdAt: getCurrentTimestamp(),
     expiresAt: deadline * 1000,
     status,
+    ...(extras?.cosignature ? { cosignature: extras.cosignature } : {}),
   }
 
   orderStorage.set(orderId, storedOrder)
@@ -1077,6 +1247,7 @@ const SUPPORTED_ORDER_ROUTING_TYPES: readonly Routing[] = [
   Routing.DUTCH_V2,
   Routing.DUTCH_V3,
   Routing.PRIORITY,
+  Routing.LIMIT_ORDER,
 ] as const
 
 /**
@@ -1092,7 +1263,7 @@ const ROUTING_TO_ORDER_TYPE_MAP: Record<Routing, OrderType> = {
   [Routing.BRIDGE]: OrderType.DUTCH, // Fallback
   [Routing.WRAP]: OrderType.DUTCH, // Fallback
   [Routing.UNWRAP]: OrderType.DUTCH, // Fallback
-  [Routing.LIMIT_ORDER]: OrderType.DUTCH_LIMIT, // Fallback
+  [Routing.LIMIT_ORDER]: OrderType.DUTCH_LIMIT, // OpenAPI OrderType has no Limit; gateway rewrites to 'Limit'
 } as const
 
 /**
@@ -1111,19 +1282,76 @@ const ORDER_STATUS_MAP: Record<string, BackendOrderStatus> = {
 } as const
 
 /**
- * OrderType alias mapping for flexible matching
- * Supports various string formats for order types
+ * OpenAPI OrderTypeQuery aliases → response OrderType (Trading API).
+ * Limit is OrderTypeQuery-only — matched via routing in matchesOrderTypeQuery, not here.
  */
 const ORDER_TYPE_ALIASES: Record<string, OrderType> = {
-  'dutchlimit': OrderType.DUTCH_LIMIT,
-  'dutch_limit': OrderType.DUTCH_LIMIT,
-  'dutch_v2': OrderType.DUTCH_V2,
-  'dutchv2': OrderType.DUTCH_V2,
-  'dutch_v3': OrderType.DUTCH_V3,
-  'dutchv3': OrderType.DUTCH_V3,
-  'priority': OrderType.PRIORITY,
-  'dutch': OrderType.DUTCH,
+  dutchlimit: OrderType.DUTCH_LIMIT,
+  dutch_limit: OrderType.DUTCH_LIMIT,
+  dutch_v2: OrderType.DUTCH_V2,
+  dutchv2: OrderType.DUTCH_V2,
+  dutch_v3: OrderType.DUTCH_V3,
+  dutchv3: OrderType.DUTCH_V3,
+  priority: OrderType.PRIORITY,
+  dutch: OrderType.DUTCH,
 } as const
+
+/**
+ * Check if stored order matches OpenAPI OrderTypeQuery filter(s).
+ * - `Limit` → Routing.LIMIT_ORDER only (never DutchLimit / DUTCH_LIMIT)
+ * - `Dutch` → V1 auctions (DUTCH_LIMIT / OrderType.Dutch|DutchLimit), exclude Limit
+ * - `Dutch_V1_V2` → Dutch + Dutch_V2 (+ stored DutchLimit V1), exclude Limit
+ */
+function matchesOrderTypeQuery(
+  routingType: Routing,
+  orderType: OrderType,
+  requestedTypes: string[],
+): boolean {
+  return requestedTypes.some((requestedType) => {
+    const requestedLower = requestedType.toLowerCase().trim()
+
+    if (
+      requestedLower === 'limit' ||
+      requestedLower === 'limit_order' ||
+      requestedLower === 'limitorder'
+    ) {
+      return routingType === Routing.LIMIT_ORDER
+    }
+
+    if (requestedLower === 'dutch') {
+      return (
+        routingType !== Routing.LIMIT_ORDER &&
+        (routingType === Routing.DUTCH_LIMIT ||
+          orderType === OrderType.DUTCH ||
+          orderType === OrderType.DUTCH_LIMIT)
+      )
+    }
+
+    if (requestedLower === 'dutch_v1_v2' || requestedLower === 'dutchv1v2') {
+      return (
+        routingType !== Routing.LIMIT_ORDER &&
+        (routingType === Routing.DUTCH_LIMIT ||
+          routingType === Routing.DUTCH_V2 ||
+          orderType === OrderType.DUTCH ||
+          orderType === OrderType.DUTCH_LIMIT ||
+          orderType === OrderType.DUTCH_V2)
+      )
+    }
+
+    const orderTypeLower = orderType.toLowerCase()
+    if (orderTypeLower === requestedLower || orderType === requestedType) {
+      // LIMIT_ORDER is stored as OpenAPI DutchLimit — do not match V2/V3/Priority/DutchLimit filters
+      return routingType !== Routing.LIMIT_ORDER
+    }
+
+    const aliasType = ORDER_TYPE_ALIASES[requestedLower]
+    if (aliasType && aliasType === orderType) {
+      return routingType !== Routing.LIMIT_ORDER
+    }
+
+    return false
+  })
+}
 
 /**
  * Check if routing type supports order creation
@@ -1137,31 +1365,6 @@ function isOrderRoutingTypeSupported(routingType: Routing): boolean {
  */
 function getOrderTypeFromRouting(routingType: Routing): OrderType {
   return ROUTING_TO_ORDER_TYPE_MAP[routingType] || OrderType.DUTCH_LIMIT
-}
-
-/**
- * Check if order type matches requested type(s)
- * Supports multiple types separated by comma and various aliases
- */
-function matchesOrderType(orderType: OrderType, requestedTypes: string[]): boolean {
-  const orderTypeLower = orderType.toLowerCase()
-
-  return requestedTypes.some((requestedType) => {
-    const requestedLower = requestedType.toLowerCase().trim()
-
-    // Direct match
-    if (orderTypeLower === requestedLower || orderType === requestedType) {
-      return true
-    }
-
-    // Alias match
-    const aliasType = ORDER_TYPE_ALIASES[requestedLower]
-    if (aliasType && aliasType === orderType) {
-      return true
-    }
-
-    return false
-  })
 }
 
 /**
@@ -1251,13 +1454,13 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
       })
       return {
         requestId,
-        orderId: generateOrderId(requestId, quoteId),
+        orderId: resolveOrderTrackingId(request.quote, requestId),
         orderStatus: expirationCheck.status as OrderResponse['orderStatus'],
       }
     }
 
-    // Generate order ID
-    const orderId = generateOrderId(requestId, quoteId)
+    // Prefer quote.orderId / orderHash so web `orderHashes=` polls and wallet `orderIds` match storage.
+    const orderId = resolveOrderTrackingId(request.quote, requestId)
 
     // Store order if enabled
     if (config.enableOrderStorage) {
@@ -1289,6 +1492,315 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
     })
     throw error
   }
+}
+
+/**
+ * Store an order submitted via uniswapx-service gateway shape
+ * (POST /api/order | /limit-order | /rfq) into the same in-memory map as Trading API.
+ */
+export function storeGatewaySubmittedOrder(params: {
+  encodedOrder: string
+  signature: string
+  chainId: number
+  routingType: Routing
+  quoteId?: string
+  requestId?: string
+  cosignature?: string
+}): { orderHash: string; requestId: string } {
+  const config = loadOrderServiceConfig()
+  const requestId = params.requestId || generateRequestId('req')
+  let orderHash: string
+  let deadline = Math.floor(Date.now() / 1000) + 3600
+  let quote: OrderRequest['quote']
+
+  if (params.routingType === Routing.DUTCH_V2) {
+    try {
+      const parsed = CosignedV2DutchOrder.parse(params.encodedOrder, params.chainId)
+      orderHash = parsed.hash()
+      const info = parsed.info
+      deadline = info.deadline
+      const orderInfo: DutchOrderInfoV2 = {
+        chainId: params.chainId,
+        reactor: info.reactor,
+        swapper: info.swapper,
+        nonce: info.nonce.toString(),
+        deadline: info.deadline,
+        additionalValidationContract: info.additionalValidationContract,
+        additionalValidationData: info.additionalValidationData,
+        cosigner: info.cosigner,
+        input: {
+          token: info.input.token,
+          startAmount: info.input.startAmount.toString(),
+          endAmount: info.input.endAmount.toString(),
+        },
+        outputs: info.outputs.map((o) => ({
+          token: o.token,
+          startAmount: o.startAmount.toString(),
+          endAmount: o.endAmount.toString(),
+          recipient: o.recipient,
+        })),
+      }
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo,
+        quoteId: params.quoteId,
+      } as DutchQuoteV2
+    } catch {
+      orderHash = keccak256(params.encodedOrder)
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          additionalValidationContract: '0x0000000000000000000000000000000000000000',
+          additionalValidationData: '0x',
+          cosigner: '0x0000000000000000000000000000000000000000',
+          input: { token: '0x0000000000000000000000000000000000000000', startAmount: '0', endAmount: '0' },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as DutchQuoteV2
+    }
+  } else if (params.routingType === Routing.DUTCH_V3) {
+    try {
+      let orderHashResolved: string
+      let deadlineResolved: number
+      try {
+        const cosigned = CosignedV3DutchOrder.parse(params.encodedOrder, params.chainId)
+        orderHashResolved = cosigned.hash()
+        deadlineResolved = cosigned.info.deadline
+      } catch {
+        const unsigned = UnsignedV3DutchOrder.parse(params.encodedOrder, params.chainId)
+        orderHashResolved = unsigned.hash()
+        deadlineResolved = unsigned.info.deadline
+      }
+      orderHash = orderHashResolved
+      deadline = deadlineResolved
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          additionalValidationContract: '0x0000000000000000000000000000000000000000',
+          additionalValidationData: '0x',
+          cosigner: '0x0000000000000000000000000000000000000000',
+          startingBaseFee: '0',
+          input: {
+            token: '0x0000000000000000000000000000000000000000',
+            startAmount: '0',
+            maxAmount: '0',
+            adjustmentPerGweiBaseFee: '0',
+            curve: { relativeBlocks: [], relativeAmounts: [] },
+          },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as DutchQuoteV3
+    } catch {
+      orderHash = keccak256(params.encodedOrder)
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          additionalValidationContract: '0x0000000000000000000000000000000000000000',
+          additionalValidationData: '0x',
+          cosigner: '0x0000000000000000000000000000000000000000',
+          startingBaseFee: '0',
+          input: {
+            token: '0x0000000000000000000000000000000000000000',
+            startAmount: '0',
+            maxAmount: '0',
+            adjustmentPerGweiBaseFee: '0',
+            curve: { relativeBlocks: [], relativeAmounts: [] },
+          },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as DutchQuoteV3
+    }
+  } else if (params.routingType === Routing.PRIORITY) {
+    try {
+      let orderHashResolved: string
+      let deadlineResolved: number
+      try {
+        const cosigned = CosignedPriorityOrder.parse(params.encodedOrder, params.chainId)
+        orderHashResolved = cosigned.hash()
+        deadlineResolved = cosigned.info.deadline
+      } catch {
+        const unsigned = UnsignedPriorityOrder.parse(params.encodedOrder, params.chainId)
+        orderHashResolved = unsigned.hash()
+        deadlineResolved = unsigned.info.deadline
+      }
+      orderHash = orderHashResolved
+      deadline = deadlineResolved
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          additionalValidationContract: '0x0000000000000000000000000000000000000000',
+          additionalValidationData: '0x',
+          cosigner: '0x0000000000000000000000000000000000000000',
+          auctionStartBlock: '0',
+          baselinePriorityFeeWei: '0',
+          input: {
+            token: '0x0000000000000000000000000000000000000000',
+            amount: '0',
+            mpsPerPriorityFeeWei: '0',
+          },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as PriorityQuote
+    } catch {
+      orderHash = keccak256(params.encodedOrder)
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          additionalValidationContract: '0x0000000000000000000000000000000000000000',
+          additionalValidationData: '0x',
+          cosigner: '0x0000000000000000000000000000000000000000',
+          auctionStartBlock: '0',
+          baselinePriorityFeeWei: '0',
+          input: {
+            token: '0x0000000000000000000000000000000000000000',
+            amount: '0',
+            mpsPerPriorityFeeWei: '0',
+          },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as PriorityQuote
+    }
+  } else {
+    // DUTCH_LIMIT (V1 Dutch) and LIMIT_ORDER — DutchOrder encoding (Limit = no amount decay)
+    try {
+      const parsed = DutchOrder.parse(params.encodedOrder, params.chainId)
+      orderHash = parsed.hash()
+      deadline = parsed.info.deadline
+      const json = parsed.toJSON()
+      const orderInfo: DutchOrderInfo = {
+        chainId: params.chainId,
+        reactor: json.reactor,
+        swapper: json.swapper,
+        nonce: json.nonce,
+        deadline: json.deadline,
+        additionalValidationContract: json.additionalValidationContract,
+        additionalValidationData: json.additionalValidationData,
+        decayStartTime: json.decayStartTime,
+        decayEndTime: json.decayEndTime,
+        exclusiveFiller: json.exclusiveFiller,
+        exclusivityOverrideBps: json.exclusivityOverrideBps,
+        input: json.input,
+        outputs: json.outputs,
+      }
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo,
+        quoteId: params.quoteId,
+      } as DutchQuote
+    } catch {
+      orderHash = keccak256(params.encodedOrder)
+      quote = {
+        encodedOrder: params.encodedOrder,
+        orderId: orderHash,
+        orderInfo: {
+          chainId: params.chainId,
+          reactor: '0x0000000000000000000000000000000000000000',
+          swapper: '0x0000000000000000000000000000000000000000',
+          nonce: '0',
+          deadline,
+          exclusiveFiller: '0x0000000000000000000000000000000000000000',
+          exclusivityOverrideBps: '0',
+          input: { token: '0x0000000000000000000000000000000000000000', startAmount: '0', endAmount: '0' },
+          outputs: [],
+        },
+        quoteId: params.quoteId,
+      } as DutchQuote
+    }
+  }
+
+  // Preserve cryptographic hash for resolveOrderTrackingId / gateway orderHashes polls.
+  if (quote && typeof quote === 'object') {
+    (quote as { orderHash?: string }).orderHash = orderHash
+  }
+
+  const orderRequest: OrderRequest = {
+    signature: params.signature,
+    quote,
+    routing: params.routingType,
+  }
+
+  if (config.enableOrderStorage) {
+    storeOrder(
+      orderHash,
+      requestId,
+      orderRequest,
+      params.routingType,
+      deadline,
+      BackendOrderStatus.OPEN,
+      config,
+      params.cosignature ? { cosignature: params.cosignature } : undefined,
+    )
+  }
+
+  return { orderHash, requestId }
+}
+
+/**
+ * Latest UniswapX order nonce observed for a swapper (gateway GET /nonce).
+ * Client adds 1 for the next order (useUniswapXSwapCallback.getUpdatedNonce).
+ */
+export function getGatewayNonceForSwapper(address: string, chainId: number): string {
+  const addr = address.toLowerCase()
+  let maxNonce: bigint | null = null
+  for (const stored of orderStorage.values()) {
+    const quote = stored.orderRequest.quote
+    if (!quote || typeof quote !== 'object' || !('orderInfo' in quote)) {
+      continue
+    }
+    const info = quote.orderInfo as { swapper?: string; chainId?: number; nonce?: string | number }
+    if (typeof info.swapper !== 'string' || info.swapper.toLowerCase() !== addr) {
+      continue
+    }
+    if (info.chainId != null && Number(info.chainId) !== chainId) {
+      continue
+    }
+    try {
+      const n = BigInt(info.nonce ?? 0)
+      if (maxNonce === null || n > maxNonce) {
+        maxNonce = n
+      }
+    } catch {
+      // ignore malformed nonce
+    }
+  }
+  return maxNonce === null ? '0' : maxNonce.toString()
 }
 
 /**
@@ -1505,13 +2017,89 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
     chainId: (orderInfo?.chainId || 1) as number,
     quoteId: 'quoteId' in quote ? quote.quoteId : undefined,
     swapper: orderInfo?.swapper,
-    txHash: undefined, // Not available for unfilled orders
+    txHash: storedOrder.txHash,
     input,
     outputs,
-    cosignature: undefined, // Not stored currently
+    cosignature: storedOrder.cosignature,
     cosignerData,
-    settledAmounts: undefined, // Not available for unfilled orders
+    settledAmounts: storedOrder.settledAmounts,
   }
+}
+
+/**
+ * Mark a stored order as filled after on-chain settlement (local filler / indexer).
+ * Returns false when the order id is unknown.
+ */
+export function markOrderFilled(
+  orderId: string,
+  params: {
+    txHash: string
+    filler?: string
+    settledAmounts?: OrderSettledAmount[]
+  },
+): boolean {
+  const stored = orderStorage.get(orderId)
+  if (!stored) {
+    getLogger().warn('orderService', 'markOrderFilled', 'Order not found', { orderId })
+    return false
+  }
+  const txHash = typeof params.txHash === 'string' ? params.txHash.trim() : ''
+  if (!txHash) {
+    getLogger().warn('orderService', 'markOrderFilled', 'txHash required', { orderId })
+    return false
+  }
+  stored.status = BackendOrderStatus.FILLED
+  stored.txHash = txHash
+  if (params.filler) {
+    stored.filler = params.filler
+  }
+  if (params.settledAmounts && params.settledAmounts.length > 0) {
+    stored.settledAmounts = params.settledAmounts
+  }
+  orderStorage.set(orderId, stored)
+  getLogger().info('orderService', 'markOrderFilled', 'Order marked filled', {
+    orderId,
+    txHash,
+    filler: params.filler,
+  })
+  return true
+}
+
+/**
+ * Persist cosignature on an open order after local RFQ hard-quote cosign.
+ */
+export function attachOrderCosignature(orderId: string, cosignature: string): boolean {
+  const stored = orderStorage.get(orderId)
+  if (!stored || !cosignature) {
+    return false
+  }
+  stored.cosignature = cosignature
+  orderStorage.set(orderId, stored)
+  return true
+}
+
+/**
+ * After Trading API `POST /v1/order`, replace unsigned DUTCH_V2 `encodedOrder` with the
+ * locally cosigned bytes so Anvil `reactor.execute` can settle the same stored row.
+ */
+export function attachLocalCosignedV2Order(
+  orderId: string,
+  params: { encodedCosignedOrder: string; cosignature: string; orderHash?: string },
+): boolean {
+  const stored = orderStorage.get(orderId)
+  if (!stored || !params.encodedCosignedOrder || !params.cosignature) {
+    return false
+  }
+  const quote = stored.orderRequest.quote
+  if (quote && typeof quote === 'object' && 'encodedOrder' in quote) {
+    (quote as { encodedOrder: string }).encodedOrder = params.encodedCosignedOrder
+    if (params.orderHash && 'orderHash' in quote) {
+      (quote as { orderHash?: string }).orderHash = params.orderHash
+    }
+  }
+  stored.cosignature = params.cosignature
+  orderStorage.set(orderId, stored)
+  return true
 }
 
 /**
@@ -1613,12 +2201,12 @@ export function getOrdersService(params: {
             }
           }
 
-          // Filter by orderType
+          // Filter by orderType (OpenAPI OrderTypeQuery — Limit is routing-aware)
           if (params.orderType) {
             const expectedOrderType = getOrderTypeFromRouting(storedOrder.routingType)
             const requestedTypes = params.orderType.split(',').map((t) => t.trim())
 
-            if (!matchesOrderType(expectedOrderType, requestedTypes)) {
+            if (!matchesOrderTypeQuery(storedOrder.routingType, expectedOrderType, requestedTypes)) {
               return false
             }
           }

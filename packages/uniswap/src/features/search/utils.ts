@@ -4,7 +4,10 @@ import { buildCurrencyId, currencyIdToGraphQLAddress } from 'uniswap/src/utils/c
 
 export const BACKEND_NATIVE_CHAIN_ADDRESS_STRING = 'NATIVE'
 
-export function tokenAddressOrNativeAddress(address: string, chainId: UniverseChainId): string | null {
+export function tokenAddressOrNativeAddress(
+  address: string,
+  chainId: UniverseChainId,
+): string | null {
   const nativeAddress = getNativeAddress(chainId)
 
   if (address !== BACKEND_NATIVE_CHAIN_ADDRESS_STRING && address !== nativeAddress) {

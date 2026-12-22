@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { Flex } from 'ui/src'
@@ -37,21 +38,39 @@ export function createAdaptiveRefetchContext<T>() {
 
     // Tracks whether or not the current query data is undefined or out of date to avoid unnecessary re-fetches.
     const [isStale, setIsStale] = useState(true)
-    // Apply `stale` before paint so the follow-up fetch effect (useEffect) sees `isStale === true` in the same
-    // commit after wallet/account-driven staleness flips (avoids one-frame miss when two useEffects ran in order).
-    useLayoutEffect(() => {
-      if (stale) {
-        setIsStale(true)
+    // Ref mirrors `isStale` so PrefetchWrapper / rapid mouseenter cannot double-fetch before re-render.
+    const isStaleRef = useRef(true)
+    // Rising-edge only: a level `stale===true` that stays true (e.g. account-update flag) must not
+    // re-dirty after hover/subscribe already cleared `isStale` — that forced duplicate PortfolioBalances.
+    const prevStaleSignalRef = useRef(false)
+
+    const markStale = useCallback(() => {
+      isStaleRef.current = true
+      setIsStale(true)
+    }, [])
+
+    const clearStaleAndFetch = useCallback(() => {
+      if (!isStaleRef.current) {
+        return
       }
-    }, [stale])
+      isStaleRef.current = false
+      setIsStale(false)
+      fetch()
+    }, [fetch])
+
+    useLayoutEffect(() => {
+      if (stale && !prevStaleSignalRef.current) {
+        markStale()
+      }
+      prevStaleSignalRef.current = stale
+    }, [stale, markStale])
 
     // Fetches balances when the query is both stale and subscribed to.
     useEffect(() => {
       if (isStale && numSubscribers) {
-        fetch()
-        setIsStale(false)
+        clearStaleAndFetch()
       }
-    }, [numSubscribers, fetch, isStale])
+    }, [numSubscribers, isStale, clearStaleAndFetch])
 
     const subscribe = useCallback(() => {
       setNumSubscribers((prev) => prev + 1)
@@ -59,12 +78,8 @@ export function createAdaptiveRefetchContext<T>() {
     }, [])
 
     const refetch = useCallback(() => {
-      if (!isStale) {
-        return
-      }
-      fetch()
-      setIsStale(false)
-    }, [fetch, isStale])
+      clearStaleAndFetch()
+    }, [clearStaleAndFetch])
 
     return (
       <Context.Provider
@@ -85,8 +100,9 @@ export function createAdaptiveRefetchContext<T>() {
   /**
    * Returns the query from an AdaptiveRefetchContext, and handles subscribing/unsubscribing to the query on mount/unmount.
    * @param options.cacheOnly - If true, this hook will only return cached data and not trigger fetches.
+   * Always returns `T` when used under the Provider; throws if called outside (never `undefined`).
    */
-  function useQuery(options?: { cacheOnly?: boolean }) {
+  function useQuery(options?: { cacheOnly?: boolean }): T {
     const context = useContext(Context)
     if (!context) {
       throw new Error('useAdaptiveRefetchQuery must be used within an AdaptiveRefetchProvider')
@@ -111,9 +127,13 @@ export function createAdaptiveRefetchContext<T>() {
       throw new Error('PrefetchWrapper must be used within an AdaptiveRefetchProvider')
     }
     const { refetch } = contextValue
+    // Always call the latest refetch (isStaleRef lives inside Provider) without depending on
+    // Flex re-binding when the callback identity changes mid-hover.
+    const refetchRef = useRef(refetch)
+    refetchRef.current = refetch
 
     return (
-      <Flex className={className} onMouseEnter={refetch}>
+      <Flex className={className} onMouseEnter={() => refetchRef.current()}>
         {children}
       </Flex>
     )

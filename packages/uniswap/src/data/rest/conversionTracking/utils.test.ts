@@ -1,13 +1,13 @@
-import {
-  CONVERSION_LEADS_EXTERNAL_COOKIE_NAME,
-  CONVERSION_LEADS_EXTERNAL_COOKIE_DOMAIN,
-} from 'uniswap/src/data/rest/conversionTracking/constants'
 import * as restBase from 'uniswap/src/data/rest/base'
+import {
+  CONVERSION_LEADS_EXTERNAL_COOKIE_DOMAIN,
+  CONVERSION_LEADS_EXTERNAL_COOKIE_NAME,
+} from 'uniswap/src/data/rest/conversionTracking/constants'
+import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
 import {
   getConversionProxyApiBaseUrl,
   getExternalConversionLeadsCookie,
 } from 'uniswap/src/data/rest/conversionTracking/utils'
-import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
 
 describe('getExternalConversionLeadsCookie', () => {
   let cookieStore: string
@@ -117,7 +117,9 @@ describe('getConversionProxyApiBaseUrl', () => {
 
   it('should delegate to getConnectRpcBaseUrl when using local Connect v2 resolution path', () => {
     envRecord[KEY] = ''
-    const spy = jest.spyOn(restBase, 'getConnectRpcBaseUrl').mockReturnValue('http://delegated.example/v2')
+    const spy = jest
+      .spyOn(restBase, 'getConnectRpcBaseUrl')
+      .mockReturnValue('http://delegated.example/v2')
     expect(getConversionProxyApiBaseUrl()).toBe('http://delegated.example/v2')
     expect(spy).toHaveBeenCalled()
   })

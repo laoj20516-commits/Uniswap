@@ -7,13 +7,20 @@ import {
   useMinGenericL2ForGas,
   useMinPolygonForGas,
 } from 'uniswap/src/features/gas/useMaxAmountSpend'
-import { ARBITRUM_CURRENCY, MAINNET_CURRENCY, OPTIMISM_CURRENCY, POLYGON_CURRENCY } from 'uniswap/src/test/fixtures'
+import {
+  ARBITRUM_CURRENCY,
+  MAINNET_CURRENCY,
+  OPTIMISM_CURRENCY,
+  POLYGON_CURRENCY,
+} from 'uniswap/src/test/fixtures'
 
 jest.mock('uniswap/src/features/gating/hooks', () => {
   return {
-    useDynamicConfigValue: jest.fn().mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
-      return defaultVal
-    }),
+    useDynamicConfigValue: jest
+      .fn()
+      .mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
+        return defaultVal
+      }),
   }
 })
 

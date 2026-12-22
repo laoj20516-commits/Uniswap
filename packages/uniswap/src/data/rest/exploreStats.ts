@@ -3,11 +3,17 @@ import { ConnectError } from '@connectrpc/connect'
 import { useQuery as useConnectQuery } from '@connectrpc/connect-query'
 import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { exploreStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service-ExploreStatsService_connectquery'
-import { ExploreStatsRequest, ExploreStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import {
+  ExploreStatsRequest,
+  ExploreStatsResponse,
+} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { fetchExploreStatsFixture } from 'uniswap/src/data/rest/fixtures/fetchConnectRestExploreFixture'
 import { useExploreRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
-import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+import {
+  CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+  REACT_QUERY_GC_TIME_FOREVER_MS,
+} from 'utilities/src/time/time'
 
 /**
  * ConnectRPC ExploreStats: top tokens and top pools.
@@ -27,14 +33,17 @@ export function useExploreStatsQuery(
   const chainIdForFixture =
     input?.chainId !== undefined && input.chainId !== null ? String(input.chainId) : undefined
   const liveEnabled = restQueryEnabled(input, enabled)
-  const { useFixtureBranch, useLiveBranch } = useExploreRestFixtureBranch(chainIdForFixture, liveEnabled)
+  const { useFixtureBranch, useLiveBranch } = useExploreRestFixtureBranch(
+    chainIdForFixture,
+    liveEnabled,
+  )
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'ExploreStats', chainKey],
     queryFn: () => fetchExploreStatsFixture(input?.chainId),
     enabled: useFixtureBranch && liveEnabled,
     staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+    gcTime: REACT_QUERY_GC_TIME_FOREVER_MS,
     retry: false,
   })
 
@@ -44,5 +53,8 @@ export function useExploreStatsQuery(
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 
-  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<ExploreStatsResponse, ConnectError>
+  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<
+    ExploreStatsResponse,
+    ConnectError
+  >
 }

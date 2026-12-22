@@ -71,7 +71,11 @@ describe('AdaptiveWebModalDialogBranch transition wiring', () => {
     const onContentTransitionEnd = jest.fn()
 
     render(
-      <AdaptiveWebModalDialogBranch {...baseProps} bottomAttachment={undefined} onContentTransitionEnd={onContentTransitionEnd}>
+      <AdaptiveWebModalDialogBranch
+        {...baseProps}
+        bottomAttachment={undefined}
+        onContentTransitionEnd={onContentTransitionEnd}
+      >
         <div>content</div>
       </AdaptiveWebModalDialogBranch>,
     )

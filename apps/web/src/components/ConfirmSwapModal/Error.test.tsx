@@ -3,6 +3,7 @@ import 'test-utils/tokens/mocks'
 import Error, { PendingModalError } from 'components/ConfirmSwapModal/Error'
 import { LIMIT_ORDER_TRADE, TEST_TRADE_EXACT_INPUT } from 'test-utils/constants'
 import { renderInterfaceUI, screen } from 'test-utils/renderInterfaceUI'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('components/ConfirmSwapModal/TradeSummary', () => ({
   TradeSummary: () => <div data-testid="trade-summary-stub" />,
@@ -29,7 +30,7 @@ describe('ConfirmSwapModal/Error', () => {
   ])('renders %p correctly, with error= %p', (_, errorType, trade, expectedError) => {
     renderInterfaceUI(<Error errorType={errorType} trade={trade} onRetry={jest.fn()} showTrade={true} />)
 
-    expect(screen.getByTestId('pending-modal-failure-icon')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.PendingModalFailureIcon)).toBeInTheDocument()
     expect(screen.getByTestId('trade-summary-stub')).toBeInTheDocument()
     expect(screen.getByText(expectedError)).toBeVisible()
     expect(screen.getByRole('button', { name: /try again/i })).toBeEnabled()

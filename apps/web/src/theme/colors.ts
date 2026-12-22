@@ -1,6 +1,7 @@
 // Based mostly on https://github.com/Uniswap/interface/blob/main/src/theme/index.tsx
 
 import { colorsDark, colorsLight } from 'ui/src/theme'
+import type { DefaultTheme } from 'lib/styled-components'
 
 export const colors = {
   white: '#FFFFFF',
@@ -276,4 +277,30 @@ export const lightTheme: ThemeColors = {
   scrim: colors.scrim,
 
   blue400: colors.blue400,
+}
+
+type InterfaceThemeColorKey = keyof ThemeColors | `deprecated_${string}`
+
+type ThemedTextColorProp = InterfaceThemeColorKey | 'inherit'
+
+/** Resolve a theme palette key (including `deprecated_*`) for styled-components consumers. */
+export function resolveInterfaceThemeColor(
+  theme: DefaultTheme,
+  color: InterfaceThemeColorKey,
+): string {
+  if (color in theme) {
+    return String(theme[color as keyof DefaultTheme] ?? color)
+  }
+  return color
+}
+
+/** ThemedText `color` prop: palette keys or CSS `inherit`. */
+export function resolveThemedTextColor(
+  theme: DefaultTheme,
+  color: ThemedTextColorProp,
+): string {
+  if (color === 'inherit') {
+    return color
+  }
+  return resolveInterfaceThemeColor(theme, color)
 }

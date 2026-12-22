@@ -5,9 +5,16 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { makeSelectTransaction, useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
+import {
+  makeSelectTransaction,
+  useSelectAddressTransactions,
+} from 'uniswap/src/features/transactions/selectors'
 import { finalizeTransaction } from 'uniswap/src/features/transactions/slice'
-import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
+import {
+  isBridge,
+  isClassic,
+  isUniswapX,
+} from 'uniswap/src/features/transactions/swap/utils/routing'
 import {
   QueuedOrderStatus,
   TransactionDetails,
@@ -25,7 +32,6 @@ import {
 } from 'wallet/src/features/transactions/swap/createSwapFormFromTxDetails'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
 import { WalletState } from 'wallet/src/state/walletReducer'
-import { Address } from 'viem'
 
 type HashToTxMap = Map<string, TransactionDetails>
 
@@ -40,7 +46,8 @@ export function usePendingTransactions(
     }
     return transactions.filter(
       (tx: { status: TransactionStatus; typeInfo: { type: TransactionType } }) =>
-        tx.status === TransactionStatus.Pending && !ignoreTransactionTypes.includes(tx.typeInfo.type),
+        tx.status === TransactionStatus.Pending &&
+        !ignoreTransactionTypes.includes(tx.typeInfo.type),
     )
   }, [ignoreTransactionTypes, transactions])
 }
@@ -84,13 +91,17 @@ export function useErroredQueuedOrders(address: Address | null): ErroredQueuedOr
 }
 
 // sorted oldest to newest
-export function useSortedPendingTransactions(address: Address | null): TransactionDetails[] | undefined {
+export function useSortedPendingTransactions(
+  address: Address | null,
+): TransactionDetails[] | undefined {
   const transactions = usePendingTransactions(address)
   return useMemo(() => {
     if (!transactions) {
       return undefined
     }
-    return transactions.sort((a: TransactionDetails, b: TransactionDetails) => a.addedTime - b.addedTime)
+    return transactions.sort(
+      (a: TransactionDetails, b: TransactionDetails) => a.addedTime - b.addedTime,
+    )
   }, [transactions])
 }
 
@@ -111,12 +122,14 @@ export function useCreateSwapFormState(
   const transaction = useSelectTransaction(address, chainId, txId)
 
   const inputCurrencyId =
-    transaction?.typeInfo.type === TransactionType.Swap || transaction?.typeInfo.type === TransactionType.Bridge
+    transaction?.typeInfo.type === TransactionType.Swap ||
+    transaction?.typeInfo.type === TransactionType.Bridge
       ? transaction.typeInfo.inputCurrencyId
       : undefined
 
   const outputCurrencyId =
-    transaction?.typeInfo.type === TransactionType.Swap || transaction?.typeInfo.type === TransactionType.Bridge
+    transaction?.typeInfo.type === TransactionType.Swap ||
+    transaction?.typeInfo.type === TransactionType.Bridge
       ? transaction.typeInfo.outputCurrencyId
       : undefined
 
@@ -271,7 +284,8 @@ export function useMergeLocalAndRemoteTransactions(
       // If the local tx is canceled and the remote tx is successful, the transaction is a cancellation,
       // and we have better data about the user's intent locally
       const isCancellation =
-        localTx.status === TransactionStatus.Canceled && remoteTx.status === TransactionStatus.Success
+        localTx.status === TransactionStatus.Canceled &&
+        remoteTx.status === TransactionStatus.Success
 
       if (!isSuccessful || isCancellation) {
         const mergedTx = {
@@ -297,7 +311,10 @@ export function useMergeLocalAndRemoteTransactions(
     return deDupedTxs.sort((a, b) => {
       // If inclusion times are equal, then sequence approve txs before swap txs
       if (a.addedTime === b.addedTime) {
-        if (a.typeInfo.type === TransactionType.Approve && b.typeInfo.type === TransactionType.Swap) {
+        if (
+          a.typeInfo.type === TransactionType.Approve &&
+          b.typeInfo.type === TransactionType.Swap
+        ) {
           const aCurrencyId = buildCurrencyId(a.chainId, a.typeInfo.tokenAddress)
           const bCurrencyId = b.typeInfo.inputCurrencyId
           if (areCurrencyIdsEqual(aCurrencyId, bCurrencyId)) {
@@ -305,7 +322,10 @@ export function useMergeLocalAndRemoteTransactions(
           }
         }
 
-        if (a.typeInfo.type === TransactionType.Swap && b.typeInfo.type === TransactionType.Approve) {
+        if (
+          a.typeInfo.type === TransactionType.Swap &&
+          b.typeInfo.type === TransactionType.Approve
+        ) {
           const aCurrencyId = a.typeInfo.inputCurrencyId
           const bCurrencyId = buildCurrencyId(b.chainId, b.typeInfo.tokenAddress)
           if (areCurrencyIdsEqual(aCurrencyId, bCurrencyId)) {

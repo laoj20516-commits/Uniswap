@@ -36,4 +36,5 @@ export const TENDERLY_NEW_ENDPOINT_ROLLOUT_PERCENT: { [chain in ChainId]: number
   [ChainId.LINEA]: 100,
   [ChainId.TEMPO]: 100,
   [ChainId.SOLANA]: 0,
+  [ChainId.MEGAETH]: 0,
 }

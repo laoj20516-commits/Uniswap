@@ -1,3 +1,23 @@
+/**
+ * Inputs for {@link isUnitTestEnvFrom}. Exported so Jest can assert Playwright vs unit-test
+ * classification without mutating `JEST_WORKER_ID` inside the runner.
+ */
+export type UnitTestEnvInputs = {
+    jestWorkerId?: string;
+    nodeEnv?: string;
+    isCypress?: boolean;
+};
+export declare function isUnitTestEnvFrom(inputs: UnitTestEnvInputs): boolean;
+/**
+ * In-process unit/component runners (Jest, Cypress) where Apollo cache redirects and provider
+ * shortcuts would break mock isolation. Playwright E2E is **not** a unit-test env — it loads
+ * the production app bundle and must match production GraphQL cache behavior.
+ */
+export declare function isUnitTestEnv(): boolean;
+/**
+ * Any automated test harness (unit tests + Playwright E2E). Use for telemetry off, permit
+ * flow off, wagmi harness, etc. For production-parity Apollo cache, use `!isUnitTestEnv()`.
+ */
 export declare function isTestEnv(): boolean;
 export declare function isPlaywrightEnv(): boolean;
 export declare function isDevEnv(): boolean;

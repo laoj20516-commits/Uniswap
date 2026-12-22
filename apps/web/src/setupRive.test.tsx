@@ -41,6 +41,7 @@ describe('setupRive', () => {
 
   it('should bind bundled wasm URL before app render when not in jest worker', async () => {
     delete envRecord.JEST_WORKER_ID
+    envRecord.NODE_ENV = 'production'
     jest.doMock('@rive-app/canvas/rive.wasm', () => ({
       __esModule: true,
       default: '/static/media/rive.123.wasm',

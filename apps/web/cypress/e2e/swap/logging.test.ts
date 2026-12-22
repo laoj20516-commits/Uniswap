@@ -1,9 +1,9 @@
 import { SwapEventName } from '@uniswap/analytics-events'
 
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
-import { getTestSelector } from '../../utils'
+import { getTestSelector, TestID } from '../../utils'
 
-describe('swap flow logging', () => {
+describe.skip('swap flow logging (migrated → src/pages/Swap/SwapLogging.e2e.test.ts)', () => {
   it('completes two swaps and verifies the TTS logging for the first, plus all intermediate steps along the way', () => {
     cy.visit(`/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`)
 
@@ -39,9 +39,9 @@ describe('swap flow logging', () => {
     // Submit transaction
     cy.get('#swap-button').click()
     cy.contains('Confirm swap').click()
-    cy.get(getTestSelector('confirmation-close-icon')).click()
+    cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
-    cy.get(getTestSelector('popups')).contains('Swapped')
+    cy.get(getTestSelector(TestID.ActivityPopup)).contains('Swapped')
 
     // Verify logging
     cy.waitForAmplitudeEvent(SwapEventName.SWAP_TRANSACTION_COMPLETED).then((event: any) => {
@@ -75,9 +75,9 @@ describe('swap flow logging', () => {
     // Submit transaction
     cy.get('#swap-button').click()
     cy.contains('Confirm swap').click()
-    cy.get(getTestSelector('confirmation-close-icon')).click()
+    cy.get(getTestSelector(TestID.ConfirmationCloseIcon)).click()
 
-    cy.get(getTestSelector('popups')).contains('Swapped')
+    cy.get(getTestSelector(TestID.ActivityPopup)).contains('Swapped')
     cy.waitForAmplitudeEvent(SwapEventName.SWAP_TRANSACTION_COMPLETED).then((event: any) => {
       cy.wrap(event.event_properties).should('not.have.property', 'time_to_swap')
       cy.wrap(event.event_properties).should('not.have.property', 'time_to_swap_since_first_input')

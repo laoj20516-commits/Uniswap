@@ -10,6 +10,9 @@
     "@laotl5342/v3-core": "workspace:*",
     "@laotl5342/v3-periphery": "workspace:*",
     "@openzeppelin/contracts": "4.8.3",
+    "@uniswap/universal-router-sdk": "npm:@laotl5342/universal-router-sdk@workspace:*",
+    "@uniswap/v2-core": "1.0.1",
+    "@uniswap/v3-core": "1.0.0",
     "@uniswap/v4-core": "1.0.2",
     "@uniswap/v4-periphery": "1.0.2",
     "solmate": "6.8.0"
@@ -17,6 +20,7 @@
   "devDependencies": {
     "@ethersproject/abi": "5.7.0",
     "@ethersproject/providers": "5.7.2",
+    "@jest/globals": "^29.5.0",
     "@laotl5342/router-sdk": "workspace:*",
     "@laotl5342/sdk-core": "workspace:*",
     "@laotl5342/snapshot-gas-cost": "workspace:*",
@@ -33,16 +37,23 @@
     "@types/node": "24.0.13",
     "bignumber.js": "^9.0.0",
     "chai": "^4.3.4",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.0",
     "ethers": "^5.7.2",
     "hardhat": "2.28.6",
     "hardhat-preprocessor": "0.1.5",
     "hardhat-typechain": "^0.3.5",
+    "jest": "^29.5.0",
     "mocha-chai-jest-snapshot": "^1.1.0",
     "prettier": "^2.0.5",
     "prettier-plugin-solidity": "^1.0.0-alpha.59",
     "ts-generator": "^0.1.1",
+    "ts-jest": "^29.1.0",
     "ts-node": "^8.5.4",
+    "tsconfig-paths": "^4.2.0",
     "tsup": "8.5.0",
+    "tsx": "4.20.3",
     "typechain": "^8.3.2",
     "typescript": "5.9.3"
   },
@@ -51,40 +62,50 @@
   },
   "exports": {
     ".": {
-      "types": "./src/constants.ts",
-      "import": "./src/constants.ts",
-      "require": "./src/constants.ts",
-      "default": "./src/constants.ts"
+      "types": "./dist/constants.d.ts",
+      "import": "./dist/constants.mjs",
+      "require": "./dist/constants.cjs",
+      "default": "./dist/constants.mjs"
     },
     "./constants": {
-      "types": "./src/constants.ts",
-      "import": "./src/constants.ts",
-      "require": "./src/constants.ts"
+      "types": "./dist/constants.d.ts",
+      "import": "./dist/constants.mjs",
+      "require": "./dist/constants.cjs"
     },
     "./helpers": {
-      "types": "./src/helpers.ts",
-      "import": "./src/helpers.ts",
-      "require": "./src/helpers.ts"
+      "types": "./dist/helpers.d.ts",
+      "import": "./dist/helpers.mjs",
+      "require": "./dist/helpers.cjs"
     },
     "./parseEvents": {
-      "types": "./src/parseEvents.ts",
-      "import": "./src/parseEvents.ts",
-      "require": "./src/parseEvents.ts"
+      "types": "./dist/parseEvents.d.ts",
+      "import": "./dist/parseEvents.mjs",
+      "require": "./dist/parseEvents.cjs"
     },
     "./planner": {
-      "types": "./src/planner.ts",
-      "import": "./src/planner.ts",
-      "require": "./src/planner.ts"
+      "types": "./dist/planner.d.ts",
+      "import": "./dist/planner.mjs",
+      "require": "./dist/planner.cjs"
     },
     "./expect": {
-      "types": "./src/expect.ts",
-      "import": "./src/expect.ts",
-      "require": "./src/expect.ts"
+      "types": "./dist/expect.d.ts",
+      "import": "./dist/expect.mjs",
+      "require": "./dist/expect.cjs"
     },
     "./deploy-addresses": {
-      "types": "./src/deploy-addresses.ts",
-      "import": "./src/deploy-addresses.ts",
-      "require": "./src/deploy-addresses.ts"
+      "types": "./dist/deploy-addresses.d.ts",
+      "import": "./dist/deploy-addresses.mjs",
+      "require": "./dist/deploy-addresses.cjs"
+    },
+    "./commandParser": {
+      "types": "./dist/commandParser.d.ts",
+      "import": "./dist/commandParser.mjs",
+      "require": "./dist/commandParser.js"
+    },
+    "./contractEncoding": {
+      "types": "./dist/contractEncoding.d.ts",
+      "import": "./dist/contractEncoding.mjs",
+      "require": "./dist/contractEncoding.cjs"
     }
   },
   "files": [
@@ -107,25 +128,88 @@
     "universal router"
   ],
   "license": "GPL-2.0-or-later",
-  "main": "./src/constants.ts",
-  "module": "./src/constants.ts",
+  "main": "./dist/constants.cjs",
+  "module": "./dist/constants.mjs",
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "repository": "Uniswap/universal-router",
   "scripts": {
-    "build": "yarn compile && tsup",
-    "compile": "hardhat compile --no-typechain && node scripts/run-typechain.cjs && node scripts/sync-erc20-abi.cjs",
-    "lint": "yarn prettier:fix && forge fmt",
+    "build": "yarn sync-deploy-addresses && yarn compile && tsup && yarn scan:ur-encoding",
+    "check:ur-mainnet": "node scripts/compare-mainnet-bytecode.cjs",
+    "check:ur-mainnet:restore": "node scripts/run-check-ur-mainnet-restore.mjs",
+    "compare:core-packages": "node scripts/compare-core-packages.mjs",
+    "compile": "node scripts/run-compile.cjs",
+    "compile:hardhat": "hardhat compile --no-typechain && node scripts/run-typechain.cjs && node scripts/sync-erc20-abi.cjs",
+    "compile:upstream": "node scripts/run-sync-upstream.mjs && node scripts/run-compile.cjs",
+    "create:deploy-chain": "node scripts/create-deploy-chain.mjs",
+    "ensure:dist": "node scripts/ensure-dist-for-runtime.cjs",
+    "ensure:permit2-sdk": "node scripts/ensure-permit2-sdk-dist.cjs",
+    "forge:build": "node scripts/optional-forge-build.cjs",
+    "lint": "eslint src",
     "lint:check": "prettier --check '**/*.ts' && forge fmt --check",
+    "lint:fix": "eslint src --ext .js,.ts --fix",
     "prettier:fix": "prettier --write '**/*.ts' && prettier --write '**/*.json'",
+    "scan:ur-encoding": "node scripts/scan-ur-encoding-paths.mjs",
+    "sync:all-official-contracts": "node scripts/sync-all-official-contracts.mjs",
+    "sync:libs": "node ../../scripts/sync-universal-router-libs.mjs",
+    "sync:libs:force": "node ../../scripts/sync-universal-router-libs.mjs --force",
+    "sync:mainnet": "node scripts/run-sync-mainnet.mjs",
+    "sync:mainnet-contracts": "node scripts/sync-mainnet-deployed-contracts.mjs",
+    "sync:mainnet-libs": "node scripts/sync-mainnet-libs.mjs",
+    "sync:official-contracts": "node scripts/sync-official-contracts.mjs",
+    "sync:official-deploy-parameters": "node scripts/sync-official-deploy-parameters.mjs",
+    "sync:upstream": "node scripts/run-sync-upstream.mjs",
+    "sync-deploy-addresses": "node scripts/generate-deploy-addresses.mjs",
     "sync-stub-abi": "node scripts/sync-erc20-abi.cjs",
-    "test:all": "UPDATE_SNAPSHOT=1 yarn test:hardhat && forge test --isolate",
-    "test:gas": "UPDATE_SNAPSHOT=1 yarn test --grep gas",
-    "test:hardhat": "yarn compile && hardhat test",
-    "watch": "tsup --watch"
+    "test": "yarn test:unit && yarn test:hardhat",
+    "test:all": "node scripts/run-test-all.cjs",
+    "test:forge": "node scripts/run-forge.cjs test",
+    "test:gas": "yarn compile && node scripts/run-hardhat-tests.cjs --grep gas",
+    "test:hardhat": "yarn compile && node scripts/run-hardhat-tests.cjs --no-compile",
+    "test:hardhat:gate": "yarn compile && node scripts/run-hardhat-tests.cjs --no-compile test/smoke.test.ts test/integration-tests/CheckOwnership.test.ts",
+    "test:hardhat:no-compile": "node scripts/run-hardhat-tests.cjs --no-compile",
+    "test:hardhat:v3-fork-gas": "yarn compile && node scripts/run-v3-fork-gas-tests.cjs",
+    "test:hardhat:v3-fork-gas:no-compile": "node scripts/run-v3-fork-gas-tests.cjs --no-compile",
+    "test:unit": "jest",
+    "test:update-snapshots": "UPDATE_SNAPSHOT=1 yarn test:hardhat",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
+    "verify:mainnet-bytecode": "node scripts/compare-mainnet-bytecode.cjs",
+    "watch": "tsup --watch",
+    "sync:deploy-scripts": "node scripts/sync-deploy-scripts.mjs",
+    "deploy": "node scripts/forge-deploy-chain.cjs",
+    "deploy:list": "node scripts/list-forge-deploy-chains.cjs",
+    "deploy:all": "node scripts/forge-deploy-all-chains.cjs",
+    "deploy:arbitrum": "node scripts/forge-deploy-chain.cjs arbitrum",
+    "deploy:arbitrum-goerli": "node scripts/forge-deploy-chain.cjs arbitrum-goerli",
+    "deploy:avalanche": "node scripts/forge-deploy-chain.cjs avalanche",
+    "deploy:base": "node scripts/forge-deploy-chain.cjs base",
+    "deploy:base-goerli": "node scripts/forge-deploy-chain.cjs base-goerli",
+    "deploy:base-sepolia": "node scripts/forge-deploy-chain.cjs base-sepolia",
+    "deploy:blast": "node scripts/forge-deploy-chain.cjs blast",
+    "deploy:bsc": "node scripts/forge-deploy-chain.cjs bsc",
+    "deploy:celo": "node scripts/forge-deploy-chain.cjs celo",
+    "deploy:celo-alfajores": "node scripts/forge-deploy-chain.cjs celo-alfajores",
+    "deploy:goerli": "node scripts/forge-deploy-chain.cjs goerli",
+    "deploy:ink": "node scripts/forge-deploy-chain.cjs ink",
+    "deploy:linea": "node scripts/forge-deploy-chain.cjs linea",
+    "deploy:mainnet": "node scripts/forge-deploy-chain.cjs mainnet",
+    "deploy:monad": "node scripts/forge-deploy-chain.cjs monad",
+    "deploy:op-sepolia": "node scripts/forge-deploy-chain.cjs op-sepolia",
+    "deploy:optimism": "node scripts/forge-deploy-chain.cjs optimism",
+    "deploy:optimism-goerli": "node scripts/forge-deploy-chain.cjs optimism-goerli",
+    "deploy:polygon": "node scripts/forge-deploy-chain.cjs polygon",
+    "deploy:polygon-mumbai": "node scripts/forge-deploy-chain.cjs polygon-mumbai",
+    "deploy:sepolia": "node scripts/forge-deploy-chain.cjs sepolia",
+    "deploy:soneium": "node scripts/forge-deploy-chain.cjs soneium",
+    "deploy:tempo": "node scripts/forge-deploy-chain.cjs tempo",
+    "deploy:unichain": "node scripts/forge-deploy-chain.cjs unichain",
+    "deploy:unichain-sepolia": "node scripts/forge-deploy-chain.cjs unichain-sepolia",
+    "deploy:worldchain": "node scripts/forge-deploy-chain.cjs worldchain",
+    "deploy:xlayer": "node scripts/forge-deploy-chain.cjs xlayer",
+    "deploy:zora": "node scripts/forge-deploy-chain.cjs zora"
   },
-  "type": "module",
-  "types": "./src/constants.ts"
+  "types": "./dist/constants.d.ts"
 }

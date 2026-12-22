@@ -1,4 +1,5 @@
 import { WETH9 } from '@uniswap/sdk-core'
+import { DAI_ETHEREUM_LOGO_URL, WETH_ETHEREUM_LOGO_URL } from 'test-fixtures/officialTokenProjectLogos'
 import { DAI } from 'uniswap/src/constants/tokens'
 import {
   AssetActivityPartsFragment,
@@ -63,7 +64,7 @@ const mockSwapOrderDetailsPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'imageId',
-        url: 'someUrl',
+        url: DAI_ETHEREUM_LOGO_URL,
       },
     },
   },
@@ -83,7 +84,7 @@ const mockSwapOrderDetailsPartsFragment = {
       logo: {
         __typename: 'Image',
         id: 'imageId',
-        url: 'someUrl',
+        url: WETH_ETHEREUM_LOGO_URL,
       },
     },
   },

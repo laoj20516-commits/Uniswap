@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ConnectRPC Service
  *
  * Service layer for ConnectRPC v2 endpoints
@@ -39,6 +39,10 @@ function unwrapGeneratedFixtureData<T>(fixture: unknown): T {
 }
 import { getExploreStats } from './exploreStatsService.js'
 import { getTokenRankings } from './tokenRankingsService.js'
+import {
+  collectProjectIdsForPrefetch,
+  scheduleTokenProjectTokensPrefetch,
+} from '../graphql/services/tokenProjectTokensPrefetch.js'
 import { getProtocolStats } from './protocolStatsService.js'
 import { getSearchTokens } from './searchTokensService.js'
 import { getPair } from './getPairService.js'
@@ -66,10 +70,15 @@ import {
 } from './config/tokenRankingsConfig.js'
 import {
   canUseGeneratedConnectRpcFixtures,
+  canUseGeneratedExploreConnectRpcFixtures,
   getConnectRpcFixtureRuntimeInfo,
   readChainScopedFixture,
   readPoolsUnaryFixture,
 } from './connectrpcFixtureDataSource.js'
+import {
+  normalizePoolsProtocolVersion,
+  normalizePoolsProtocolVersions,
+} from './poolsProtocolVersion.js'
 import {
   GetPairRequest as GetPairRequestPb,
   GetPoolRequest as GetPoolRequestPb,
@@ -171,30 +180,18 @@ export function logConnectRpcFixtureStartupSummary(): void {
   })
 }
 
-function normalizeProtocolVersionLiteral(value: unknown): unknown {
-  if (typeof value !== 'string') {
-    return value
-  }
-  const upper = value.trim().toUpperCase()
-  if (upper === 'V2') {
-    return 'PROTOCOL_VERSION_V2'
-  }
-  if (upper === 'V3') {
-    return 'PROTOCOL_VERSION_V3'
-  }
-  if (upper === 'V4') {
-    return 'PROTOCOL_VERSION_V4'
-  }
-  return value
-}
-
 function normalizePoolsProtocolVersionFields<T extends Record<string, unknown>>(request: T): T {
+  // Coerce Connect JSON enum names → numeric pools.v1.ProtocolVersion (V4=3).
+  // String names must not reach services that use ProtocolVersion.V4 numeric includes.
   const normalized: Record<string, unknown> = { ...request }
   if ('protocolVersion' in normalized) {
-    normalized.protocolVersion = normalizeProtocolVersionLiteral(normalized.protocolVersion)
+    const coerced = normalizePoolsProtocolVersion(normalized.protocolVersion)
+    if (coerced !== undefined) {
+      normalized.protocolVersion = coerced
+    }
   }
   if (Array.isArray(normalized.protocolVersions)) {
-    normalized.protocolVersions = normalized.protocolVersions.map((v) => normalizeProtocolVersionLiteral(v))
+    normalized.protocolVersions = normalizePoolsProtocolVersions(normalized.protocolVersions)
   }
   return normalized as T
 }
@@ -641,7 +638,7 @@ export async function getExploreStatsService(
   configOverride?: Partial<ExploreStatsConfig>
 ): Promise<ExploreStatsResponseType> {
   try {
-    if (canUseGeneratedConnectRpcFixtures()) {
+    if (canUseGeneratedExploreConnectRpcFixtures()) {
       const fixture = readChainScopedFixture<ExploreStatsResponseType>(
         'ExploreStats',
         getChainIdFromRequest(request as Record<string, unknown> | undefined)
@@ -1012,7 +1009,7 @@ function toProtobufChain(chain: string | Chain | null | undefined): Chain {
       Chain.Ethereum,
       Chain.EthereumGoerli,
       Chain.EthereumSepolia,
-      Chain.MonadTestnet,
+      Chain.Monad,
       Chain.Optimism,
       Chain.Polygon,
       Chain.Soneium,
@@ -1149,6 +1146,15 @@ export async function getTokenRankingsService(
     )
     const tokenStatsWithFdv = tokenStatsWithFdvRaw.filter(
       (item): item is NonNullable<(typeof tokenStatsWithFdvRaw)[number]> => item !== null
+    )
+
+    scheduleTokenProjectTokensPrefetch(
+      collectProjectIdsForPrefetch(
+        tokenStatsWithFdv.map(({ projectData, localToken }) => ({
+          projectId: projectData?.id,
+          localToken,
+        })),
+      ),
     )
 
     // Now convert to TokenRankingsStat

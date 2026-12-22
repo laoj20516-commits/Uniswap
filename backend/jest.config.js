@@ -32,16 +32,19 @@ const winLocalMaxWorkers =
 
 export default {
   preset: '<rootDir>/../config/jest-presets/jest/backend',
-  globalTeardown: '<rootDir>/jest-global-teardown.mjs',
+  globalTeardown: '<rootDir>/jest-global-teardown.cjs',
+  /** Before any test module: force NODE_ENV=test + broken-pipe guards (see jest-setup-env.cjs). */
+  setupFiles: ['<rootDir>/jest-setup-env.cjs'],
+  setupFilesAfterEnv: ['<rootDir>/jest-setup-after-env.cjs'],
   roots: ['<rootDir>/src'],
-  /** 与 uniswap/wallet 包一致：`jest-cache-directory.cjs`；非 Windows 仍为 `<backend>/.jest-cache` */
+  /** Durable: `<backend>/.jest-cache` via `jest-cache-directory.cjs` (override: `JEST_CACHE_DIRECTORY`) */
   cacheDirectory: resolveBackendJestCacheDirectory(__dirname),
   /** 与 packages/utilities、wallet 一致：短等待；泄漏排查用 jest.open-handles.config.mjs（120s） */
   openHandlesTimeout: 2000,
   /**
    * CI / 显式 JEST_FORCE_EXIT=1 时强制退出，避免句柄残留导致 worker 挂死。
    * 勿在 `test:open-handles*` 中依赖 forceExit（见 jest.open-handles.config.mjs）。
-   * 默认 `yarn test`（run-backend-tests.mjs）另传 `--forceExit`，与 utilities `yarn test` 对齐。
+   * 默认 `yarn test`（run-backend-tests.mjs）本地不传 forceExit；CI / JEST_FORCE_EXIT=1 时启用。
    */
   forceExit: process.env.CI === 'true' || process.env.JEST_FORCE_EXIT === '1',
   ...(winLocalMaxWorkers != null ? { maxWorkers: winLocalMaxWorkers } : {}),
@@ -56,6 +59,7 @@ export default {
     '.+@uniswap[\\\\/]client-explore[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '.+@uniswap[\\\\/]client-search[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '.+@uniswap[\\\\/]client-pools[\\\\/].+\\.js$': protobufNodeModulesTransform,
+    '.+@uniswap[\\\\/]client-embeddedwallet[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '.+@uniswap[\\\\/]v4-sdk[/\\\\].+\\.js$': protobufNodeModulesTransform,
     '^.+\\.ts$': [
       'ts-jest',

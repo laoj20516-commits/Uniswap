@@ -1,4 +1,4 @@
-import { getAddress } from 'ethers'
+﻿import { getAddress } from 'ethers'
 import { FeeAmount } from './constants'
 
 const ADDR_SIZE = 20

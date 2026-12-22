@@ -1,23 +1,29 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`ActionSheetDropdown should render 1`] = `
-<View
+<RNGestureHandlerButton
   cancelable={true}
-  disabled={false}
-  focusVisibleStyle={{}}
+  collapsable={false}
+  enabled={true}
   focusable={true}
+  hitSlop={
+    {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    }
+  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
   onLayout={[Function]}
   onMouseEnter={[Function]}
   onMouseLeave={[Function]}
-  onPress={[Function]}
-  onPressIn={[Function]}
-  onPressOut={[Function]}
-  role="button"
+  rippleColor={0}
   style={
     [
+      {},
       {
         "backgroundColor": "transparent",
         "borderBottomLeftRadius": 12,
@@ -25,8 +31,6 @@ exports[`ActionSheetDropdown should render 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
-      },
-      {
         "opacity": 1,
         "transform": [
           {
@@ -39,12 +43,9 @@ exports[`ActionSheetDropdown should render 1`] = `
 >
   <View
     collapsable={false}
-    onBlur={[Function]}
-    onFocus={[Function]}
     style={
       {
         "alignItems": "center",
-        "color": "#FFFFFF",
         "flexDirection": "row",
         "gap": 8,
         "justifyContent": "center",
@@ -54,5 +55,5 @@ exports[`ActionSheetDropdown should render 1`] = `
     }
     testID="dropdown-toggle"
   />
-</View>
+</RNGestureHandlerButton>
 `;

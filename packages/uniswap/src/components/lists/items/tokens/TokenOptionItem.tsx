@@ -2,8 +2,11 @@ import { memo, useCallback, useState } from 'react'
 import { Flex, Text, TouchableArea } from 'ui/src'
 import { Check } from 'ui/src/components/icons/Check'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
-import { FocusedRowControl, OptionItem, OptionItemProps } from 'uniswap/src/components/lists/items/OptionItem'
-import useIsKeyboardOpen from 'uniswap/src/hooks/useIsKeyboardOpen'
+import {
+  FocusedRowControl,
+  OptionItem,
+  OptionItemProps,
+} from 'uniswap/src/components/lists/items/OptionItem'
 import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
@@ -15,6 +18,8 @@ import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import { getWarningIconColors } from 'uniswap/src/components/warnings/utils'
 import TokenWarningModal from 'uniswap/src/features/tokens/TokenWarningModal'
 import { getTokenWarningSeverity } from 'uniswap/src/features/tokens/safetyUtils'
+import useIsKeyboardOpen from 'uniswap/src/hooks/useIsKeyboardOpen'
+import { tokenOptionTestId } from 'uniswap/src/test/fixtures/testIDs'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { shortenAddress } from 'utilities/src/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
@@ -45,7 +50,7 @@ const CONTEXT_MENU_ACTIONS: Record<TokenContextMenuVariant, TokenContextMenuActi
 }
 
 // @deprecated
-interface LegacyTokenOptionItemProps {
+export interface LegacyTokenOptionItemProps {
   option: TokenOption
   showWarnings: boolean
   onPress: () => void
@@ -84,7 +89,7 @@ const LegacyBaseTokenOptionItem = memo(function LegacyBaseTokenOptionItem({
       style={{
         pointerEvents: 'auto',
       }}
-      testID={`token-option-${currency.chainId}-${currency.symbol}`}
+      testID={tokenOptionTestId(currency.chainId, currency.symbol ?? '')}
     >
       <Flex row shrink alignItems="center" gap="$spacing12">
         <TokenLogo
@@ -100,7 +105,11 @@ const LegacyBaseTokenOptionItem = memo(function LegacyBaseTokenOptionItem({
             </Text>
             {warningIconColor && (
               <Flex>
-                <WarningIcon severity={severity} size="$icon.16" strokeColorOverride={warningIconColor} />
+                <WarningIcon
+                  severity={severity}
+                  size="$icon.16"
+                  strokeColorOverride={warningIconColor}
+                />
               </Flex>
             )}
           </Flex>
@@ -149,14 +158,19 @@ function _LegacyTokenOptionItem(props: LegacyTokenOptionItemProps): JSX.Element 
   const severity = getTokenWarningSeverity(currencyInfo)
   const isBlocked = severity === WarningSeverity.Blocked
 
-  const shouldShowWarningModalOnPress = isBlocked || (severity !== WarningSeverity.None && !tokenWarningDismissed)
+  const shouldShowWarningModalOnPress =
+    isBlocked || (severity !== WarningSeverity.None && !tokenWarningDismissed)
 
   const handleShowWarningModal = useCallback((): void => {
     dismissNativeKeyboard()
     setShowWarningModal(true)
   }, [setShowWarningModal])
 
-  const { value: isContextMenuOpen, setFalse: closeContextMenu, setTrue: openContextMenu } = useBooleanState(false)
+  const {
+    value: isContextMenuOpen,
+    setFalse: closeContextMenu,
+    setTrue: openContextMenu,
+  } = useBooleanState(false)
 
   const onPressTokenOption = useCallback(() => {
     if (showWarnings && shouldShowWarningModalOnPress) {
@@ -283,13 +297,17 @@ const BaseTokenOptionItem = memo(function _BaseTokenOptionItem(
       badge={
         warningIconColor ? (
           <Flex>
-            <WarningIcon severity={severity} size="$icon.16" strokeColorOverride={warningIconColor} />
+            <WarningIcon
+              severity={severity}
+              size="$icon.16"
+              strokeColorOverride={warningIconColor}
+            />
           </Flex>
         ) : undefined
       }
       rightElement={rightElement}
       disabled={showDisabled}
-      testID={`token-option-${currency.chainId}-${currency.symbol}`}
+      testID={tokenOptionTestId(currency.chainId, currency.symbol ?? '')}
       modalInfo={modalInfo}
       focusedRowControl={focusedRowControl}
       onPress={onPress}
@@ -301,7 +319,11 @@ const BaseTokenOptionItem = memo(function _BaseTokenOptionItem(
 export const TokenOptionItem = memo(function _TokenOptionItem(
   props: TokenOptionItemProps | LegacyTokenOptionItemProps,
 ): JSX.Element {
-  const { value: isContextMenuOpen, setFalse: closeContextMenu, setTrue: openContextMenu } = useBooleanState(false)
+  const {
+    value: isContextMenuOpen,
+    setFalse: closeContextMenu,
+    setTrue: openContextMenu,
+  } = useBooleanState(false)
 
   if (!isLegacyTokenOptionItemProps(props)) {
     const portfolioBalance = tokenOptionToPortfolioBalance(props.option)

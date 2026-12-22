@@ -1,0 +1,19 @@
+diff --git a/dist/esm/src/partials/w3m-connecting-wc-qrcode/index.js b/dist/esm/src/partials/w3m-connecting-wc-qrcode/index.js
+index e406e15d534dfbddbd8c1d7e8fdffdf3b3e6b710..54ff880e5d2b7392cc11613e54cac428750bd839 100644
+--- a/dist/esm/src/partials/w3m-connecting-wc-qrcode/index.js
++++ b/dist/esm/src/partials/w3m-connecting-wc-qrcode/index.js
+@@ -66,7 +66,13 @@ let W3mConnectingWcQrcode = class W3mConnectingWcQrcode extends W3mConnectingWid
+         if (!this.uri || !this.ready) {
+             return null;
+         }
+-        const size = this.getBoundingClientRect().width - 40;
++        // Upstream: size = width - 40 (padding). Before modal layout, width is 0 → negative SVG attrs.
++        const measured = this.getBoundingClientRect().width - 40;
++        if (!(measured > 0)) {
++            requestAnimationFrame(() => this.requestUpdate());
++            return null;
++        }
++        const size = measured;
+         const alt = this.wallet ? this.wallet.name : undefined;
+         ConnectionController.setWcLinking(undefined);
+         ConnectionController.setRecentWallet(this.wallet);

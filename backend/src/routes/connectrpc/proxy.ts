@@ -7,9 +7,10 @@
  *
  * Usage:
  * - If an endpoint is implemented locally (in connectrpc/index.ts), it is
- *   handled by the registered app.all('/v2/...') route and never reaches this proxy.
- * - Any other /v2/* request is forwarded到 {@link resolveConnectRpcProductionGatewayUrl}（运行时读 env；Jest 默认黑洞）+ path /v2/...
- *   (same host family as frontend getCloudflareApiBaseUrl()/v2 — see packages/uniswap/src/constants/urls.ts)
+ *   handled by the registered app.all('/v2/...') route and never reaches this catch-all.
+ * - Unregistered /v2/* requests fail closed with 404 by default (`CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL=0`).
+ * - Set `CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL=1` to forward unregistered paths to
+ *   {@link resolveConnectRpcProductionGatewayUrl} (comparison only; localhost Origin may get 409).
  *
  * Locally handled (NOT proxied) — 10 ConnectRPC 实现 + EmbeddedWallet 显式转发 + 1 Data API POST:
  *   1. /v2/uniswap.explore.v1.ExploreStatsService/ExploreStats
@@ -24,6 +25,7 @@
  *  10. /v2/conversionproxy.v1.ConversionProxyService/Proxy
  *  11. /v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/:method — Unary 透明转发上游（默认 `{CONNECT_RPC_PRODUCTION_GATEWAY_URL}/v2`，可设 EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE）
  *  12. /v2/data.v1.DataApiService/SubmitReport (JSON body; registered in index.ts before this proxy)
+ *  13. /v2/uniswap.liquidity.v2.LiquidityService/HookList
  *
  * Proxied (forwarded to production) — any other /v2/* path, for example:
  *   - Any other Service/Method the production gateway exposes under /v2
@@ -34,7 +36,16 @@
 import type { Request, Response } from 'express'
 import http from 'http'
 import { createProxyMiddleware } from 'http-proxy-middleware'
+import { ConnectProxyE2eIssueCode } from 'utilities/src/e2e/backendHttpForensics.js'
+import { isPlaywrightE2eRuntime } from 'utilities/src/e2e/runDiaryPath.js'
+import {
+  emitBackendHttpE2eTrace,
+  resolveBackendE2eCorrelationId,
+  resolveBackendE2eRequestId,
+} from '../../e2e/backendProcessE2eTrace.js'
 import { getLogger } from '../../utils/logger.js'
+
+const connectProxyE2eStartedAt = new WeakMap<object, number>()
 
 /**
  * 未命中本地 `app.all('/v2/...')` 时转发的上游 base（scheme://host，无路径）。
@@ -57,6 +68,82 @@ export function resolveConnectRpcProductionGatewayUrl(): string {
   const raw = (process.env.CONNECT_RPC_PRODUCTION_GATEWAY_URL || '').trim()
   const base = raw || 'https://interface.gateway.uniswap.org'
   return base.replace(/\/$/, '')
+}
+
+function emitConnectProxyE2e(
+  req: Request,
+  input: { status: number; code: string; message: string },
+): void {
+  if (!isPlaywrightE2eRuntime()) {
+    return
+  }
+  try {
+    const startedAt = connectProxyE2eStartedAt.get(req) ?? Date.now()
+    const headers = req.headers as Record<string, string | string[] | undefined>
+    const requestId = resolveBackendE2eRequestId(headers, `connect_proxy_${Date.now()}`)
+    const correlationId = resolveBackendE2eCorrelationId(headers)
+    emitBackendHttpE2eTrace({
+      method: req.method,
+      url: req.originalUrl || req.url || '/v2',
+      status: input.status,
+      durationMs: Date.now() - startedAt,
+      code: input.code,
+      message: input.message,
+      requestId,
+      ...(correlationId ? { correlationId } : {}),
+      severity: input.status >= 500 ? 'error' : 'warn',
+      spanName: 'ConnectRPC proxy hop',
+      spanOp: 'connect.proxy',
+    })
+  } catch {
+    // Best-effort diary only.
+  }
+}
+
+/**
+ * When false (default), unregistered /v2/* routes fail closed with 404 instead of hitting
+ * `interface.gateway.uniswap.org` (localhost Origin → 409 ACCESS_DENIED).
+ * Set CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL=1 only for byte-level comparison against production.
+ */
+export function shouldProxyUnregisteredConnectRpcToOfficial(): boolean {
+  return (
+    process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL === '1' ||
+    process.env.CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL === 'true'
+  )
+}
+
+/**
+ * Fail-closed handler for ConnectRPC paths with no local implementation.
+ */
+export function createUnregisteredConnectRpcFailClosedMiddleware() {
+  return (req: Request, res: Response): void => {
+    const path = req.originalUrl || req.url || '/v2'
+    if (process.env.NODE_ENV === 'development') {
+      getLogger().debug('ConnectRPC unregistered endpoint (local fail-closed)', {
+        service: 'connectrpc-v2',
+        method: req.method,
+        path,
+      })
+    }
+    res.status(404).json({
+      code: 'UNIMPLEMENTED',
+      message: `ConnectRPC endpoint not implemented locally: ${path}`,
+      service: 'connectrpc-v2',
+      hint: 'Set CONNECT_RPC_PROXY_UNREGISTERED_TO_OFFICIAL=1 to forward unregistered /v2/* to the production gateway (comparison only).',
+    })
+  }
+}
+
+/**
+ * Catch-all for unhandled /v2/*: fail-closed locally by default, or proxy when opt-in env is set.
+ */
+export function createConnectRpcCatchAllMiddleware():
+  | ReturnType<typeof createConnectRpcProxyMiddleware>
+  | ReturnType<typeof createUnregisteredConnectRpcFailClosedMiddleware> {
+  if (shouldProxyUnregisteredConnectRpcToOfficial()) {
+    return createConnectRpcProxyMiddleware()
+  }
+  return createUnregisteredConnectRpcFailClosedMiddleware()
 }
 
 /**
@@ -90,6 +177,7 @@ export function createConnectRpcProxyMiddleware() {
     // Note: Type definitions are complex, using type assertions for callback parameters
     on: {
       proxyReq: (_proxyReq: http.ClientRequest, req: Request, _res: Response) => {
+        connectProxyE2eStartedAt.set(req, Date.now())
         // Forward all original headers
         // ConnectRPC uses specific headers like Connect-Protocol-Version, etc.
         if (process.env.NODE_ENV === 'development') {
@@ -114,6 +202,19 @@ export function createConnectRpcProxyMiddleware() {
           proxyRes.headers['access-control-allow-credentials'] = 'true'
         }
 
+        const status = proxyRes.statusCode ?? 0
+        emitConnectProxyE2e(req, {
+          status,
+          code:
+            status >= 500
+              ? ConnectProxyE2eIssueCode.HopFailed
+              : ConnectProxyE2eIssueCode.HopCompleted,
+          message:
+            status >= 500
+              ? `ConnectRPC proxy hop failed status=${status}`
+              : `ConnectRPC proxy hop status=${status}`,
+        })
+
         if (process.env.NODE_ENV === 'development') {
           getLogger().debug('ConnectRPC proxy response', {
             service: 'connectrpc-v2',
@@ -131,6 +232,11 @@ export function createConnectRpcProxyMiddleware() {
           targetUrl: `${resolveConnectRpcProductionGatewayUrl()}${req.originalUrl}`,
           path: req.path,
         })
+        emitConnectProxyE2e(req, {
+          status: 500,
+          code: ConnectProxyE2eIssueCode.Error,
+          message: err.message || 'Failed to proxy ConnectRPC request',
+        })
         if (!res.headersSent) {
           res.status(500).json({
             code: 'PROXY_ERROR',
@@ -142,4 +248,3 @@ export function createConnectRpcProxyMiddleware() {
     } as Parameters<typeof createProxyMiddleware>[0]['on'],
   })
 }
-

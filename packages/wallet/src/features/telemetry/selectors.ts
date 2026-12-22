@@ -1,6 +1,7 @@
 import { WalletState } from 'wallet/src/state/walletReducer'
 
-export const selectLastBalancesReport = (state: WalletState): number => state.telemetry.lastBalancesReport
+export const selectLastBalancesReport = (state: WalletState): number =>
+  state.telemetry.lastBalancesReport
 
 export const selectLastBalancesReportValue = (state: WalletState): number | undefined =>
   state.telemetry.lastBalancesReportValue

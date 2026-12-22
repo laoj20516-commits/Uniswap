@@ -16,7 +16,7 @@ export function BuyFormButton({ forceDisabled }: BuyFormButtonProps) {
 
   const { buyFormState, derivedBuyFormInfo, setBuyFormState } = useBuyFormContext()
   const { inputAmount, quoteCurrency } = buyFormState
-  const { notAvailableInThisRegion, quotes, fetchingQuotes, error } = derivedBuyFormInfo
+  const { notAvailableInThisRegion, quotesValidForCta, fetchingQuotes, error } = derivedBuyFormInfo
 
   const buttonSize: ButtonProps['size'] = isShortMobileDevice ? 'small' : 'large'
 
@@ -46,15 +46,14 @@ export function BuyFormButton({ forceDisabled }: BuyFormButtonProps) {
     )
   }
 
+  // Continue requires quotes that apply to the current country/fiat — not a stale prior selection.
   return (
     <Button
       size={buttonSize}
       variant="branded"
       loading={fetchingQuotes}
       key="BuyFormButton"
-      isDisabled={Boolean(
-        fetchingQuotes || !quotes || !quotes.quotes || quotes.quotes.length === 0 || error,
-      )}
+      isDisabled={Boolean(error || !quotesValidForCta || (fetchingQuotes && !quotesValidForCta))}
       onPress={() => {
         setBuyFormState((prev) => ({ ...prev, providerModalOpen: true }))
       }}

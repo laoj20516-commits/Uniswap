@@ -12,17 +12,42 @@ type StorageWarningModalProps = {
   isOnboarding: boolean
 }
 
-export function StorageWarningModal({ isOnboarding }: StorageWarningModalProps): JSX.Element | null {
+/**
+ * Gate: do not call `useTranslation` / mount WarningModal until the warning is shown.
+ * react-i18next Suspense can hang forever on chrome-extension:// when translations
+ * are still loading — blank onboarding with official GraphqlProvider (no Suspense).
+ */
+export function StorageWarningModal({
+  isOnboarding,
+}: StorageWarningModalProps): JSX.Element | null {
+  const { showStorageWarning, onStorageWarningClose } = useCheckLowStorage({ isOnboarding })
+  if (!showStorageWarning) {
+    return null
+  }
+  return (
+    <StorageWarningModalContent
+      isOnboarding={isOnboarding}
+      onStorageWarningClose={onStorageWarningClose}
+    />
+  )
+}
+
+function StorageWarningModalContent({
+  isOnboarding,
+  onStorageWarningClose,
+}: {
+  isOnboarding: boolean
+  onStorageWarningClose: () => void
+}): JSX.Element {
   const { t } = useTranslation()
   const { navigateTo } = useExtensionNavigation()
-  const { showStorageWarning, onStorageWarningClose } = useCheckLowStorage({ isOnboarding })
 
   return (
     <WarningModal
       caption={t('extension.warning.storage.message')}
       rejectText={t('common.button.close')}
       acknowledgeText={isOnboarding ? undefined : t('extension.warning.storage.button')}
-      isOpen={showStorageWarning}
+      isOpen={true}
       maxWidth={isOnboarding ? ONBOARDING_CONTENT_WIDTH - spacing.spacing16 * 2 : undefined}
       modalName={ModalName.StorageWarning}
       severity={WarningSeverity.High}

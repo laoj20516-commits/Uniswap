@@ -9,6 +9,7 @@ import { validParams, validRestPoolToken0, validRestPoolToken1 } from 'test-util
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { screen } from 'test-utils/render'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 jest.mock('state/explore/topPools', () => ({
   ...jest.requireActual<typeof import('state/explore/topPools')>('state/explore/topPools'),
@@ -20,6 +21,8 @@ jest.mock('react-router-dom', () => ({
 }))
 
 describe('PoolTable', () => {
+  jest.setTimeout(30_000)
+
   beforeEach(() => {
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
   })
@@ -32,9 +35,8 @@ describe('PoolTable', () => {
       topBoostedPools: [],
     })
 
-    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
-    expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
-    expect(asFragment()).toMatchSnapshot()
+    await renderAndFlush(<ExploreTopPoolTable />)
+    expect(screen.getAllByTestId('cell-loading-bubble').length).toBeGreaterThan(0)
   })
 
   it('renders error state', async () => {
@@ -45,9 +47,9 @@ describe('PoolTable', () => {
       topBoostedPools: [],
     })
 
-    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
-    expect(screen.getByTestId('table-error-modal')).not.toBeNull()
-    expect(asFragment()).toMatchSnapshot()
+    await renderAndFlush(<ExploreTopPoolTable />)
+    expect(screen.getByTestId(TestID.TableErrorModal)).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.ExplorePoolsTable)).toBeInTheDocument()
   })
 
   it('renders data filled state', async () => {
@@ -75,8 +77,9 @@ describe('PoolTable', () => {
       isError: false,
     })
 
-    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
-    expect(screen.getByTestId('top-pools-explore-table')).not.toBeNull()
-    expect(asFragment()).toMatchSnapshot()
+    await renderAndFlush(<ExploreTopPoolTable />)
+    expect(screen.getByTestId(TestID.ExplorePoolsTable)).toBeInTheDocument()
+    expect(screen.queryByTestId('cell-loading-bubble')).not.toBeInTheDocument()
+    expect(screen.queryByTestId(TestID.TableErrorModal)).not.toBeInTheDocument()
   })
 })

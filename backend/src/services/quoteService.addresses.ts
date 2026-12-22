@@ -16,19 +16,22 @@
  * - packages/uniswap/src/data/apiClients/tradingApi/*（Trading API 请求使用 ChainId / tokenInChainId / tokenOutChainId）
  *
  * 后端统一数据源：server/src/constants/chainAddresses.ts（WRAPPED_NATIVE_CURRENCY_ADDRESSES、WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID、ALL_CHAIN_IDS、getWrappedNativeAddressByChainId）
- * - 支持的链与 chainAddresses.ALL_CHAIN_IDS 一致，另加 chainId 143（Wormhole 桥接代币虚拟链，需按 token 解析实际链）
+ * - 支持的链与 chainAddresses.ALL_CHAIN_IDS 一致（含 chainId 143 = Monad 主网）
  */
 
 import { getLogger } from '../utils/logger.js'
 import { ChainId } from '../types/tradingApi.js'
 import {
   getWrappedNativeAddressByChainId,
+  getWrappedNativeAddressByChainIdSync,
+  WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID,
   DEFAULT_NATIVE_ADDRESS,
   ALL_CHAIN_IDS as CHAIN_ADDRESSES_ALL_CHAIN_IDS,
   isUniverseChainId,
 } from '../constants/chainAddresses.js'
 import { getBridgeTokenAddressByChain } from './chainInfoService.js'
 import { getPermit2, getReactor, OrderType } from '@laotl5342/uniswapx-sdk'
+import { getLocalUniswapXCosignerAddress } from './uniswapxLocalCosigner.js'
 import {
   PERMIT2_ADDRESS as PERMIT2_ADDRESS_FALLBACK,
   getUniversalRouterAddress as getUniversalRouterAddressFromPackage,
@@ -44,96 +47,19 @@ const COSIGNER_ADDRESS = '0x4449Cd34d1eb1FEDCF02A1Be3834FfDe8E6A6180'
 
 /** SDK 未配置时的 Reactor V1/V3 回退地址（mainnet Dutch） */
 const REACTOR_V1_FALLBACK = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
-/** SDK 未配置时的 Reactor V2 回退地址（mainnet Dutch_V2） */
-const REACTOR_V2_FALLBACK = '0x3867393cC6EA7b0414C2c3e1D9fe7cEa987Fd066'
+/** Mainnet Dutch_V2 reactor — same as SDK `getReactor(1, OrderType.Dutch_V2)`. */
+const REACTOR_V2_FALLBACK = '0x00000011F84B9aa48e5f8aA8B9897600006289Be'
 
 /**
- * 获取 Wormhole 桥接代币的实际链 ID（从 chainified list 的 bridgeInfo 解析）
- *
- * ⚠️ 注意：chainId 143 是虚拟链，不同的桥接代币可能指向不同的实际链
- *
- * @param tokenAddress - Token 地址（可选，如果提供则从 bridgeInfo 获取实际链）
- * @returns 实际链 ID，如果无法确定则返回 null
+ * @deprecated Chain 143 is Monad mainnet (not a Wormhole virtual chain).
+ * Always returns null; callers must use the request chainId directly.
  */
-export async function getActualChainIdForWormholeToken(tokenAddress?: string): Promise<number | null> {
-  if (!tokenAddress) {
-    return null
-  }
-
-  try {
-    // 从 chainified list（tokenlist.json）的 bridgeInfo 解析，不依赖 getLocalTokens（精准替换，见 quoteDataService）
-    const { getTokensForQuote } = await import('./quoteDataService.js')
-    const tokens = await getTokensForQuote()
-    const lowerAddress = tokenAddress.toLowerCase()
-
-    const token = tokens.find((t) => {
-      const tokenChainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId || 0), 10)
-      const tAddress = t.address?.toLowerCase()
-      return tokenChainId === 143 && tAddress === lowerAddress
-    })
-
-    if (!token) {
-      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Token not found in chainified list', {
-        chainId: 143,
-        tokenAddress,
-      })
-      return null
-    }
-
-    // 从 bridgeInfo 中提取实际链 ID
-    const bridgeInfo = (token.extensions as Record<string, unknown>)?.['bridgeInfo'] as Record<string, { tokenAddress: string }> | undefined
-
-    if (!bridgeInfo || typeof bridgeInfo !== 'object') {
-      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridgeInfo found', {
-        chainId: 143,
-        tokenAddress,
-        tokenSymbol: token.symbol,
-      })
-      return null
-    }
-
-    // 获取 bridgeInfo 中的第一个链 ID（通常是实际链）
-    const bridgedChainId = Object.keys(bridgeInfo)[0]
-    if (!bridgedChainId) {
-      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'No bridged chainId found in bridgeInfo', {
-        chainId: 143,
-        tokenAddress,
-        bridgeInfo,
-      })
-      return null
-    }
-
-    const actualChainId = parseInt(bridgedChainId, 10)
-    if (isNaN(actualChainId)) {
-      getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Invalid bridged chainId', {
-        chainId: 143,
-        tokenAddress,
-        bridgedChainId,
-      })
-      return null
-    }
-
-    getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Found actual chainId from bridgeInfo', {
-      virtualChainId: 143,
-      tokenAddress,
-      actualChainId,
-      tokenSymbol: token.symbol,
-    })
-
-    return actualChainId
-  } catch (error) {
-    getLogger().debug('quoteService.addresses', 'getActualChainIdForWormholeToken', 'Failed to get actual chainId from bridgeInfo', {
-      tokenAddress,
-      error: error instanceof Error ? error.message : String(error),
-    })
-  }
-
+export async function getActualChainIdForWormholeToken(_tokenAddress?: string): Promise<number | null> {
   return null
 }
-/**
- * 桥接代币地址
- */
-export const BRIDGE_TOKEN_ADDRESS = getBridgeTokenAddressByChain(ChainId._143, 'UsdcWormholeEthereum')
+
+/** Monad mainnet USDC (bridge lookup); formerly mis-keyed as Wormhole-on-143. */
+export const BRIDGE_TOKEN_ADDRESS = getBridgeTokenAddressByChain(ChainId._143, 'USDC')
 /**
  * 原生代币地址（与前端格式一致）
  * 用于表示原生代币（ETH, MATIC, BNB 等）
@@ -146,11 +72,11 @@ export const NATIVE_TOKEN_ADDRESS = DEFAULT_NATIVE_ADDRESS
 // ============================================================================
 
 /**
- * 支持的链 ID 列表（与前端 UniverseChainId / chainAddresses.ALL_CHAIN_IDS 一致 + Wormhole 143）
+ * 支持的链 ID 列表（与前端 UniverseChainId / chainAddresses.ALL_CHAIN_IDS 一致）
  * 用于地址查询（Permit2 / Reactor / getWrappedNativeAddress）；与 packages/uniswap chainInfo + types 对齐
  */
 const SUPPORTED_CHAIN_IDS: readonly ChainId[] = [
-  ...new Set([...CHAIN_ADDRESSES_ALL_CHAIN_IDS, ChainId._143]),
+  ...new Set([...CHAIN_ADDRESSES_ALL_CHAIN_IDS]),
 ] as const
 
 
@@ -226,107 +152,77 @@ function isValidChainId(chainId: number | ChainId): boolean {
   if (!id || id <= 0 || !Number.isInteger(id)) {
     return false
   }
-  // 与 chainAddresses.isUniverseChainId 一致，或为 Wormhole 虚拟链 143
-  return isUniverseChainId(id) || id === ChainId._143 || id === ChainId._196
+  // 与 chainAddresses.isUniverseChainId 一致，或 X Layer 196
+  return isUniverseChainId(id) || id === ChainId._196
 }
 
 /**
- * 规范化 Trading API ChainId，用于地址查询
- *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币虚拟链），不能直接映射到固定链
- * 因为不同的 Wormhole 桥接代币可能指向不同的实际链（通过 bridgeInfo 确定）
- *
- * 此函数用于获取地址配置，对于 chainId 143：
- * - 如果提供了 tokenAddress，会尝试从 bridgeInfo 获取实际链 ID
- * - 如果没有 tokenAddress，无法确定实际链，会记录警告并返回 null（调用方需要处理）
- *
- * 注意：此函数主要用于地址配置查询，对于需要 token 信息的场景，
- * 应该使用 getBridgedTokenActualAddress 来获取实际链 ID
+ * 规范化 Trading API ChainId，用于地址查询。
+ * chainId 143 为 Monad 主网，与其它 Universe 链相同，直接返回。
  *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
- * @param functionName - 调用方函数名（用于日志）
- * @param tokenAddress - 可选的 token 地址（用于 chainId 143 时获取实际链）
- * @returns 规范化后的 Trading API ChainId，如果 chainId 是 143 且无法确定实际链则返回 null
+ * @param functionName - 调用方函数名（用于日志；保留参数以兼容调用方）
+ * @param _tokenAddress - 可选 token 地址（历史 Wormhole 调用签名兼容；Monad 不需要）
+ * @returns 规范化后的 Trading API ChainId
  */
 async function normalizeTradingApiChainId(
   chainId: number | ChainId,
   functionName: string,
-  tokenAddress?: string
+  _tokenAddress?: string
 ): Promise<ChainId | null> {
-  const chainIdEnum = chainId as ChainId
-
-  if (chainIdEnum === ChainId._143) {
-    // ⚠️ chainId 143 是虚拟链，不能直接映射到固定链
-    // 尝试从 bridgeInfo 获取实际链 ID
-    if (tokenAddress) {
-      const actualChainId = await getActualChainIdForWormholeToken(tokenAddress)
-      if (actualChainId !== null) {
-        getLogger().debug('quoteService.addresses', functionName,
-          `Mapping chainId 143 to actual chainId ${actualChainId} from bridgeInfo`, {
-          originalChainId: chainIdEnum,
-          tokenAddress,
-          actualChainId,
-        })
-        return actualChainId as ChainId
-      }
-    }
-
-    // 如果无法确定实际链，记录警告并返回 null
-    getLogger().warn('quoteService.addresses', functionName,
-      'chainId 143 (Wormhole bridged tokens) cannot be mapped without token address. ' +
-      'Different bridged tokens may point to different actual chains via bridgeInfo. ' +
-      'Please provide tokenAddress to get the correct actual chainId.', {
-      originalChainId: chainIdEnum,
-      tokenAddress: tokenAddress || 'not provided',
-      note: 'Use getBridgedTokenActualAddress with token address to get the actual chainId from bridgeInfo',
-    })
-    return null
-  }
-
-  return chainIdEnum
+  void functionName
+  void _tokenAddress
+  return chainId as ChainId
 }
 
 /**
  * 创建 V1 地址配置（Permit2 + Reactor Dutch，来自 @laotl5342/uniswapx-sdk，未配置链回退到 mainnet 常量）
+ * Arbitrum 等链 Dutch reactor 为 0x0 时回退到 Dutch_V3（与 SDK 生产行为一致）。
  */
+function resolveV1ReactorAddress(chainId: number): string {
+  try {
+    const dutch = getReactor(chainId, OrderType.Dutch)
+    if (dutch && dutch.toLowerCase() !== '0x0000000000000000000000000000000000000000') {
+      return dutch
+    }
+  } catch {
+    // fall through to Dutch_V3
+  }
+  try {
+    return getReactor(chainId, OrderType.Dutch_V3)
+  } catch {
+    return REACTOR_V1_FALLBACK
+  }
+}
+
 function createV1Addresses(chainId: number): ChainAddressesV1 {
   let permit2Address: string
-  let reactor: string
   try {
     permit2Address = getPermit2(chainId)
   } catch {
     permit2Address = PERMIT2_ADDRESS_FALLBACK
   }
-  try {
-    reactor = getReactor(chainId, OrderType.Dutch)
-  } catch {
-    reactor = REACTOR_V1_FALLBACK
-  }
+  const reactor = resolveV1ReactorAddress(chainId)
   return { permit2Address, reactor }
 }
 
 /**
  * 获取链的 Permit2 和 Reactor 地址（V1）
  *
- * ✅ 统一管理：使用 Trading API ChainId，处理 chainId 143 的特殊情况
- *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币），必须提供 tokenAddress 才能确定实际链
- * 如果没有提供 tokenAddress，会抛出错误（因为无法确定实际链）
+ * ✅ 统一管理：使用 Trading API ChainId（含 Monad 143）
  *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
- * @param tokenAddress - 可选的 token 地址（对于 chainId 143 是必需的）
+ * @param tokenAddress - 可选（历史签名兼容；Monad 不需要）
  * @returns Permit2 和 Reactor 地址
- * @throws 如果 chainId 是 143 且没有提供 tokenAddress，或链 ID 不支持，会抛出错误
  */
 export async function getChainAddresses(chainId: number | ChainId, tokenAddress?: string): Promise<ChainAddressesV1> {
   const chainIdEnum = chainId as ChainId
   const actualChainId = await normalizeTradingApiChainId(chainIdEnum, 'getChainAddresses', tokenAddress)
 
-  // ⚠️ 对于 chainId 143，如果没有提供 tokenAddress，无法确定实际链，抛出错误
+  // ⚠️ 无法解析 chainId 时抛出错误
   if (!actualChainId) {
     throw new Error(
-      `chainId 143 (Wormhole bridged tokens) requires tokenAddress to determine the actual chain. ` +
-      `Please provide tokenAddress parameter.`
+      `Unable to resolve chain addresses for chainId ${chainIdEnum}`
     )
   }
 
@@ -340,10 +236,11 @@ export async function getChainAddresses(chainId: number | ChainId, tokenAddress?
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
 
-  const result = createV1Addresses(actualChainId as unknown as number)
+  const chainIdNumber = Number(actualChainId)
+  const result = createV1Addresses(chainIdNumber)
   // 验证地址格式
-  validateAndLogAddress('getChainAddresses', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
-  validateAndLogAddress('getChainAddresses', actualChainId as unknown as number, 'reactor', result.reactor)
+  validateAndLogAddress('getChainAddresses', chainIdNumber, 'permit2Address', result.permit2Address)
+  validateAndLogAddress('getChainAddresses', chainIdNumber, 'reactor', result.reactor)
 
   return result
 }
@@ -364,10 +261,12 @@ function createV2Addresses(chainId: number): ChainAddressesV2 {
   } catch {
     reactor = REACTOR_V2_FALLBACK
   }
+  // Local Anvil / RFQ closed loop: prefer env-derived cosigner so hard-quote can cosign.
+  const localCosigner = getLocalUniswapXCosignerAddress()
   return {
     permit2Address,
     reactor,
-    cosigner: COSIGNER_ADDRESS,
+    cosigner: localCosigner ?? COSIGNER_ADDRESS,
   }
 }
 
@@ -375,25 +274,17 @@ function createV2Addresses(chainId: number): ChainAddressesV2 {
  * 获取链的 Permit2 和 Reactor 地址（V2）
  * V2 使用不同的 Reactor 地址和 cosigner
  *
- * ✅ 统一管理：使用 Trading API ChainId，处理 chainId 143 的特殊情况
- *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币），必须提供 tokenAddress 才能确定实际链
- * 如果没有提供 tokenAddress，会抛出错误（因为无法确定实际链）
- *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
- * @param tokenAddress - 可选的 token 地址（对于 chainId 143 是必需的）
+ * @param tokenAddress - 可选（历史签名兼容）
  * @returns Permit2、Reactor V2 和 Cosigner 地址
- * @throws 如果 chainId 是 143 且没有提供 tokenAddress，或链 ID 不支持，会抛出错误
  */
 export async function getChainAddressesV2(chainId: number | ChainId, tokenAddress?: string): Promise<ChainAddressesV2> {
   const chainIdEnum = chainId as ChainId
   const actualChainId = await normalizeTradingApiChainId(chainIdEnum, 'getChainAddressesV2', tokenAddress)
 
-  // ⚠️ 对于 chainId 143，如果没有提供 tokenAddress，无法确定实际链，抛出错误
   if (!actualChainId) {
     throw new Error(
-      `chainId 143 (Wormhole bridged tokens) requires tokenAddress to determine the actual chain. ` +
-      `Please provide tokenAddress parameter.`
+      `Unable to resolve chain addresses for chainId ${chainIdEnum}`
     )
   }
 
@@ -407,12 +298,13 @@ export async function getChainAddressesV2(chainId: number | ChainId, tokenAddres
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
 
-  const result = createV2Addresses(actualChainId as unknown as number)
+  const chainIdNumber = Number(actualChainId)
+  const result = createV2Addresses(chainIdNumber)
 
   // 验证地址格式
-  validateAndLogAddress('getChainAddressesV2', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
-  validateAndLogAddress('getChainAddressesV2', actualChainId as unknown as number, 'reactor', result.reactor)
-  validateAndLogAddress('getChainAddressesV2', actualChainId as unknown as number, 'cosigner', result.cosigner)
+  validateAndLogAddress('getChainAddressesV2', chainIdNumber, 'permit2Address', result.permit2Address)
+  validateAndLogAddress('getChainAddressesV2', chainIdNumber, 'reactor', result.reactor)
+  validateAndLogAddress('getChainAddressesV2', chainIdNumber, 'cosigner', result.cosigner)
 
   return result
 }
@@ -429,25 +321,17 @@ function createV3Addresses(chainId: number): ChainAddressesV3 {
  * 获取链的 Reactor 地址（V3）
  * V3 主要在 Arbitrum 上使用，使用不同的 Reactor 地址
  *
- * ✅ 统一管理：使用 Trading API ChainId，处理 chainId 143 的特殊情况
- *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币），必须提供 tokenAddress 才能确定实际链
- * 如果没有提供 tokenAddress，会抛出错误（因为无法确定实际链）
- *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
- * @param tokenAddress - 可选的 token 地址（对于 chainId 143 是必需的）
+ * @param tokenAddress - 可选（历史签名兼容）
  * @returns Permit2 和 Reactor V3 地址
- * @throws 如果 chainId 是 143 且没有提供 tokenAddress，或链 ID 不支持，会抛出错误
  */
 export async function getChainAddressesV3(chainId: number | ChainId, tokenAddress?: string): Promise<ChainAddressesV3> {
   const chainIdEnum = chainId as ChainId
   const actualChainId = await normalizeTradingApiChainId(chainIdEnum, 'getChainAddressesV3', tokenAddress)
 
-  // ⚠️ 对于 chainId 143，如果没有提供 tokenAddress，无法确定实际链，抛出错误
   if (!actualChainId) {
     throw new Error(
-      `chainId 143 (Wormhole bridged tokens) requires tokenAddress to determine the actual chain. ` +
-      `Please provide tokenAddress parameter.`
+      `Unable to resolve chain addresses for chainId ${chainIdEnum}`
     )
   }
 
@@ -460,11 +344,12 @@ export async function getChainAddressesV3(chainId: number | ChainId, tokenAddres
     })
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
-  const result = createV3Addresses(actualChainId as unknown as number)
+  const chainIdNumber = Number(actualChainId)
+  const result = createV3Addresses(chainIdNumber)
 
   // 验证地址格式
-  validateAndLogAddress('getChainAddressesV3', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
-  validateAndLogAddress('getChainAddressesV3', actualChainId as unknown as number, 'reactor', result.reactor)
+  validateAndLogAddress('getChainAddressesV3', chainIdNumber, 'permit2Address', result.permit2Address)
+  validateAndLogAddress('getChainAddressesV3', chainIdNumber, 'reactor', result.reactor)
 
   return result
 }
@@ -473,16 +358,10 @@ export async function getChainAddressesV3(chainId: number | ChainId, tokenAddres
  * 检查链是否支持 DUTCH_V3
  * V3 主要在 Arbitrum 上使用，但可以通过 isDutchV3Enabled 标志启用
  *
- * ✅ 统一管理：使用 Trading API ChainId，处理 chainId 143 的特殊情况
- *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币），必须提供 tokenAddress 才能确定实际链
- * 如果没有提供 tokenAddress，会抛出错误（因为无法确定实际链）
- *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
  * @param isDutchV3EnabledFlag - 可选的启用标志（如果提供，将覆盖默认行为）
- * @param tokenAddress - 可选的 token 地址（对于 chainId 143 是必需的）
+ * @param tokenAddress - 可选（历史签名兼容）
  * @returns 如果链支持 DUTCH_V3 则返回 true
- * @throws 如果 chainId 是 143 且没有提供 tokenAddress，会抛出错误
  */
 export async function isDutchV3Enabled(
   chainId: number | ChainId,
@@ -491,14 +370,12 @@ export async function isDutchV3Enabled(
 ): Promise<boolean> {
   const chainIdEnum = chainId as ChainId
 
-  // 特殊处理 chainId 143（Wormhole 桥接代币虚拟链）
   const actualChainId = await normalizeTradingApiChainId(chainIdEnum, 'isDutchV3Enabled', tokenAddress)
 
-  // ⚠️ 对于 chainId 143，如果没有提供 tokenAddress，无法确定实际链，抛出错误
+  // ⚠️ 无法解析 chainId 时抛出错误
   if (!actualChainId) {
     throw new Error(
-      `chainId 143 (Wormhole bridged tokens) requires tokenAddress to determine the actual chain. ` +
-      `Please provide tokenAddress parameter.`
+      `Unable to resolve chain addresses for chainId ${chainIdEnum}`
     )
   }
 
@@ -579,11 +456,9 @@ export function getSupportedChainIds(): readonly ChainId[] {
  * ✅ 与前端一致：对应 packages/uniswap getWrappedNativeAddress(chainId) → getChainInfo(chainId).wrappedNativeCurrency.address
  * 实现使用 chainAddresses.getWrappedNativeAddressByChainId（与 chainInfo.ts wrappedNativeCurrency.address 对齐）
  *
- * ⚠️ 对于 chainId 143（Wormhole 桥接代币虚拟链），需要提供 tokenAddress 才能确定实际链
- *
  * @param chainId - 链 ID（Trading API ChainId 或 number）
- * @param tokenAddress - 可选的 token 地址（用于 chainId 143 时获取实际链）
- * @returns 包装原生代币地址，若 chainId 143 且无法确定实际链则返回 null
+ * @param tokenAddress - 可选（保留签名兼容；不再用于重映射 143）
+ * @returns 包装原生代币地址，若不支持则返回 null
  */
 export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAddress?: string): Promise<string | null> {
   const chainIdEnum = chainId as ChainId
@@ -591,15 +466,18 @@ export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAd
 
   if (!actualChainIdEnum) {
     getLogger().warn('quoteService.addresses', 'getWrappedNativeAddress',
-      'Cannot determine actual chainId for chainId 143 without tokenAddress', {
+      'Cannot resolve chainId for wrapped native lookup', {
       chainId: chainIdEnum,
       tokenAddress: tokenAddress || 'not provided',
-      note: 'For chainId 143, tokenAddress is required to get the actual chainId from bridgeInfo',
     })
     return null
   }
 
-  const actualChainId = actualChainIdEnum as unknown as number
+  const actualChainId = Number(actualChainIdEnum)
+
+  if (actualChainId in WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID) {
+    return getWrappedNativeAddressByChainIdSync(actualChainId)
+  }
 
   // ✅ 使用 chainAddresses.ts 的统一函数获取包装原生代币地址
   const address = await getWrappedNativeAddressByChainId(actualChainId)
@@ -621,22 +499,38 @@ export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAd
 }
 
 // ============================================================================
-// Uniswap v4 地址（V4RouterWithNative、V4Quoter、PoolManager）
+// Uniswap v4 addresses (PoolManager / Quoter / optional V4RouterWithNative)
+// Production swap entrypoint is Universal Router `V4_SWAP` (see universalRouterEncodeService).
+// V4RouterWithNative is optional custom periphery (packages/v4-periphery) for unlock()-style flows.
 // ============================================================================
 
 export interface V4ChainConfig {
   poolManager: string
   weth9: string
+  /** Optional custom periphery; not required for production UR V4_SWAP. */
   routerWithNative?: string
   quoter?: string
 }
 
 const V4_CHAIN_CONFIG: Record<number, V4ChainConfig> = {
-  8453: { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', weth9: '0x4200000000000000000000000000000000000006' },
+  // Quoter defaults from packages/sdk-core CHAIN_TO_ADDRESSES_MAP (override via V4_<chainId>_QUOTER).
+  8453: {
+    poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b',
+    weth9: '0x4200000000000000000000000000000000000006',
+    quoter: '0x0d5e0f971ed27fbff6c2837bf31316121532048d',
+  },
   84532: { poolManager: '0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408', weth9: '0x4200000000000000000000000000000000000006' },
   11155111: { poolManager: '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543', weth9: '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14' },
-  42161: { poolManager: '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32', weth9: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1' },
-  1: { poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90', weth9: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+  42161: {
+    poolManager: '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32',
+    weth9: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+    quoter: '0x3972c00f7ed4885e145823eb7c655375d275a1c5',
+  },
+  1: {
+    poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90',
+    weth9: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+    quoter: '0x52f0e24d1c21c8a0cb1e5a5dd6198556bd9e1203',
+  },
 }
 
 function getV4EnvKey(chainId: number, key: string): string | undefined {
@@ -669,6 +563,15 @@ export function getV4PoolManagerAddress(chainId: number): string | null {
   return getV4ChainConfig(chainId)?.poolManager ?? null
 }
 
+/**
+ * True when this chain can produce executable V4 swap calldata.
+ * Production: Universal Router v2 (`V4_SWAP`). Optional: custom `V4RouterWithNative.unlock`.
+ */
+export function isV4SwapExecutable(chainId: number, universalRouterVersion: UniversalRouterVersion = '2.0'): boolean {
+  return Boolean(getUniversalRouterAddress(chainId, universalRouterVersion) || getV4RouterWithNativeAddress(chainId))
+}
+
+/** @deprecated Prefer {@link isV4SwapExecutable}; kept for call-site compatibility. */
 export function isV4RouterConfigured(chainId: number): boolean {
-  return !!getV4RouterWithNativeAddress(chainId)
+  return isV4SwapExecutable(chainId)
 }

@@ -15,7 +15,12 @@ import { useCurrencyIdToVisibility } from 'uniswap/src/features/transactions/sel
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { selectNftsVisibility } from 'uniswap/src/features/visibility/selectors'
 import { isNonPollingRequestInFlight } from 'wallet/src/data/utils'
-import { LoadingItem, SectionHeader, isLoadingItem, isSectionHeader } from 'wallet/src/features/activity/utils'
+import {
+  LoadingItem,
+  SectionHeader,
+  isLoadingItem,
+  isSectionHeader,
+} from 'wallet/src/features/activity/utils'
 import {
   formatTransactionsByDate,
   parseDataResponseToTransactionDetails,
@@ -46,22 +51,15 @@ export function useFormattedTransactionDataForActivity({
   const { t } = useTranslation()
   const { gqlChains } = useEnabledChains()
 
-  // Type cast to handle Apollo Client type incompatibility between packages (uniswap vs wallet)
-  const queryResult = (useTransactionListQuery as unknown as typeof useTransactionListQuery)({
+  const queryResult = useTransactionListQuery({
     ...queryOptions,
     variables: { address, chains: gqlChains, pageSize },
     notifyOnNetworkStatusChange: true,
     // rely on TransactionHistoryUpdater for polling
     pollInterval: undefined,
-  } as unknown as Parameters<typeof useTransactionListQuery>[0])
+  })
 
-  const {
-    refetch,
-    networkStatus,
-    loading: requestLoading,
-    data,
-    error: requestError,
-  } = queryResult
+  const { refetch, networkStatus, loading: requestLoading, data, error: requestError } = queryResult
 
   const addresses = Object.keys(useAccounts())
   const tokenVisibilityOverrides = useCurrencyIdToVisibility(addresses as Address[])
@@ -88,17 +86,23 @@ export function useFormattedTransactionDataForActivity({
       return undefined
     }
 
-    return parseDataResponseToTransactionDetails(data, hideSpamTokens, nftVisibility, tokenVisibilityOverrides)
+    return parseDataResponseToTransactionDetails(
+      data,
+      hideSpamTokens,
+      nftVisibility,
+      tokenVisibilityOverrides,
+    )
   }, [data, hideSpamTokens, tokenVisibilityOverrides, nftVisibility])
 
   const transactions = useMergeLocalAndRemoteTransactions(address, formattedTransactions)
 
   // Format transactions for section list
   const localizedDayjs = useLocalizedDayjs()
-  const { pending, todayTransactionList, yesterdayTransactionList, priorByMonthTransactionList } = useMemo(
-    () => formatTransactionsByDate(transactions, localizedDayjs),
-    [transactions, localizedDayjs],
-  )
+  const { pending, todayTransactionList, yesterdayTransactionList, priorByMonthTransactionList } =
+    useMemo(
+      () => formatTransactionsByDate(transactions, localizedDayjs),
+      [transactions, localizedDayjs],
+    )
 
   const hasTransactions = transactions && transactions.length > 0
 
@@ -107,7 +111,8 @@ export function useFormattedTransactionDataForActivity({
   const isError = usePersistedError(requestLoading, requestError)
 
   // show loading if no data and fetching, or refetching when there is error (for UX when "retry" is clicked).
-  const showLoading = (!hasData && isLoading) || (Boolean(isError) && networkStatus === NetworkStatus.refetch)
+  const showLoading =
+    (!hasData && isLoading) || (Boolean(isError) && networkStatus === NetworkStatus.refetch)
 
   const sectionData = useMemo(() => {
     if (showLoading) {
@@ -129,7 +134,10 @@ export function useFormattedTransactionDataForActivity({
         : []),
       // Add Yesterday section if it has transactions
       ...(yesterdayTransactionList.length > 0
-        ? [{ itemType: 'HEADER' as const, title: t('common.yesterday') }, ...yesterdayTransactionList]
+        ? [
+            { itemType: 'HEADER' as const, title: t('common.yesterday') },
+            ...yesterdayTransactionList,
+          ]
         : []),
       // for each month prior, detect length and render if includes transactions
       ...Object.keys(priorByMonthTransactionList).reduce(
@@ -166,7 +174,9 @@ export function useFormattedTransactionDataForActivity({
 
     return sectionData.map((newItem) => {
       const newItemKey = keyExtractor(newItem)
-      const oldItem = memoizedSectionDataRef.current?.find((_oldItem) => newItemKey === keyExtractor(_oldItem))
+      const oldItem = memoizedSectionDataRef.current?.find(
+        (_oldItem) => newItemKey === keyExtractor(_oldItem),
+      )
       if (oldItem && isEqual(newItem, oldItem)) {
         return oldItem
       }

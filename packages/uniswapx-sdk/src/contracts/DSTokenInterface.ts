@@ -24,7 +24,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export interface DSTokenInterfaceInterface extends utils.Interface {
   functions: {

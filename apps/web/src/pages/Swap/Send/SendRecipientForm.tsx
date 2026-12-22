@@ -1,6 +1,10 @@
 import Identicon from 'components/Identicon'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import Column, { AutoColumn } from 'components/deprecated/Column'
+import {
+  SEND_RECIPIENT_FIELD_ID,
+  resolveFormFieldIdentity,
+} from 'components/formFieldIdentity'
 import { useAccount } from 'hooks/useAccount'
 import { useGroupedRecentTransfers } from 'hooks/useGroupedRecentTransfers'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
@@ -8,6 +12,7 @@ import { useUnmountingAnimation } from 'hooks/useUnmountingAnimation'
 import styled, { css, keyframes } from 'lib/styled-components'
 import {
   ChangeEvent,
+  FocusEvent,
   ForwardedRef,
   KeyboardEvent,
   forwardRef,
@@ -27,6 +32,7 @@ import { Flex, Text, styled as tamaguiStyled } from 'ui/src'
 import { Unitag } from 'ui/src/components/icons/Unitag'
 import { useENSName } from 'uniswap/src/features/ens/api'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
 
 const StyledConfirmedRecipientRow = tamaguiStyled(Flex, {
@@ -277,7 +283,7 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
       setSendState((prev) => ({
         ...prev,
         recipient: value?.address ?? '',
-        validatedRecipient: value,
+        validatedRecipientData: value,
       }))
     },
     [setSendState],
@@ -290,7 +296,7 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
       setSendState((prev) => ({
         ...prev,
         recipient: inputWithoutSpaces,
-        validatedRecipient: undefined,
+        validatedRecipientData: undefined,
       }))
     },
     [setSendState],
@@ -322,19 +328,36 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
     handleForceFocus(true)
   }, [handleForceFocus])
 
-  const handleEnter = useCallback(
+  const handleRecipientKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter') {
-        if (recipientData) {
-          inputNode.current?.blur()
-          handleFocus(false)
-        }
+      // Enter/Tab confirm validated recipient and close autocomplete so it cannot cover Send CTA.
+      if ((e.key === 'Enter' || e.key === 'Tab') && recipientData) {
+        inputNode.current?.blur()
+        handleFocus(false)
       }
     },
     [handleFocus, recipientData],
   )
 
+  const handleRecipientBlur = useCallback(
+    (e: FocusEvent<HTMLInputElement>) => {
+      const next = e.relatedTarget as Node | null
+      // Keep flyout mounted while focusing an autocomplete row inside the wrapper.
+      if (next && inputWrapperNode.current?.contains(next)) {
+        return
+      }
+      handleFocus(false)
+    },
+    [handleFocus],
+  )
+
   const showInputField = !recipientData || isFocusing || isForcingFocus
+  // Chrome Issues / production autofill: AddressInputPanel historically used id="recipient".
+  const { id: recipientFieldId, name: recipientFieldName } = resolveFormFieldIdentity({
+    id: SEND_RECIPIENT_FIELD_ID,
+    testId: TestID.SelectRecipient,
+    fallbackId: SEND_RECIPIENT_FIELD_ID,
+  })
   return (
     <RecipientWrapper $disabled={disabled}>
       {showInputField ? (
@@ -346,17 +369,20 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
             <Flex row ref={inputWrapperNode}>
               <StyledRecipientInput
                 ref={inputNode}
+                id={recipientFieldId}
+                name={recipientFieldName}
                 type="text"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck="false"
+                data-testid={TestID.SelectRecipient}
                 placeholder={recipientData ? '' : t('common.addressOrENS')}
-                pattern="^(0x[a-fA-F0-9]{40})$"
                 onChange={handleInput}
                 onFocus={() => handleFocus(true)}
+                onBlur={handleRecipientBlur}
                 value={recipient}
-                onKeyDown={handleEnter}
+                onKeyDown={handleRecipientKeyDown}
                 autoFocus={isForcingFocus}
               />
               {showFlyout && (

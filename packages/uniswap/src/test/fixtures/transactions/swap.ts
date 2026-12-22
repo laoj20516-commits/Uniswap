@@ -1,5 +1,5 @@
 import { Currency, CurrencyAmount, Token, TradeType } from '@uniswap/sdk-core'
-import { FeeAmount, Pool, Route } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool, Route } from '@laotl5342/v3-sdk'
 import { ClassicQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import {
   DutchOrderInfoV2,
@@ -9,6 +9,8 @@ import {
   Routing,
 } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
+import type { ApprovalTxInfo } from 'uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import {
   ApprovalAction,
@@ -30,6 +32,7 @@ export const createMockCurrencyAmount = (token: Token, amount: string): Currency
 export const createMockTradeWithStatus = (
   inputAmount: CurrencyAmount<Token>,
   outputAmount: CurrencyAmount<Token>,
+  overrides?: Partial<TradeWithStatus>,
 ): TradeWithStatus => ({
   trade: new ClassicTrade({
     quote: { quote: {} } as ClassicQuoteResponse,
@@ -62,9 +65,24 @@ export const createMockTradeWithStatus = (
   indicativeTrade: undefined,
   isIndicativeLoading: false,
   isLoading: false,
+  isFetching: false,
   error: null,
   gasEstimates: createGasFeeEstimates(),
+  ...overrides,
 })
+
+export function createMockTradeWithSlippageTolerance(
+  inputAmount: CurrencyAmount<Token>,
+  outputAmount: CurrencyAmount<Token>,
+  slippageTolerance: number,
+): TradeWithStatus {
+  const status = createMockTradeWithStatus(inputAmount, outputAmount)
+  if (!status.trade || !(status.trade instanceof ClassicTrade)) {
+    return status
+  }
+  Object.defineProperty(status.trade, 'slippageTolerance', { value: slippageTolerance })
+  return status
+}
 
 export const createMockDerivedSwapInfo = (
   inputCurrency: Token,
@@ -223,7 +241,10 @@ const createMockPermitData = (token: string): NullablePermit => ({
   },
 })
 
-export const createMockUniswapXTrade = (inputCurrency: Token, outputCurrency: Token): UniswapXV2Trade => {
+export const createMockUniswapXTrade = (
+  inputCurrency: Token,
+  outputCurrency: Token,
+): UniswapXV2Trade => {
   return new UniswapXV2Trade({
     currencyIn: inputCurrency,
     currencyOut: outputCurrency,
@@ -237,9 +258,66 @@ export const createMockUniswapXTrade = (inputCurrency: Token, outputCurrency: To
   })
 }
 
+/** ETH-input UniswapX trade (production: `trade.inputAmount.currency.isNative` + wrap before submit). */
+export function createMockUniswapXNativeInputTrade(
+  outputCurrency: Token,
+  options?: { chainId?: UniverseChainId; inputAmountRaw?: string },
+): UniswapXV2Trade {
+  const chainId = options?.chainId ?? UniverseChainId.Mainnet
+  const inputAmountRaw = options?.inputAmountRaw ?? '1000'
+  const currencyIn = NativeCurrency.onChain(chainId)
+  const quoteResponse: ConstructorParameters<typeof UniswapXV2Trade>[0]['quote'] = {
+    requestId: '1',
+    routing: Routing.DUTCH_V2,
+    quote: {
+      ...createMockUniswapXQuote(outputCurrency.address),
+      orderInfo: {
+        ...createMockUniswapXOrder(outputCurrency.address),
+        input: {
+          token: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+          startAmount: inputAmountRaw,
+          endAmount: inputAmountRaw,
+        },
+      },
+    },
+    permitData: createMockPermitData(outputCurrency.address),
+  }
+
+  return new UniswapXV2Trade({
+    currencyIn,
+    currencyOut: outputCurrency,
+    tradeType: TradeType.EXACT_INPUT,
+    quote: quoteResponse,
+  })
+}
+
 export const createMockTokenApprovalInfo = (overrides = {}): TokenApprovalInfo => ({
   action: ApprovalAction.None,
   txRequest: null,
   cancelTxRequest: null,
+  ...overrides,
+})
+
+export const createMockApprovalTxInfo = (
+  overrides: Partial<ApprovalTxInfo> = {},
+): ApprovalTxInfo => ({
+  tokenApprovalInfo: createMockTokenApprovalInfo(),
+  noApprovalRequiredFromApi: true,
+  approvalBatchedWithSwap: false,
+  approvalCheckSettled: true,
+  approvalCheckInFlight: false,
+  preservedNoApprovalRequiredFromApi: false,
+  approvalGasFeeResult: {
+    value: '0',
+    displayValue: '0',
+    isLoading: false,
+    error: null,
+  },
+  revokeGasFeeResult: {
+    value: '0',
+    displayValue: '0',
+    isLoading: false,
+    error: null,
+  },
   ...overrides,
 })

@@ -1,0 +1,250 @@
+{
+  "source": "https://raw.githubusercontent.com/across-protocol/contracts/master/broadcast/deployed-addresses.json",
+  "syncedAt": "2026-08-08",
+  "chains": {
+    "1": {
+      "chainName": "Mainnet",
+      "SpokePool": "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xc7b1662674b2226ce7943162f655897a40699ff9"
+    },
+    "10": {
+      "chainName": "Optimism",
+      "SpokePool": "0x6f26Bf09B1C792e3228e5467807a900A503c0281",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x47713F44A85fF0692B2d2A1C893D222c48221B23"
+    },
+    "56": {
+      "chainName": "BNB Smart Chain",
+      "SpokePool": "0x4e8E101924eDE233C13e2D8622DC8aED2872d505",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x06bB891F8A0cB883e88072285DF0F36f5F1ec73b"
+    },
+    "130": {
+      "chainName": "Unichain",
+      "SpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xF7d56A851767a3f1369c8Fe48c5740d5ffc1074C"
+    },
+    "137": {
+      "chainName": "Polygon",
+      "SpokePool": "0x9295ee1d8C5b022Be115A2AD3c30C72E34e7F096",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xE7db272828e4BbC5Fb89D64231bE8A160C8af072"
+    },
+    "143": {
+      "chainName": "Monad",
+      "SpokePool": "0xd2ecb3afe598b746F8123CaE365a598DA831A449",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0xeC41F75c686e376Ab2a4F18bde263ab5822c4511",
+      "CounterfactualDepositSpokePool": "0xAA95c2c35b48af18C8F11343a161dbf9dcb9D066"
+    },
+    "232": {
+      "chainName": "Lens",
+      "SpokePool": "0xb234cA484866c811d0e6D3318866F583781ED045",
+      "SpokePoolPeriphery": "0x7C99cED6d8011AF8A52488884F7BA2c61b0FA57D",
+      "MulticallHandler": "0x1Ed0D59019a52870337b51DEe8190486a8663037",
+      "CounterfactualDepositSpokePool": "0xA8193CD0B7d0e9266A764df44A757DA120ef6A36"
+    },
+    "288": {
+      "chainName": "Boba",
+      "SpokePool": "0xBbc6009fEfFc27ce705322832Cb2068F8C1e0A58"
+    },
+    "324": {
+      "chainName": "zkSync",
+      "SpokePool": "0xE0B015E54d54fc84a6cB9B666099c46adE9335FF",
+      "SpokePoolPeriphery": "0x7C99cED6d8011AF8A52488884F7BA2c61b0FA57D",
+      "MulticallHandler": "0x68d3806E57148D6c6793C78EbDDbc272fE605dbf",
+      "CounterfactualDepositSpokePool": "0x54D7e8C1dD6DC5875841559574fD9348a9E761d0"
+    },
+    "480": {
+      "chainName": "World Chain",
+      "SpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xF7d56A851767a3f1369c8Fe48c5740d5ffc1074C"
+    },
+    "919": {
+      "chainName": "Mode Sepolia",
+      "SpokePool": "0xbd886FC0725Cc459b55BbFEb3E4278610331f83b",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "999": {
+      "chainName": "HyperEVM",
+      "SpokePool": "0x35E63eA3eb0fb7A3bc543C71FB66412e1F6B0E04",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x5E7840E06fAcCb6d1c3b5F5E0d1d3d07F2829bba",
+      "CounterfactualDepositSpokePool": "0xF90d87fcd15D3Eb35e8725FAe2DDEd3998B0DB99"
+    },
+    "1135": {
+      "chainName": "Lisk",
+      "SpokePool": "0x9552a0a6624A23B848060AE5901659CDDa1f83f8",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xB7E314ded7a5567ab060e33975C29C9509F36222"
+    },
+    "1301": {
+      "chainName": "Unichain Sepolia",
+      "SpokePool": "0x6999526e507Cc3b03b180BbE05E1Ff938259A874",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "1868": {
+      "chainName": "Soneium",
+      "SpokePool": "0x3baD7AD0728f9917d1Bf08af5782dCbD516cDd96",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xbAA40bD7Bc3D794E6c77B75Ba476c91Fc8A73573"
+    },
+    "4202": {
+      "chainName": "Lisk Sepolia",
+      "SpokePool": "0xeF684C38F94F48775959ECf2012D7E864ffb9dd4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "4217": {
+      "chainName": "Tempo",
+      "SpokePool": "0x2d4710F04Da90184255782d3715224A6C776955D",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x7D6ADCbB51Ea70C134d7B0B96aA9AF50FE504D90",
+      "CounterfactualDepositSpokePool": "0x38e34093eA39d8a9174F8bB7b107de45ab8bf658"
+    },
+    "4326": {
+      "chainName": "MegaETH",
+      "SpokePool": "0x3Db06DA8F0a24A525f314eeC954fC5c6a973d40E",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0xFfc1285082deAB9bf0ECA5699e4930bb310aFbE4",
+      "CounterfactualDepositSpokePool": "0xbD9088069032fd8EE9b4630e558Fd222Ae75e8D0"
+    },
+    "4663": {
+      "chainName": "Robinhood",
+      "SpokePool": "0xD29C85F15DF544bA632C9E25829fd29d767d7978",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4"
+    },
+    "5042": {
+      "chainName": "ARC",
+      "SpokePool": "0x9b4A302A548c7e313c2b74C461db7b84d3074A84"
+    },
+    "8453": {
+      "chainName": "Base",
+      "SpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0xF7d56A851767a3f1369c8Fe48c5740d5ffc1074C"
+    },
+    "9745": {
+      "chainName": "Plasma",
+      "SpokePool": "0x50039fAEfebef707cFD94D6d462fE6D10B39207a",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x5E7840E06fAcCb6d1c3b5F5E0d1d3d07F2829bba",
+      "CounterfactualDepositSpokePool": "0x25a40716980c5676902337234DfbB9feCFc38288"
+    },
+    "34443": {
+      "chainName": "Mode",
+      "SpokePool": "0x3baD7AD0728f9917d1Bf08af5782dCbD516cDd96",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "37111": {
+      "chainName": "Lens Sepolia",
+      "SpokePool": "0x6A0a7f39530923911832Dd60667CE5da5449967B",
+      "MulticallHandler": "0x02D2B95F631E0CF6c203E77f827381B0885F7822"
+    },
+    "42161": {
+      "chainName": "Arbitrum One",
+      "SpokePool": "0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x6A893D04dddE5C7066F63a88De6B5D3D2733F2F5"
+    },
+    "43114": {
+      "chainName": "Avalanche",
+      "SpokePool": "0xFE9D541c92E4e90437C7152A00244886dE37a658",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x9610954AcDCA5FF7905f051A040ce33fe613c60e"
+    },
+    "57073": {
+      "chainName": "Ink",
+      "SpokePool": "0xeF684C38F94F48775959ECf2012D7E864ffb9dd4",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x2620f9D23c05eA0abCd1dF4B58728aA95e211D4e"
+    },
+    "59144": {
+      "chainName": "Linea",
+      "SpokePool": "0x7E63A5f1a8F0B4d0934B2f2327DAED3F6bb2ee75",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0xdF1C940487574EEfa79989a79a4936A0F979cDa2",
+      "CounterfactualDepositSpokePool": "0xE120B2448682De0AD26236290F815528Be80d286"
+    },
+    "80002": {
+      "chainName": "Polygon Amoy",
+      "SpokePool": "0xd08baaE74D6d2eAb1F3320B2E1a53eeb391ce8e5",
+      "SpokePoolPeriphery": "0x10D8b8DaA26d307489803e10477De69C0492B610",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "81457": {
+      "chainName": "Blast",
+      "SpokePool": "0x2D509190Ed0172ba588407D4c2df918F955Cc6E1",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x871AbCF0f0B4E6B7d8fFC0A05e747392125ab776"
+    },
+    "84532": {
+      "chainName": "Base Sepolia",
+      "SpokePool": "0x82B564983aE7274c86695917BBf8C99ECb6F0F8F",
+      "SpokePoolPeriphery": "0x10D8b8DaA26d307489803e10477De69C0492B610",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "129399": {
+      "chainName": "Tatara",
+      "SpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+      "MulticallHandler": "0xAC537C12fE8f544D712d71ED4376a502EEa944d7"
+    },
+    "421614": {
+      "chainName": "Arbitrum Sepolia",
+      "SpokePool": "0x7E63A5f1a8F0B4d0934B2f2327DAED3F6bb2ee75",
+      "SpokePoolPeriphery": "0x10D8b8DaA26d307489803e10477De69C0492B610",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "534352": {
+      "chainName": "Scroll",
+      "SpokePool": "0x3baD7AD0728f9917d1Bf08af5782dCbD516cDd96",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x6EE9C95803Ae6114A7e91d53322638E2a6097B72"
+    },
+    "808813": {
+      "chainName": "BOB Sepolia",
+      "SpokePool": "0x3baD7AD0728f9917d1Bf08af5782dCbD516cDd96",
+      "MulticallHandler": "0xAC537C12fE8f544D712d71ED4376a502EEa944d7"
+    },
+    "7777777": {
+      "chainName": "Zora",
+      "SpokePool": "0x13fDac9F9b4777705db45291bbFF3c972c6d1d97",
+      "SpokePoolPeriphery": "0x97CCDBea4632140639aD5eA9b944aa034eb15fD4",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E",
+      "CounterfactualDepositSpokePool": "0x27732b8765863D241336C34454B5Cdc215B2CE02"
+    },
+    "11155111": {
+      "chainName": "Sepolia",
+      "SpokePool": "0x5ef6C01E11889d86803e0B23e3cB3F9E9d97B662",
+      "SpokePoolPeriphery": "0x10D8b8DaA26d307489803e10477De69C0492B610",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "11155420": {
+      "chainName": "Optimism Sepolia",
+      "SpokePool": "0x4e8E101924eDE233C13e2D8622DC8aED2872d505",
+      "SpokePoolPeriphery": "0x10D8b8DaA26d307489803e10477De69C0492B610",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    },
+    "168587773": {
+      "chainName": "Blast Sepolia",
+      "SpokePool": "0x5545092553Cf5Bf786e87a87192E902D50D8f022",
+      "MulticallHandler": "0x0F7Ae28dE1C8532170AD4ee566B5801485c13a0E"
+    }
+  }
+}

@@ -15,7 +15,7 @@ export function parseEvents(iface: Interface, receipt: TransactionReceipt): (Log
     .map((log: { topics: Array<string>; data: string }) => {
       try {
         return iface.parseLog(log)
-      } catch (e) {
+      } catch (_e) {
         return undefined
       }
     })

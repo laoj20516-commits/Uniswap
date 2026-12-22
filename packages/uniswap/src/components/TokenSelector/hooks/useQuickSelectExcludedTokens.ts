@@ -1,13 +1,12 @@
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
   DynamicConfigs,
-  QuickSelectExcludedTokensConfigKey,
   QuickSelectExcludedTokenItem,
+  QuickSelectExcludedTokensConfigKey,
   QuickSelectExcludedTokensValType,
 } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
 
 // Default: USDT on Unichain - insufficient liquidity for swapping at launch (WEB-6284)
 const DEFAULT_EXCLUDED_TOKENS: QuickSelectExcludedTokenItem[] = [
@@ -51,8 +50,12 @@ export function isTokenExcludedFromQuickSelect(
   address: Address | string | undefined,
   excludedTokens: QuickSelectExcludedTokenItem[],
 ): boolean {
-  if (!address || typeof address !== 'string') {return false}
+  if (!address || typeof address !== 'string') {
+    return false
+  }
   return excludedTokens.some(
-    (excluded) => excluded.chainId === chainId && areAddressesEqual(excluded.address as Address, address as Address),
+    (excluded) =>
+      excluded.chainId === chainId &&
+      areAddressesEqual(excluded.address as Address, address as Address),
   )
 }

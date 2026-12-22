@@ -5,6 +5,7 @@ import {
   getTransactionToActivityQueryOptions,
 } from 'components/AccountDrawer/MiniPortfolio/Activity/parseLocal'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
+import { getActivityTitle } from 'components/AccountDrawer/MiniPortfolio/constants'
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
 import AlertTriangleFilled from 'components/Icons/AlertTriangleFilled'
 import { LoaderV3 } from 'components/Icons/LoadingSpinner'
@@ -13,14 +14,18 @@ import { POPUP_MAX_WIDTH } from 'components/Popups/constants'
 import { useTranslation } from 'react-i18next'
 import { useOrder } from 'state/signatures/hooks'
 import { useTransaction } from 'state/transactions/hooks'
-import { isPendingTx } from 'state/transactions/utils'
+import { getWebTransactionType } from 'state/transactions/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { isConfirmedTx, isPendingTx } from 'state/transactions/utils'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
+import { useMergeRefWithDomDataTestId } from 'ui/src/utils/useMergeRefWithDomDataTestId'
 import { BridgeIcon } from 'uniswap/src/components/CurrencyLogo/SplitLogo'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { useFormatter } from 'utils/formatNumbers'
 
@@ -64,11 +69,16 @@ function ActivityPopupContent({ activity, onClick, onClose }: ActivityPopupConte
 
   const showPortfolioLogo = success || pending || !!activity.offchainOrderDetails
   const colors = useSporeColors()
+  // Official Tamagui host-testable contract (`coalesceTestIdProps`): omit `animation` when a
+  // host test id is present so `testID` maps to DOM `data-testid`. Sonner owns enter/exit motion.
+  // `useMergeRefWithDomDataTestId` is the shared web bridge used for critical instrumentation hosts.
+  const activityPopupRef = useMergeRefWithDomDataTestId(undefined, TestID.ActivityPopup)
 
   const isBridgeActivity =
     activity.outputChainId && activity.chainId && activity.chainId !== activity.outputChainId
   return (
     <Flex
+      ref={activityPopupRef}
       row
       width={POPUP_MAX_WIDTH}
       backgroundColor="$surface1"
@@ -78,7 +88,7 @@ function ActivityPopupContent({ activity, onClick, onClose }: ActivityPopupConte
       borderColor="$surface3"
       py={2}
       px={0}
-      animation="300ms"
+      testID={TestID.ActivityPopup}
       $sm={{
         mx: 'auto',
         width: '100%',
@@ -115,7 +125,7 @@ function ActivityPopupContent({ activity, onClick, onClose }: ActivityPopupConte
           <LoaderV3 color={colors.accent1.variable} size="20px" />
         </Flex>
       ) : (
-        <Flex position="absolute" right="$spacing16" top="$spacing16">
+        <Flex position="absolute" right="$spacing16" top="$spacing16" testID={TestID.ActivityPopupCloseIcon}>
           <TouchableArea onPress={onClose}>
             <X color="$neutral2" size={16} />
           </TouchableArea>
@@ -134,19 +144,41 @@ export function TransactionPopupContent({
   hash: string
   onClose: () => void
 }) {
-  const transaction = useTransaction(hash)
+  const transaction = useTransaction(hash, chainId)
   const { formatNumber } = useFormatter()
   const { data: activity } = useQuery(
     getTransactionToActivityQueryOptions(transaction, chainId, formatNumber),
   )
 
-  if (!transaction || !activity) {
+  if (!transaction) {
     return null
   }
 
+  // Show Confirmed/Pending title immediately from Redux — do not wait on async parseSwap/getCurrency
+  // or ActivityPopup stays blank for the entire DEFAULT_TXN_DISMISS_MS window.
+  // Pass `unwrapped` so WRAP titles use Wrapping/Wrapped vs Unwrapping/Unwrapped (parseLocal parity).
+  const wrapAlternate =
+    transaction.info.type === TransactionType.Wrap ? transaction.info.unwrapped : undefined
+  const resolvedActivity: Activity =
+    activity ??
+    ({
+      hash: transaction.hash,
+      chainId,
+      title: getActivityTitle(
+        getWebTransactionType(transaction.info),
+        transaction.status,
+        wrapAlternate,
+      ),
+      status: transaction.status,
+      timestamp:
+        (isConfirmedTx(transaction) ? transaction.confirmedTime : transaction.addedTime) / 1000,
+      from: transaction.from,
+      descriptor: '',
+    } satisfies Activity)
+
   const onClick = () =>
     window.open(
-      getExplorerLink(activity.chainId, activity.hash, ExplorerDataType.TRANSACTION),
+      getExplorerLink(resolvedActivity.chainId, resolvedActivity.hash, ExplorerDataType.TRANSACTION),
       '_blank',
     )
 
@@ -154,7 +186,7 @@ export function TransactionPopupContent({
 
   return (
     <ActivityPopupContent
-      activity={activity}
+      activity={resolvedActivity}
       onClick={explorerUrlUnavailable ? undefined : onClick}
       onClose={onClose}
     />

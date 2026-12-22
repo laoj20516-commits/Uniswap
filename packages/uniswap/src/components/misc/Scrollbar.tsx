@@ -13,7 +13,12 @@ type ScrollbarProps = FlexProps & {
   scrollOffset: SharedValue<number>
 }
 
-export function Scrollbar({ visibleHeight, contentHeight, scrollOffset, ...rest }: ScrollbarProps): JSX.Element {
+export function Scrollbar({
+  visibleHeight,
+  contentHeight,
+  scrollOffset,
+  ...rest
+}: ScrollbarProps): JSX.Element {
   const scrollbarHeight = useSharedValue(0)
 
   const animatedThumbStyle = useAnimatedStyle(() => {

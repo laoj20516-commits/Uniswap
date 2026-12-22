@@ -1,5 +1,12 @@
 import { Animated } from 'react-native'
-import { Flex, GetThemeValueForKey, Separator, Text, TouchableArea, useLayoutAnimationOnChange } from 'ui/src'
+import {
+  Flex,
+  GetThemeValueForKey,
+  Separator,
+  Text,
+  TouchableArea,
+  useLayoutAnimationOnChange,
+} from 'ui/src'
 import { AnglesDownUp } from 'ui/src/components/icons/AnglesDownUp'
 import { SortVertical } from 'ui/src/components/icons/SortVertical'
 

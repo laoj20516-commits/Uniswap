@@ -20,9 +20,10 @@ import { useDerivedSendInfo } from 'wallet/src/features/transactions/send/hooks/
 import { useSendTransactionRequest } from 'wallet/src/features/transactions/send/hooks/useSendTransactionRequest'
 import { useSendWarnings } from 'wallet/src/features/transactions/send/hooks/useSendWarnings'
 import { useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
-import { Address } from 'viem'
 
-export const getDefaultSendState = (defaultChainId: UniverseChainId): Readonly<TransactionState> => ({
+export const getDefaultSendState = (
+  defaultChainId: UniverseChainId,
+): Readonly<TransactionState> => ({
   [CurrencyField.INPUT]: {
     address: getNativeAddress(defaultChainId) as Address,
     chainId: defaultChainId,
@@ -64,7 +65,9 @@ export function SendContextProvider({
   const defaultSendState = getDefaultSendState(defaultChainId)
 
   // state
-  const [sendForm, setSendForm] = useState<TransactionState>(prefilledTransactionState || defaultSendState)
+  const [sendForm, setSendForm] = useState<TransactionState>(
+    prefilledTransactionState || defaultSendState,
+  )
 
   // derived info based on transfer state
   const derivedSendInfo = useDerivedSendInfo(sendForm)
@@ -77,7 +80,8 @@ export function SendContextProvider({
   const updateSendForm = useCallback(
     (passedNewState: Parameters<SendContextState['updateSendForm']>[0]): void => {
       const newState = { ...passedNewState }
-      const isAmountSet = (newState.isFiatInput ? newState.exactAmountFiat : newState.exactAmountToken) !== undefined
+      const isAmountSet =
+        (newState.isFiatInput ? newState.exactAmountFiat : newState.exactAmountToken) !== undefined
 
       if (isAmountSet) {
         // for explicit "max" actions (eg max button clicked)
@@ -156,6 +160,8 @@ export function SendContextProvider({
       selectedProtocols: sendForm.selectedProtocols,
       customSlippageTolerance: sendForm.customSlippageTolerance,
       fiatOffRampMetaData: sendForm.fiatOffRampMetaData,
+      skipFocusOnCurrencyField: sendForm.skipFocusOnCurrencyField,
+      filteredChainIdsOverride: sendForm.filteredChainIdsOverride,
     }
   }, [
     derivedSendInfo,
@@ -179,6 +185,8 @@ export function SendContextProvider({
     sendForm.customSlippageTolerance,
     sendForm.selectedProtocols,
     sendForm.fiatOffRampMetaData,
+    sendForm.skipFocusOnCurrencyField,
+    sendForm.filteredChainIdsOverride,
   ])
   return <SendContext.Provider value={state}>{children}</SendContext.Provider>
 }
@@ -186,9 +194,14 @@ export function SendContextProvider({
 export const useSendContext = (): SendContextState => {
   const sendContext = useContext(SendContext)
 
-  if (sendContext === undefined) {
+  assertSendContextAvailable(sendContext)
+  return sendContext
+}
+
+export function assertSendContextAvailable(
+  value: SendContextState | undefined,
+): asserts value is SendContextState {
+  if (value === undefined) {
     throw new Error('`useSendContext` must be used inside of `SendContextProvider`')
   }
-
-  return sendContext
 }

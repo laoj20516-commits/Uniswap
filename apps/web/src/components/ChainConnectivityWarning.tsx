@@ -1,4 +1,4 @@
-import { useCurrentBlockTimestampQuery } from 'hooks/useCurrentBlockTimestamp'
+﻿import { useCurrentBlockTimestampQuery } from 'hooks/useCurrentBlockTimestamp'
 import { PageType, useIsPage } from 'hooks/useIsPage'
 import useMachineTimeMs from 'hooks/useMachineTime'
 import styled from 'lib/styled-components'
@@ -18,7 +18,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
-import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
+import { isDevEnv, isPlaywrightEnv } from 'utilities/src/environment/env'
 
 const BodyRow = styled.div`
   color: ${({ theme }) => theme.neutral1};
@@ -59,18 +59,27 @@ const CloseButton = tamaguiStyled(X, {
   size: iconSizes.icon20,
 })
 
+/**
+ * Local Interface / Playwright: quote + `/api/rpc` can be healthy while Multicall
+ * `getCurrentBlockTimestamp` still reflects a pinned Anvil fork tip (wall-clock skew).
+ * Do **not** gate on `isTestEnv()` — Playwright sets that true and would disable suppress,
+ * false-positiving “network down” and blocking swap E2E.
+ */
 function isLocalInterfaceDevHostname(): boolean {
-  if (typeof window === 'undefined' || isTestEnv()) {
+  if (typeof window === 'undefined') {
     return false
   }
   const host = window.location.hostname
-  return isDevEnv() && (host === 'localhost' || host === '127.0.0.1')
+  if (host !== 'localhost' && host !== '127.0.0.1') {
+    return false
+  }
+  return isDevEnv() || isPlaywrightEnv()
 }
 
 export function ChainConnectivityWarning() {
   const { defaultChainId } = useEnabledChains()
   const [hide, setHide] = useState(false)
-  const isMonadDownFlag = useFeatureFlag(FeatureFlags.MonadTestnetDown)
+  const isMonadDownFlag = useFeatureFlag(FeatureFlags.MonadDown)
   const { swapInputChainId: chainId } = useUniswapContext()
   const info = getChainInfo(chainId ?? defaultChainId)
   const label = info.label
@@ -95,7 +104,7 @@ export function ChainConnectivityWarning() {
       !!blockTime &&
       machineTime - Number(blockTime) * 1000 > waitMsBeforeWarning,
   )
-  const isMonadDown = chainId === UniverseChainId.MonadTestnet && isMonadDownFlag
+  const isMonadDown = chainId === UniverseChainId.Monad && isMonadDownFlag
 
   if (hide || (!isMonadDown && (!warning || isLandingPage || suppressRpcMismatchFalsePositive))) {
     return null

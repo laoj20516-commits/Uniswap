@@ -1,6 +1,4 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
-import { popupRegistry } from 'components/Popups/registry'
-import { PopupType } from 'components/Popups/types'
 import { INTERNAL_JSON_RPC_ERROR_CODE } from 'constants/misc'
 import { useAccount } from 'hooks/useAccount'
 import useSelectChain from 'hooks/useSelectChain'
@@ -52,7 +50,7 @@ function* wrap(params: WrapParams) {
       amount: inputCurrencyAmount,
     } as const
 
-    const hash = yield* call(handleWrapStep, {
+    yield* call(handleWrapStep, {
       step,
       account,
       setCurrentStep: noop,
@@ -60,7 +58,9 @@ function* wrap(params: WrapParams) {
       allowDuplicativeTx: true, // Compared to UniswapX wraps, the user should not be stopped from wrapping in quick succession
     })
 
-    popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
+    // Pending ActivityPopup is registered in handleOnChainStep before background finalize spawn.
+    // Do not addPopup here — a post-return add would replace the Confirmed/"Wrapped" toast
+    // (same closed-loop rule as swapSaga).
 
     params.onSuccess()
   } catch (error) {

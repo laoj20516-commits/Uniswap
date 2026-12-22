@@ -74,7 +74,8 @@ export function omitWebNonDomKeysForSvg<P extends object>(
  * Strip / normalize before spreading onto `<Svg>` (see `CreateIconGetIconProps` in `createIcon.tsx`).
  */
 export const TAMAGUI_SVG_ATTRIBUTE_NAME_COLLISIONS = ['mask'] as const
-export type TamaguiSvgAttributeNameCollision = (typeof TAMAGUI_SVG_ATTRIBUTE_NAME_COLLISIONS)[number]
+export type TamaguiSvgAttributeNameCollision =
+  (typeof TAMAGUI_SVG_ATTRIBUTE_NAME_COLLISIONS)[number]
 
 export function sanitizeTamaguiPropsForSvg<P extends Record<string, unknown>>(
   p: P,

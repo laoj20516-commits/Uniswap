@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isBrowserDomAvailable } from 'utilities/src/environment'
 import { getLogger } from 'utilities/src/logger/logger'
 
 /**
@@ -141,7 +142,8 @@ function getScrollGutterPaddingProperty(): ScrollGutterPaddingProp {
   }
 
   const probed = probeVerticalScrollbarPhysicalSide()
-  const prop = probed != null ? physicalSideToPaddingProp(probed) : scrollGutterPaddingPropertyFallback()
+  const prop =
+    probed != null ? physicalSideToPaddingProp(probed) : scrollGutterPaddingPropertyFallback()
 
   scrollGutterPaddingPropertyCache = { key, prop }
   return prop
@@ -209,9 +211,12 @@ function removeBodyLock(): void {
 
 function acquireScrollLock(): void {
   if (!isInitialized) {
-    getLogger().error(new Error('Invalid call to `acquireScrollLock` before calling `initializeScrollWatcher`'), {
-      tags: { file: 'ScrollLock.web.tsx', function: 'acquireScrollLock' },
-    })
+    getLogger().error(
+      new Error('Invalid call to `acquireScrollLock` before calling `initializeScrollWatcher`'),
+      {
+        tags: { file: 'ScrollLock.web.tsx', function: 'acquireScrollLock' },
+      },
+    )
     return
   }
 
@@ -223,9 +228,12 @@ function acquireScrollLock(): void {
 
 function releaseScrollLock(): void {
   if (!isInitialized) {
-    getLogger().error(new Error('Invalid call to `releaseScrollLock` before calling `initializeScrollWatcher`'), {
-      tags: { file: 'ScrollLock.web.tsx', function: 'releaseScrollLock' },
-    })
+    getLogger().error(
+      new Error('Invalid call to `releaseScrollLock` before calling `initializeScrollWatcher`'),
+      {
+        tags: { file: 'ScrollLock.web.tsx', function: 'releaseScrollLock' },
+      },
+    )
     return
   }
 
@@ -244,7 +252,9 @@ function releaseScrollLock(): void {
 export function initializeScrollWatcher(): void {
   if (isInitialized) {
     getLogger().error(
-      new Error('`ScrollWatcher` already initialized. You should only call `initializeScrollWatcher` once.'),
+      new Error(
+        '`ScrollWatcher` already initialized. You should only call `initializeScrollWatcher` once.',
+      ),
       {
         tags: { file: 'ScrollLock.web.tsx', function: 'initializeScrollWatcher' },
       },
@@ -286,7 +296,7 @@ export function useUpdateScrollLock({ isModalOpen }: { isModalOpen: boolean }): 
  * in production; prefer effect cleanups so nested modals release in stack order.
  */
 export function resetScrollLockForTests(): void {
-  if (typeof document !== 'undefined') {
+  if (isBrowserDomAvailable()) {
     const body = document.body
     body.style.position = ''
     body.style.top = ''

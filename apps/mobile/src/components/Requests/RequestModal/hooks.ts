@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Address } from 'viem'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
@@ -21,7 +20,10 @@ export function useHasSufficientFunds({
 }): boolean {
   const { defaultChainId } = useEnabledChains()
   const nativeCurrency = NativeCurrency.onChain(chainId || defaultChainId)
-  const { balance: nativeBalance } = useOnChainNativeCurrencyBalance(chainId ?? defaultChainId, account)
+  const { balance: nativeBalance } = useOnChainNativeCurrencyBalance(
+    chainId ?? defaultChainId,
+    account,
+  )
 
   const hasSufficientFunds = useMemo(() => {
     const transactionAmount =

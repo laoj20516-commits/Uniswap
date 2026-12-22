@@ -10,6 +10,14 @@ import {
   timestampTracker,
 } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
 import { TransactionOriginType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { recordE2eIssue } from 'tracing/e2eTraceCollector'
+import { recordSwapE2eDiagnostic } from 'uniswap/src/features/transactions/swap/services/swapE2eDiagnostics'
+import {
+  SWAP_E2E_PIPELINE_ISSUE_CODES,
+  buildSwapAmplitudeE2eContext,
+  buildSwapOnchainFailedE2eContext,
+  buildUniswapXOrderNotFilledE2eContext,
+} from 'utilities/src/e2e/swapForensics'
 import { getLogger } from 'utilities/src/logger/logger'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
 
@@ -56,12 +64,73 @@ export function logSwapFinalized(
     ...analyticsContext,
   })
 
+  // E2E diary marker only (collector no-ops outside Playwright) — correlates Amplitude TTS with toast.
+  if (status === TransactionStatus.Confirmed) {
+    recordE2eIssue({
+      severity: 'warn',
+      code: SWAP_E2E_PIPELINE_ISSUE_CODES.TTS_AMPLITUDE_EMITTED,
+      message: 'SWAP_TRANSACTION_COMPLETED analytics emitted',
+      context: buildSwapAmplitudeE2eContext({
+        eventType: SwapEventName.SWAP_TRANSACTION_COMPLETED,
+        hash,
+        batchId,
+        chainId: chainInId,
+        routing: TRANSACTION_TYPE_TO_SWAP_ROUTING[type],
+        timeToSwap: hasSetSwapSuccess ? undefined : elapsedTime,
+        timeToSwapSinceFirstInput: hasSetSwapSuccess
+          ? undefined
+          : timestampTracker.getElapsedTime(
+              SwapEventType.FirstSwapSuccess,
+              SwapEventType.FirstSwapAction,
+            ),
+      }),
+    })
+    // Same closed-loop signal E2E latches when Confirmed ActivityPopup already auto-dismissed.
+    recordSwapE2eDiagnostic(
+      'swapFlowLoggers.logSwapFinalized',
+      buildSwapAmplitudeE2eContext({
+        eventType: SwapEventName.SWAP_TRANSACTION_COMPLETED,
+        hash,
+        batchId,
+        chainId: chainInId,
+        routing: TRANSACTION_TYPE_TO_SWAP_ROUTING[type],
+        timeToSwap: hasSetSwapSuccess ? undefined : elapsedTime,
+        timeToSwapSinceFirstInput: hasSetSwapSuccess
+          ? undefined
+          : timestampTracker.getElapsedTime(
+              SwapEventType.FirstSwapSuccess,
+              SwapEventType.FirstSwapAction,
+            ),
+      }),
+    )
+  }
+
   // log failed swaps to datadog
   if (status === TransactionStatus.Failed && type === WebTransactionType.SWAP) {
     getLogger().warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
       hash,
       chainId: chainInId,
     })
+    recordE2eIssue({
+      severity: 'error',
+      code: 'SWAP_ONCHAIN_FAILED',
+      message: 'Onchain swap transaction failed',
+      context: buildSwapOnchainFailedE2eContext({
+        hash,
+        chainId: chainInId,
+        batchId,
+        routing: TRANSACTION_TYPE_TO_SWAP_ROUTING[type],
+      }),
+    })
+    recordSwapE2eDiagnostic(
+      'swapFlowLoggers.logSwapFinalized',
+      buildSwapOnchainFailedE2eContext({
+        hash,
+        chainId: chainInId,
+        batchId,
+        routing: TRANSACTION_TYPE_TO_SWAP_ROUTING[type],
+      }),
+    )
   }
 }
 
@@ -106,4 +175,40 @@ export function logUniswapXSwapFinalized(
     chain_id: chainId,
     ...analyticsContext,
   })
+
+  if (status === UniswapXOrderStatus.FILLED) {
+    recordE2eIssue({
+      severity: 'warn',
+      code: SWAP_E2E_PIPELINE_ISSUE_CODES.TTS_AMPLITUDE_EMITTED,
+      message: 'SWAP_TRANSACTION_COMPLETED analytics emitted (UniswapX)',
+      context: buildSwapAmplitudeE2eContext({
+        eventType: SwapEventName.SWAP_TRANSACTION_COMPLETED,
+        hash,
+        chainId,
+        routing: SIGNATURE_TYPE_TO_SWAP_ROUTING[signatureType],
+        timeToSwap: hasSetSwapSuccess ? undefined : elapsedTime,
+        timeToSwapSinceFirstInput: hasSetSwapSuccess
+          ? undefined
+          : timestampTracker.getElapsedTime(
+              SwapEventType.FirstSwapSuccess,
+              SwapEventType.FirstSwapAction,
+            ),
+      }),
+    })
+  }
+
+  if (status !== UniswapXOrderStatus.FILLED) {
+    recordE2eIssue({
+      severity: 'error',
+      code: 'UNISWAPX_ORDER_NOT_FILLED',
+      message: `UniswapX order ended with status ${status}`,
+      context: buildUniswapXOrderNotFilledE2eContext({
+        orderHash,
+        hash,
+        chainId,
+        signatureType: String(signatureType),
+        status: String(status),
+      }),
+    })
+  }
 }

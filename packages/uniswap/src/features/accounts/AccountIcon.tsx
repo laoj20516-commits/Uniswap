@@ -1,4 +1,11 @@
-import { ColorTokens, Flex, FlexProps, Unicon, UniversalImage, UniversalImageResizeMode } from 'ui/src'
+import {
+  ColorTokens,
+  Flex,
+  FlexProps,
+  Unicon,
+  UniversalImage,
+  UniversalImageResizeMode,
+} from 'ui/src'
 import { Eye } from 'ui/src/components/icons/Eye'
 
 // Determines view only icon size in relation to Account Icon size

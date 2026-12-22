@@ -1,4 +1,7 @@
-import { shouldCheck } from 'state/activity/polling/transactions'
+import {
+  PENDING_RECEIPT_IDLE_RECHECK_MS,
+  shouldCheck,
+} from 'state/activity/polling/transactions'
 
 describe('transactions updater', () => {
   describe('shouldCheck', () => {
@@ -43,6 +46,50 @@ describe('transactions updater', () => {
           addedTime: new Date().getTime() - 61 * 60 * 1000,
           lastCheckedBlockNumber: 10,
         }),
+      ).toEqual(true)
+    })
+
+    it('returns false on same tip before idle recheck budget when lastCheckedAt is fresh', () => {
+      const now = 1_000_000
+      expect(
+        shouldCheck(
+          10,
+          {
+            addedTime: now - 5_000,
+            lastCheckedBlockNumber: 10,
+            lastCheckedAt: now - 200,
+          },
+          now,
+        ),
+      ).toEqual(false)
+    })
+
+    it('returns true on same tip after idle recheck budget via lastCheckedAt', () => {
+      const now = 1_000_000
+      expect(
+        shouldCheck(
+          10,
+          {
+            addedTime: now - 5_000,
+            lastCheckedBlockNumber: 10,
+            lastCheckedAt: now - PENDING_RECEIPT_IDLE_RECHECK_MS,
+          },
+          now,
+        ),
+      ).toEqual(true)
+    })
+
+    it('falls back to addedTime for idle recheck when lastCheckedAt is missing', () => {
+      const now = 1_000_000
+      expect(
+        shouldCheck(
+          10,
+          {
+            addedTime: now - PENDING_RECEIPT_IDLE_RECHECK_MS,
+            lastCheckedBlockNumber: 10,
+          },
+          now,
+        ),
       ).toEqual(true)
     })
   })

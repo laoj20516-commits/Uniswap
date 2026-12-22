@@ -45,7 +45,8 @@ export function getAllKeysOfNestedObject(obj, prefix = '') {
         if (Array.isArray(obj[el])) {
             return [...res];
         }
-        if (typeof obj[el] === 'object' && obj[el] !== null) {
+        if (typeof obj[el] === 'object' &&
+            obj[el] !== null) {
             return [
                 ...res,
                 ...getAllKeysOfNestedObject(obj[el], prefix + el + '.'),

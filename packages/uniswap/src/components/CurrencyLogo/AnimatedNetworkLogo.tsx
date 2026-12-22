@@ -22,7 +22,12 @@ export function AnimatedNetworkLogo({
   const { defaultChainId } = useEnabledChains()
 
   const selectedChainLogo = useMemo(() => {
-    return <NetworkLogo chainId={selectedChain ?? (includeAllNetworks ? null : defaultChainId)} size={size} />
+    return (
+      <NetworkLogo
+        chainId={selectedChain ?? (includeAllNetworks ? null : defaultChainId)}
+        size={size}
+      />
+    )
   }, [defaultChainId, includeAllNetworks, selectedChain, size])
 
   return (
@@ -44,7 +49,12 @@ export function AnimatedNetworkLogo({
           justifyContent="center"
           backgroundColor="$surface2"
         >
-          <AnimateInOrder index={1} delayMs={ANIMATION_DELAY} animation="125ms" enterStyle={{ width: 0 }}>
+          <AnimateInOrder
+            index={1}
+            delayMs={ANIMATION_DELAY}
+            animation="125ms"
+            enterStyle={{ width: 0 }}
+          >
             <Flex position="absolute" right={4} bottom={0}>
               <NewTag />
             </Flex>

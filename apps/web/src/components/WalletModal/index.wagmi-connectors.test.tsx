@@ -4,6 +4,7 @@ import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 /**
  * 由 `jest.config.wagmi-connectors-real.cjs` 运行：`setupTests.wagmi-real` **不** 加载 `wagmi/connectors` stub，
@@ -23,8 +24,8 @@ describe('WalletModal (wagmi/connectors real)', () => {
   it('renders the modal shell and classic title', async () => {
     await renderAndFlush(<WalletModal />)
 
-    expect(screen.getByTestId('wallet-modal')).toBeInTheDocument()
-    expect(screen.getByTestId('option-grid')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.WalletModal)).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.OptionGrid)).toBeInTheDocument()
     expect(screen.getByText('Connect a wallet')).toBeInTheDocument()
   })
 
@@ -43,10 +44,10 @@ describe('WalletModal (wagmi/connectors real)', () => {
     const user = userEvent.setup()
     await renderAndFlush(<WalletModal />)
 
-    const grid = screen.getByTestId('option-grid')
+    const grid = screen.getByTestId(TestID.OptionGrid)
     expect(grid.getAttribute('data-wallets-grid-expanded')).toBe('false')
 
-    await user.click(screen.getByTestId('wallet-modal-other-wallets-toggle'))
+    await user.click(screen.getByTestId(TestID.WalletModalOtherWalletsToggle))
 
     expect(grid.getAttribute('data-wallets-grid-expanded')).toBe('true')
     expect(
@@ -60,7 +61,7 @@ describe('WalletModal (wagmi/connectors real)', () => {
     expect(screen.getByText('Log in or connect')).toBeInTheDocument()
     expect(screen.queryByTestId('wallet-modal-other-wallets-toggle')).not.toBeInTheDocument()
 
-    const grid = screen.getByTestId('option-grid')
+    const grid = screen.getByTestId(TestID.OptionGrid)
     expect(grid.getAttribute('data-wallets-grid-expanded')).toBe('true')
   })
 

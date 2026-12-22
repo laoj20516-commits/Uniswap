@@ -2,20 +2,10 @@
  * convertDataApiService 单元测试
  * Data API 语义：仅 derivedETH + bundle.ethPriceUSD，不查池、不走 Router。
  *
- * 运行：node scripts/run-jest.mjs --runTestsByPath src/graphql/services/convertDataApiService.test.ts
- * 或：yarn test --testPathPattern=convertDataApiService\\.test（backend `yarn test` 会把参数交给主 Jest）
- * 或：yarn test:jest -- --testPathPattern=convertDataApiService\\.test
+ * Run: node scripts/run-jest.mjs --runTestsByPath src/graphql/services/convertDataApiService.test.ts
  */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: unknown) => {
-  toBe: (expected: unknown) => void
-  toEqual: (expected: unknown) => void
-  toBeNull: () => void
-  toBeDefined: () => void
-}
-
+import { describe, expect, it } from '@jest/globals'
 import { Currency } from '../../types/graphql.js'
 import { convertUsingDerivedETHAndBundle } from './convertDataApiService.js'
 

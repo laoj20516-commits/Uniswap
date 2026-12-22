@@ -5,9 +5,9 @@ import { StatsigProviderWrapper } from 'uniswap/src/features/gating/StatsigProvi
 /**
  * Thin alias around {@link StatsigProviderWrapper} for local/dev trees (Storybook, isolated screens).
  *
- * Behavior is **identical** to the app root provider: same `config.statsigApiKey`, `statsigBaseConfig`, and
- * `uniswapUrls.statsigProxyUrl` resolution — i.e. the real Statsig JS client talking to **your**
- * `backend/src/routes/statsig.ts` implementation when the proxy URL points at `/v1/statsig-proxy`.
+ * Behavior matches the app root {@link StatsigProviderWrapper}: when `isLocalStatsigBackendMode` is true,
+ * one `POST …/initialize` bootstraps a local client ({@link LocalBootstrappedStatsigInit}); otherwise the
+ * official Statsig JS SDK talks to your proxy URL.
  *
  * Jest unit tests typically omit this wrapper and rely on noop/mocks; for RTL with **real** gate hooks
  * and no network, use {@link StatsigTestProvider} (`uniswap/src/features/gating/StatsigTestProvider`).

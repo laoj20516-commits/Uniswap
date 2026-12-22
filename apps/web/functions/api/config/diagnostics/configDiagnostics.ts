@@ -1,21 +1,26 @@
 /**
- * Local config diagnostics for Cloudflare Pages functions.
- * (Monorepo 无 `uniswap/src/config`；避免引用不存在模块。)
+ * Config diagnostics for Cloudflare Pages Functions (Worker-safe).
+ * Node backend keeps `backend/.../configDiagnostics.ts` for Express; keep behaviors aligned.
  */
 
-import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { resolveGraphQLHttpUrl } from '../../../utils/resolveGraphQLHttpUrl'
-
-export { resolveGraphQLHttpUrl }
+import { readProcessEnvVar } from 'utilities/src/environment'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const REVALIDATE_TIMEOUT_MS = 10_000
-
 const MINIMAL_PING_QUERY = `query RevalidateConfigPing { __typename }`
+
+function trimEnv(value: string | undefined): string {
+  return value?.trim() || ''
+}
+
+function readReactAppEnvTrimmed(key: string): string {
+  return trimEnv(readReactAppEnvVar(key))
+}
 
 export type ConfigDiagnostics = {
   nodeEnv: string
   graphqlEndpointConfigured: boolean
-  /** 仅标识是否设置了常见 GraphQL 相关变量，不输出具体 URL（避免泄露内网地址到日志栈） */
   flags: {
     GRAPHQL_URL_OVERRIDE: boolean
     REACT_APP_GRAPHQL_URL: boolean
@@ -26,18 +31,23 @@ export type ConfigDiagnostics = {
 
 export function exportConfigDiagnostics(): ConfigDiagnostics {
   return {
-    nodeEnv: process.env.NODE_ENV || 'development',
+    nodeEnv: trimEnv(readProcessEnvVar('NODE_ENV')) || 'development',
     graphqlEndpointConfigured: Boolean(
-      process.env.GRAPHQL_URL_OVERRIDE?.trim() ||
-        readReactAppEnvVar('REACT_APP_GRAPHQL_URL')?.trim() ||
-        readReactAppEnvVar('REACT_APP_AWS_API_ENDPOINT')?.trim() ||
-        readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')?.trim(),
+      readReactAppEnvTrimmed('GRAPHQL_URL_OVERRIDE') ||
+        trimEnv(process.env.GRAPHQL_URL_OVERRIDE) ||
+        readReactAppEnvTrimmed('REACT_APP_GRAPHQL_URL') ||
+        readReactAppEnvTrimmed('REACT_APP_AWS_API_ENDPOINT') ||
+        readReactAppEnvTrimmed('REACT_APP_UNISWAP_BASE_API_URL') ||
+        readReactAppEnvTrimmed('REACT_APP_BACKEND_BASE_URL') ||
+        trimEnv(process.env.BACKEND_BASE_URL),
     ),
     flags: {
-      GRAPHQL_URL_OVERRIDE: Boolean(process.env.GRAPHQL_URL_OVERRIDE?.trim()),
-      REACT_APP_GRAPHQL_URL: Boolean(readReactAppEnvVar('REACT_APP_GRAPHQL_URL')?.trim()),
-      REACT_APP_AWS_API_ENDPOINT: Boolean(readReactAppEnvVar('REACT_APP_AWS_API_ENDPOINT')?.trim()),
-      REACT_APP_UNISWAP_BASE_API_URL: Boolean(readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')?.trim()),
+      GRAPHQL_URL_OVERRIDE: Boolean(
+        readReactAppEnvTrimmed('GRAPHQL_URL_OVERRIDE') || trimEnv(process.env.GRAPHQL_URL_OVERRIDE),
+      ),
+      REACT_APP_GRAPHQL_URL: Boolean(readReactAppEnvTrimmed('REACT_APP_GRAPHQL_URL')),
+      REACT_APP_AWS_API_ENDPOINT: Boolean(readReactAppEnvTrimmed('REACT_APP_AWS_API_ENDPOINT')),
+      REACT_APP_UNISWAP_BASE_API_URL: Boolean(readReactAppEnvTrimmed('REACT_APP_UNISWAP_BASE_API_URL')),
     },
   }
 }
@@ -46,17 +56,12 @@ export type RevalidateResult = {
   ok: boolean
   checkedAt: string
   message?: string
-  /** 实际请求的 GraphQL URL（诊断接口受访问控制，仅内部使用） */
   endpoint?: string
   statusCode?: number
   latencyMs?: number
   graphqlErrors?: string[]
 }
 
-/**
- * 对 GraphQL 端点发起最小 POST（`query { __typename }`），验证后端可达且返回合法 JSON。
- * 不依赖具体业务字段，一般不会被 introspection 关闭策略误伤。
- */
 export async function revalidateConfig(options?: { origin?: string }): Promise<RevalidateResult> {
   const checkedAt = new Date().toISOString()
   const endpoint = resolveGraphQLHttpUrl(options?.origin)
@@ -81,8 +86,7 @@ export async function revalidateConfig(options?: { origin?: string }): Promise<R
         'Content-Type': 'application/json',
         Accept: 'application/json',
         Origin: options?.origin || 'https://app.uniswap.org',
-        'User-Agent':
-          'Mozilla/5.0 (compatible; UniswapConfigRevalidate/1.0; +https://uniswap.org)',
+        'User-Agent': 'Mozilla/5.0 (compatible; UniswapConfigRevalidate/1.0; +https://uniswap.org)',
       },
       body: JSON.stringify({ query: MINIMAL_PING_QUERY }),
       signal: controller.signal,

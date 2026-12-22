@@ -13,6 +13,7 @@ Apply these rules to runtime code paths (services, data-source APIs, route handl
 - Prefer explicit failure over silent misread: avoid fallback to unintended lookup keys such as empty-string/`undefined` keys.
 - Preserve behavior parity between direct API methods and generic dispatch methods (`getDataSource`-style branches).
 - When parsing external/local JSON at runtime, log parse failures explicitly so data corruption is observable.
+- GraphQL parents must follow upstream generated `Maybe<T> = T | undefined`; see [graphql-upstream-types.mdc](mdc:.cursor/rules/graphql-upstream-types.mdc).
 
 ## Implementation Guardrails
 

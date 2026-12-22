@@ -15,6 +15,8 @@ export type HorizontalTokenListProps = {
   showChainLabel?: boolean
 }
 
-export const HorizontalTokenList = memo(function HorizontalTokenList(_props: HorizontalTokenListProps): JSX.Element {
+export const HorizontalTokenList = memo(function HorizontalTokenList(
+  _props: HorizontalTokenListProps,
+): JSX.Element {
   throw new PlatformSplitStubError('HorizontalTokenList')
 })

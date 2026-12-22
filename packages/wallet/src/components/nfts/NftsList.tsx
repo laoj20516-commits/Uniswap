@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { ListRenderItemInfo, StyleProp, ViewStyle } from 'react-native'
 import { SharedValue } from 'react-native-reanimated'
 import { Flex, Loader } from 'ui/src'
-import { AnimatedBottomSheetFlashList, AnimatedFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
+import {
+  AnimatedBottomSheetFlashList,
+  AnimatedFlashList,
+} from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 import { NoNfts } from 'ui/src/components/icons'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
@@ -17,10 +20,13 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ExpandoRow } from 'wallet/src/components/ExpandoRow/ExpandoRow'
 import { ShowNFTModal } from 'wallet/src/components/nfts/ShowNFTModal'
 import { isError, isNonPollingRequestInFlight } from 'wallet/src/data/utils'
-import { EMPTY_NFT_ITEM, ESTIMATED_NFT_LIST_ITEM_SIZE, HIDDEN_NFTS_ROW } from 'wallet/src/features/nfts/constants'
+import {
+  EMPTY_NFT_ITEM,
+  ESTIMATED_NFT_LIST_ITEM_SIZE,
+  HIDDEN_NFTS_ROW,
+} from 'wallet/src/features/nfts/constants'
 import { useGroupNftsByVisibility } from 'wallet/src/features/nfts/hooks'
 import { NFTItem } from 'wallet/src/features/nfts/types'
-import type { Address } from 'viem'
 import { formatNftItems, getNFTAssetKey } from 'wallet/src/features/nfts/utils'
 
 export const NFTS_TAB_DATA_DEPENDENCIES = [GQLQueries.NftsTab]
@@ -30,7 +36,9 @@ const PREFETCH_ITEMS_THRESHOLD = 0.5
 const LOADING_ITEM = 'loading'
 
 const keyExtractor = (item: NFTItem | string): string =>
-  typeof item === 'string' ? item : getNFTAssetKey((item.contractAddress ?? '') as Address, item.tokenId ?? '')
+  typeof item === 'string'
+    ? item
+    : getNFTAssetKey((item.contractAddress ?? '') as Address, item.tokenId ?? '')
 
 type NftsListProps = Omit<
   Parameters<typeof AnimatedFlashList<string | NFTItem>>[0] & {
@@ -191,7 +199,11 @@ export const NftsList = forwardRef<FlashList<string | NFTItem>, NftsListProps>(f
         // empty view
         <Flex centered pt="$spacing48" px="$spacing36" style={emptyStateStyle}>
           <BaseCard.EmptyState
-            buttonLabel={isExternalProfile || !onPressEmptyState ? undefined : t('tokens.nfts.list.none.button')}
+            buttonLabel={
+              isExternalProfile || !onPressEmptyState
+                ? undefined
+                : t('tokens.nfts.list.none.button')
+            }
             description={
               isExternalProfile
                 ? t('tokens.nfts.list.none.description.external')
@@ -230,9 +242,5 @@ export const NftsList = forwardRef<FlashList<string | NFTItem>, NftsListProps>(f
     return <AnimatedBottomSheetFlashList<string | NFTItem> {...listSharedProps} />
   }
 
-  return (
-    <AnimatedFlashList<string | NFTItem>
-      {...listSharedProps}
-    />
-  )
+  return <AnimatedFlashList<string | NFTItem> {...listSharedProps} />
 })

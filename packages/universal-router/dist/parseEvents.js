@@ -1,17 +1,20 @@
+"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
-  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
-}) : x)(function(x) {
-  if (typeof require !== "undefined") return require.apply(this, arguments);
-  throw Error('Dynamic require of "' + x + '" is not supported');
-});
-var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -29,12 +32,13 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // ../../node_modules/bn.js/lib/bn.js
 var require_bn = __commonJS({
-  "../../node_modules/bn.js/lib/bn.js"(exports, module) {
+  "../../node_modules/bn.js/lib/bn.js"(exports2, module2) {
     "use strict";
-    (function(module2, exports2) {
+    (function(module3, exports3) {
       "use strict";
       function assert(val, msg) {
         if (!val) throw new Error(msg || "Assertion failed");
@@ -63,10 +67,10 @@ var require_bn = __commonJS({
           this._init(number || 0, base || 10, endian || "be");
         }
       }
-      if (typeof module2 === "object") {
-        module2.exports = BN2;
+      if (typeof module3 === "object") {
+        module3.exports = BN2;
       } else {
-        exports2.BN = BN2;
+        exports3.BN = BN2;
       }
       BN2.BN = BN2;
       BN2.wordSize = 26;
@@ -75,7 +79,7 @@ var require_bn = __commonJS({
         if (typeof window !== "undefined" && typeof window.Buffer !== "undefined") {
           Buffer2 = window.Buffer;
         } else {
-          Buffer2 = __require("buffer").Buffer;
+          Buffer2 = require("buffer").Buffer;
         }
       } catch (e) {
       }
@@ -340,7 +344,7 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
           BN2.prototype.inspect = inspect;
         }
@@ -2914,13 +2918,13 @@ var require_bn = __commonJS({
         var res = this.imod(a._invmp(this.m).mul(this.r2));
         return res._forceRed(this);
       };
-    })(typeof module === "undefined" || module, exports);
+    })(typeof module2 === "undefined" || module2, exports2);
   }
 });
 
 // ../../node_modules/js-sha3/src/sha3.js
 var require_sha3 = __commonJS({
-  "../../node_modules/js-sha3/src/sha3.js"(exports, module) {
+  "../../node_modules/js-sha3/src/sha3.js"(exports2, module2) {
     "use strict";
     (function() {
       "use strict";
@@ -2938,7 +2942,7 @@ var require_sha3 = __commonJS({
       } else if (WEB_WORKER) {
         root = self;
       }
-      var COMMON_JS = !root.JS_SHA3_NO_COMMON_JS && typeof module === "object" && module.exports;
+      var COMMON_JS = !root.JS_SHA3_NO_COMMON_JS && typeof module2 === "object" && module2.exports;
       var AMD = typeof define === "function" && define.amd;
       var ARRAY_BUFFER = !root.JS_SHA3_NO_ARRAY_BUFFER && typeof ArrayBuffer !== "undefined";
       var HEX_CHARS = "0123456789abcdef".split("");
@@ -3553,7 +3557,7 @@ var require_sha3 = __commonJS({
         }
       };
       if (COMMON_JS) {
-        module.exports = methods;
+        module2.exports = methods;
       } else {
         for (i = 0; i < methodNames.length; ++i) {
           root[methodNames[i]] = methods[methodNames[i]];
@@ -3567,6 +3571,16 @@ var require_sha3 = __commonJS({
     })();
   }
 });
+
+// src/parseEvents.ts
+var parseEvents_exports = {};
+__export(parseEvents_exports, {
+  V2_EVENTS: () => V2_EVENTS,
+  V3_EVENTS: () => V3_EVENTS,
+  findCustomErrorSelector: () => findCustomErrorSelector,
+  parseEvents: () => parseEvents
+});
+module.exports = __toCommonJS(parseEvents_exports);
 
 // ../../node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
 var import_bn = __toESM(require_bn());
@@ -6671,7 +6685,7 @@ var Interface = class {
 };
 
 // src/parseEvents.ts
-import { ethers } from "ethers";
+var import_ethers = require("ethers");
 var V2_EVENTS = new Interface([
   "event Swap(address indexed sender, uint amount0In, uint amount1In, uint amount0Out, uint amount1Out, address indexed to)"
 ]);
@@ -6682,7 +6696,7 @@ function parseEvents(iface, receipt) {
   return receipt.logs.map((log) => {
     try {
       return iface.parseLog(log);
-    } catch (e) {
+    } catch (_e) {
       return void 0;
     }
   }).filter((n) => n);
@@ -6693,15 +6707,16 @@ function findCustomErrorSelector(iface, name) {
     return void 0;
   }
   const [customErrorSignature] = customErrorEntry;
-  const customErrorSelector = ethers.utils.id(customErrorSignature).slice(0, 10);
+  const customErrorSelector = import_ethers.ethers.utils.id(customErrorSignature).slice(0, 10);
   return customErrorSelector;
 }
-export {
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
   V2_EVENTS,
   V3_EVENTS,
   findCustomErrorSelector,
   parseEvents
-};
+});
 /*! Bundled license information:
 
 js-sha3/src/sha3.js:

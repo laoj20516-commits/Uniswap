@@ -23,6 +23,15 @@
 
 import type { Request, Response } from 'express'
 import { Router as ExpressRouter } from 'express'
+import {
+  GatingE2eIssueCode,
+  StatsigE2eIssueCode,
+} from 'utilities/src/e2e/backendHttpForensics.js'
+import {
+  emitBackendHttpE2eTrace,
+  resolveBackendE2eCorrelationId,
+  resolveBackendE2eRequestId,
+} from '../e2e/backendProcessE2eTrace.js'
 import { getLogger } from '../utils/logger.js'
 import {
   FeatureFlagClient,
@@ -41,6 +50,10 @@ import {
   isKnownStatsigEnvironmentTier,
   resolveKnownStatsigTier,
 } from '../utils/statsigTier.js'
+import {
+  buildLocalStatsigLayerConfigs,
+  resolveLocalStatsigLayerResponse,
+} from './statsigLocalLayerConfigs.js'
 import {
   getTierGateOverride,
   mergeDynamicConfigForTier,
@@ -68,6 +81,13 @@ const DEFAULT_FEATURE_FLAGS: Record<string, boolean> = {
   // 可以在这里设置特定功能标志的默认值
   // 如果不在列表中，默认值为 true（全部启用）
   datadog: false, // 示例：datadog 默认关闭
+  // Must stay false locally: otherwise wallet_getCapabilities never runs and EIP-5792
+  // atomic batching (`getCanBatchTransactions` → `/v1/swap_5792`) cannot activate.
+  force_disable_wallet_get_capabilities: false,
+  // Fail-closed locally: empty `permit2_mismatch_delegates` already suppresses MetaMask,
+  // but default-true + StrictMode/reconnect still raced triple Infinity toasts. Opt in via
+  // FEATURE_FLAG_ENABLE_PERMIT2_MISMATCH_UX=true when testing Robinhood/Alchemy delegates.
+  enable_permit2_mismatch_ux: false,
 }
 
 // Cache for feature flag values to avoid repeated calculations
@@ -337,14 +357,66 @@ function validateRequestBody<T extends Record<string, unknown>>(
   return { valid: true, body: typedBody }
 }
 
+function emitGatingOrStatsigE2e(
+  req: Request,
+  input: {
+    status: number
+    success: boolean
+    durationMs: number
+    message: string
+    extra?: Record<string, string | number | boolean | null>
+  },
+): void {
+  try {
+    const url = req.originalUrl || req.url || ''
+    const isGatingMount = url.includes('/api/gating')
+    const code = input.success
+      ? isGatingMount
+        ? GatingE2eIssueCode.Completed
+        : StatsigE2eIssueCode.Completed
+      : isGatingMount
+        ? GatingE2eIssueCode.Failed
+        : StatsigE2eIssueCode.Failed
+    const headers = req.headers as Record<string, string | string[] | undefined>
+    const requestId = resolveBackendE2eRequestId(headers, `gating_${Date.now()}`)
+    const correlationId = resolveBackendE2eCorrelationId(headers)
+    emitBackendHttpE2eTrace({
+      method: req.method,
+      url,
+      status: input.status,
+      durationMs: input.durationMs,
+      code,
+      message: input.message,
+      requestId,
+      ...(correlationId ? { correlationId } : {}),
+      severity: input.success ? 'warn' : 'error',
+      spanName: isGatingMount ? 'Gating' : 'Statsig proxy',
+      spanOp: isGatingMount ? 'gating' : 'statsig',
+      context: {
+        mountPath: isGatingMount ? '/api/gating' : '/v1/statsig-proxy',
+        ...(input.extra ?? {}),
+      },
+    })
+  } catch {
+    // Best-effort diary only.
+  }
+}
+
 /**
  * POST /v1/statsig-proxy/check_gate
  * Check if a feature gate is enabled
  */
 router.post('/check_gate', (req: Request, res: Response) => {
+  const startedAt = Date.now()
   try {
     const validation = validateRequestBody<CheckGateRequest>(req.body, ['gateName'])
     if (!validation.valid) {
+      emitGatingOrStatsigE2e(req, {
+        status: 400,
+        success: false,
+        durationMs: Date.now() - startedAt,
+        message: validation.error || 'Invalid request body',
+      })
       return res.status(400).json({
         error: validation.error || 'Invalid request body',
       })
@@ -372,11 +444,24 @@ router.post('/check_gate', (req: Request, res: Response) => {
       })
     }
 
+    emitGatingOrStatsigE2e(req, {
+      status: 200,
+      success: true,
+      durationMs: Date.now() - startedAt,
+      message: `check_gate ${gateName}`,
+      extra: { gateName, value },
+    })
     return res.json(response)
   } catch (error) {
     getLogger().error('Error in check_gate', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    })
+    emitGatingOrStatsigE2e(req, {
+      status: 500,
+      success: false,
+      durationMs: Date.now() - startedAt,
+      message: error instanceof Error ? error.message : 'check_gate failed',
     })
     if (!res.headersSent) {
       return res.status(500).json({
@@ -517,14 +602,7 @@ router.post('/get_layer', (req: Request, res: Response) => {
     const { layerName, user } = validation.body!
     const statsigEnvironmentTier = extractStatsigEnvironmentTier(validation.body)
 
-    // Default layer config (empty)
-    const response: GetLayerResponse = {
-      value: {},
-      name: layerName,
-      ruleID: 'local-rule',
-      idType: user?.userID ? 'userID' : undefined,
-      secondaryExposures: [],
-    }
+    const response: GetLayerResponse = resolveLocalStatsigLayerResponse(layerName, user?.userID)
 
     if (process.env.NODE_ENV === 'development') {
       getLogger().debug('Statsig get_layer', {
@@ -608,7 +686,9 @@ export function buildLocalStatsigInitializeResponse(body: InitializeRequest): In
   }
 
   const client = FeatureFlagClient.Web
-  const allFlags = getAllFlagsForClient(client, statsigEnvironmentTier)
+  const webFlags = getAllFlagsForClient(client, statsigEnvironmentTier)
+  const walletFlags = getAllFlagsForClient(FeatureFlagClient.Wallet, statsigEnvironmentTier)
+  const allFlags = { ...webFlags, ...walletFlags }
 
   const feature_gates: Record<string, CheckGateResponse> = {}
   for (const [gateName, value] of Object.entries(allFlags)) {
@@ -628,7 +708,8 @@ export function buildLocalStatsigInitializeResponse(body: InitializeRequest): In
     }
   }
 
-  const layer_configs: Record<string, GetLayerResponse> = {}
+  // Align with `packages/uniswap/src/features/gating/experiments.ts` (see statsigLocalLayerConfigs.ts).
+  const layer_configs: Record<string, GetLayerResponse> = buildLocalStatsigLayerConfigs(user?.userID)
 
   return {
     feature_gates,
@@ -644,6 +725,7 @@ export function buildLocalStatsigInitializeResponse(body: InitializeRequest): In
  * Initialize Statsig client with all feature gates and configs
  */
 router.post('/initialize', (req: Request, res: Response) => {
+  const startedAt = Date.now()
   try {
     const body = req.body as InitializeRequest
     const response = buildLocalStatsigInitializeResponse(body)
@@ -658,11 +740,27 @@ router.post('/initialize', (req: Request, res: Response) => {
       })
     }
 
+    emitGatingOrStatsigE2e(req, {
+      status: 200,
+      success: true,
+      durationMs: Date.now() - startedAt,
+      message: 'initialize completed',
+      extra: {
+        gateCount: Object.keys(response.feature_gates).length,
+        configCount: Object.keys(response.dynamic_configs).length,
+      },
+    })
     return res.json(response)
   } catch (error) {
     getLogger().error('Error in initialize', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
+    })
+    emitGatingOrStatsigE2e(req, {
+      status: 500,
+      success: false,
+      durationMs: Date.now() - startedAt,
+      message: error instanceof Error ? error.message : 'initialize failed',
     })
     if (!res.headersSent) {
       return res.status(500).json({

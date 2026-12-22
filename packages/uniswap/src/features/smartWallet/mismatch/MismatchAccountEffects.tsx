@@ -3,6 +3,7 @@ import { useMismatchContext } from 'uniswap/src/features/smartWallet/mismatch/Mi
 import {
   useCurrentAccountChainMismatchEffect,
   useOnConnectCheckAllAccountChainMismatchEffect,
+  useRefetchMismatchOnStatsigReadyEffect,
 } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { useOnDisconnectEffect } from 'uniswap/src/features/smartWallet/mismatch/useOnDisconnectEffect'
 import { isTestEnv } from 'utilities/src/environment/env'
@@ -16,6 +17,7 @@ const MismatchAccountEffectsInner: React.FC = React.memo(() => {
   useOnConnectCheckAllAccountChainMismatchEffect()
   // handles when chain changes and invalidates the current account chain mismatch query
   useCurrentAccountChainMismatchEffect()
+  useRefetchMismatchOnStatsigReadyEffect()
 
   return null
 })

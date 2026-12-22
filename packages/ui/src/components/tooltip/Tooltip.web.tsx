@@ -1,6 +1,12 @@
 import type { Ref } from 'react'
-import { Tooltip as TamaguiTooltip, styled, withStaticProperties, type TamaguiElement } from 'tamagui'
+import {
+  Tooltip as TamaguiTooltip,
+  styled,
+  withStaticProperties,
+  type TamaguiElement,
+} from 'tamagui'
 import { TooltipContentProps } from 'ui/src/components/tooltip/Tooltip'
+import { sporeShadowLight } from 'ui/src/theme/sporeShadowTokens'
 
 export type { TooltipProps } from 'tamagui'
 
@@ -9,32 +15,39 @@ const ANIMATION_OFFSET = 4
 const StyledContent = styled(TamaguiTooltip.Content)
 const HigherOrderStyledContent = StyledContent.styleable<TooltipContentProps>(
   (props: TooltipContentProps, ref: Ref<TamaguiElement>) => {
-  const { animationDirection = 'top' } = props
+    const { animationDirection = 'top', ...rest } = props
 
-  const animationStyles: {
-    opacity: 0
-    y?: number
-    x?: number
-  } = {
-    opacity: 0,
-  }
+    const animationStyles: {
+      opacity: 0
+      y?: number
+      x?: number
+    } = {
+      opacity: 0,
+    }
 
-  switch (animationDirection) {
-    case 'left':
-      animationStyles.x = ANIMATION_OFFSET
-      break
-    case 'right':
-      animationStyles.x = -ANIMATION_OFFSET
-      break
-    case 'top':
-      animationStyles.y = ANIMATION_OFFSET
-      break
-    case 'bottom':
-      animationStyles.y = -ANIMATION_OFFSET
-      break
-  }
+    switch (animationDirection) {
+      case 'left':
+        animationStyles.x = ANIMATION_OFFSET
+        break
+      case 'right':
+        animationStyles.x = -ANIMATION_OFFSET
+        break
+      case 'top':
+        animationStyles.y = ANIMATION_OFFSET
+        break
+      case 'bottom':
+        animationStyles.y = -ANIMATION_OFFSET
+        break
+    }
 
-  return <StyledContent ref={ref} enterStyle={animationStyles} exitStyle={animationStyles} {...props} />
+    return (
+      <StyledContent
+        ref={ref}
+        {...rest}
+        enterStyle={animationStyles}
+        exitStyle={animationStyles}
+      />
+    )
   },
 )
 
@@ -51,14 +64,10 @@ const Content = styled(HigherOrderStyledContent, {
   borderWidth: 1,
   borderColor: '$surface3',
   '$theme-dark': {
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: '$none',
+    boxShadow: 'none',
   },
   '$theme-light': {
-    shadowColor: '$surface3',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.04,
-    shadowRadius: '$spacing12',
+    boxShadow: sporeShadowLight.medium.web,
   },
 })
 
@@ -68,10 +77,7 @@ const Arrow = styled(TamaguiTooltip.Arrow, {
     borderColor: '$surface2',
   },
   '$theme-light': {
-    shadowColor: '$surface3',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: '$spacing16',
+    boxShadow: sporeShadowLight.short.web,
   },
 })
 

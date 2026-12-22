@@ -17,20 +17,27 @@ export const useSwapFormButtonColors = (tokenColor?: string): ButtonColors => {
   const { validTokenColor, lightTokenColor } = useColorsFromTokenColor(tokenColor)
   const { swapRedirectCallback } = useTransactionModalContext()
 
-  const isBlockingOrDisabledWithoutSwapRedirect = (isBlockingWithCustomMessage || disabled) && !swapRedirectCallback
+  const isBlockingOrDisabledWithoutSwapRedirect =
+    (isBlockingWithCustomMessage || disabled) && !swapRedirectCallback
   const isInactiveAccountOrSubmitting = !activeAccount || isSubmitting
 
   // If disabled, use defaults for background color
   // Otherwise, we'll try and use the color from the token (i.e. swapping on Web > TDP)
-  const buttonBackgroundColor = disabled ? undefined : isInactiveAccountOrSubmitting ? lightTokenColor : validTokenColor
+  const buttonBackgroundColor = disabled
+    ? undefined
+    : isInactiveAccountOrSubmitting
+    ? lightTokenColor
+    : validTokenColor
 
   const buttonVariant: ButtonProps['variant'] = !activeAccount
     ? 'branded'
     : isBlockingOrDisabledWithoutSwapRedirect
-      ? 'default'
-      : 'branded'
+    ? 'default'
+    : 'branded'
   const buttonEmphasis: ButtonProps['emphasis'] =
-    isInactiveAccountOrSubmitting || isBlockingOrDisabledWithoutSwapRedirect ? 'secondary' : 'primary'
+    isInactiveAccountOrSubmitting || isBlockingOrDisabledWithoutSwapRedirect
+      ? 'secondary'
+      : 'primary'
 
   const buttonTextColor = !activeAccount ? validTokenColor : undefined
 

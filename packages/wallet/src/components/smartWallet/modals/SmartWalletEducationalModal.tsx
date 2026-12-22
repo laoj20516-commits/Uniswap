@@ -10,7 +10,10 @@ interface SmartWalletEducationalModalProps {
   onClose: () => void
 }
 
-export function SmartWalletEducationalModal({ isOpen, onClose }: SmartWalletEducationalModalProps): JSX.Element {
+export function SmartWalletEducationalModal({
+  isOpen,
+  onClose,
+}: SmartWalletEducationalModalProps): JSX.Element {
   const { t } = useTranslation()
   return (
     <SmartWalletModal

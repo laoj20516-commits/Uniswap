@@ -29,15 +29,42 @@ export function coercePoolNumericString(value: unknown): string {
 }
 
 /**
- * 从 token0 以 token1 计价的人类可读价格推导 sqrtPriceX96（Q64.96 整数字符串）。
+ * Convert human token0Price (token1 per token0, decimal-adjusted — Uniswap subgraph style)
+ * into the raw amount1/amount0 ratio used by on-chain sqrtPriceX96.
+ * `raw = human * 10^(decimals1 - decimals0)`.
+ */
+export function humanToken0PriceToRawRatio(
+  humanPrice: number,
+  decimalsToken0: number,
+  decimalsToken1: number,
+): number {
+  if (!Number.isFinite(humanPrice) || humanPrice <= 0) return NaN
+  if (!Number.isFinite(decimalsToken0) || !Number.isFinite(decimalsToken1)) return humanPrice
+  const exp = decimalsToken1 - decimalsToken0
+  if (exp === 0) return humanPrice
+  return humanPrice * 10 ** exp
+}
+
+/**
+ * 从 token0 以 token1 计价的价格推导 sqrtPriceX96（Q64.96 整数字符串）。
+ * 默认把输入当作 **raw** amount1/amount0（历史行为）。
+ * 传入 decimals 时按子图人类价换算：`raw = human * 10^(dec1-dec0)`。
  * 与历史 `BigNumber` 实现逐位一致：`(floor(sqrt(p)*1e12) * Q96) / 1e12`。
  */
-export function deriveSqrtPriceX96FromToken0Price(token0PriceStr: string | undefined): string {
+export function deriveSqrtPriceX96FromToken0Price(
+  token0PriceStr: string | undefined,
+  decimalsToken0?: number,
+  decimalsToken1?: number,
+): string {
   try {
     const raw = token0PriceStr?.trim()
     if (!raw || raw === '0') return '0'
-    const priceNum = parseFloat(raw)
+    let priceNum = parseFloat(raw)
     if (!Number.isFinite(priceNum) || priceNum <= 0) return '0'
+    if (decimalsToken0 != null && decimalsToken1 != null) {
+      priceNum = humanToken0PriceToRawRatio(priceNum, decimalsToken0, decimalsToken1)
+      if (!Number.isFinite(priceNum) || priceNum <= 0) return '0'
+    }
     const sqrtPriceNum = Math.sqrt(priceNum)
     if (!Number.isFinite(sqrtPriceNum) || sqrtPriceNum <= 0) return '0'
     const scaled = Math.floor(sqrtPriceNum * SCALE_NUMBER)
@@ -82,6 +109,14 @@ export type PoolSqrtPriceSourceFields = {
   token1Price?: unknown
   token0Supply?: unknown
   token1Supply?: unknown
+  /** When set with token1Decimals, token0Price / token1Price are treated as human (subgraph) prices. */
+  token0Decimals?: number
+  token1Decimals?: number
+}
+
+function parseOptionalDecimals(value: unknown): number | undefined {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? parseInt(value, 10) : NaN
+  return Number.isFinite(n) && n >= 0 && n <= 255 ? n : undefined
 }
 
 /**
@@ -90,13 +125,34 @@ export type PoolSqrtPriceSourceFields = {
 export function deriveSqrtRatioX96FromPoolFields(pool: PoolSqrtPriceSourceFields): string {
   try {
     const fromPool = coercePoolNumericString(pool.sqrtPrice)
-    if (isValidSqrtPriceX96(fromPool)) return fromPool
+    const dec0 = parseOptionalDecimals(pool.token0Decimals)
+    const dec1 = parseOptionalDecimals(pool.token1Decimals)
+    const asymmetricDecimals = dec0 != null && dec1 != null && dec0 !== dec1
 
     const token0PriceStr = coercePoolNumericString(pool.token0Price)
-    const fromToken0 = deriveSqrtPriceX96FromToken0Price(token0PriceStr)
-    if (isValidSqrtPriceX96(fromToken0)) return fromToken0
+    const fromHumanToken0 =
+      token0PriceStr && token0PriceStr !== '0'
+        ? deriveSqrtPriceX96FromToken0Price(token0PriceStr, dec0, dec1)
+        : '0'
+
+    // Local JSON often stores sqrtPrice derived from human prices without 10^(d1-d0).
+    // When decimals differ and a human token0Price exists, prefer decimal-adjusted derivation.
+    if (asymmetricDecimals && isValidSqrtPriceX96(fromHumanToken0)) {
+      return fromHumanToken0
+    }
+
+    if (isValidSqrtPriceX96(fromPool)) return fromPool
+
+    if (isValidSqrtPriceX96(fromHumanToken0)) return fromHumanToken0
 
     const token1PriceStr = coercePoolNumericString(pool.token1Price)
+    if (token1PriceStr && token1PriceStr !== '0') {
+      const t1 = parseFloat(token1PriceStr)
+      if (Number.isFinite(t1) && t1 > 0) {
+        const fromToken1AsToken0 = deriveSqrtPriceX96FromToken0Price(String(1 / t1), dec0, dec1)
+        if (isValidSqrtPriceX96(fromToken1AsToken0)) return fromToken1AsToken0
+      }
+    }
     const fromToken1 = deriveSqrtPriceX96FromToken1Price(token1PriceStr)
     if (isValidSqrtPriceX96(fromToken1)) return fromToken1
 
@@ -105,7 +161,7 @@ export function deriveSqrtRatioX96FromPoolFields(pool: PoolSqrtPriceSourceFields
     if (supply0 && supply1 && parseFloat(supply0) > 0 && parseFloat(supply1) > 0) {
       const ratio = parseFloat(supply1) / parseFloat(supply0)
       if (Number.isFinite(ratio) && ratio > 0) {
-        const derived = deriveSqrtPriceX96FromToken0Price(String(ratio))
+        const derived = deriveSqrtPriceX96FromToken0Price(String(ratio), dec0, dec1)
         if (isValidSqrtPriceX96(derived)) return derived
       }
     }

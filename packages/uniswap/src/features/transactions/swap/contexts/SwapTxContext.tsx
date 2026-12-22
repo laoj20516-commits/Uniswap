@@ -1,9 +1,11 @@
-import { PropsWithChildren, createContext, useContext, useEffect } from 'react'
+import { PropsWithChildren, createContext, useContext, useEffect, useMemo } from 'react'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
+import { useSwapApprovalTxInfo } from 'uniswap/src/features/transactions/swap/contexts/hooks/useSwapApprovalTxInfo'
 import { useSwapTxAndGasInfo as useLegacySwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/contexts/hooks/useSwapTxAndGasInfo'
+import { mergeLiveApprovalIntoSwapTxContext } from 'uniswap/src/features/transactions/swap/contexts/mergeLiveApprovalIntoSwapTxContext'
 import { useSwapTxAndGasInfo as useServiceBasedSwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/hooks'
 import { SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { logContextUpdate } from 'utilities/src/logger/contextEnhancer'
@@ -13,7 +15,12 @@ export const SwapTxContext = createContext<SwapTxAndGasInfo | undefined>(undefin
 function LegacySwapTxContextProvider({ children }: PropsWithChildren): JSX.Element {
   const account = useAccountMeta()
   const { derivedSwapInfo } = useSwapFormContext()
-  const swapTxContext = useLegacySwapTxAndGasInfo({ derivedSwapInfo, account })
+  const approvalTxInfo = useSwapApprovalTxInfo()
+  const baseSwapTxContext = useLegacySwapTxAndGasInfo({ derivedSwapInfo, account })
+  const swapTxContext = useMemo(
+    () => mergeLiveApprovalIntoSwapTxContext(baseSwapTxContext, approvalTxInfo),
+    [approvalTxInfo, baseSwapTxContext],
+  )
   const datadogEnabled = useFeatureFlag(FeatureFlags.Datadog)
 
   useEffect(() => {
@@ -24,7 +31,12 @@ function LegacySwapTxContextProvider({ children }: PropsWithChildren): JSX.Eleme
 }
 
 function ServiceBasedSwapTxContextProvider({ children }: PropsWithChildren): JSX.Element {
-  const swapTxContext = useServiceBasedSwapTxAndGasInfo()
+  const approvalTxInfo = useSwapApprovalTxInfo()
+  const baseSwapTxContext = useServiceBasedSwapTxAndGasInfo()
+  const swapTxContext = useMemo(
+    () => mergeLiveApprovalIntoSwapTxContext(baseSwapTxContext, approvalTxInfo),
+    [approvalTxInfo, baseSwapTxContext],
+  )
   const datadogEnabled = useFeatureFlag(FeatureFlags.Datadog)
 
   useEffect(() => {
@@ -35,9 +47,13 @@ function ServiceBasedSwapTxContextProvider({ children }: PropsWithChildren): JSX
 }
 
 export function SwapTxContextProvider({ children }: PropsWithChildren): JSX.Element {
-  const serviceBasedSwapTxAndGasInfoEnabled = useFeatureFlag(FeatureFlags.ServiceBasedSwapTransactionInfo)
+  const serviceBasedSwapTxAndGasInfoEnabled = useFeatureFlag(
+    FeatureFlags.ServiceBasedSwapTransactionInfo,
+  )
 
-  const Provider = serviceBasedSwapTxAndGasInfoEnabled ? ServiceBasedSwapTxContextProvider : LegacySwapTxContextProvider
+  const Provider = serviceBasedSwapTxAndGasInfoEnabled
+    ? ServiceBasedSwapTxContextProvider
+    : LegacySwapTxContextProvider
   return <Provider>{children}</Provider>
 }
 

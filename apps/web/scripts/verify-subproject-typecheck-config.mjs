@@ -62,7 +62,6 @@ function verifyCypressTsconfig(errors) {
     [
       '**/*.ts',
       '**/*.d.ts',
-      '../src/state/routing/types.ts',
       '../src/state/routing/tradeTypeUtils.ts',
       '../src/state/user/reducer.ts',
       '../src/state/user/types.ts',
@@ -70,6 +69,18 @@ function verifyCypressTsconfig(errors) {
     'cypress/tsconfig.json include',
     errors,
   )
+
+  const hasRoutingTypesInclude = includes.includes('../src/state/routing/types.ts')
+  const routingTypesPath = paths['state/routing/types']
+  const hasRoutingTypesStub =
+    Array.isArray(routingTypesPath) &&
+    routingTypesPath.length === 1 &&
+    routingTypesPath[0] === '../cypress/types/uraQuoteResponseStub.ts'
+  if (!hasRoutingTypesInclude && !hasRoutingTypesStub) {
+    errors.push(
+      'cypress/tsconfig.json must include ../src/state/routing/types.ts or path-map state/routing/types → ../cypress/types/uraQuoteResponseStub.ts',
+    )
+  }
 
   includesNone(
     includes,
@@ -88,14 +99,14 @@ function verifyCypressTsconfig(errors) {
   hasPathMapping(
     paths,
     'uniswap/src/*',
-    '../../../dist/out-tsc/packages/uniswap/src/*',
+    '../../../packages/uniswap/src/*',
     'cypress/tsconfig.json',
     errors,
   )
   hasPathMapping(
     paths,
     'utilities/src/*',
-    '../../../dist/out-tsc/packages/utilities/src/*',
+    '../../../packages/utilities/src/*',
     'cypress/tsconfig.json',
     errors,
   )
@@ -152,6 +163,7 @@ function verifyFunctionsTsconfig(errors) {
     }
   }
   const includes = Array.isArray(cfg.include) ? cfg.include : []
+  const excludes = Array.isArray(cfg.exclude) ? cfg.exclude : []
   const paths = cfg.compilerOptions?.paths ?? {}
 
   includesAll(
@@ -168,18 +180,75 @@ function verifyFunctionsTsconfig(errors) {
     errors,
   )
 
+  includesAll(
+    excludes,
+    [
+      'utils/proxyToBackend.ts',
+      'utils/proxyToBackend.test.ts',
+      'utils/emitPagesFunctionsE2e.ts',
+      '_middleware.ts',
+      '_middleware.test.ts',
+      'setupAfterEnv.ts',
+    ],
+    'functions/tsconfig.json exclude',
+    errors,
+  )
+
   hasPathMapping(
     paths,
     'uniswap/src/*',
-    '../../../dist/out-tsc/packages/uniswap/src/*',
+    '../../../packages/uniswap/src/*',
     'functions/tsconfig.json',
     errors,
   )
   hasPathMapping(
     paths,
     'utilities/src/*',
-    '../../../dist/out-tsc/packages/utilities/src/*',
+    '../../../packages/utilities/src/*',
     'functions/tsconfig.json',
+    errors,
+  )
+
+  const workersCfg = readJson(path.join(webRoot, 'functions', 'tsconfig.workers.json'))
+  const workersTypes = workersCfg.compilerOptions?.types
+  const expectedWorkersTypes = ['@cloudflare/workers-types', 'jest']
+  if (!Array.isArray(workersTypes) || workersTypes.length !== expectedWorkersTypes.length) {
+    errors.push(
+      `functions/tsconfig.workers.json compilerOptions.types must be exactly [${expectedWorkersTypes.map((t) => `"${t}"`).join(', ')}]`,
+    )
+  } else {
+    for (let i = 0; i < expectedWorkersTypes.length; i++) {
+      if (workersTypes[i] !== expectedWorkersTypes[i]) {
+        errors.push(
+          `functions/tsconfig.workers.json compilerOptions.types must be exactly [${expectedWorkersTypes.map((t) => `"${t}"`).join(', ')}]`,
+        )
+        break
+      }
+    }
+  }
+  if (!Array.isArray(workersCfg.compilerOptions?.lib) || workersCfg.compilerOptions.lib[0] !== 'ESNext') {
+    errors.push('functions/tsconfig.workers.json compilerOptions.lib must be ["ESNext"]')
+  }
+  includesAll(
+    Array.isArray(workersCfg.include) ? workersCfg.include : [],
+    ['utils/proxyToBackend.ts', '_middleware.ts'],
+    'functions/tsconfig.workers.json include',
+    errors,
+  )
+
+  const utilsCfg = readJson(path.join(webRoot, 'functions', 'utils', 'tsconfig.json'))
+  if (!Array.isArray(utilsCfg.compilerOptions?.types) || utilsCfg.compilerOptions.types[0] !== '@cloudflare/workers-types') {
+    errors.push(
+      'functions/utils/tsconfig.json compilerOptions.types[0] must be "@cloudflare/workers-types" (IDE nearest config for proxyToBackend.ts)',
+    )
+  }
+  if (!Array.isArray(utilsCfg.compilerOptions?.lib) || utilsCfg.compilerOptions.lib[0] !== 'ESNext') {
+    errors.push('functions/utils/tsconfig.json compilerOptions.lib must be ["ESNext"]')
+  }
+  includesAll(
+    Array.isArray(utilsCfg.include) ? utilsCfg.include : [],
+    ['proxyToBackend.ts'],
+    'functions/utils/tsconfig.json include',
     errors,
   )
 }

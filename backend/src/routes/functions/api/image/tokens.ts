@@ -12,6 +12,7 @@ import { TOKEN_DATA_PATH } from '../../utils/keys.js'
 import { queryTokenWeb } from '../../utils/tokenWeb.js'
 import { generateTokenImage } from '../../../../utils/generateTokenImage.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../../utils/validateRequestBody.js'
+import { emitBackendFunctionsOgImageE2e } from '../../functionsE2eTrace.js'
 
 const cacheDir = path.join(process.cwd(), 'cache')
 const tokenCacheDir = path.join(cacheDir, 'token-images')
@@ -28,6 +29,7 @@ function isLikelyEvmAddress(address: string): boolean {
 }
 
 router.get(`/${TOKEN_DATA_PATH}/:network/:address`, async (req, res) => {
+  const startedAt = Date.now()
   const parsed = parseRequest<{ network: string; address: string }>(req, { apiType: 'Custom', schema: TokenImageParamsSchema, mergeOrder: ['params'] })
   if (!parsed.success) {
     return res.status(400).json(REQUEST_VALIDATION_ERROR.formatDetail(parsed.error))
@@ -37,6 +39,14 @@ router.get(`/${TOKEN_DATA_PATH}/:network/:address`, async (req, res) => {
     const upperAddress = address.toUpperCase()
     const isNativePlaceholder = upperAddress === 'NATIVE'
     if (!isNativePlaceholder && !isLikelyEvmAddress(address)) {
+      await emitBackendFunctionsOgImageE2e({
+        req,
+        kind: 'token',
+        chain: network,
+        address,
+        statusCode: 404,
+        latencyMs: Date.now() - startedAt,
+      })
       return res.status(404).json({ error: 'Token image not found' })
     }
     const url = `${req.protocol}://${req.get('host')}${req.originalUrl}`
@@ -49,23 +59,64 @@ router.get(`/${TOKEN_DATA_PATH}/:network/:address`, async (req, res) => {
         } catch {
           // ignore stale cache unlink errors
         }
+        await emitBackendFunctionsOgImageE2e({
+          req,
+          kind: 'token',
+          chain: network,
+          address,
+          statusCode: 404,
+          latencyMs: Date.now() - startedAt,
+        })
         return res.status(404).json({ error: 'Token image not found' })
       }
+      await emitBackendFunctionsOgImageE2e({
+        req,
+        kind: 'token',
+        chain: network,
+        address,
+        statusCode: 200,
+        latencyMs: Date.now() - startedAt,
+      })
       res.setHeader('Content-Type', 'image/png')
       res.setHeader('Cache-Control', 'public, max-age=3600')
       return res.sendFile(cachePath)
     }
     const tokenData = await queryTokenWeb(network, address, url)
     if (!tokenData?.tokenData?.symbol || !tokenData?.name) {
+      await emitBackendFunctionsOgImageE2e({
+        req,
+        kind: 'token',
+        chain: network,
+        address,
+        statusCode: 404,
+        latencyMs: Date.now() - startedAt,
+      })
       return res.status(404).json({ error: 'Token image not found' })
     }
     const buffer = await generateTokenImage(tokenData)
     fs.writeFileSync(cachePath, buffer)
+    await emitBackendFunctionsOgImageE2e({
+      req,
+      kind: 'token',
+      chain: network,
+      address,
+      statusCode: 200,
+      latencyMs: Date.now() - startedAt,
+    })
     res.setHeader('Content-Type', 'image/png')
     res.setHeader('Cache-Control', 'public, max-age=3600')
     return res.send(buffer)
   } catch (error) {
     console.error('Error in token image generation:', error)
+    await emitBackendFunctionsOgImageE2e({
+      req,
+      kind: 'token',
+      chain: network,
+      address,
+      statusCode: 500,
+      latencyMs: Date.now() - startedAt,
+      errorMessage: error instanceof Error ? error.message : String(error),
+    })
     return res.status(500).json({ error: 'Failed to generate token image' })
   }
 })

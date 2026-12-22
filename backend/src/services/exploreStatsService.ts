@@ -74,6 +74,10 @@ import {
   loadExplorerEmbeddedProtocolCharts,
 } from './exploreStatsEmbeddedProtoFields.js'
 import { getTokenPriceHistory } from '../graphql/services/tokenMarketService.js'
+import {
+  collectProjectIdsForPrefetch,
+  scheduleTokenProjectTokensPrefetch,
+} from '../graphql/services/tokenProjectTokensPrefetch.js'
 import { createChainApolloClient } from '../graphql/client.js'
 import {
   GET_POOL_DAY_DATA_QUERY,
@@ -86,6 +90,16 @@ import {
 
 /** In-flight SWR refresh per exploreStats cache key (dedupe concurrent stale hits). */
 const exploreStatsStaleRevalidateInFlight = new Map<string, Promise<void>>()
+
+/** Test-only: reset in-flight SWR dedupe map between Jest cases. */
+export function clearExploreStatsStaleRevalidateInFlightForTests(): void {
+  exploreStatsStaleRevalidateInFlight.clear()
+}
+
+/** Test-only: await all in-flight SWR background refreshes. */
+export async function flushExploreStatsStaleRevalidateForTests(): Promise<void> {
+  await Promise.all([...exploreStatsStaleRevalidateInFlight.values()])
+}
 
 function scheduleExploreStatsStaleRevalidate(
   cacheKey: string,
@@ -1173,10 +1187,10 @@ export async function getExploreStats(
         }
       }
     } else {
-      const allPools: PoolStats[] = []
-      poolsV2 = []
-      poolsV3 = []
-      poolsV4 = []
+      type RankedLocal = { localPool: LocalPoolData; chain: Chain; score: number }
+      const rankedV2: RankedLocal[] = []
+      const rankedV3: RankedLocal[] = []
+      const rankedV4: RankedLocal[] = []
 
       for (const localPool of localPools) {
         if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
@@ -1188,67 +1202,44 @@ export async function getExploreStats(
         if (!chain) {
           continue
         }
+        const lp = localPool as LocalPoolData
+        const score = extractExploreLocalPoolRankScore(lp, config.sortPoolsByTvl)
+        const pv = localPool.protocolVersion as string
+        const row: RankedLocal = { localPool: lp, chain, score }
+        if (pv === 'V2') {
+          rankedV2.push(row)
+        } else if (pv === 'V3') {
+          rankedV3.push(row)
+        } else if (pv === 'V4') {
+          rankedV4.push(row)
+        }
+      }
+      const byScore = (a: RankedLocal, b: RankedLocal) => b.score - a.score
+      rankedV2.sort(byScore)
+      rankedV3.sort(byScore)
+      rankedV4.sort(byScore)
+
+      poolsV2 = []
+      poolsV3 = []
+      poolsV4 = []
+      for (const { localPool, chain } of rankedV2.slice(0, poolLimit)) {
         const poolStat = transformPoolToPoolStats(localPool, chain)
-        if (!poolStat) {
-          continue
-        }
-        if ('protocolVersion' in poolStat) {
-          const pv = poolStat.protocolVersion
-          const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
-          if (pvStr === 'V2') {
-            poolsV2.push(poolStat as PoolStatsV2)
-            allPools.push(poolStat as PoolStats)
-          } else if (pvStr === 'V3') {
-            poolsV3.push(poolStat as PoolStatsV3)
-            allPools.push(poolStat as PoolStats)
-          } else if (pvStr === 'V4') {
-            poolsV4.push(poolStat as PoolStatsV4)
-            allPools.push(poolStat as PoolStats)
-          } else {
-            allPools.push(poolStat as PoolStats)
-          }
-        } else {
-          allPools.push(poolStat as PoolStats)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V2') {
+          poolsV2.push(poolStat as PoolStatsV2)
         }
       }
-
-      if (config.sortPoolsByTvl) {
-        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-          return tvlB - tvlA
-        })
-        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-          return tvlB - tvlA
-        })
-        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-          return tvlB - tvlA
-        })
-      } else {
-        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-          const volumeA = parseFloat(a.volume1Day?.value || '0')
-          const volumeB = parseFloat(b.volume1Day?.value || '0')
-          return volumeB - volumeA
-        })
-        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-          const volumeA = parseFloat(a.volume1Day?.value || '0')
-          const volumeB = parseFloat(b.volume1Day?.value || '0')
-          return volumeB - volumeA
-        })
-        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-          const volumeA = parseFloat(a.volume1Day?.value || '0')
-          const volumeB = parseFloat(b.volume1Day?.value || '0')
-          return volumeB - volumeA
-        })
+      for (const { localPool, chain } of rankedV3.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V3') {
+          poolsV3.push(poolStat as PoolStatsV3)
+        }
       }
-
-      poolsV2 = poolsV2.slice(0, poolLimit)
-      poolsV3 = poolsV3.slice(0, poolLimit)
-      poolsV4 = poolsV4.slice(0, poolLimit)
+      for (const { localPool, chain } of rankedV4.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V4') {
+          poolsV4.push(poolStat as PoolStatsV4)
+        }
+      }
     }
 
     let topV2Pools = poolsV2
@@ -1442,6 +1433,7 @@ export async function getExploreStats(
       }>>()
 
       if (isPriceHistoryEnabled(config)) {
+        const fetchFullPriceHistorySeries = isPriceHistoryGraphQLFallbackEnabled(config)
         for (const token of topTokens) {
           const address = token.id?.includes(':') ? token.id.split(':')[1] : token.address || token.id || ''
           const tokenChain = (token.chain as Chain) || chainIdToChain(chainIdNorm)
@@ -1450,22 +1442,34 @@ export async function getExploreStats(
           }
           const key = `${tokenChain}:${address.toLowerCase()}`
 
-          // Fetch price history for all durations in parallel
-          // HistoryDuration is a numeric enum: HOUR = 1/24, DAY = 1, WEEK = 7, MONTH = 30, YEAR = 365
-          // TypeScript enum allows accessing by numeric value or key name
-          priceHistoryPromises.set(key, Promise.all([
-            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Hour as HistoryDuration, config), // HOUR = 1/24
-            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Day as HistoryDuration, config), // DAY = 1
-            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Week as HistoryDuration, config), // WEEK = 7
-            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Month as HistoryDuration, config), // MONTH = 30
-            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Year as HistoryDuration, config), // YEAR = 365
-          ]).then(([hour, day, week, month, year]) => ({
-            priceHistoryHour: hour,
-            priceHistoryDay: day,
-            priceHistoryWeek: week,
-            priceHistoryMonth: month,
-            priceHistoryYear: year,
-          })))
+          priceHistoryPromises.set(key, (async () => {
+            const fetchForDuration = (duration: HistoryDuration) =>
+              fetchPriceHistoryForToken(tokenChain, address, duration, config)
+            if (fetchFullPriceHistorySeries) {
+              const [hour, day, week, month, year] = await Promise.all([
+                fetchForDuration(HistoryDurationType.Hour as HistoryDuration),
+                fetchForDuration(HistoryDurationType.Day as HistoryDuration),
+                fetchForDuration(HistoryDurationType.Week as HistoryDuration),
+                fetchForDuration(HistoryDurationType.Month as HistoryDuration),
+                fetchForDuration(HistoryDurationType.Year as HistoryDuration),
+              ])
+              return {
+                priceHistoryHour: hour,
+                priceHistoryDay: day,
+                priceHistoryWeek: week,
+                priceHistoryMonth: month,
+                priceHistoryYear: year,
+              }
+            }
+            const day = await fetchForDuration(HistoryDurationType.Day as HistoryDuration)
+            return {
+              priceHistoryHour: null,
+              priceHistoryDay: day,
+              priceHistoryWeek: null,
+              priceHistoryMonth: null,
+              priceHistoryYear: null,
+            }
+          })())
         }
       }
 
@@ -2010,6 +2014,26 @@ export async function getExploreStats(
           error: validation.error,
         })
       }
+    }
+
+    if (config.includeTokenStats && tokenStats.length > 0) {
+      scheduleTokenProjectTokensPrefetch(
+        collectProjectIdsForPrefetch(
+          tokenStats.map((token: LocalTokenData) => {
+            const address = token.id?.includes(':')
+              ? token.id.split(':')[1]
+              : token.address || token.id || ''
+            const tokenChain = (token.chain as Chain) || chainIdToChain(chainIdNorm)
+            const key =
+              tokenChain && address ? `${tokenChain}:${address.toLowerCase()}` : ''
+            const projectData = key ? projectDataMap.get(key) : undefined
+            return {
+              projectId: projectData?.id ?? token.project?.id,
+              project: token.project,
+            }
+          }),
+        ),
+      )
     }
 
     // Cache the response using unified cache utility (if caching is enabled)

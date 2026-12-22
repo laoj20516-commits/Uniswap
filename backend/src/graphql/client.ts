@@ -10,29 +10,34 @@
 import {
   ApolloClient,
   ApolloLink,
-  InMemoryCache,
   createHttpLink,
+  InMemoryCache,
   NormalizedCacheObject,
-} from '@apollo/client/core/index.js';
-import { setContext } from '@apollo/client/link/context/index.js';
-import { loadDevMessages, loadErrorMessages } from '@apollo/client/dev/index.js';
-import { SUBGRAPH_URLS, graphQLConfig } from '../config/graphql.js';
+} from '@apollo/client/core/index.js'
+import { loadDevMessages, loadErrorMessages } from '@apollo/client/dev/index.js'
+import { setContext } from '@apollo/client/link/context/index.js'
+import { graphQLConfig, SUBGRAPH_URLS } from '../config/graphql.js'
+import { getLogger } from '../utils/logger.js'
+import type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js'
 
 // Apollo 3.8+ 默认不把完整错误文案打进包体，终端只显示 go.apollo.dev 链接；开发时加载完整信息便于排查子图/JSON 解析问题
 if (process.env.NODE_ENV !== 'production') {
   loadDevMessages()
   loadErrorMessages()
 }
-import { getLogger } from '../utils/logger.js';
-import type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js';
 // Import ChainId enum to avoid circular dependency
 import { ChainId } from '../types/tradingApi.js'
 // Import Chain enum from re-export file to ensure runtime availability
 import { Chain } from '../types/chain.js'
-import { ProtocolVersion } from '../types/graphql.js'
-import { ProtocolVersion as ProtocolVersionEnum } from '../types/graphql.js'
+import { ProtocolVersion, ProtocolVersion as ProtocolVersionEnum } from '../types/graphql.js'
 // ✅ chainId / Chain 映射与 getChainId 统一使用 chainAddresses（单一数据源），client 仅再导出
-import { ALL_CHAIN_IDS, CHAIN_ID_TO_CHAIN, CHAIN_TO_CHAIN_ID, getChainId, MAINNET_CHAIN_ID } from '../constants/chainAddresses.js'
+import {
+  ALL_CHAIN_IDS,
+  CHAIN_ID_TO_CHAIN,
+  CHAIN_TO_CHAIN_ID,
+  getChainId,
+  MAINNET_CHAIN_ID,
+} from '../constants/chainAddresses.js'
 
 /**
  * Check if chain ID is valid (exists in chainAddresses mapping and matches the chain)
@@ -66,12 +71,12 @@ function isValidChainId(chainId: number, chain?: Chain): boolean {
  * Testnet chains typically have names containing: GOERLI, SEPOLIA, TESTNET
  */
 export function isTestnetChain(chain: Chain): boolean {
-  const chainUpper = chain.toUpperCase();
+  const chainUpper = chain.toUpperCase()
   return (
     chainUpper.includes('GOERLI') ||
     chainUpper.includes('SEPOLIA') ||
     chainUpper.includes('TESTNET')
-  );
+  )
 }
 
 /**
@@ -82,7 +87,7 @@ export function isTestnetChainId(chainId: number): boolean {
   // Find the chain enum value for this chain ID
   for (const [chain, id] of Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, number]>) {
     if (id === chainId) {
-      return isTestnetChain(chain);
+      return isTestnetChain(chain)
     }
   }
 
@@ -95,10 +100,9 @@ export function isTestnetChainId(chainId: number): boolean {
     421614, // ArbitrumSepolia
     ChainId._84532, // BaseSepolia
     ChainId._1301, // Unichain Sepolia (UNICHAIN_SEPOLIA / ASTROCHAIN_SEPOLIA)
-    ChainId._10143, // Monad Testnet
-  ];
+  ]
   if (knownTestnets.includes(chainId)) {
-    return true;
+    return true
   }
 
   // Chains with ID >= 10000 might be testnets, but exclude known mainnets
@@ -115,8 +119,9 @@ export function isTestnetChainId(chainId: number): boolean {
     ChainId._130, // Unichain
     ChainId._1868, // Soneium
     ChainId._480, // Worldchain
-  ];
-  return chainId > ChainId._1301 && !knownMainnets.includes(chainId);
+    ChainId._143, // Monad
+  ]
+  return chainId > ChainId._1301 && !knownMainnets.includes(chainId)
 }
 
 /**
@@ -129,15 +134,15 @@ export function isTestnetChainId(chainId: number): boolean {
  */
 interface ChainSubgraphConfig {
   /** Top-level key in SUBGRAPH_URLS object (e.g., 'ethereum', 'polygon') */
-  key: keyof typeof SUBGRAPH_URLS;
+  key: keyof typeof SUBGRAPH_URLS
   /** Second-level key in SUBGRAPH_URLS[key] (e.g., 'mainnet', 'goerli', 'one') */
-  subKey?: string;
+  subKey?: string
   /** Whether this chain requires a subgraph URL (if false, will fallback if not configured) */
-  required: boolean;
+  required: boolean
   /** Optional fallback URL if primary URL is not available */
-  fallback?: string;
+  fallback?: string
   /** For testnets in testnets.* namespace */
-  isTestnetNamespace?: boolean;
+  isTestnetNamespace?: boolean
 }
 
 /**
@@ -230,6 +235,11 @@ const CHAIN_TO_SUBGRAPH_CONFIG: Partial<Record<Chain, ChainSubgraphConfig>> = {
     subKey: 'mainnet',
     required: false,
   },
+  [Chain.Monad]: {
+    key: 'monad',
+    subKey: 'mainnet',
+    required: false,
+  },
   [Chain.Solana]: {
     key: 'ethereum',
     subKey: 'solana',
@@ -259,15 +269,15 @@ const CHAIN_TO_SUBGRAPH_CONFIG: Partial<Record<Chain, ChainSubgraphConfig>> = {
     required: false,
   },
   // 其他测试网已移除: EthereumGoerli, EthereumSepolia, ArbitrumSepolia, BaseSepolia, MonadTestnet
-};
+}
 
 /**
  * Extract API key from URL if it's already embedded
  * Format: https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
  */
 function extractApiKeyFromUrl(url: string): string | null {
-  const match = url.match(/gateway\.thegraph\.com\/api\/([^/]+)\/subgraphs\//);
-  return match ? match[1] : null;
+  const match = url.match(/gateway\.thegraph\.com\/api\/([^/]+)\/subgraphs\//)
+  return match ? match[1] : null
 }
 
 /**
@@ -283,27 +293,27 @@ function extractApiKeyFromUrl(url: string): string | null {
  */
 function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
   // First, check if URL already contains an API key
-  const urlApiKey = extractApiKeyFromUrl(baseUrl);
+  const urlApiKey = extractApiKeyFromUrl(baseUrl)
   if (urlApiKey) {
     // URL already has API key embedded, return as is
-    return baseUrl;
+    return baseUrl
   }
 
   // If no API key provided and URL doesn't have one, return as is
   if (!apiKey) {
-    return baseUrl;
+    return baseUrl
   }
 
   // If URL already contains the provided API key, return as is
   if (baseUrl.includes(`/api/${apiKey}/`)) {
-    return baseUrl;
+    return baseUrl
   }
 
   // If URL is in the old format (api.thegraph.com/subgraphs/name/...)
   // Convert to new format with API key
   if (baseUrl.includes('api.thegraph.com/subgraphs/name/')) {
-    const subgraphName = baseUrl.replace('https://api.thegraph.com/subgraphs/name/', '');
-    return `https://gateway.thegraph.com/api/${apiKey}/subgraphs/name/${subgraphName}`;
+    const subgraphName = baseUrl.replace('https://api.thegraph.com/subgraphs/name/', '')
+    return `https://gateway.thegraph.com/api/${apiKey}/subgraphs/name/${subgraphName}`
   }
 
   // If URL is in the new format but without API key (gateway.thegraph.com/api/subgraphs/id/...)
@@ -311,17 +321,22 @@ function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
   if (baseUrl.includes('gateway.thegraph.com/api/subgraphs/')) {
     return baseUrl.replace(
       'https://gateway.thegraph.com/api/subgraphs/',
-      `https://gateway.thegraph.com/api/${apiKey}/subgraphs/`
-    );
+      `https://gateway.thegraph.com/api/${apiKey}/subgraphs/`,
+    )
   }
 
   // If URL already has API key in path (detected by regex), return as is
   if (baseUrl.includes(`gateway.thegraph.com/api/`) && baseUrl.match(/\/api\/[^/]+\/subgraphs\//)) {
-    return baseUrl;
+    return baseUrl
   }
 
   // For other formats (localhost, custom endpoints), return as is (may use header-based auth)
-  return baseUrl;
+  return baseUrl
+}
+
+/** Whether the chain has an explicit subgraph mapping (vs default fallback URL). */
+export function chainHasConfiguredSubgraph(chain: Chain): boolean {
+  return chain in CHAIN_TO_SUBGRAPH_CONFIG
 }
 
 /**
@@ -333,86 +348,103 @@ function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
  * then falls back to the configured default or Ethereum mainnet.
  */
 export function getSubgraphUrlForChain(chain: Chain): string {
-  const chainId = getChainId(chain);
-  const apiKey = graphQLConfig.THEGRAPH_API_KEY;
+  const chainId = getChainId(chain)
+  const apiKey = graphQLConfig.THEGRAPH_API_KEY
 
   // Validate chain ID (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    getLogger().warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`);
-    return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
+    getLogger().warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`)
+    return (
+      graphQLConfig.UNISWAP_V3_SUBGRAPH_URL ||
+      buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey)
+    )
   }
 
-  const config = CHAIN_TO_SUBGRAPH_CONFIG[chain];
+  const config = CHAIN_TO_SUBGRAPH_CONFIG[chain]
   if (!config) {
-    getLogger().warn(`No subgraph configuration found for chain ${chain}, using default subgraph URL`);
-    return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
+    getLogger().warn(
+      `No subgraph configuration found for chain ${chain}, using default subgraph URL`,
+    )
+    return (
+      graphQLConfig.UNISWAP_V3_SUBGRAPH_URL ||
+      buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey)
+    )
   }
 
   // Get the subgraph URL from SUBGRAPH_URLS using the mapped keys
-  let subgraphUrl: string | undefined;
+  let subgraphUrl: string | undefined
 
   if (config.isTestnetNamespace && config.subKey) {
     // Handle testnets.* namespace
-    const testnets = SUBGRAPH_URLS.testnets as Record<string, string>;
-    subgraphUrl = testnets[config.subKey];
+    const testnets = SUBGRAPH_URLS.testnets as Record<string, string>
+    subgraphUrl = testnets[config.subKey]
   } else if (config.subKey) {
     // Handle normal chain.* namespace
-    const chainConfig = SUBGRAPH_URLS[config.key];
+    const chainConfig = SUBGRAPH_URLS[config.key]
     if (chainConfig && typeof chainConfig === 'object') {
-      subgraphUrl = (chainConfig as Record<string, string | undefined>)[config.subKey];
+      subgraphUrl = (chainConfig as Record<string, string | undefined>)[config.subKey]
     }
   }
   // Note: We don't handle direct string URLs as SUBGRAPH_URLS structure doesn't support it
 
   // If URL found and not empty, build URL with API key if needed
   if (subgraphUrl && subgraphUrl.trim() !== '') {
-    return buildSubgraphUrlWithApiKey(subgraphUrl, apiKey);
+    return buildSubgraphUrlWithApiKey(subgraphUrl, apiKey)
   }
 
   // If required but not found, log error and use fallback
   if (config.required) {
-    getLogger().error(`Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`);
-    const fallback = config.fallback || graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet;
-    return buildSubgraphUrlWithApiKey(fallback, apiKey);
+    getLogger().error(
+      `Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`,
+    )
+    const fallback =
+      config.fallback || graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet
+    return buildSubgraphUrlWithApiKey(fallback, apiKey)
   }
 
   // If optional and not found, use configured fallback or default
   if (config.fallback) {
-    getLogger().debug(`Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`);
-    return buildSubgraphUrlWithApiKey(config.fallback, apiKey);
+    getLogger().debug(
+      `Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`,
+    )
+    return buildSubgraphUrlWithApiKey(config.fallback, apiKey)
   }
 
   // Final fallback: use environment variable if set, otherwise use configured default or Ethereum mainnet
-  const fallbackUrl = graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet;
-  const finalUrl = buildSubgraphUrlWithApiKey(fallbackUrl, apiKey);
+  const fallbackUrl = graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet
+  const finalUrl = buildSubgraphUrlWithApiKey(fallbackUrl, apiKey)
 
   // Use debug level for fallback URL (this is expected behavior, not an error)
   // Only log once per chain to avoid spam
   // Use a type-safe global state to track logged chains
-  const fallbackLogKey = `fallback_subgraph_${chain}`;
+  const fallbackLogKey = `fallback_subgraph_${chain}`
   type GlobalFallbackLogState = {
-    __fallbackSubgraphLogged?: Set<string>;
-  };
-  const globalState = globalThis as GlobalFallbackLogState;
-  const loggedChains = globalState.__fallbackSubgraphLogged ?? new Set<string>();
+    __fallbackSubgraphLogged?: Set<string>
+  }
+  const globalState = globalThis as GlobalFallbackLogState
+  const loggedChains = globalState.__fallbackSubgraphLogged ?? new Set<string>()
 
   if (!loggedChains.has(fallbackLogKey)) {
     if (isTestnetChainId(chainId)) {
-      getLogger().debug(`Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`);
+      getLogger().debug(
+        `Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`,
+      )
     } else {
-      getLogger().debug(`Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`);
+      getLogger().debug(
+        `Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`,
+      )
     }
-    loggedChains.add(fallbackLogKey);
-    globalState.__fallbackSubgraphLogged = loggedChains;
+    loggedChains.add(fallbackLogKey)
+    globalState.__fallbackSubgraphLogged = loggedChains
   }
 
-  return finalUrl;
+  return finalUrl
 }
 
 /**
  * Cache for Apollo Clients by chain and protocol version to avoid recreating clients
  */
-const apolloClientCache = new Map<string, ApolloClient<NormalizedCacheObject>>();
+const apolloClientCache = new Map<string, ApolloClient<NormalizedCacheObject>>()
 
 /**
  * Create authentication link for Apollo Client
@@ -426,22 +458,22 @@ const apolloClientCache = new Map<string, ApolloClient<NormalizedCacheObject>>()
 function createAuthLink(subgraphUrl: string) {
   return setContext((_, { headers }) => {
     // Check if API key is already embedded in the URL
-    const urlHasApiKey = !!extractApiKeyFromUrl(subgraphUrl);
-    const token = graphQLConfig.THEGRAPH_API_KEY;
+    const urlHasApiKey = !!extractApiKeyFromUrl(subgraphUrl)
+    const token = graphQLConfig.THEGRAPH_API_KEY
 
     // Only add authorization header if:
     // 1. Token is provided via environment variable, AND
     // 2. API key is NOT already embedded in the URL
     // (If API key is in URL, it's already authenticated)
-    const shouldAddAuth = token && !urlHasApiKey;
+    const shouldAddAuth = token && !urlHasApiKey
 
     return {
       headers: {
         ...headers,
         ...(shouldAddAuth && { authorization: `Bearer ${token}` }),
-      }
-    };
-  });
+      },
+    }
+  })
 }
 
 /**
@@ -459,7 +491,7 @@ function createHttpLinkWithTimeout(uri: string, timeout: number = 30000) {
       // This prevents queries from hanging indefinitely
       signal: AbortSignal.timeout(timeout),
     },
-  });
+  })
 }
 
 /**
@@ -517,7 +549,10 @@ const SUBGRAPH_INMEMORY_CACHE = new InMemoryCache({
   typePolicies: {
     Query: {
       fields: Object.fromEntries(
-        SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE.map((fieldName) => [fieldName, { merge: false as const }]),
+        SUBGRAPH_QUERY_LIST_FIELDS_WITH_REPLACE_MERGE.map((fieldName) => [
+          fieldName,
+          { merge: false as const },
+        ]),
       ),
     },
   },
@@ -536,13 +571,13 @@ const DEFAULT_APOLLO_CLIENT_OPTIONS = {
       errorPolicy: 'all' as const,
     },
   },
-} as const;
+} as const
 
 /**
  * Get subgraph URL for a specific protocol version（与 createChainApolloClient 使用的 URI 一致，供脚本日志等使用）
  */
 export function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: ProtocolVersion): string {
-  const apiKey = graphQLConfig.THEGRAPH_API_KEY;
+  const apiKey = graphQLConfig.THEGRAPH_API_KEY
 
   // For V2, try chain-specific V2 subgraph first, then fallback to global V2 URL or V3 URL
   if (protocolVersion === ProtocolVersionEnum.V2) {
@@ -568,35 +603,35 @@ export function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: Protoco
       [Chain.Solana]: null,
       [Chain.UnknownChain]: null,
       // 测试网已移除: EthereumGoerli, EthereumSepolia, ArbitrumSepolia, BaseSepolia, AstrochainSepolia, MonadTestnet
-    };
+    }
 
     // Handle BNB chain mapping (BSC uses 'bsc' key in SUBGRAPH_URLS.v2)
     // Note: In Chain enum, BSC is represented as 'BNB', so we check for 'BNB' and use 'bsc' key
     if (chain === Chain.Bnb) {
-      const v2Key = 'bsc' as keyof typeof SUBGRAPH_URLS.v2;
+      const v2Key = 'bsc' as keyof typeof SUBGRAPH_URLS.v2
       if (SUBGRAPH_URLS.v2[v2Key]) {
-        return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2[v2Key], apiKey);
+        return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2[v2Key], apiKey)
       }
     }
 
-    const v2Key = chainToV2Key[chain];
+    const v2Key = chainToV2Key[chain]
     if (v2Key && SUBGRAPH_URLS.v2[v2Key]) {
       // Use chain-specific V2 subgraph
-      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2[v2Key], apiKey);
+      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2[v2Key], apiKey)
     }
 
     // Fallback to global V2 URL if configured
     if (graphQLConfig.UNISWAP_V2_SUBGRAPH_URL) {
-      return graphQLConfig.UNISWAP_V2_SUBGRAPH_URL;
+      return graphQLConfig.UNISWAP_V2_SUBGRAPH_URL
     }
 
     // Final fallback: use Ethereum V2 subgraph
     if (SUBGRAPH_URLS.v2.ethereum) {
-      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2.ethereum, apiKey);
+      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v2.ethereum, apiKey)
     }
 
     // Last resort: fallback to V3 URL
-    return getSubgraphUrlForChain(chain);
+    return getSubgraphUrlForChain(chain)
   }
 
   // For V4, try chain-specific V4 subgraph first, then fallback to global V4 URL or V3 URL
@@ -623,30 +658,30 @@ export function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: Protoco
       [Chain.Solana]: null,
       [Chain.UnknownChain]: null,
       // 测试网已移除: EthereumGoerli, EthereumSepolia, ArbitrumSepolia, BaseSepolia, AstrochainSepolia, MonadTestnet
-    };
+    }
 
-    const v4Key = chainToV4Key[chain];
+    const v4Key = chainToV4Key[chain]
     if (v4Key && SUBGRAPH_URLS.v4[v4Key]) {
       // Use chain-specific V4 subgraph
-      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v4[v4Key], apiKey);
+      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v4[v4Key], apiKey)
     }
 
     // Fallback to global V4 URL if configured
     if (graphQLConfig.UNISWAP_V4_SUBGRAPH_URL) {
-      return graphQLConfig.UNISWAP_V4_SUBGRAPH_URL;
+      return graphQLConfig.UNISWAP_V4_SUBGRAPH_URL
     }
 
     // Final fallback: use Ethereum V4 subgraph
     if (SUBGRAPH_URLS.v4.ethereum) {
-      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v4.ethereum, apiKey);
+      return buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.v4.ethereum, apiKey)
     }
 
     // Last resort: fallback to V3 URL
-    return getSubgraphUrlForChain(chain);
+    return getSubgraphUrlForChain(chain)
   }
 
   // For V3 or default, use the chain-specific V3 subgraph URL
-  return getSubgraphUrlForChain(chain);
+  return getSubgraphUrlForChain(chain)
 }
 
 /**
@@ -659,11 +694,17 @@ export function getSubgraphUrlForProtocol(chain: Chain, protocolVersion: Protoco
 export function createChainApolloClient(
   chain: Chain,
   protocolVersion: ProtocolVersion = ProtocolVersionEnum.V3,
-  options?: ChainApolloClientOptions
+  options?: ChainApolloClientOptions,
 ): ApolloClient<NormalizedCacheObject> {
   const defaultTimeout = graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000
-  const queryTimeout = options?.queryTimeout != null && options.queryTimeout > 0 ? options.queryTimeout : defaultTimeout
-  const cacheKey = options?.queryTimeout != null ? `${chain}-${protocolVersion}-${queryTimeout}` : `${chain}-${protocolVersion}`
+  const queryTimeout =
+    options?.queryTimeout != null && options.queryTimeout > 0
+      ? options.queryTimeout
+      : defaultTimeout
+  const cacheKey =
+    options?.queryTimeout != null
+      ? `${chain}-${protocolVersion}-${queryTimeout}`
+      : `${chain}-${protocolVersion}`
 
   const cached = apolloClientCache.get(cacheKey)
   if (cached) {
@@ -681,9 +722,30 @@ export function createChainApolloClient(
 
   apolloClientCache.set(cacheKey, client)
 
-  getLogger().debug(`Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`);
+  getLogger().debug(
+    `Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`,
+  )
 
-  return client;
+  return client
+}
+
+/**
+ * Stop cached subgraph Apollo clients and release HTTP handles (Jest worker teardown / graceful shutdown).
+ */
+export async function shutdownChainApolloClientsForTests(): Promise<void> {
+  for (const client of apolloClientCache.values()) {
+    try {
+      await client.stop()
+    } catch {
+      /* ignore per-client stop */
+    }
+  }
+  apolloClientCache.clear()
+  try {
+    await apolloClient.stop()
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -693,7 +755,7 @@ export function createChainApolloClient(
 export function getChainApolloClient(
   chain: Chain,
   protocolVersion?: ProtocolVersion,
-  options?: ChainApolloClientOptions
+  options?: ChainApolloClientOptions,
 ): ApolloClient<NormalizedCacheObject> {
   return createChainApolloClient(chain, protocolVersion ?? ProtocolVersionEnum.V3, options)
 }
@@ -704,38 +766,43 @@ export function getChainApolloClient(
  * This is a lazy-initialized cache that creates clients on-demand.
  * Use getChainApolloClient() or createChainApolloClient() instead of accessing this directly.
  */
-export const apolloChainClients: Record<Chain, ApolloClient<NormalizedCacheObject>> = new Proxy({} as Record<Chain, ApolloClient<NormalizedCacheObject>>, {
-  get(target, prop: Chain) {
-    if (prop in target) {
-      return target[prop];
-    }
-    // Lazy initialization: create client when accessed
-    const client = createChainApolloClient(prop);
-    target[prop] = client;
-    return client;
+export const apolloChainClients: Record<Chain, ApolloClient<NormalizedCacheObject>> = new Proxy(
+  {} as Record<Chain, ApolloClient<NormalizedCacheObject>>,
+  {
+    get(target, prop: Chain) {
+      if (prop in target) {
+        return target[prop]
+      }
+      // Lazy initialization: create client when accessed
+      const client = createChainApolloClient(prop)
+      target[prop] = client
+      return client
+    },
   },
-});
+)
 
 /**
  * Create default Apollo Client instance (for backward compatibility)
  *
  * Uses the default V3 subgraph URL and shared configuration.
  */
-const defaultQueryTimeout = graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000;
-const defaultHttpLink = createHttpLinkWithTimeout(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL, defaultQueryTimeout);
-const defaultAuthLink = createAuthLink(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL);
+const defaultQueryTimeout = graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000
+const defaultHttpLink = createHttpLinkWithTimeout(
+  graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
+  defaultQueryTimeout,
+)
+const defaultAuthLink = createAuthLink(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL)
 
 const apolloClient = new ApolloClient({
   link: defaultAuthLink.concat(stripEmptyGraphQLErrorsLink).concat(defaultHttpLink),
   ...DEFAULT_APOLLO_CLIENT_OPTIONS,
-});
+})
 
-export default apolloClient;
+export default apolloClient
 
 // 再导出 chainAddresses 的链映射与 getChainId，与 chainAddresses 完全一致（单一数据源）
-export { getChainId, CHAIN_TO_CHAIN_ID, CHAIN_ID_TO_CHAIN }
-export { isValidChainId }
+export { CHAIN_ID_TO_CHAIN, CHAIN_TO_CHAIN_ID, getChainId, isValidChainId }
 
 /** 与 chainApolloClientOptionsFromContext.ts 同源，供仍从 client 入口引用的代码使用 */
-export type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js'
 export { getChainApolloClientOptionsFromContext } from './chainApolloClientOptionsFromContext.js'
+export type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js'

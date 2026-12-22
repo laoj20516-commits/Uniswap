@@ -33,7 +33,14 @@ export function AccountDetails({
         <Text allowFontScaling={allowFontScaling} color="$neutral2" variant="body3">
           {shortenAddress(address)}
         </Text>
-        {chevron && <RotatableChevron color={chevronColor} direction="end" height={iconSize} width={iconSize} />}
+        {chevron && (
+          <RotatableChevron
+            color={chevronColor}
+            direction="end"
+            height={iconSize}
+            width={iconSize}
+          />
+        )}
       </Flex>
     </Flex>
   )

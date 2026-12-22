@@ -1,8 +1,7 @@
-/* eslint-disable complexity */
+ 
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
-import { Address } from 'viem'
 import { Button, Flex, Text } from 'ui/src'
 import { AlertTriangleFilled, Person } from 'ui/src/components/icons'
 import { fonts, spacing } from 'ui/src/theme'
@@ -56,13 +55,16 @@ export function ChangeUnitagModal({
   const [isChangeResponseLoading, setIsChangeResponseLoading] = useState(false)
   const [unitagToCheck, setUnitagToCheck] = useState(unitag)
 
-  const { error: canClaimUnitagNameError, loading: loadingUnitagErrorCheck } = useCanClaimUnitagName(unitagToCheck)
+  const { error: canClaimUnitagNameError, loading: loadingUnitagErrorCheck } =
+    useCanClaimUnitagName(unitagToCheck)
   const { errorCode } = useCanAddressClaimUnitag(address, true)
   const resetUnitagsQueries = useResetUnitagsQueries()
 
   const isUnitagEdited = unitag !== newUnitag
-  const isUnitagInvalid = newUnitag === unitagToCheck && !!canClaimUnitagNameError && !loadingUnitagErrorCheck
-  const isUnitagValid = isUnitagEdited && !canClaimUnitagNameError && !loadingUnitagErrorCheck && !!newUnitag
+  const isUnitagInvalid =
+    newUnitag === unitagToCheck && !!canClaimUnitagNameError && !loadingUnitagErrorCheck
+  const isUnitagValid =
+    isUnitagEdited && !canClaimUnitagNameError && !loadingUnitagErrorCheck && !!newUnitag
   const hasReachedAddressLimit = errorCode === UnitagErrorCodes.AddressLimitReached
   const isSubmitButtonDisabled =
     isCheckingUnitag ||
@@ -171,7 +173,11 @@ export function ChangeUnitagModal({
   return (
     <>
       {showConfirmModal && (
-        <ChangeUnitagConfirmModal unitag={newUnitag} onChangeSubmit={onChangeSubmit} onClose={onCloseConfirmModal} />
+        <ChangeUnitagConfirmModal
+          unitag={newUnitag}
+          onChangeSubmit={onChangeSubmit}
+          onClose={onCloseConfirmModal}
+        />
       )}
       <Modal isDismissible name={ModalName.UnitagsChange} onClose={onClose}>
         {isExtension && <ModalBackButton onBack={onClose} />}
@@ -242,7 +248,13 @@ export function ChangeUnitagModal({
               </Text>
             </Flex>
           ) : (
-            <Flex backgroundColor="$surface2" borderRadius="$rounded16" px="$spacing16" py="$spacing12" width="100%">
+            <Flex
+              backgroundColor="$surface2"
+              borderRadius="$rounded16"
+              px="$spacing16"
+              py="$spacing12"
+              width="100%"
+            >
               <Text color="$neutral2" variant="body3">
                 <Trans
                   components={{ highlight: <Text color="$statusCritical" variant="body3" /> }}
@@ -289,7 +301,13 @@ function ChangeUnitagConfirmModal({
   return (
     <Modal isDismissible name={ModalName.UnitagsChangeConfirm} onClose={onClose}>
       {isExtension && <ModalBackButton onBack={onClose} />}
-      <Flex centered gap="$spacing12" pb="$spacing12" pt={isExtension ? '$spacing24' : '$spacing12'} px="$spacing24">
+      <Flex
+        centered
+        gap="$spacing12"
+        pb="$spacing12"
+        pt={isExtension ? '$spacing24' : '$spacing12'}
+        px="$spacing24"
+      >
         <Flex
           centered
           backgroundColor="$statusCritical2"
@@ -311,11 +329,23 @@ function ChangeUnitagConfirmModal({
         </Flex>
         <Flex row gap="$spacing12" width="100%">
           {isMobileApp && (
-            <Button testID={TestID.Remove} size="large" variant="default" emphasis="secondary" onPress={onClose}>
+            <Button
+              testID={TestID.Remove}
+              size="large"
+              variant="default"
+              emphasis="secondary"
+              onPress={onClose}
+            >
               {t('common.button.back')}
             </Button>
           )}
-          <Button testID={TestID.Remove} size="large" variant="critical" emphasis="secondary" onPress={onChangeSubmit}>
+          <Button
+            testID={TestID.Remove}
+            size="large"
+            variant="critical"
+            emphasis="secondary"
+            onPress={onChangeSubmit}
+          >
             {t('common.button.confirm')}
           </Button>
         </Flex>

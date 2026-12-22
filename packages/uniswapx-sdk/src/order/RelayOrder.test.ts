@@ -26,7 +26,7 @@ describe("RelayOrder", () => {
           endTime: feeEndTime,
         },
       },
-      data
+      data,
     );
   };
 

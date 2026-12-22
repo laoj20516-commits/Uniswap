@@ -1,6 +1,10 @@
 import { default as React } from 'react'
 import { useDispatch } from 'react-redux'
-import { SEARCH_ITEM_ICON_SIZE, SEARCH_ITEM_PX, SEARCH_ITEM_PY } from 'src/components/explore/search/constants'
+import {
+  SEARCH_ITEM_ICON_SIZE,
+  SEARCH_ITEM_PX,
+  SEARCH_ITEM_PY,
+} from 'src/components/explore/search/constants'
 import { getBlockExplorerIcon } from 'src/components/icons/BlockExplorerIcon'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
@@ -49,7 +53,7 @@ export function SearchEtherscanItem({ etherscanResult }: SearchEtherscanItemProp
           <EtherscanIcon size={SEARCH_ITEM_ICON_SIZE} />
           <Text variant="body1">{shortenAddress(address)}</Text>
         </Flex>
-        <Arrow color={colors.neutral2!.val} direction="ne" size={iconSizes.icon24} />
+        <Arrow color={colors.neutral2.val} direction="ne" size={iconSizes.icon24} />
       </Flex>
     </TouchableArea>
   )

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity ^0.8.24;
 
-import {INonfungiblePositionManager} from '@laotl5342/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol';
+import {INonfungiblePositionManager} from '@uniswap/v3-periphery/contracts/interfaces/INonfungiblePositionManager.sol';
 import {IPositionManager} from '@uniswap/v4-periphery/src/interfaces/IPositionManager.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 

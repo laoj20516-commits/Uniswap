@@ -1,7 +1,9 @@
 /* eslint-env node */
 const path = require('path')
 const presetShared = require('../../config/jest-presets/jest/jest-preset-shared')
-const { resolveMobileAppJestCacheDirectory } = require('../../config/jest-presets/jest/mobile-jest-cache-directory.cjs')
+const {
+  resolveMobileAppJestCacheDirectory,
+} = require('../../config/jest-presets/jest/mobile-jest-cache-directory.cjs')
 
 module.exports = {
   ...presetShared,
@@ -10,6 +12,11 @@ module.exports = {
   cacheDirectory: resolveMobileAppJestCacheDirectory(__dirname),
   // Saga / migration suites and Windows transform-cache contention need headroom.
   testTimeout: 60000,
+  fakeTimers: {
+    // React's `act` flushes pending work through `setImmediate`, so faking it deadlocks
+    // `await act(...)` in suites that call `jest.useFakeTimers()` (e.g. `SortButton`).
+    doNotFake: ['setImmediate'],
+  },
   ...(process.platform === 'win32' ? { maxWorkers: '75%' } : {}),
   testEnvironmentOptions: {
     ...presetShared.testEnvironmentOptions,
@@ -53,15 +60,19 @@ module.exports = {
     // Yarn nests `react-redux` under `apps/mobile/node_modules` while `wallet` resolves the hoisted
     // copy — two instances break `Provider` vs `useDispatch` (missing context). Force one graph.
     '^react-redux$': path.join(__dirname, '../../node_modules/react-redux'),
+    // `setUpXHR`'s only `URL` source, requested relatively — see the mock for why the module is replaced
+    // instead of racing RN's `polyfillGlobal` from a setup file.
+    '^\\.\\./Blob/URL$': '<rootDir>/src/test/mocks/react-native-blob-url.cjs',
     // Dedupe Statsig React context (nested `node_modules` can load two copies → Provider noop / useGateValue warns).
     '^@statsig/react-bindings$': path.join(__dirname, '../../node_modules/@statsig/react-bindings'),
     // Before `^utilities/(.*)$` — stable platform flags without touching RN `Platform` at import time.
     '^utilities/src/platform$': '<rootDir>/src/test/mocks/utilities-platform.ts',
-    '^react-native-gesture-handler$': '<rootDir>/src/test/mocks/react-native-gesture-handler.ts',
+    // No local stub: `react-native-gesture-handler/jestSetup.js` (in `setupFiles`) mocks the native
+    // module, so the real JS builders (`Gesture.Tap().withTestId(…)`, `GestureDetector`) stay intact.
     '^expo-blur$': path.join(__dirname, '../../config/build-mocks/expo-blur.web.cjs'),
     '^expo-linear-gradient$': '<rootDir>/src/test/mocks/expo-linear-gradient.ts',
-    // Must precede `^ui/(.*)$` so icons stay mocked locally.
-    '^ui/src/components/icons$': '<rootDir>/src/test/mocks/ui-icons.ts',
+    // Must precede `^ui/(.*)$` so the barrel resolves lazily per icon instead of loading all of them.
+    '^ui/src/components/icons$': '<rootDir>/src/test/mocks/ui-icons.cjs',
     '^uniswap/(.*)$': '<rootDir>/../../packages/uniswap/$1',
     '^utilities/(.*)$': '<rootDir>/../../packages/utilities/$1',
     '^wallet/(.*)$': '<rootDir>/../../packages/wallet/$1',

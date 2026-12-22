@@ -18,8 +18,12 @@ export default function parseNFTMintTransaction(
     return undefined
   }
 
-  const tokenChange = transaction.details.assetChanges?.find((change) => change?.__typename === 'TokenTransfer')
-  const nftChange = transaction.details.assetChanges?.find((change) => change?.__typename === 'NftTransfer')
+  const tokenChange = transaction.details.assetChanges?.find(
+    (change) => change?.__typename === 'TokenTransfer',
+  )
+  const nftChange = transaction.details.assetChanges?.find(
+    (change) => change?.__typename === 'NftTransfer',
+  )
 
   // Mints must include the NFT minted
   if (!nftChange || nftChange.__typename !== 'NftTransfer') {
@@ -47,8 +51,8 @@ export default function parseNFTMintTransaction(
       tokenChange.tokenStandard === 'NATIVE'
         ? buildNativeCurrencyId(chainId)
         : tokenChange.asset?.address
-          ? buildCurrencyId(chainId, tokenChange.asset.address)
-          : undefined
+        ? buildCurrencyId(chainId, tokenChange.asset.address)
+        : undefined
     purchaseCurrencyAmountRaw = deriveCurrencyAmountFromAssetResponse(
       tokenChange.tokenStandard,
       tokenChange.asset.chain,

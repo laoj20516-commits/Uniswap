@@ -1,9 +1,8 @@
 import { ReactNode } from 'react'
-import { Flex, Text, styled } from 'ui/src'
+import { Text, XStack, styled } from 'ui/src'
 import { ChevronLeft } from 'ui/src/components/icons/ChevronLeft'
 
-const Header = styled(Flex, {
-  flexDirection: 'row',
+const Header = styled(XStack, {
   justifyContent: 'flex-start',
   alignItems: 'center',
   gap: '$gap8',

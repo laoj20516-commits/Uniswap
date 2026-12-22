@@ -130,7 +130,11 @@ export const useTransactionActions = ({
         />
       )}
       {showCancelModal && (
-        <Modal hideHandlebar={false} name={ModalName.TransactionActions} onClose={handleCancelModalClose}>
+        <Modal
+          hideHandlebar={false}
+          name={ModalName.TransactionActions}
+          onClose={handleCancelModalClose}
+        >
           {transaction && (
             <CancelConfirmationView
               authTrigger={authTrigger}
@@ -152,7 +156,9 @@ export const useTransactionActions = ({
   }
 }
 
-function useTransactionActionItems(transactionDetails: TransactionDetails): TransactionActionItem[] {
+function useTransactionActionItems(
+  transactionDetails: TransactionDetails,
+): TransactionActionItem[] {
   const { t } = useTranslation()
   const dispatch = useDispatch()
 
@@ -230,7 +236,9 @@ async function openSupportLink(transactionDetails: TransactionDetails): Promise<
       params.append(SupportLinkParams.IssueType, 'uw_transaction_details_page_submission') // Issue type Dropdown
       params.append(SupportLinkParams.TransactionId, transactionDetails.hash ?? 'N/A') // Transaction id
       return openUri(uniswapUrls.helpRequestUrl + '?' + params.toString()).catch((e) =>
-        getLogger().error(e, { tags: { file: 'TransactionActionsModal', function: 'getHelpLink' } }),
+        getLogger().error(e, {
+          tags: { file: 'TransactionActionsModal', function: 'getHelpLink' },
+        }),
       )
   }
 }

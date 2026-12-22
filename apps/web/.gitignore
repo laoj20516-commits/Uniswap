@@ -19,6 +19,7 @@
 /functions/coverage
 /.swc
 /test-results
+/.tmp
 /src/playwright-report
 
 # builds
@@ -27,6 +28,9 @@
 
 # misc
 .DS_Store
+# Windows reserved device name accidentally created as a file (e.g. `> NUL` from wrong cwd)
+/NUL
+/nul
 
 !.env
 
@@ -54,6 +58,7 @@ package-lock.json
 cypress/downloads
 cypress/videos
 cypress/screenshots
+cypress/.tmp
 
 .vercel
 

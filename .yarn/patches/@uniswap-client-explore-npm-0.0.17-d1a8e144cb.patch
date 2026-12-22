@@ -1,0 +1,25 @@
+diff --git a/package.json b/package.json
+index 8ec0cfceb0576ba0bb15a90f195259d4eb539277..fe842fe18b9ccbbdabdcd558a46e58f975886864 100644
+--- a/package.json
++++ b/package.json
+@@ -1,10 +1,11 @@
+ {
+-    "name": "@uniswap/client-explore",
+-    "version": "0.0.17",
+-    "publishConfig": {
+-      "access": "public"
+-    },
+-    "files": [
+-      "dist"
+-    ]
+-  }
++  "name": "@uniswap/client-explore",
++  "version": "0.0.17",
++  "type": "module",
++  "publishConfig": {
++    "access": "public"
++  },
++  "files": [
++    "dist"
++  ]
++}

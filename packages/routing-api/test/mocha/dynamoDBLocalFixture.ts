@@ -4,6 +4,11 @@ import DDBLocal from 'dynamodb-local'
 import net from 'net'
 import { deleteAllTables } from './dbSetup'
 
+// DynamoDB Local spawns `java` without a shell — ensure java.exe is on PATH (Windows).
+require('./ensureJavaOnPath.cjs')
+// Truncated JAR otherwise permanently skips reinstall (dynamodb-local only checks existence).
+require('./ensureDynamoDbLocal.cjs')
+
 process.env.AWS_ACCESS_KEY_ID = 'myaccesskey'
 process.env.AWS_SECRET_ACCESS_KEY = 'mysecretkey'
 

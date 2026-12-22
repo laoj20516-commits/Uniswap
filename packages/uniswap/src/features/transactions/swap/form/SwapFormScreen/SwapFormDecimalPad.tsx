@@ -58,11 +58,11 @@ export function SwapFormDecimalPad({
   decimalPadValueRef,
   onDecimalPadTriggerInputShake,
 }: SwapFormDecimalPadProps): JSX.Element {
-  const areInputPresetsEnabled = useExperimentValueFromLayer<Layers.SwapPage, Experiments.SwapPresets, boolean>(
+  const areInputPresetsEnabled = useExperimentValueFromLayer<
     Layers.SwapPage,
-    SwapPresetsProperties.InputEnabled,
-    false,
-  )
+    Experiments.SwapPresets,
+    boolean
+  >(Layers.SwapPage, SwapPresetsProperties.InputEnabled, false)
 
   const {
     isFiatMode,

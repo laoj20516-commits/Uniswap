@@ -21,7 +21,9 @@ export function createSaga<SagaParams, SagaYieldType, SagaResultType>(
   const wrappedSaga = function* () {
     while (true) {
       try {
-        const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(triggerAction.type)
+        const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(
+          triggerAction.type,
+        )
         getLogger().debug('saga', 'wrappedSaga', `${name} triggered`)
         yield* call(saga, trigger.payload)
       } catch (error) {

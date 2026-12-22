@@ -8,7 +8,8 @@ export const useKeyDown = ({ callback, keys, keyAction, disabled, preventDefault
         const onKeyDown = (event) => {
             const wasAnyKeyPressed = keys.some((key) => event.key === key);
             // Do not prevent default if the target element is an input
-            const targetWasNotAnInput = event.target instanceof HTMLElement && !['input', 'textarea'].includes(event.target?.tagName.toLowerCase());
+            const targetWasNotAnInput = event.target instanceof HTMLElement &&
+                !['input', 'textarea'].includes(event.target?.tagName.toLowerCase());
             const shouldTrigger = wasAnyKeyPressed && (targetWasNotAnInput || shouldTriggerInInput);
             if (shouldTrigger) {
                 if (preventDefault) {

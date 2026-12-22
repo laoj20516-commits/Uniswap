@@ -16,6 +16,7 @@
 import fs from 'fs'
 import path from 'path'
 import { Chain } from '../types/chain.js'
+import { ChainId } from '../types/tradingApi.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
@@ -30,15 +31,9 @@ const BACKUP_FILE = path.join(getBackendWebDir(), 'localTokens.backup.json')
  * @param chainName - Chain name string (e.g., "BASE", "ETHEREUM")
  * @returns ChainId number, or null if chain is not supported
  */
-function getChainIdFromChainName(chainName: string): number | null {
-  // Convert string to Chain enum (uppercase)
+function getChainIdFromChainName(chainName: string): ChainId | null {
   const chain = chainName.toUpperCase() as Chain
-  const chainId = mapGraphqlChainToTradingApiChainId(chain)
-  if (!chainId) {
-    return null
-  }
-  // Convert ChainId enum to number
-  return chainId as unknown as number
+  return mapGraphqlChainToTradingApiChainId(chain)
 }
 
 /**
@@ -150,7 +145,6 @@ async function updateTokenInfo() {
   }
 
   const token = tokens[tokenIndex]
-  const originalToken = JSON.parse(JSON.stringify(token)) // Deep copy for comparison
 
   console.log(`Found token: ${chain}:${lowerAddress}`)
   console.log(`Current info:`)

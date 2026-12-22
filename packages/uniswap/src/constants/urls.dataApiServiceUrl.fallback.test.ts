@@ -7,7 +7,8 @@ describe('uniswapUrls.dataApiServiceUrl (empty override)', () => {
   it('should fall back to the default gateway URL when dataApiServiceUrlOverride is empty', () => {
     let baselineUrl: string
     jest.isolateModules(() => {
-      const { uniswapUrls } = require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
+      const { uniswapUrls } =
+        require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
       baselineUrl = uniswapUrls.dataApiServiceUrl
     })
 
@@ -25,7 +26,8 @@ describe('uniswapUrls.dataApiServiceUrl (empty override)', () => {
         }
       })
 
-      const { uniswapUrls } = require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
+      const { uniswapUrls } =
+        require('uniswap/src/constants/urls') as typeof import('uniswap/src/constants/urls')
 
       expect(uniswapUrls.dataApiServiceUrl).toBe(baselineUrl)
     })

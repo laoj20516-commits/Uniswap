@@ -27,7 +27,9 @@ export function isDelegatedEOA(input: IsDelegatedEOAInput): IsDelegatedEOAOutput
     return { isDelegated: false, delegateTo: null }
   }
 
-  const bytecodeWithoutPrefix = bytecode.startsWith('0x') ? bytecode.slice(2).toLowerCase() : bytecode.toLowerCase()
+  const bytecodeWithoutPrefix = bytecode.startsWith('0x')
+    ? bytecode.slice(2).toLowerCase()
+    : bytecode.toLowerCase()
 
   if (
     bytecodeWithoutPrefix.length !== EIP7702_DELEGATION_CODE_HEX_LEN ||

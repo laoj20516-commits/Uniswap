@@ -35,7 +35,10 @@ export const slice = createSlice({
       sendAnalyticsEvent(SharedEventName.HEARTBEAT)
       state.lastHeartbeat = Date.now()
     },
-    recordBalancesReport: (state, { payload: { totalBalance } }: PayloadAction<{ totalBalance: number }>) => {
+    recordBalancesReport: (
+      state,
+      { payload: { totalBalance } }: PayloadAction<{ totalBalance: number }>,
+    ) => {
       state.lastBalancesReport = Date.now()
       state.lastBalancesReportValue = totalBalance
     },
@@ -83,5 +86,6 @@ export function shouldReportBalances(
   return validAccountInfo && (didWalletGetFunded || balanceReportDue)
 }
 
-export const { recordHeartbeat, recordBalancesReport, recordWalletFunded, setAllowAnalytics } = slice.actions
+export const { recordHeartbeat, recordBalancesReport, recordWalletFunded, setAllowAnalytics } =
+  slice.actions
 export const { reducer: telemetryReducer } = slice

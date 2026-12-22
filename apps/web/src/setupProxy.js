@@ -10,7 +10,6 @@
 // 仅 webpack-dev-server（yarn web start）使用；与 apps/web/functions（Cloudflare Pages）无代码共用。
 // 本地 Node 后端 backend/src/routes/functions 与 functions 目录路径对齐；下列 SSR meta 规则是把对应 GET
 // 转到该后端以注入 og/twitter meta。不需要首屏 meta 时可用 env SETUP_PROXY_SKIP_SSR_META=1 跳过整段 SSR 代理。
-const fs = require('fs')
 const path = require('path')
 const express = require('express')
 const { createProxyMiddleware } = require('http-proxy-middleware')
@@ -23,6 +22,21 @@ const {
   resolveDevGraphqlHttpMountPath,
   reduceWcRelayProxyWsErrorLog,
   resolveWcRelayProxyWsErrorLogOptionsFromEnv,
+  GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS,
+  resolveGithubRawLocalAbsolutePath,
+  resolveWebStaticProxyLocalBypassPathname,
+  shouldFetchGithubRawUpstreamInDev,
+  resolveDevProxyRequestBodyLogFields,
+  resolveDevProxyGraphqlOperationLogFields,
+  resolveDevProxyLogModeFromEnv,
+  formatDevProxyHttpRequestLogLine,
+  formatDevProxyWsUpgradeLogLine,
+  buildDevProxyStartupLogLines,
+  createDevE2eReadyHandler,
+  createDevE2eTraceIngestHandler,
+  recordDevProxyResponseCorrelation,
+  rewriteUnprocessedPublicUrlMiddleware,
+  isNodeDevelopmentEnv,
 } = require('./setupProxy.utils')
 
 /** Same ms as utilities CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS (connect-rpc-long-timeout-ms.json). */
@@ -38,6 +52,24 @@ const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
  * 执行顺序见 apps/web/PROXY_IMPLEMENTATION.md「GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序」。
  */
 function setupProxy(app) {
+  // Client cancelled mid-response (HMR / e2e-ready poll / Apollo abort) — Express otherwise
+  // logs `Error: Request aborted` from response.js onaborted as an unhandled ERROR.
+  app.use((_req, res, next) => {
+    res.on('error', (err) => {
+      if (
+        err &&
+        (err.message === 'Request aborted' ||
+          err.code === 'ECONNRESET' ||
+          err.code === 'EPIPE' ||
+          err.code === 'ERR_STREAM_DESTROYED')
+      ) {
+        return
+      }
+      console.error('[setupProxy] response error', err)
+    })
+    next()
+  })
+
   // ----------------------------------------------------------
   //  后端 base 与浏览器 dev origin（须同源策略：优先 REACT_APP_DOMAIN；否则与 resolveConnectRpcV2Target 对齐）
   // ----------------------------------------------------------
@@ -69,52 +101,103 @@ function setupProxy(app) {
   /** @type {Array<Record<string, unknown>>} */
   const webVitalsSamples = []
 
+  /** @type {import('./setupProxy.utils').DevProxyLogMode} */
+  const devProxyLogMode = resolveDevProxyLogModeFromEnv(process.env)
+  /** 仅链上 JSON-RPC：设后 /api/rpc 走 rpc-stub（如 :4001），其余 /api 仍走 backendOrigin（完整后端 :4000）。 */
+  const devRpcStubUrl = (process.env.REACT_APP_DEV_RPC_STUB_URL || '').trim().replace(/\/$/, '')
+
   /**
-   * Dev-only: same object shape as the GraphQL proxy (`✅ Proxying … request:`).
+   * Dev-only proxy access log. Compact = one line; verbose = object dump; off = silent.
    * @param {string} routeLabel
    * @param {import('http').IncomingMessage & { path?: string, originalUrl?: string }} req
    * @param {string} targetUrl
+   * @param {Record<string, unknown>} [extraFields]
    */
-  function logDevProxyHttpRequestLikeGraphql(routeLabel, req, targetUrl) {
-    if (process.env.NODE_ENV !== 'development') {
+  function logDevProxyHttpRequestLikeGraphql(routeLabel, req, targetUrl, extraFields = {}) {
+    if (!isNodeDevelopmentEnv() || devProxyLogMode === 'off') {
       return
     }
-    console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
-      method: req.method,
-      url: req.url,
-      path: req.path,
-      originalUrl: req.originalUrl,
-      target: targetUrl,
-      contentType: req.headers['content-type'],
-      contentLength: req.headers['content-length'],
-      hasBody: !!req.body,
-      bodyType: typeof req.body,
-    })
+    if (devProxyLogMode === 'verbose') {
+      console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
+        method: req.method,
+        url: req.url,
+        path: req.path,
+        originalUrl: req.originalUrl,
+        target: targetUrl,
+        contentType: req.headers['content-type'],
+        ...resolveDevProxyRequestBodyLogFields(req),
+        ...extraFields,
+      })
+      return
+    }
+    console.log(
+      formatDevProxyHttpRequestLogLine({
+        routeLabel,
+        req,
+        targetUrl,
+        graphqlHttpPath,
+        extraFields,
+      }),
+    )
   }
 
   /**
-   * Dev-only: WebSocket upgrade through proxy (align keys with HTTP proxy log where possible).
+   * Dev-only WebSocket upgrade log.
    * @param {string} routeLabel
    * @param {import('http').IncomingMessage & { path?: string, originalUrl?: string }} req
    * @param {string} targetWsUrl
    */
   function logDevProxyWsUpgradeLikeGraphql(routeLabel, req, targetWsUrl) {
-    if (process.env.NODE_ENV !== 'development') {
+    if (!isNodeDevelopmentEnv() || devProxyLogMode === 'off') {
       return
     }
-    console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
-      method: req.method || 'GET',
-      url: req.url,
-      path: req.path,
-      originalUrl: req.originalUrl,
-      target: targetWsUrl,
-      contentType: req.headers['content-type'],
-      contentLength: req.headers['content-length'],
-      upgrade: req.headers.upgrade,
-      secWebSocketProtocol: req.headers['sec-websocket-protocol'],
-      hasBody: !!req.body,
-      bodyType: typeof req.body,
-    })
+    if (devProxyLogMode === 'verbose') {
+      console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
+        method: req.method || 'GET',
+        url: req.url,
+        path: req.path,
+        originalUrl: req.originalUrl,
+        target: targetWsUrl,
+        upgrade: req.headers.upgrade,
+        secWebSocketProtocol: req.headers['sec-websocket-protocol'],
+      })
+      return
+    }
+    console.log(formatDevProxyWsUpgradeLogLine({ routeLabel, req, targetWsUrl }))
+  }
+
+  /** @param {string} message */
+  function logDevProxyGraphqlAbort(message, meta) {
+    if (!isNodeDevelopmentEnv()) {
+      return
+    }
+    if (devProxyLogMode === 'verbose') {
+      console.warn(`[setupProxy] GraphQL proxy client aborted (slow or cancelled request):`, meta)
+      return
+    }
+    console.warn(`[setupProxy] GraphQL aborted | ${message}`)
+  }
+
+  /** @param {Record<string, unknown>} meta */
+  function logDevProxyGraphqlError(meta) {
+    if (devProxyLogMode === 'verbose') {
+      console.error('[setupProxy] ❌ GraphQL proxy error:', meta)
+      return
+    }
+    console.error(
+      `[setupProxy] GraphQL ERROR | ${meta.code || 'ERR'} ${meta.error || meta.message || 'proxy failed'} | ${meta.method || 'POST'} ${meta.url || graphqlHttpPath}`,
+    )
+  }
+
+  /** @param {Record<string, unknown>} meta */
+  function logDevProxyGraphqlErrorStatus(meta) {
+    if (devProxyLogMode === 'verbose') {
+      console.warn('[setupProxy] ⚠️ GraphQL proxy response with error status:', meta)
+      return
+    }
+    console.warn(
+      `[setupProxy] GraphQL HTTP ${meta.statusCode} | ${meta.method || 'POST'} ${meta.url || graphqlHttpPath}`,
+    )
   }
 
   /**
@@ -181,66 +264,77 @@ function setupProxy(app) {
     return { byMetric: metrics }
   }
 
-  // 添加日志，确认 setupProxy.js 被加载
-  console.log('[setupProxy] ==========================================')
-  console.log('[setupProxy] setupProxy.js loaded successfully')
-  console.log('[setupProxy] Proxy configuration:')
-  console.log('[setupProxy]   - /web/raw.githubusercontent.com/* → 直连 GitHub Raw（token logo；不依赖后端是否提供该静态文件）')
-  console.log('[setupProxy]   - /web/* → backend 静态 apps/web/public/web（与 backend/src/index.ts express.static /web 一致）；本地 public/web 有同名文件时 bypass 直出')
-  console.log('[setupProxy]   - /v1/amplitude-proxy → http://127.0.0.1:4000 (Amplitude 本地 noop)')
-  console.log('[setupProxy]   - /v1/statsig-proxy → http://127.0.0.1:4000 (Statsig 本地后端代理)')
-  console.log(
-    `[setupProxy]   - ${graphqlHttpPath} → backend（HTTP + WebSocket upgrade，WS 经 dev server 同源转发；env REACT_APP_BACKEND_GRAPHQL_PATH / BACKEND_GRAPHQL_PATH）`,
-  )
-  console.log(
-    '[setupProxy]   - /wc-relay → wss://relay.walletconnect.org（WebSocket；同源转发 relay，见 walletConnect.ts）；错误日志节流 env：SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS（默认 10000）、SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL（默认 3）',
-  )
-  console.log(
-    `[setupProxy]   - /wc-relay telemetry summary enabled（window ${wcRelayTelemetrySummaryMs}ms; env SETUP_PROXY_WC_RELAY_TELEMETRY_SUMMARY_MS）`,
-  )
-  console.log('[setupProxy]   - /v2/* (ConnectRPC) → backend（整段转发，与后端「本地 + 未命中转生产」一致）')
-  console.log('[setupProxy]   - development：各 HTTP(S) 代理与 GraphQL 同风格「✅ Proxying … request:」日志')
-  console.log(
-    `[setupProxy]   - /__dev/web-vitals（POST ingest, GET latest + per-metric p50/p75/max; history limit ${webVitalsHistoryLimit} via SETUP_PROXY_WEB_VITALS_HISTORY_LIMIT）`,
-  )
-  console.log(
-    '[setupProxy]   - SSR meta（可 SETUP_PROXY_SKIP_SSR_META=1 关闭）: /explore/tokens|pools/:chain/:address → backend',
-  )
-  console.log('[setupProxy] ==========================================')
+  // Startup summary (compact in Playwright E2E; verbose banner for local yarn start)
+  for (const line of buildDevProxyStartupLogLines({
+    mode: devProxyLogMode,
+    backendOrigin,
+    graphqlHttpPath,
+    devBrowserOrigin,
+    devRpcStubUrl,
+  })) {
+    console.log(line)
+  }
 
   // Parse JSON bodies for dev-only ingest routes (sendBeacon uses Blob + application/json).
   app.use('/__dev', express.json({ limit: '256kb' }))
-
-  // ----------------------------------------------------------
-  //  /web/raw.githubusercontent.com → 直连上游（避免 ERR_SSL 误报场景下仍依赖后端静态镜像）
-  //  须在泛 /web 代理之前注册（更长前缀先匹配）
-  // ----------------------------------------------------------
-  app.use(
-    '/web/raw.githubusercontent.com',
-    createProxyMiddleware({
-      target: 'https://raw.githubusercontent.com',
-      changeOrigin: true,
-      secure: true,
-      logLevel: 'warn',
-      // 跨境/慢网拉 token logo 时默认代理易 504；与 /api 长超时同量级
-      timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
-      proxyTimeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
-      pathRewrite: (pathname) => pathname.replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/',
-      onProxyReq: (proxyReq, req) => {
-        void proxyReq
-        const rawPath = (req.originalUrl || req.url || '').split('?')[0]
-        const rewritten = String(rawPath).replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/'
-        const upstreamPath = rewritten.startsWith('/') ? rewritten : `/${rewritten}`
-        logDevProxyHttpRequestLikeGraphql(
-          '/web/raw.githubusercontent.com',
-          req,
-          `https://raw.githubusercontent.com${upstreamPath}`,
-        )
-      },
-    }),
-  )
+  // Unprocessed index.html resolves %PUBLIC_URL% relative to deep routes → URIError on explore SSR paths.
+  app.use(rewriteUnprocessedPublicUrlMiddleware())
+  // Playwright webServer polls this (not `/`) until backend /health and webpack entry are both ready.
+  app.use('/__dev/e2e-ready', createDevE2eReadyHandler({ backendOrigin, devBrowserOrigin }))
+  app.use('/__dev/e2e-traces', createDevE2eTraceIngestHandler())
 
   const publicWebRoot = resolveAppsWebPublicWebDir()
+
+  // ----------------------------------------------------------
+  //  /web/raw.githubusercontent.com → local mirror first; default skip live GitHub in dev (504 when blocked)
+  //  Opt-in upstream: REACT_APP_FETCH_GITHUB_RAW=1
+  // ----------------------------------------------------------
+  const githubRawUpstreamProxy = createProxyMiddleware({
+    target: 'https://raw.githubusercontent.com',
+    changeOrigin: true,
+    secure: true,
+    logLevel: 'warn',
+    timeout: GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS,
+    proxyTimeout: GITHUB_RAW_ASSET_PROXY_TIMEOUT_MS,
+    pathRewrite: (pathname) => pathname.replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/',
+    onProxyReq: (proxyReq, req) => {
+      void proxyReq
+      const rawPath = (req.originalUrl || req.url || '').split('?')[0]
+      const rewritten = String(rawPath).replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/'
+      const upstreamPath = rewritten.startsWith('/') ? rewritten : `/${rewritten}`
+      logDevProxyHttpRequestLikeGraphql(
+        '/web/raw.githubusercontent.com',
+        req,
+        `https://raw.githubusercontent.com${upstreamPath}`,
+      )
+    },
+    onError: (err, req, res) => {
+      void req
+      if (isNodeDevelopmentEnv()) {
+        console.warn('[setupProxy] /web/raw.githubusercontent.com upstream failed:', err.message)
+      }
+      if (!res.headersSent) {
+        res.status(404).type('text/plain; charset=utf-8').send('Not found')
+      }
+    },
+  })
+
+  app.use('/web/raw.githubusercontent.com', (req, res, next) => {
+    const localAbs = resolveGithubRawLocalAbsolutePath(req.originalUrl || req.url, publicWebRoot)
+    if (localAbs) {
+      res.sendFile(localAbs, (err) => {
+        if (err) {
+          next(err)
+        }
+      })
+      return
+    }
+    if (!shouldFetchGithubRawUpstreamInDev()) {
+      res.status(404).type('text/plain; charset=utf-8').send('Not found')
+      return
+    }
+    githubRawUpstreamProxy(req, res, next)
+  })
 
   // ----------------------------------------------------------
   //  /web → 后端 Express `app.use('/web', express.static(apps/web/public/web))`（与 index.ts 一致）
@@ -254,25 +348,7 @@ function setupProxy(app) {
       logLevel: 'warn',
       pathRewrite: (p) => '/web' + (p || ''),
       secure: false,
-      bypass: (req) => {
-        try {
-          const pathname = (req.url || '').split('?')[0]
-          if (!pathname.startsWith('/web/')) {
-            return false
-          }
-          const rel = pathname.slice('/web/'.length)
-          if (!rel || rel.includes('..')) {
-            return false
-          }
-          const abs = path.join(publicWebRoot, rel)
-          if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-            return pathname
-          }
-        } catch {
-          // ignore
-        }
-        return false
-      },
+      bypass: (req) => resolveWebStaticProxyLocalBypassPathname(req.url, publicWebRoot),
       onProxyReq: (proxyReq, req) => {
         proxyReq.setHeader('Origin', devBrowserOrigin)
         const rest = (req.url || '').split('?')[0]
@@ -305,18 +381,6 @@ function setupProxy(app) {
   //  已实现 RPC 由后端处理；未注册路径由 createConnectRpcProxyMiddleware 转发生产）
   //  必须在 /api 之前注册，避免被 /api 路由匹配
   // ----------------------------------------------------------
-  /** 仅链上 JSON-RPC：设后 /api/rpc 走 rpc-stub（如 :4001），其余 /api 仍走 backendOrigin（完整后端 :4000）。 */
-  const devRpcStubUrl = (process.env.REACT_APP_DEV_RPC_STUB_URL || '').trim().replace(/\/$/, '')
-  console.log('[setupProxy] backend origin (all dev proxies):', backendOrigin)
-  if (devRpcStubUrl) {
-    console.log('[setupProxy] /api/rpc →', devRpcStubUrl, '(rpc-stub；GraphQL/Trading 等仍走主后端)')
-  } else {
-    console.log('[setupProxy] /api/rpc →', backendOrigin, '（未设 REACT_APP_DEV_RPC_STUB_URL 时与主后端同源）')
-  }
-  console.log(
-    `[setupProxy] Tip: 请用 ${devBrowserOrigin} 打开前端（协议须为 http://；勿用 https:// 访问 :${devServerPort}，否则整页资源会报 ERR_SSL_PROTOCOL_ERROR）。与 Origin 一致；勿混用 localhost 与 127.0.0.1。`,
-  )
-
   app.use(
     '/v2',
     createProxyMiddleware({
@@ -337,7 +401,8 @@ function setupProxy(app) {
         const fullPath = (req.originalUrl || `/v2${req.url || ''}`).split('?')[0]
         logDevProxyHttpRequestLikeGraphql('/v2', req, `${backendOrigin}${fullPath}`)
       },
-      onProxyRes: (proxyRes) => {
+      onProxyRes: (proxyRes, req) => {
+        recordDevProxyResponseCorrelation({ routeLabel: '/v2', req, proxyRes })
         proxyRes.headers['access-control-allow-origin'] = '*'
         proxyRes.headers['access-control-allow-methods'] = 'GET, POST, OPTIONS'
         proxyRes.headers['access-control-allow-headers'] =
@@ -370,6 +435,12 @@ function setupProxy(app) {
           pathRewrite: (path) => basePath + (path || ''),
           onProxyReq: (proxyReq, req) => {
             proxyReq.setHeader('Origin', devBrowserOrigin)
+            const blockedPaths = (process.env.BLOCKED_PATHS || '').trim()
+            if (blockedPaths) {
+              proxyReq.setHeader('x-blocked-paths', blockedPaths)
+            }
+            proxyReq.setHeader('x-internal', 'true')
+
             const fullPath = (req.originalUrl || `${basePath}${req.url || ''}`).split('?')[0]
             logDevProxyHttpRequestLikeGraphql(`${basePath} (SSR meta)`, req, `${backendOrigin}${fullPath}`)
           },
@@ -491,6 +562,9 @@ function setupProxy(app) {
     changeOrigin: true,
     ws: true,
     logLevel: 'warn',
+    // tokenProjects + nested feeData/protectionInfo can exceed 30s on cold cache; align with /api + /v2
+    timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+    proxyTimeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
     // upgrade 上 req.url 多为完整 graphql 路径；Express 挂载后内部 HTTP 的 req.url 常为 `''` 或 `/`
     pathFilter: (pathname) => {
       const p = String(pathname || '').split('?')[0]
@@ -506,13 +580,30 @@ function setupProxy(app) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
 
-        logDevProxyHttpRequestLikeGraphql(graphqlHttpPath, req, `${backendOrigin}${graphqlHttpPath}`)
+        logDevProxyHttpRequestLikeGraphql(graphqlHttpPath, req, `${backendOrigin}${graphqlHttpPath}`, {
+          ...resolveDevProxyGraphqlOperationLogFields(req),
+        })
       },
       proxyReqWs: (proxyReq) => {
         proxyReq.setHeader('Origin', devBrowserOrigin)
       },
       error: (err, req, res) => {
-        console.error('[setupProxy] ❌ GraphQL proxy error:', {
+        // Browser/Apollo aborted before a slow backend response finished piping (common on first load).
+        // GET + Upgrade is graphql-ws handshake; client close during HMR/StrictMode remount is expected.
+        if (err.code === 'ECONNABORTED' || err.code === 'ECONNRESET') {
+          const isWsUpgrade = String(req.headers?.upgrade || '').toLowerCase() === 'websocket'
+          if (isWsUpgrade && devProxyLogMode !== 'verbose') {
+            return
+          }
+          logDevProxyGraphqlAbort(`${err.code} ${req.method || 'POST'} ${req.url || graphqlHttpPath}`, {
+            code: err.code,
+            method: req.method,
+            url: req.url,
+            upgrade: req.headers?.upgrade,
+          })
+          return
+        }
+        logDevProxyGraphqlError({
           error: err.message,
           code: err.code,
           method: req.method,
@@ -539,14 +630,15 @@ function setupProxy(app) {
         }
       },
       proxyRes: (proxyRes, req) => {
+        recordDevProxyResponseCorrelation({ routeLabel: graphqlHttpPath, req, proxyRes })
         proxyRes.headers['access-control-allow-origin'] = '*'
         proxyRes.headers['access-control-allow-methods'] = 'GET, POST, OPTIONS'
         proxyRes.headers['access-control-allow-headers'] =
           'Content-Type, Authorization, X-API-Key, _dd-custom-header-graph-ql-operation-name, _dd-custom-header-graph-ql-operation-type'
         proxyRes.headers['access-control-allow-credentials'] = 'true'
 
-        if (process.env.NODE_ENV === 'development' && proxyRes.statusCode >= 400) {
-          console.warn('[setupProxy] ⚠️ GraphQL proxy response with error status:', {
+        if (isNodeDevelopmentEnv() && proxyRes.statusCode >= 400) {
+          logDevProxyGraphqlErrorStatus({
             statusCode: proxyRes.statusCode,
             statusMessage: proxyRes.statusMessage,
             method: req.method,
@@ -828,6 +920,9 @@ function setupProxy(app) {
         const rest = (req.url || '').split('?')[0]
         logDevProxyHttpRequestLikeGraphql('/api/trading', req, `${backendOrigin}/api/trading${rest}`)
       },
+      onProxyRes: (proxyRes, req) => {
+        recordDevProxyResponseCorrelation({ routeLabel: '/api/trading', req, proxyRes })
+      },
     }),
   )
 
@@ -899,40 +994,36 @@ function setupProxy(app) {
         }
       },
       onProxyRes: (proxyRes, req) => {
+        recordDevProxyResponseCorrelation({ routeLabel: '/api', req, proxyRes })
         // 对于图片请求，确保 CORS 头正确设置
         if (req.url.includes('image-proxy')) {
-          console.log('[setupProxy] Image proxy response received:', {
-            status: proxyRes.statusCode,
-            contentType: proxyRes.headers['content-type'],
-            contentLength: proxyRes.headers['content-length'],
-            url: req.url,
-          })
           proxyRes.headers['access-control-allow-origin'] = '*'
           proxyRes.headers['access-control-allow-methods'] = 'GET, OPTIONS'
           proxyRes.headers['access-control-allow-headers'] = 'Content-Type'
 
-          // 处理 304 Not Modified 响应：确保浏览器可以正确使用缓存
-          // 如果返回 304，浏览器应该使用本地缓存，但我们需要确保响应头正确
-          if (proxyRes.statusCode === 304) {
-            console.log('[setupProxy] Image proxy 304 response - browser should use cache')
-            // 304 响应通常不包含 body，浏览器应该使用缓存
-            // 但我们需要确保 CORS 头正确设置
-          }
-
-          // 确保 Content-Type 正确传递
-          if (proxyRes.headers['content-type'] && proxyRes.headers['content-type'].startsWith('image/')) {
-            console.log('[setupProxy] Image proxy response (image type):', {
+          if (devProxyLogMode === 'verbose') {
+            console.log('[setupProxy] Image proxy response:', {
               status: proxyRes.statusCode,
               contentType: proxyRes.headers['content-type'],
               contentLength: proxyRes.headers['content-length'],
-            })
-          } else {
-            // 如果不是图片类型，可能是错误响应
-            console.warn('[setupProxy] Image proxy response (non-image type):', {
-              status: proxyRes.statusCode,
-              contentType: proxyRes.headers['content-type'],
               url: req.url,
             })
+          } else if (
+            devProxyLogMode === 'compact' &&
+            proxyRes.statusCode != null &&
+            proxyRes.statusCode >= 400
+          ) {
+            console.warn(
+              `[setupProxy] Image proxy HTTP ${proxyRes.statusCode} | ${req.url || '/api/image-proxy'} | type=${proxyRes.headers['content-type'] || 'unknown'}`,
+            )
+          } else if (
+            devProxyLogMode === 'compact' &&
+            proxyRes.headers['content-type'] &&
+            !String(proxyRes.headers['content-type']).startsWith('image/')
+          ) {
+            console.warn(
+              `[setupProxy] Image proxy unexpected type | ${req.url || '/api/image-proxy'} | type=${proxyRes.headers['content-type']}`,
+            )
           }
         }
       },
@@ -945,6 +1036,23 @@ function setupProxy(app) {
       },
     }),
   )
+
+  // Last-mile: swallow Express "Request aborted" so webpack-dev-server does not print ERROR stacks.
+  app.use((err, _req, res, next) => {
+    if (
+      err &&
+      (err.message === 'Request aborted' ||
+        err.code === 'ECONNRESET' ||
+        err.code === 'EPIPE' ||
+        err.code === 'ERR_STREAM_DESTROYED')
+    ) {
+      if (!res.headersSent) {
+        res.status(499).end()
+      }
+      return
+    }
+    next(err)
+  })
 }
 
 /** @type {((req: import('http').IncomingMessage, socket: import('stream').Duplex, head: Buffer) => void) | null} */

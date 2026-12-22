@@ -35,7 +35,6 @@ function analyzeDataFormat() {
   console.log(`转换文件: ${converted.length} 笔交易`)
 
   // Analyze original format
-  const originalSample = original[0]
   const originalAnalysis: AnalysisResult = {
     format: 'original',
     schemaCompatibility: 'low',
@@ -48,7 +47,6 @@ function analyzeDataFormat() {
   }
 
   // Analyze converted format
-  const convertedSample = converted[0]
   const convertedAnalysis: AnalysisResult = {
     format: 'converted',
     schemaCompatibility: 'high',

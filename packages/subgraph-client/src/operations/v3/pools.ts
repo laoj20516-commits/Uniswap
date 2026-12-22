@@ -38,6 +38,10 @@ export const GET_TOP_POOLS_QUERY: DocumentNode = gql`
       tick
       token0Price
       token1Price
+      poolDayData(first: 1, orderBy: date, orderDirection: desc) {
+        date
+        volumeUSD
+      }
     }
   }
 `
@@ -76,6 +80,10 @@ export const GET_TOP_POOLS_SIMPLE_QUERY: DocumentNode = gql`
       tick
       token0Price
       token1Price
+      poolDayData(first: 1, orderBy: date, orderDirection: desc) {
+        date
+        volumeUSD
+      }
     }
   }
 `

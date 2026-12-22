@@ -46,7 +46,11 @@ export function currencyIdToGraphQLTokenVariables(currencyId: string): TokenQuer
   }
 }
 
-export function useTokenPartsFragment({ currencyId }: { currencyId: string }): UseFragmentResult<TokenPartsFragment> {
+export function useTokenPartsFragment({
+  currencyId,
+}: {
+  currencyId: string
+}): UseFragmentResult<TokenPartsFragment> {
   return useFragment<TokenPartsFragment>({
     fragment: TokenPartsFragmentDoc,
     fragmentName: 'TokenParts',

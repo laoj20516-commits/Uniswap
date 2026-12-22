@@ -15,7 +15,7 @@ yarn obfuscate
 ### 2. 通过安全包装器运行
 
 ```bash
-node scripts/secure-run.js yarn sync
+yarn secure-run yarn sync
 ```
 
 ### 3. 使用隐私增强配置
@@ -61,8 +61,8 @@ CUSTOM_RPC_URL=http://your-private-node:8545
 ```bash
 # 完整的匿名操作示例
 cp .env.privacy .env
-node scripts/secure-run.js yarn update
-node scripts/secure-run.js yarn sync
+yarn secure-run yarn update
+yarn secure-run yarn sync
 ```
 
 请根据您的具体安全需求调整这些设置。

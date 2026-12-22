@@ -13,7 +13,9 @@ const APPLE_PAY = 'Apple Pay'
 const GOOGLE_PAY = 'Google Pay'
 
 export function transformPaymentMethods(paymentMethods: string[]): string[] {
-  return paymentMethods.filter((pm) => !(pm === APPLE_PAY && isAndroid) && !(pm === GOOGLE_PAY && isIOS))
+  return paymentMethods.filter(
+    (pm) => !(pm === APPLE_PAY && isAndroid) && !(pm === GOOGLE_PAY && isIOS),
+  )
 }
 
 export function getCountryFlagSvgUrl(countryCode: string): string {
@@ -40,7 +42,9 @@ export interface InvalidRequestAmountTooLow extends FORApiError {
   }
 }
 
-export function isInvalidRequestAmountTooLow(error: FORApiError): error is InvalidRequestAmountTooLow {
+export function isInvalidRequestAmountTooLow(
+  error: FORApiError,
+): error is InvalidRequestAmountTooLow {
   const e = error as InvalidRequestAmountTooLow
   return (
     e.data.statusCode === 400 &&
@@ -60,7 +64,9 @@ export interface InvalidRequestAmountTooHigh extends FORApiError {
   }
 }
 
-export function isInvalidRequestAmountTooHigh(error: FORApiError): error is InvalidRequestAmountTooHigh {
+export function isInvalidRequestAmountTooHigh(
+  error: FORApiError,
+): error is InvalidRequestAmountTooHigh {
   const e = error as InvalidRequestAmountTooHigh
   return (
     e.data.statusCode === 400 &&
@@ -94,7 +100,10 @@ export function isFiatOnRampApiError(error: unknown): error is FORApiError {
   return false
 }
 
-export function getOptionalServiceProviderLogo(logos: FORLogo | undefined, isDarkMode: boolean): string | undefined {
+export function getOptionalServiceProviderLogo(
+  logos: FORLogo | undefined,
+  isDarkMode: boolean,
+): string | undefined {
   return isDarkMode ? logos?.darkLogo : logos?.lightLogo
 }
 
@@ -132,7 +141,9 @@ export function selectInitialQuote(quotes: FORQuote[] | undefined): {
   return { quote: undefined, type: undefined }
 }
 
-export function isSupportedFORCurrency(currency: FORCurrencyOrBalance): currency is FiatOnRampCurrency {
+export function isSupportedFORCurrency(
+  currency: FORCurrencyOrBalance,
+): currency is FiatOnRampCurrency {
   return (currency as FiatOnRampCurrency).meldCurrencyCode !== undefined
 }
 
@@ -140,7 +151,9 @@ export function getUnsupportedFORTokensWithBalance(
   supportedCurrencies: FiatOnRampCurrency[],
   balancesById: Record<string, PortfolioBalance> | undefined,
 ): PortfolioBalance[] {
-  const offRampCurrencyIds = supportedCurrencies.map((currency) => currency.currencyInfo?.currencyId)
+  const offRampCurrencyIds = supportedCurrencies.map(
+    (currency) => currency.currencyInfo?.currencyId,
+  )
   return Object.values(balancesById || {}).filter(
     (balance) => !offRampCurrencyIds.includes(balance.currencyInfo.currencyId),
   )

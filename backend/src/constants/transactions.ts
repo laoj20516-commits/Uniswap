@@ -10,13 +10,13 @@
 
 // Slippage tolerances are percentages (e.g. 5 = 5%)
 /** 自动滑点下限 (%) */
-export const MIN_AUTO_SLIPPAGE_TOLERANCE = 0.5
-/** 自动滑点上限 (%) */
-export const MAX_AUTO_SLIPPAGE_TOLERANCE = 5.5
+export { MIN_AUTO_SLIPPAGE_TOLERANCE } from '@uniswap/trading-api-route-types'
+/** 自动滑点上限 (%) — canonical value in `@uniswap/trading-api-route-types`. */
+export { MAX_AUTO_SLIPPAGE_TOLERANCE } from '@uniswap/trading-api-route-types'
 /** 用户自定义滑点上限 (%) */
-export const MAX_CUSTOM_SLIPPAGE_TOLERANCE = 100
+export { MAX_CUSTOM_SLIPPAGE_TOLERANCE } from '@uniswap/trading-api-route-types'
 /** 危险滑点阈值 (%)，超过则前端显示警告 */
-export const SLIPPAGE_CRITICAL_TOLERANCE = 20
+export { SLIPPAGE_CRITICAL_TOLERANCE } from '@uniswap/trading-api-route-types'
 
 // Deadline：与前端一致，业务常量为分钟；API 接收 unix 秒，校验用秒
 /** 默认自定义截止时间（分钟），与前端 DEFAULT_CUSTOM_DEADLINE / misc 默认一致 */
@@ -40,4 +40,4 @@ export const BRIDGE_FILL_DEADLINE_MINUTES = 60
  * 与前端 packages/uniswap/src/features/transactions/swap/utils/routing.ts ACROSS_DAPP_INFO.address 保持一致。
  * See https://docs.across.to/reference/contract-addresses
  */
-export const ACROSS_ETHEREUM_SPOKE_POOL = '0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5' as const
+export { ACROSS_ETHEREUM_SPOKE_POOL } from '@laotl5342/across-contracts/contractEncoding'

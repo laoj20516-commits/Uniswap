@@ -16,12 +16,13 @@ describe('useWebDialogExitComplete', () => {
   it('should fire only after both overlay and content transitionend events when closing', () => {
     const onExitAnimationComplete = jest.fn()
 
-    const { result } = renderHook(({ isOpen }) =>
-      useWebDialogExitComplete({
-        isOpen,
-        enabled: true,
-        onExitAnimationComplete,
-      }),
+    const { result } = renderHook(
+      ({ isOpen }) =>
+        useWebDialogExitComplete({
+          isOpen,
+          enabled: true,
+          onExitAnimationComplete,
+        }),
       { initialProps: { isOpen: false } },
     )
 

@@ -31,9 +31,9 @@ describe('resolveBackendAffixedPath', () => {
   it('should return relative path when loopback backend and page is localhost', () => {
     expect(resolveBackendAffixedPath(path, 'http://localhost:4000', 'localhost')).toBe(path)
     expect(resolveBackendAffixedPath(path, 'http://localhost:4000/', 'localhost')).toBe(path)
-    expect(resolveBackendAffixedPath('/v1/amplitude-proxy', 'https://127.0.0.1:4000', '127.0.0.1')).toBe(
-      '/v1/amplitude-proxy',
-    )
+    expect(
+      resolveBackendAffixedPath('/v1/amplitude-proxy', 'https://127.0.0.1:4000', '127.0.0.1'),
+    ).toBe('/v1/amplitude-proxy')
   })
 
   it('should return absolute URL when loopback backend but no browser localhost page (SSR)', () => {
@@ -42,10 +42,13 @@ describe('resolveBackendAffixedPath', () => {
     )
   })
 
-  it('should return relative path for any browser host when backend is loopback', () => {
+  it('should return absolute URL when loopback backend but page is not localhost (prod host / extension)', () => {
     expect(resolveBackendAffixedPath(path, 'http://localhost:4000', 'app.uniswap.org')).toBe(
-      '/v1/graphql',
+      'http://localhost:4000/v1/graphql',
     )
+    expect(
+      resolveBackendAffixedPath(path, 'http://localhost:4000', 'ceofpnbcmdjbibjjdniemjemmgaibeih'),
+    ).toBe('http://localhost:4000/v1/graphql')
   })
 
   it('should return absolute URL for non-loopback backend', () => {
@@ -53,7 +56,11 @@ describe('resolveBackendAffixedPath', () => {
       'https://api.example.com/v1/graphql',
     )
     expect(
-      resolveBackendAffixedPath('/v2/data.v1.DataApiService', 'https://api.example.com/', 'localhost'),
+      resolveBackendAffixedPath(
+        '/v2/data.v1.DataApiService',
+        'https://api.example.com/',
+        'localhost',
+      ),
     ).toBe('https://api.example.com/v2/data.v1.DataApiService')
   })
 })
@@ -69,18 +76,22 @@ describe('coerceLoopbackBackendUrlToSameOriginPath', () => {
     globalThis.window = {
       location: { hostname: 'localhost', origin: 'http://localhost:3000' },
     } as unknown as Window & typeof globalThis
-    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/v1/amplitude-proxy')).toBe(
+    expect(
+      coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/v1/amplitude-proxy'),
+    ).toBe('/v1/amplitude-proxy')
+    expect(coerceLoopbackBackendUrlToSameOriginPath('/v1/amplitude-proxy')).toBe(
       '/v1/amplitude-proxy',
     )
-    expect(coerceLoopbackBackendUrlToSameOriginPath('/v1/amplitude-proxy')).toBe('/v1/amplitude-proxy')
   })
 
   it('should leave non-loopback targets unchanged on localhost page', () => {
     globalThis.window = {
       location: { hostname: 'localhost', origin: 'http://localhost:3000' },
     } as unknown as Window & typeof globalThis
-    expect(coerceLoopbackBackendUrlToSameOriginPath('https://metrics.interface.gateway.uniswap.org/v1/x')).toBe(
-      'https://metrics.interface.gateway.uniswap.org/v1/x',
-    )
+    expect(
+      coerceLoopbackBackendUrlToSameOriginPath(
+        'https://metrics.interface.gateway.uniswap.org/v1/x',
+      ),
+    ).toBe('https://metrics.interface.gateway.uniswap.org/v1/x')
   })
 })

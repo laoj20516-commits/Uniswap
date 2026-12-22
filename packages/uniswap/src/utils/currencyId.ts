@@ -6,13 +6,13 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
-
 
 export function currencyId(tradeableAsset: TradeableAsset): CurrencyId
 export function currencyId(currency: Currency): CurrencyId
 export function currencyId(currency: Currency | undefined): CurrencyId | undefined
-export function currencyId(currencyOrTradeableAsset: Currency | TradeableAsset | undefined): CurrencyId | undefined {
+export function currencyId(
+  currencyOrTradeableAsset: Currency | TradeableAsset | undefined,
+): CurrencyId | undefined {
   if (!currencyOrTradeableAsset) {
     return undefined
   }
@@ -35,7 +35,7 @@ export function buildCurrencyId(chainId: UniverseChainId, address: string): stri
 export function isCurrencyIdValid(_currencyId: CurrencyId): boolean {
   try {
     const [chainId, address] = _currencyId.split('-')
-    const validAddress = getValidAddress(address)
+    const validAddress = getValidAddress(address, false, false)
     const validChainId = toSupportedChainId(chainId)
     return !!validChainId && !!validAddress
   } catch {
@@ -80,7 +80,10 @@ export function getCurrencyAddressForAnalytics(currency: Currency): string {
   return currency.address
 }
 
-export const isNativeCurrencyAddress = (chainId: UniverseChainId, address: string | null | undefined): boolean => {
+export const isNativeCurrencyAddress = (
+  chainId: UniverseChainId,
+  address: string | null | undefined,
+): boolean => {
   if (!address) {
     return true
   }
@@ -119,7 +122,11 @@ export function currencyIdToGraphQLAddress(_currencyId?: string): string | null 
   }
 
   // backend only expects `null` for the native asset, except Polygon & Celo
-  if (isNativeCurrencyAddress(chainId, address) && !isPolygonChain(chainId) && !isCeloChain(chainId)) {
+  if (
+    isNativeCurrencyAddress(chainId, address) &&
+    !isPolygonChain(chainId) &&
+    !isCeloChain(chainId)
+  ) {
     return null
   }
 

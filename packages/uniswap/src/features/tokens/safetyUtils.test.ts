@@ -52,7 +52,9 @@ describe('getTokenWarningSeverity', () => {
   })
 
   it('should return Low when currencyInfo is defined but safetyInfo is undefined', () => {
-    expect(getTokenWarningSeverity({ ...mockCurrencyInfo, safetyInfo: undefined })).toBe(WarningSeverity.Low)
+    expect(getTokenWarningSeverity({ ...mockCurrencyInfo, safetyInfo: undefined })).toBe(
+      WarningSeverity.Low,
+    )
   })
 
   it('should return Low for non-default token', () => {
@@ -442,7 +444,9 @@ describe('useModalHeaderText', () => {
         tokenSymbol1: 'XYZ',
         shouldHavePluralTreatment: false,
       }),
-    ).toThrow('Should only combine into one plural-languaged modal if BOTH are low or BOTH are blocked')
+    ).toThrow(
+      'Should only combine into one plural-languaged modal if BOTH are low or BOTH are blocked',
+    )
   })
 
   it('returns correct text for blocked tokens with plural treatment', () => {
@@ -518,9 +522,16 @@ describe('useTokenWarningCardText', () => {
     expect(
       useTokenWarningCardText({
         ...mockCurrencyInfo,
-        safetyInfo: { ...mockSafetyInfo, protectionResult: ProtectionResult.Spam, attackType: AttackType.Airdrop },
+        safetyInfo: {
+          ...mockSafetyInfo,
+          protectionResult: ProtectionResult.Spam,
+          attackType: AttackType.Airdrop,
+        },
       }),
-    ).toEqual({ heading: 'token.safety.warning.spam.title', description: 'token.safety.warning.spam.message' })
+    ).toEqual({
+      heading: 'token.safety.warning.spam.title',
+      description: 'token.safety.warning.spam.message',
+    })
   })
 
   it('returns correct text for fee warning with blockaid fees when no fee override or token fees', () => {

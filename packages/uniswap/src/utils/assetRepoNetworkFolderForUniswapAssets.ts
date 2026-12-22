@@ -1,10 +1,12 @@
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
+﻿import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 /**
  * Folder name under `Uniswap/assets` `blockchains/` for token logos.
  * Keep in sync with `assetRepoNetworkName` in `chainInfo.ts` (same string values).
  */
-export function getAssetRepoNetworkFolderForUniswapAssets(chainId: UniverseChainId): string | undefined {
+export function getAssetRepoNetworkFolderForUniswapAssets(
+  chainId: UniverseChainId,
+): string | undefined {
   switch (chainId) {
     case UniverseChainId.Mainnet:
       return 'ethereum'
@@ -20,6 +22,8 @@ export function getAssetRepoNetworkFolderForUniswapAssets(chainId: UniverseChain
       return 'smartchain'
     case UniverseChainId.Celo:
       return 'celo'
+    case UniverseChainId.Monad:
+      return 'monad'
     case UniverseChainId.Optimism:
       return 'optimism'
     case UniverseChainId.Polygon:
@@ -38,7 +42,6 @@ export function getAssetRepoNetworkFolderForUniswapAssets(chainId: UniverseChain
       return 'zora'
     case UniverseChainId.Sepolia:
     case UniverseChainId.UnichainSepolia:
-    case UniverseChainId.MonadTestnet:
       return undefined
     default: {
       const _exhaustive: never = chainId

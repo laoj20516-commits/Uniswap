@@ -1,7 +1,7 @@
 import { BigNumber, ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-import { OrderType } from "../constants";
+import { OrderType } from "../constants.js";
 import {
   CosignedV2DutchOrder,
   CosignedV2DutchOrderInfo,
@@ -9,11 +9,11 @@ import {
   DutchInput,
   DutchOutput,
   UnsignedV2DutchOrder,
-} from "../order";
-import { ValidationInfo } from "../order/validation";
-import { getPermit2, getReactor } from "../utils";
+} from "../order/index.js";
+import { ValidationInfo } from "../order/validation.js";
+import { getPermit2, getReactor } from "../utils/index.js";
 
-import { OrderBuilder } from "./OrderBuilder";
+import { OrderBuilder } from "./OrderBuilder.js";
 
 /**
  * Helper builder for generating dutch limit orders
@@ -22,9 +22,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
   private info: Partial<CosignedV2DutchOrderInfo>;
   private permit2Address: string;
 
-  static fromOrder<O extends UnsignedV2DutchOrder>(
-    order: O
-  ): V2DutchOrderBuilder {
+  static fromOrder<O extends UnsignedV2DutchOrder>(order: O): V2DutchOrderBuilder {
     const builder = new V2DutchOrderBuilder(order.chainId, order.info.reactor)
       .deadline(order.info.deadline)
       .swapper(order.info.swapper)
@@ -53,7 +51,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
   constructor(
     private chainId: number,
     reactorAddress?: string,
-    _permit2Address?: string
+    _permit2Address?: string,
   ) {
     super();
 
@@ -102,7 +100,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
   output(output: DutchOutput): this {
     invariant(
       output.startAmount.gte(output.endAmount),
-      `startAmount must be greater than endAmount: ${output.startAmount.toString()}`
+      `startAmount must be greater than endAmount: ${output.startAmount.toString()}`,
     );
     this.info.outputs?.push(output);
     return this;
@@ -136,19 +134,13 @@ export class V2DutchOrderBuilder extends OrderBuilder {
 
   // ensures that we only change non fee outputs
   nonFeeRecipient(newRecipient: string, feeRecipient?: string): this {
-    invariant(
-      newRecipient !== feeRecipient,
-      `newRecipient must be different from feeRecipient: ${newRecipient}`
-    );
+    invariant(newRecipient !== feeRecipient, `newRecipient must be different from feeRecipient: ${newRecipient}`);
     if (!this.info.outputs) {
       return this;
     }
     this.info.outputs = this.info.outputs.map((output) => {
       // if fee output then pass through
-      if (
-        feeRecipient &&
-        output.recipient.toLowerCase() === feeRecipient.toLowerCase()
-      ) {
+      if (feeRecipient && output.recipient.toLowerCase() === feeRecipient.toLowerCase()) {
         return output;
       }
 
@@ -231,22 +223,17 @@ export class V2DutchOrderBuilder extends OrderBuilder {
   buildPartial(): UnsignedV2DutchOrder {
     invariant(this.info.cosigner !== undefined, "cosigner not set");
     invariant(this.info.input !== undefined, "input not set");
-    invariant(
-      this.info.outputs && this.info.outputs.length > 0,
-      "outputs not set"
-    );
+    invariant(this.info.outputs && this.info.outputs.length > 0, "outputs not set");
     invariant(this.info.input !== undefined, "original input not set");
     invariant(
       !this.orderInfo.deadline ||
-        (this.info.cosignerData &&
-          this.info.cosignerData.decayStartTime <= this.orderInfo.deadline),
-      `if present, decayStartTime must be before or same as deadline: ${this.info.cosignerData?.decayStartTime}`
+        (this.info.cosignerData && this.info.cosignerData.decayStartTime <= this.orderInfo.deadline),
+      `if present, decayStartTime must be before or same as deadline: ${this.info.cosignerData?.decayStartTime}`,
     );
     invariant(
       !this.orderInfo.deadline ||
-        (this.info.cosignerData &&
-          this.info.cosignerData.decayEndTime <= this.orderInfo.deadline),
-      `if present, decayEndTime must be before or same as deadline: ${this.info.cosignerData?.decayEndTime}`
+        (this.info.cosignerData && this.info.cosignerData.decayEndTime <= this.orderInfo.deadline),
+      `if present, decayEndTime must be before or same as deadline: ${this.info.cosignerData?.decayEndTime}`,
     );
 
     return new UnsignedV2DutchOrder(
@@ -256,7 +243,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
         cosigner: this.info.cosigner,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
 
@@ -264,53 +251,35 @@ export class V2DutchOrderBuilder extends OrderBuilder {
     invariant(this.info.cosigner !== undefined, "cosigner not set");
     invariant(this.info.cosignature !== undefined, "cosignature not set");
     invariant(this.info.input !== undefined, "input not set");
-    invariant(
-      this.info.outputs && this.info.outputs.length > 0,
-      "outputs not set"
-    );
+    invariant(this.info.outputs && this.info.outputs.length > 0, "outputs not set");
     invariant(this.info.cosignerData !== undefined, "cosignerData not set");
+    invariant(this.info.cosignerData.decayStartTime !== undefined, "decayStartTime not set");
     invariant(
-      this.info.cosignerData.decayStartTime !== undefined,
-      "decayStartTime not set"
+      this.info.cosignerData.decayEndTime !== undefined || this.orderInfo.deadline !== undefined,
+      "Neither decayEndTime or deadline not set",
     );
+    invariant(this.info.cosignerData.exclusiveFiller !== undefined, "exclusiveFiller not set");
+    invariant(this.info.cosignerData.exclusivityOverrideBps !== undefined, "exclusivityOverrideBps not set");
     invariant(
-      this.info.cosignerData.decayEndTime !== undefined ||
-        this.orderInfo.deadline !== undefined,
-      "Neither decayEndTime or deadline not set"
+      this.info.cosignerData.inputOverride.lte(this.info.input.startAmount),
+      "inputOverride larger than original input",
     );
-    invariant(
-      this.info.cosignerData.exclusiveFiller !== undefined,
-      "exclusiveFiller not set"
-    );
-    invariant(
-      this.info.cosignerData.exclusivityOverrideBps !== undefined,
-      "exclusivityOverrideBps not set"
-    );
-    invariant(
-        this.info.cosignerData.inputOverride.lte(this.info.input.startAmount),
-      "inputOverride larger than original input"
-    );
-    invariant(
-      this.info.cosignerData.outputOverrides.length > 0,
-      "outputOverrides not set"
-    );
+    invariant(this.info.cosignerData.outputOverrides.length > 0, "outputOverrides not set");
     this.info.cosignerData.outputOverrides.forEach((override, idx) => {
       invariant(
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         override.gte(this.info.outputs![idx].startAmount),
-        "outputOverride must be larger than or equal to original output"
+        "outputOverride must be larger than or equal to original output",
       );
     });
     invariant(this.info.input !== undefined, "original input not set");
     invariant(
-      !this.orderInfo.deadline ||
-        this.info.cosignerData.decayStartTime <= this.orderInfo.deadline,
-      `decayStartTime must be before or same as deadline: ${this.info.cosignerData.decayStartTime}`
+      !this.orderInfo.deadline || this.info.cosignerData.decayStartTime <= this.orderInfo.deadline,
+      `decayStartTime must be before or same as deadline: ${this.info.cosignerData.decayStartTime}`,
     );
     invariant(
-      !this.orderInfo.deadline ||
-        this.info.cosignerData.decayEndTime <= this.orderInfo.deadline,
-      `decayEndTime must be before or same as deadline: ${this.info.cosignerData.decayEndTime}`
+      !this.orderInfo.deadline || this.info.cosignerData.decayEndTime <= this.orderInfo.deadline,
+      `decayEndTime must be before or same as deadline: ${this.info.cosignerData.decayEndTime}`,
     );
 
     return new CosignedV2DutchOrder(
@@ -322,7 +291,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
         cosignature: this.info.cosignature,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
 

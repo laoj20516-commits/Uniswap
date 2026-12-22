@@ -1,26 +1,21 @@
 /**
- * Script to generate historical price data from subgraph
+ * Generate historical price data for historicalPrice.json.
  *
- * This script fetches historical price data from subgraph for all tokens in localTokens.json
- * and saves it to historicalPrice.json for use as a fallback data source.
+ * **Production-aligned (default tier C):** when TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED=true,
+ * fetches via official interface GraphQL TokenPrice — same path as runtime
+ * `upstreamTokenPriceGateway` / apps/web TDP charts.
  *
- * Features:
- * - Progress bar display
- * - Incremental updates (only updates missing data)
- * - Configurable batch size, delays, and other settings
- * - Schema capability caching (checks if subgraph supports priceUSD field)
+ * **Legacy fallback:** when upstream is disabled (tier A/B), uses CoinGecko market_chart
+ * (NOT production-aligned; charts may differ from app.uniswap.org).
  *
  * Usage:
- *   npm run generate-historical-price
- *   or
- *   tsx server/src/scripts/generateHistoricalPriceData.ts
+ *   yarn generate:historical-price-data
  */
 
 import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
-import { createChainApolloClient } from '../graphql/client.js'
+import { config as envConfig } from '../config/env.js'
 import { getChainId } from '../graphql/client.js'
 import { Chain } from '../types/chain.js'
 import { HistoryDuration } from '../types/graphql.js'
@@ -28,11 +23,17 @@ import type { LocalTokenDataSource, HistoricalPriceDataPointStructure } from '..
 import { getLogger } from '../utils/logger.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { fetchPriceHistoryFromCoinGecko } from '../graphql/services/tokenMarketService.js'
-import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
-import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
-import { GET_TOKEN_DAY_DATA_QUERY as GET_TOKEN_DAY_DATA_QUERY_V2, GET_TOKEN_DAY_DATA_SIMPLE_QUERY as GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2, GET_TOKEN_EXISTS_QUERY as GET_TOKEN_EXISTS_QUERY_V2, GET_TOKEN_TVL_QUERY as GET_TOKEN_TVL_QUERY_V2 } from '../graphql/queries/tokenQueries.js'
+import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
+import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
-import { mirrorNativeTokenTimeSeriesToWrappedInPlace } from './mirrorHistoricalTokenSeriesNativeToWrapped.js'
+import {
+  assertUpstreamBackfillEnv,
+  defaultUpstreamBackfillDurations,
+  fetchUpstreamHistoricalPointsForToken,
+  saveHistoricalPriceFile,
+  upstreamDurationsForMaxDays,
+} from './historicalPriceUpstreamBackfillCore.js'
+import { getTokenChartWarmupTargets } from '../graphql/services/tokenChartWarmupCatalog.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -41,12 +42,6 @@ try {
 } catch {
   // cli-progress not installed, will use simple logging
 }
-
-/**
- * Cache for subgraph schema capabilities to avoid repeated checks
- * Key: chain name, Value: { supportsPriceUSD: boolean, supportsPriceUSDInDayData: boolean }
- */
-const subgraphSchemaCache = new Map<Chain, { supportsPriceUSD: boolean; supportsPriceUSDInDayData: boolean }>()
 
 /**
  * Track unique errors to avoid logging duplicates
@@ -76,29 +71,6 @@ function warnChainIdMismatchOnce(chain: Chain, rawChainId: number | string | und
   }
 }
 
-/**
- * Check if subgraph supports priceUSD field (cached)
- */
-function getSubgraphSupportsPriceUSD(chain: Chain): boolean | null {
-  const cached = subgraphSchemaCache.get(chain)
-  return cached ? cached.supportsPriceUSD : null
-}
-
-/**
- * Check if subgraph supports priceUSD in tokenDayDatas (cached)
- */
-function getSubgraphSupportsPriceUSDInDayData(chain: Chain): boolean | null {
-  const cached = subgraphSchemaCache.get(chain)
-  return cached ? cached.supportsPriceUSDInDayData : null
-}
-
-/**
- * Cache subgraph schema capabilities
- */
-function setSubgraphSchemaCache(chain: Chain, supportsPriceUSD: boolean, supportsPriceUSDInDayData: boolean): void {
-  subgraphSchemaCache.set(chain, { supportsPriceUSD, supportsPriceUSDInDayData })
-}
-
 // File paths
 const WEB_DATA_DIR = getBackendWebDir()
 const HISTORICAL_PRICE_PATH = path.join(WEB_DATA_DIR, 'historicalPrice.json')
@@ -107,7 +79,6 @@ const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateHistoricalPriceDa
 // Constants
 const SECONDS_PER_DAY = 86400
 const DAYS_PER_WEEK = 7
-const MAX_DAYS_TO_FETCH = 365
 const STALE_DATA_THRESHOLD_DAYS = DAYS_PER_WEEK // Data is considered stale after 1 week
 
 /**
@@ -136,13 +107,6 @@ const DEFAULT_CONFIG: Config = {
  * Historical price data format
  * { "chainId": { "tokenAddress": [HistoricalPriceDataPointStructure] } }
  */
-interface FetchResult {
-  data: HistoricalPriceDataPointStructure[]
-  error?: {
-    type: 'NOT_FOUND' | 'SUBGRAPH_ERROR' | 'NETWORK_ERROR' | 'UNKNOWN'
-    message: string
-  }
-}
 
 /**
  * Load configuration from file or use defaults
@@ -262,420 +226,6 @@ function mergeData(
 }
 
 /**
- * Find token ID in subgraph
- * Returns the token ID format used by the subgraph
- *
- * Note: This function only needs to check if token exists and get its ID.
- * It doesn't need priceUSD, so we prefer GET_TOKEN_EXISTS_QUERY for efficiency.
- * However, we still try GET_TOKEN_TVL_QUERY first to cache schema capabilities.
- */
-async function findTokenId(
-  chainClient: ApolloClient<NormalizedCacheObject>,
-  chainId: number,
-  lowerAddress: string,
-  chain: Chain,
-  tokenAddress: string
-): Promise<{ found: boolean; tokenId?: string; errorType?: string; errorMessage?: string }> {
-  // Check cache first
-  const cachedSupportsPriceUSD = getSubgraphSupportsPriceUSD(chain)
-  const useSimplifiedQuery = cachedSupportsPriceUSD === false
-
-  // First try with GET_TOKEN_TVL_QUERY (includes priceUSD) to cache schema capabilities,
-  // fallback to GET_TOKEN_EXISTS_QUERY if priceUSD is not supported
-  // Note: We don't actually need priceUSD here, but checking helps cache schema info
-  const queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY_V2 : GET_TOKEN_TVL_QUERY_V2
-  let retryWithSimplifiedQuery = false
-
-  try {
-    const result = await chainClient.query<any>({
-      query: queryToUse,
-      variables: { tokenId: lowerAddress },
-      fetchPolicy: 'network-only',
-    })
-
-    // Check for GraphQL errors first
-    if (result.errors && result.errors.length > 0) {
-      const errorMessagesText = result.errors.map(e => e.message).join(' ')
-      if (errorMessagesText.includes('has no field') && errorMessagesText.includes('priceUSD')) {
-        if (cachedSupportsPriceUSD === null) {
-          setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
-        }
-        retryWithSimplifiedQuery = true
-      } else {
-        getLogger().debug(`GraphQL error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessagesText}`)
-        return {
-          found: false,
-          errorType: 'SUBGRAPH_ERROR',
-          errorMessage: `GraphQL error: ${errorMessagesText}`,
-        }
-      }
-    } else if (result.data?.token?.id) {
-      if (cachedSupportsPriceUSD === null) {
-        setSubgraphSchemaCache(chain, true, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in Token`)
-      }
-      getLogger().debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
-      return {
-        found: true,
-        tokenId: result.data.token.id,
-      }
-    }
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    if (errorMessage.includes('has no field') && errorMessage.includes('priceUSD')) {
-      if (cachedSupportsPriceUSD === null) {
-        setSubgraphSchemaCache(chain, false, getSubgraphSupportsPriceUSDInDayData(chain) ?? false)
-        getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in Token`)
-      }
-      retryWithSimplifiedQuery = true
-    } else {
-      getLogger().debug(`Error querying token ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
-      return {
-        found: false,
-        errorType: 'NETWORK_ERROR',
-        errorMessage,
-      }
-    }
-  }
-
-  // Retry with simplified query if needed
-  if (retryWithSimplifiedQuery) {
-    try {
-      getLogger().debug(`Retrying with GET_TOKEN_EXISTS_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-      const result = await chainClient.query({
-        query: GET_TOKEN_EXISTS_QUERY_V2,
-        variables: { tokenId: lowerAddress },
-        fetchPolicy: 'network-only',
-      })
-
-      if (result.errors && result.errors.length > 0) {
-        getLogger().debug(`GraphQL error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${result.errors.map(e => e.message).join('; ')}`)
-        return {
-          found: false,
-          errorType: 'SUBGRAPH_ERROR',
-          errorMessage: `GraphQL error: ${result.errors.map(e => e.message).join('; ')}`,
-        }
-      }
-
-      if (result.data?.token?.id) {
-        getLogger().debug(`Token found (using simplified query) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
-        return {
-          found: true,
-          tokenId: result.data.token.id,
-        }
-      }
-    } catch (error) {
-      getLogger().debug(`Error in simplified query for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${error instanceof Error ? error.message : String(error)}`)
-      return {
-        found: false,
-        errorType: 'NETWORK_ERROR',
-        errorMessage: error instanceof Error ? error.message : String(error),
-      }
-    }
-  }
-
-  getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-  return {
-    found: false,
-    errorType: 'NOT_FOUND',
-    errorMessage: 'Token not found in subgraph',
-  }
-}
-
-/**
- * Fetch historical price data for a token from subgraph
- *
- * This function:
- * 1. Finds the correct token ID format
- * 2. Queries tokenDayDatas from the subgraph
- * 3. Converts the data to HistoricalPriceData format (extracting priceUSD)
- *
- * @param chain - Chain enum value
- * @param tokenAddress - Token contract address
- * @param days - Number of days of historical data to fetch (max 365)
- * @returns Result with data and error information
- */
-async function fetchTokenHistoricalPrice(
-  chain: Chain,
-  tokenAddress: string,
-  days: number
-): Promise<FetchResult> {
-  try {
-    // Skip Solana for now
-    if (chain === ('SOLANA' as Chain)) {
-      return {
-        data: [],
-        error: {
-          type: 'NOT_FOUND',
-          message: 'Solana not supported yet',
-        },
-      }
-    }
-
-    // Normalize address for processing
-    const lowerAddress = chain === ('SOLANA' as Chain) ? tokenAddress : tokenAddress.toLowerCase()
-
-    // Handle native token addresses: convert to wrapped native address for subgraph queries
-    // Native tokens (DEFAULT_NATIVE_ADDRESS, 0x0000..., etc.) don't exist in subgraph, but their wrapped versions do
-    // Example: ETH (DEFAULT_NATIVE_ADDRESS) -> WETH (0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2)
-    const isNative = isNativeTokenAddress(tokenAddress, chain)
-    const queryAddress = isNative ? getPriceFetchAddress(chain, tokenAddress) : lowerAddress
-
-    if (!queryAddress) {
-      return {
-        data: [],
-        error: {
-          type: 'NOT_FOUND',
-          message: `No wrapped native address available for ${chain}`,
-        },
-      }
-    }
-
-    // Use chain-specific Apollo Client
-    const chainClient = createChainApolloClient(chain)
-    const chainId = getChainId(chain)
-
-    // First, find the correct token ID format by querying the token
-    // Use wrapped address for native tokens, original address for others
-    const tokenIdResult = await findTokenId(chainClient, chainId, queryAddress.toLowerCase(), chain, isNative ? queryAddress : tokenAddress)
-    if (!tokenIdResult.found) {
-      const errorType: 'NOT_FOUND' | 'SUBGRAPH_ERROR' | 'NETWORK_ERROR' | 'UNKNOWN' =
-        (tokenIdResult.errorType === 'SUBGRAPH_ERROR' ||
-         tokenIdResult.errorType === 'NETWORK_ERROR' ||
-         tokenIdResult.errorType === 'NOT_FOUND')
-        ? tokenIdResult.errorType
-        : 'NOT_FOUND'
-      return {
-        data: [],
-        error: {
-          type: errorType,
-          message: tokenIdResult.errorMessage || 'Token not found in subgraph',
-        },
-      }
-    }
-    const tokenId = tokenIdResult.tokenId!
-
-    // Now query tokenDayDatas using the correct token ID
-    // Check cache first to avoid repeated schema checks
-    const cachedSupportsPriceUSDInDayData = getSubgraphSupportsPriceUSDInDayData(chain)
-    const useSimpleQuery = cachedSupportsPriceUSDInDayData === false
-
-    // First try with GET_TOKEN_DAY_DATA_QUERY (includes priceUSD), fallback to GET_TOKEN_DAY_DATA_SIMPLE_QUERY if priceUSD is not supported
-    let result: ApolloQueryResult<any> | null = null
-    let dayData: any[] = []
-    let shouldRetryWithSimple = false
-
-    try {
-      result = await chainClient.query<any>({
-        query: useSimpleQuery ? GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2 : GET_TOKEN_DAY_DATA_QUERY_V2,
-        variables: {
-          tokenId,
-          days: Math.min(days, MAX_DAYS_TO_FETCH),
-        },
-        fetchPolicy: 'network-only',
-      })
-      dayData = result.data?.tokenDayDatas || []
-      getLogger().debug(`Query tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      if (errorMessage.includes('has no field') && errorMessage.includes('priceUSD')) {
-        if (cachedSupportsPriceUSDInDayData === null) {
-          setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? false, false)
-          getLogger().debug(`[Schema Cache] Cached: ${chain} does NOT support priceUSD in tokenDayDatas`)
-        }
-        shouldRetryWithSimple = true
-      } else {
-        throw error
-      }
-    }
-
-    // If we need to retry with simplified query (priceUSD not supported), do it now
-    if (shouldRetryWithSimple) {
-      try {
-        if (cachedSupportsPriceUSDInDayData === null) {
-          getLogger().debug(`Retrying tokenDayDatas with GET_TOKEN_DAY_DATA_SIMPLE_QUERY (without priceUSD) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-        }
-        result = await chainClient.query<any>({
-          query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2,
-          variables: {
-            tokenId,
-            days: Math.min(days, MAX_DAYS_TO_FETCH),
-          },
-          fetchPolicy: 'network-only',
-        })
-        dayData = result.data?.tokenDayDatas || []
-        getLogger().debug(`Query tokenDayDatas (simplified) for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... returned ${dayData.length} records`)
-      } catch (retryError) {
-        const errorMessage = retryError instanceof Error ? retryError.message : String(retryError)
-        getLogger().debug(`Retry with simplified query also failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${errorMessage}`)
-        throw retryError
-      }
-    } else if (!useSimpleQuery && dayData.length > 0) {
-      // Cache that this subgraph supports priceUSD in tokenDayDatas if we successfully queried with it
-      if (cachedSupportsPriceUSDInDayData === null) {
-        setSubgraphSchemaCache(chain, getSubgraphSupportsPriceUSD(chain) ?? true, true)
-        getLogger().debug(`[Schema Cache] Cached: ${chain} supports priceUSD in tokenDayDatas`)
-      }
-    }
-
-    if (dayData.length === 0) {
-      return {
-        data: [],
-        error: {
-          type: 'NOT_FOUND',
-          message: 'Token exists but has no historical price data',
-        },
-      }
-    }
-
-    // Convert to historical price format
-    // Note: tokenDayDatas are ordered desc, so we reverse to get chronological order
-    // Create a copy of the array before reversing to avoid modifying the read-only array from Apollo
-    const historicalPrice: HistoricalPriceDataPointStructure[] = [...dayData]
-      .reverse()
-      .map((day: any): HistoricalPriceDataPointStructure | null => {
-        // Extract priceUSD from tokenDayData
-        const priceUSD = day.priceUSD || '0'
-        const price = parseFloat(priceUSD.toString())
-
-        // Normalize day.date to Unix timestamp (seconds) using time-helpers utility
-        // This function automatically detects and converts different timestamp formats:
-        // - Microseconds (> 1e12): divides by 1,000,000
-        // - Milliseconds (> 1e9): divides by 1,000
-        // - Days since epoch (< 1e6): multiplies by SECONDS_PER_DAY
-        // - Seconds: uses as is
-        // GraphQL Int! type is a 32-bit signed integer, max value is 2,147,483,647
-        const timestamp = normalizeTimestampToUnix(day.date, {
-          secondsPerDay: SECONDS_PER_DAY,
-        })
-
-        // If timestamp normalization failed (null), skip this data point
-        if (timestamp === null) {
-          const dateValue = typeof day.date === 'number' ? day.date : parseInt(String(day.date), 10)
-          getLogger().warn(`Failed to normalize timestamp from date ${dateValue} for token ${tokenAddress}, skipping this data point`)
-          return null
-        }
-        return {
-          timestamp,
-          price: !isNaN(price) && isFinite(price) && price > 0 ? price : 0,
-        }
-      })
-      .filter((item): item is HistoricalPriceDataPointStructure => item !== null && item.price > 0) // Filter out null entries and zero prices
-
-    // If no valid prices found, check if we used simplified query (without priceUSD)
-    if (historicalPrice.length === 0) {
-      const usedSimpleQuery = useSimpleQuery || shouldRetryWithSimple
-      if (usedSimpleQuery) {
-        getLogger().debug(`Subgraph for ${chain} (chainId: ${chainId}) does not support priceUSD field in tokenDayDatas. Query returned ${dayData.length} records but no priceUSD data available. Falling back to CoinGecko API (free tier: 30 calls/minute)...`)
-
-        // Fallback to CoinGecko API (free tier: 30 calls/minute, 10,000 calls/month)
-        try {
-          const coinGeckoPriceHistory = await fetchPriceHistoryFromCoinGecko(chain, tokenAddress, HistoryDuration.Max)
-          if (coinGeckoPriceHistory && coinGeckoPriceHistory.length > 0) {
-            // Filter to match requested days
-            const requestedDays = Math.min(days, MAX_DAYS_TO_FETCH)
-            const cutoffTimestamp = getCurrentUnixTimestamp() - (requestedDays * SECONDS_PER_DAY)
-            const filteredHistory = coinGeckoPriceHistory
-              .filter(item => item.timestamp >= cutoffTimestamp)
-              .slice(0, requestedDays) // Limit to requested days
-
-            if (filteredHistory.length > 0) {
-              getLogger().debug(`Successfully fetched ${filteredHistory.length} price data points from CoinGecko for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-              return {
-                data: filteredHistory,
-              }
-            }
-          }
-          getLogger().debug(`CoinGecko API returned no data for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-        } catch (coinGeckoError) {
-          getLogger().debug(`CoinGecko API fallback failed for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...: ${coinGeckoError instanceof Error ? coinGeckoError.message : String(coinGeckoError)}`)
-        }
-
-        return {
-          data: [],
-          error: {
-            type: 'NOT_FOUND',
-            message: 'Subgraph does not support priceUSD field in tokenDayDatas, and CoinGecko fallback failed or returned no data',
-          },
-        }
-      } else {
-        getLogger().debug(`Query returned ${dayData.length} records for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... but all priceUSD values are null, zero, or invalid`)
-        return {
-          data: [],
-          error: {
-            type: 'NOT_FOUND',
-            message: 'Subgraph returned data but all prices are zero or invalid',
-          },
-        }
-      }
-    }
-
-    getLogger().debug(`Successfully extracted ${historicalPrice.length} valid price data points from ${dayData.length} tokenDayDatas for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}...`)
-
-    return {
-      data: historicalPrice,
-    }
-  } catch (error) {
-    const chainId = getChainId(chain)
-    const apolloError = error as any
-
-    if (apolloError?.graphQLErrors || apolloError?.networkError) {
-      const graphQLErrors = apolloError.graphQLErrors?.map((e: any) => e.message || String(e)).join('; ') || ''
-      const networkError = apolloError.networkError ? apolloError.networkError.message || String(apolloError.networkError) : ''
-
-      let errorType: 'NOT_FOUND' | 'SUBGRAPH_ERROR' | 'NETWORK_ERROR' | 'UNKNOWN' = 'UNKNOWN'
-      let errorMessage = apolloError.message || String(error)
-
-      if (apolloError.graphQLErrors && apolloError.graphQLErrors.length > 0) {
-        errorType = 'SUBGRAPH_ERROR'
-        errorMessage = `GraphQL error: ${graphQLErrors}`
-        getLogger().debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-      } else if (apolloError.networkError) {
-        const networkErrorMsg = networkError
-        if (networkErrorMsg.includes('timeout') || networkErrorMsg.includes('ECONNREFUSED') || networkErrorMsg.includes('ENOTFOUND')) {
-          errorType = 'NETWORK_ERROR'
-          errorMessage = `Subgraph unavailable: ${networkErrorMsg}`
-          getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-        } else {
-          errorType = 'NETWORK_ERROR'
-          errorMessage = `Network error: ${networkErrorMsg}`
-          getLogger().debug(`Network error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-        }
-      }
-
-      return {
-        data: [],
-        error: {
-          type: errorType,
-          message: errorMessage,
-        },
-      }
-    } else {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      let errorType: 'NOT_FOUND' | 'SUBGRAPH_ERROR' | 'NETWORK_ERROR' | 'UNKNOWN' = 'UNKNOWN'
-      if (errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('ENOTFOUND')) {
-        errorType = 'NETWORK_ERROR'
-        getLogger().debug(`Subgraph unavailable for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-      } else if (errorMessage.includes('GraphQL') || errorMessage.includes('query')) {
-        errorType = 'SUBGRAPH_ERROR'
-        getLogger().debug(`GraphQL error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-      } else {
-        getLogger().debug(`Error fetching historical price for ${chain} (chainId: ${chainId}):${tokenAddress}: ${errorMessage}`)
-      }
-
-      return {
-        data: [],
-        error: {
-          type: errorType,
-          message: errorMessage,
-        },
-      }
-    }
-  }
-}
-
-/**
  * Calculate statistics
  */
 interface Statistics {
@@ -758,14 +308,54 @@ function logStatistics(stats: Statistics): void {
 /**
  * Main function to generate historical price data
  */
+const UPSTREAM_CHECKPOINT_EVERY = 50
+
 async function generateHistoricalPriceData(): Promise<void> {
-  const config = loadConfig()
+  const scriptConfig = loadConfig()
+  const warmupOnly = process.argv.includes('--warmup-only')
+  const useUpstream =
+    envConfig.tokenMarketUpstream.fallbackEnabled &&
+    Boolean(envConfig.tokenMarketUpstream.graphqlUrl?.trim())
+
+  if (useUpstream) {
+    process.env.TOKEN_MARKET_UPSTREAM_MAX_CONCURRENT = '1'
+    assertUpstreamBackfillEnv()
+    getLogger().info(
+      'Upstream mode: official interface GraphQL TokenPrice (production-aligned with app.uniswap.org)',
+    )
+  } else {
+    getLogger().warn(
+      'Legacy mode: CoinGecko market_chart — NOT production-aligned. ' +
+        'Set TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED=true (tier C / .env.defaults) for official charts.',
+    )
+  }
+
+  const effectiveBatchSize = useUpstream ? 1 : scriptConfig.batchSize
+  const effectiveDelayBetweenBatches = useUpstream
+    ? Math.max(scriptConfig.delayBetweenBatches, 2000)
+    : scriptConfig.delayBetweenBatches
+  // TDP-aligned DAY/WEEK/MONTH; add YEAR only when maxDays requests full-year coverage.
+  const upstreamDurations = useUpstream
+    ? scriptConfig.maxDays >= 365
+      ? [...defaultUpstreamBackfillDurations(), HistoryDuration.Year]
+      : upstreamDurationsForMaxDays(scriptConfig.maxDays)
+    : []
+
   getLogger().info('Starting historical price data generation...')
-  getLogger().info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}`)
+  getLogger().info(
+    `Configuration: batchSize=${effectiveBatchSize}, delay=${effectiveDelayBetweenBatches}ms, incremental=${scriptConfig.incrementalUpdate}, upstream=${useUpstream}, warmupOnly=${warmupOnly}, durations=${upstreamDurations.join(',')}`,
+  )
+
+  if (useUpstream && !scriptConfig.incrementalUpdate) {
+    getLogger().warn(
+      'incrementalUpdate=false will refetch every token (~hours + gateway 429 risk). ' +
+        'Prefer incrementalUpdate=true, --warmup-only, or yarn backfill:historical-price-upstream for TDP tokens.',
+    )
+  }
 
   // Load existing data if incremental update is enabled
-  const existingData = config.incrementalUpdate ? loadExistingData() : {}
-  const historicalPriceData: Record<string, Record<string, HistoricalPriceDataPointStructure[]>> = config.incrementalUpdate ? { ...existingData } : {}
+  const existingData = scriptConfig.incrementalUpdate ? loadExistingData() : {}
+  const historicalPriceData: Record<string, Record<string, HistoricalPriceDataPointStructure[]>> = scriptConfig.incrementalUpdate ? { ...existingData } : {}
 
   // Load local tokens
   const tokens = getLocalTokens()
@@ -774,19 +364,19 @@ async function generateHistoricalPriceData(): Promise<void> {
     process.exit(1)
   }
 
-  // Filter tokens based on config.chains
-  const filteredTokens = tokens.filter((token: LocalTokenDataSource) => {
+  // Filter tokens based on scriptConfig.chains
+  let filteredTokens = tokens.filter((token: LocalTokenDataSource) => {
     if (!token.chain || !token.address) {
       return false
     }
 
-    if (config.chains) {
+    if (scriptConfig.chains) {
       const chain = token.chain as Chain
       const chainId = getCanonicalChainId(chain)
       const chainIdStr = String(chainId)
       const chainName = chain
 
-      const chainConfig = config.chains[chainIdStr] || config.chains[chainName]
+      const chainConfig = scriptConfig.chains[chainIdStr] || scriptConfig.chains[chainName]
       if (chainConfig === false) {
         return false
       }
@@ -798,8 +388,34 @@ async function generateHistoricalPriceData(): Promise<void> {
     return true
   })
 
+  if (warmupOnly && useUpstream) {
+    const warmupAddresses = new Set<string>()
+    const chainsInFilter = new Set(
+      filteredTokens.map((t) => t.chain as Chain).filter(Boolean),
+    )
+    for (const chain of chainsInFilter) {
+      for (const target of getTokenChartWarmupTargets(chain, 40)) {
+        warmupAddresses.add(`${chain}:${target.address.toLowerCase()}`)
+      }
+    }
+    const before = filteredTokens.length
+    const warmupFiltered = filteredTokens.filter((token) => {
+      const chain = token.chain as Chain
+      const address = token.address?.toLowerCase()
+      return chain && address && warmupAddresses.has(`${chain}:${address}`)
+    })
+    getLogger().info(
+      `warmup-only: ${warmupFiltered.length} chart targets (from ${before} filtered tokens)`,
+    )
+    if (warmupFiltered.length === 0) {
+      getLogger().error('No warmup targets matched local tokens — check chain filters in config.')
+      process.exit(1)
+    }
+    filteredTokens = warmupFiltered
+  }
+
   // Filter tokens that need update (incremental mode)
-  let tokensNeedingUpdate = config.incrementalUpdate
+  let tokensNeedingUpdate = scriptConfig.incrementalUpdate
     ? filteredTokens.filter((token: LocalTokenDataSource) => {
         const chain = token.chain as Chain
         const address = token.address
@@ -809,12 +425,12 @@ async function generateHistoricalPriceData(): Promise<void> {
           return false
         }
 
-        return needsUpdate(existingData, chainId, address, config.minDataPointsRequired, chain)
+        return needsUpdate(existingData, chainId, address, scriptConfig.minDataPointsRequired, chain)
       })
     : filteredTokens
 
   // Sort tokens by priority if chains config is provided
-  if (config.chains && tokensNeedingUpdate.length > 0) {
+  if (scriptConfig.chains && tokensNeedingUpdate.length > 0) {
     tokensNeedingUpdate = tokensNeedingUpdate.sort((a: LocalTokenDataSource, b: LocalTokenDataSource) => {
       const chainA = a.chain as Chain
       const chainB = b.chain as Chain
@@ -823,8 +439,8 @@ async function generateHistoricalPriceData(): Promise<void> {
       const chainNameA = chainA
       const chainNameB = chainB
 
-      const configA = config.chains![chainIdA] || config.chains![chainNameA]
-      const configB = config.chains![chainIdB] || config.chains![chainNameB]
+      const configA = scriptConfig.chains![chainIdA] || scriptConfig.chains![chainNameA]
+      const configB = scriptConfig.chains![chainIdB] || scriptConfig.chains![chainNameB]
 
       const priorityA = typeof configA === 'object' && configA.priority !== undefined ? configA.priority : 999
       const priorityB = typeof configB === 'object' && configB.priority !== undefined ? configB.priority : 999
@@ -849,7 +465,7 @@ async function generateHistoricalPriceData(): Promise<void> {
     stop: () => void
   }
   let progressBar: ProgressBar | null = null
-  if (config.progressBar && cliProgress) {
+  if (scriptConfig.progressBar && cliProgress) {
     progressBar = new cliProgress.SingleBar({
       format: 'Progress |{bar}| {percentage}% | {value}/{total} tokens | ETA: {eta}s | {token}',
       barCompleteChar: '\u2588',
@@ -868,12 +484,12 @@ async function generateHistoricalPriceData(): Promise<void> {
   let firstErrorSample: { chain: string; address: string; error: any; errorType: string } | null = null
 
   // Process tokens in batches
-  for (let i = 0; i < tokensNeedingUpdate.length; i += config.batchSize) {
-    const batch = tokensNeedingUpdate.slice(i, i + config.batchSize)
-    const batchNumber = Math.floor(i / config.batchSize) + 1
-    const totalBatches = Math.ceil(tokensNeedingUpdate.length / config.batchSize)
+  for (let i = 0; i < tokensNeedingUpdate.length; i += effectiveBatchSize) {
+    const batch = tokensNeedingUpdate.slice(i, i + effectiveBatchSize)
+    const batchNumber = Math.floor(i / effectiveBatchSize) + 1
+    const totalBatches = Math.ceil(tokensNeedingUpdate.length / effectiveBatchSize)
 
-    if (!config.progressBar || !progressBar) {
+    if (!scriptConfig.progressBar || !progressBar) {
       getLogger().info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} tokens)`)
     }
 
@@ -893,14 +509,30 @@ async function generateHistoricalPriceData(): Promise<void> {
         let fetchError: { type: 'NETWORK_ERROR' | 'UNKNOWN' | 'NOT_FOUND'; message: string } | null = null
 
         try {
-          const result = await fetchPriceHistoryFromCoinGecko(chain, address, HistoryDuration.Day)
-          if (result === null || result.length === 0) {
-            fetchError = {
-              type: 'NOT_FOUND',
-              message: 'No price history data available',
+          if (useUpstream) {
+            const result = await fetchUpstreamHistoricalPointsForToken(chain, address, upstreamDurations, {
+              delayBetweenDurationsMs: 2000,
+              delayAfterRequestMs: 1000,
+              durationRetryDelayMs: 10_000,
+            })
+            if (result.length === 0) {
+              fetchError = {
+                type: 'NOT_FOUND',
+                message: 'No upstream TokenPrice history available',
+              }
+            } else {
+              historicalData = result
             }
           } else {
-            historicalData = result
+            const result = await fetchPriceHistoryFromCoinGecko(chain, address, HistoryDuration.Year)
+            if (result === null || result.length === 0) {
+              fetchError = {
+                type: 'NOT_FOUND',
+                message: 'No price history data available',
+              }
+            } else {
+              historicalData = result
+            }
           }
         } catch (error) {
           fetchError = {
@@ -909,8 +541,8 @@ async function generateHistoricalPriceData(): Promise<void> {
           }
         }
 
-        // Store first error sample for debugging
-        if (fetchError !== null && !firstErrorSample) {
+        // Store first error sample for debugging (skip expected NOT_FOUND on long-tail tokens)
+        if (fetchError !== null && fetchError.type !== 'NOT_FOUND' && !firstErrorSample) {
           firstErrorSample = {
             chain,
             address,
@@ -955,7 +587,7 @@ async function generateHistoricalPriceData(): Promise<void> {
           // This ensures consistency with how the frontend expects native token data
           const isNative = isNativeTokenAddress(address, chain)
           const storageAddress = isNative ? getNativeAddress(chain).toLowerCase() : address.toLowerCase()
-          if (config.incrementalUpdate && existingData[chainIdStr]?.[storageAddress]) {
+          if (scriptConfig.incrementalUpdate && existingData[chainIdStr]?.[storageAddress]) {
             // Merge with existing data
             historicalPriceData[chainIdStr][storageAddress] = mergeData(
               existingData[chainIdStr][storageAddress],
@@ -976,7 +608,7 @@ async function generateHistoricalPriceData(): Promise<void> {
         processedCount++
 
         // Update progress bar
-        if (config.progressBar && progressBar) {
+        if (scriptConfig.progressBar && progressBar) {
           progressBar.update(processedCount, { token: `${chain}:${address.substring(0, 8)}...` })
         }
 
@@ -989,7 +621,7 @@ async function generateHistoricalPriceData(): Promise<void> {
         getLogger().warn(`Error processing token ${token.address}: ${error instanceof Error ? error.message : String(error)}`)
 
         processedCount++
-        if (config.progressBar && progressBar) {
+        if (scriptConfig.progressBar && progressBar) {
           progressBar.update(processedCount, { token: `Error: ${token.address?.substring(0, 8)}...` })
         }
 
@@ -1005,39 +637,31 @@ async function generateHistoricalPriceData(): Promise<void> {
 
     await Promise.all(batchPromises)
 
+    if (useUpstream && updatedCount > 0 && processedCount % UPSTREAM_CHECKPOINT_EVERY === 0) {
+      try {
+        saveHistoricalPriceFile(historicalPriceData, { backupSuffix: `checkpoint-${processedCount}` })
+        getLogger().info(`Checkpoint saved after ${processedCount} tokens (${updatedCount} with data)`)
+      } catch (checkpointError) {
+        getLogger().warn(
+          `Checkpoint save failed: ${checkpointError instanceof Error ? checkpointError.message : String(checkpointError)}`,
+        )
+      }
+    }
+
     // Delay between batches to avoid rate limiting
-    if (i + config.batchSize < tokensNeedingUpdate.length) {
-      await new Promise(resolve => setTimeout(resolve, config.delayBetweenBatches))
+    if (i + effectiveBatchSize < tokensNeedingUpdate.length) {
+      await new Promise(resolve => setTimeout(resolve, effectiveDelayBetweenBatches))
     }
   }
 
   // Stop progress bar
-  if (config.progressBar && progressBar) {
+  if (scriptConfig.progressBar && progressBar) {
     progressBar.stop()
   }
 
   // Save historical price data to file
   try {
-    const dir = path.dirname(HISTORICAL_PRICE_PATH)
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true })
-      getLogger().debug(`Created directory: ${dir}`)
-    }
-
-    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
-      historicalPriceData as unknown as Record<string, Record<string, unknown[]>>,
-    )
-    if (mirrorResult.keysWritten > 0) {
-      getLogger().info(
-        `Mirrored native historical price to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,
-      )
-    }
-
-    fs.writeFileSync(
-      HISTORICAL_PRICE_PATH,
-      JSON.stringify(historicalPriceData, null, 2),
-      'utf-8'
-    )
+    saveHistoricalPriceFile(historicalPriceData, { backupSuffix: useUpstream ? 'upstream' : 'legacy' })
     getLogger().info(`Successfully saved historical price data to ${HISTORICAL_PRICE_PATH}`)
 
     // Calculate statistics

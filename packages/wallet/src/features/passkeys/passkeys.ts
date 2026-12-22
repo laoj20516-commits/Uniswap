@@ -7,5 +7,8 @@ export async function fetchSeedPhrase(passkeyCredential: string): Promise<string
     encryptionKey: publicKeyBase64,
     credential: passkeyCredential,
   })
-  return await Keyring.decryptMnemonicForPasskey(seedPhraseResp.encryptedSeedPhrase, publicKeyBase64)
+  return await Keyring.decryptMnemonicForPasskey(
+    seedPhraseResp.encryptedSeedPhrase,
+    publicKeyBase64,
+  )
 }

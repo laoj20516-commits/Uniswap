@@ -56,11 +56,15 @@
     },
     "uniswap#tradingapi:generate:openapi": {
       "inputs": [
-        "src/data/tradingApi/api.json"
+        "src/data/tradingApi/api.json",
+        "src/data/tradingApi/hand/**",
+        "scripts/generate-openapi-wrapper.cjs",
+        "scripts/restore-tradingapi-hand.cjs"
       ],
       "outputs": [
         "src/data/tradingApi/__generated__/**"
-      ]
+      ],
+      "cache": false
     },
     "uniswap#tradingapi:add-local-types": {
       "inputs": [
@@ -79,7 +83,8 @@
     "uniswap#tradingapi:generate": {
       "dependsOn": [
         "uniswap#tradingapi:add-local-types"
-      ]
+      ],
+      "cache": false
     },
     "uniswap#contracts": {
       "inputs": [
@@ -147,7 +152,9 @@
         ".env.local",
         "scripts/generate-graph-node-config.mjs"
       ],
-      "outputs": ["docker/graph-node-config.toml"],
+      "outputs": [
+        "docker/graph-node-config.toml"
+      ],
       "cache": false
     },
     "@laotl5342/permit2#sync:forge-std": {
@@ -213,6 +220,21 @@
         "^prepare"
       ]
     },
+    "@laotl5342/uniswapx-sdk#typecheck": {
+      "dependsOn": [
+        "^build",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.base.json",
+        "src/**/*.ts",
+        "abis/**/*.json",
+        "abis/**/*.ts"
+      ],
+      "outputs": []
+    },
     "@laotl5342/uniswapx-sdk#build": {
       "inputs": [
         "yarn.lock",
@@ -220,9 +242,7 @@
         "tsup.config.ts",
         "abis/**/*.json",
         "scripts/generate-abis-from-json.mjs",
-        "src/**/*.ts",
-        "patch-common.js",
-        "patch-contracts-js-extensions.js"
+        "src/**/*.ts"
       ],
       "outputs": [
         "dist/**",
@@ -237,10 +257,12 @@
       "inputs": [
         "yarn.lock",
         "package.json",
-        "tsup.config.ts",
-        "tsconfig.json",
         "tsconfig.base.json",
+        "tsconfig.cjs.json",
+        "tsconfig.esm.json",
+        "tsconfig.types.json",
         "scripts/generate-permit2-abi.mjs",
+        "abis/**/*.json",
         "src/**/*.ts",
         "src/**/*.json"
       ],
@@ -248,21 +270,6 @@
         "dist/**"
       ],
       "dependsOn": []
-    },
-    "@uniswap/permit2-sdk#build": {
-      "dependsOn": [
-        "@laotl5342/permit2-sdk#build"
-      ],
-      "inputs": [
-        "yarn.lock",
-        "package.json",
-        "tsup.config.ts",
-        "tsconfig.json",
-        "src/**/*.ts"
-      ],
-      "outputs": [
-        "dist/**"
-      ]
     },
     "@laotl5342/uniswapx-sdk#check:integration-artifact-parity": {
       "dependsOn": [
@@ -294,18 +301,57 @@
         "integration/**"
       ],
       "outputs": [],
-      "env": ["CI", "NODE_OPTIONS"]
+      "env": [
+        "CI",
+        "NODE_OPTIONS"
+      ]
+    },
+    "@laotl5342/router-sdk#build": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/v3-sdk#build",
+        "@laotl5342/v4-sdk#build",
+        "@laotl5342/v2-sdk#build",
+        "@laotl5342/swap-router-contracts#build"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
     },
     "@laotl5342/router-sdk#test": {
       "dependsOn": [
-        "^build",
-        "@laotl5342/router-sdk#build",
+        "^prepare",
+        "@laotl5342/swap-router-contracts#build",
         "@laotl5342/v3-sdk#test:types"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "jest.config.cjs",
+        "src/**/*.ts"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS"
       ]
     },
     "@laotl5342/sdk-core#test": {
-      "dependsOn": ["^prepare"],
-      "env": ["CI", "JEST_FORCE_EXIT"],
+      "dependsOn": [
+        "^prepare"
+      ],
+      "env": [
+        "CI",
+        "JEST_FORCE_EXIT"
+      ],
       "outputs": []
     },
     "@uniswap/v4-periphery#build": {
@@ -334,6 +380,18 @@
         "@uniswap/v4-periphery#build"
       ],
       "cache": false
+    },
+    "@uniswap/v4-periphery#lint": {
+      "inputs": [
+        "package.json",
+        ".eslintrc.cjs",
+        "scripts/**/*.js"
+      ],
+      "outputs": [],
+      "dependsOn": []
+    },
+    "@uniswap/v4-periphery#lint:fix": {
+      "dependsOn": []
     },
     "test:set1": {
       "dependsOn": [
@@ -367,7 +425,7 @@
       "persistent": true,
       "dependsOn": [
         "prepare",
-        "@uniswap/permit2-sdk#build"
+        "@laotl5342/permit2-sdk#build"
       ]
     },
     "watch": {
@@ -381,44 +439,98 @@
     "@laotl5342/v2-core#watch": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build", "build"],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
       "outputs": []
     },
     "@laotl5342/v3-core#watch": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build", "build"],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
       "outputs": []
     },
     "@laotl5342/swap-router-contracts#watch": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build", "build"],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
       "outputs": []
     },
     "@laotl5342/universal-router#watch": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build", "build"],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
       "outputs": []
+    },
+    "@laotl5342/universal-router#sync:mainnet": {
+      "inputs": [
+        "package.json",
+        "scripts/run-sync-mainnet.mjs",
+        "scripts/sync-mainnet-deployed-contracts.mjs",
+        "scripts/sync-mainnet-libs.mjs",
+        "scripts/sync-mainnet-v4-periphery-lib.mjs",
+        "scripts/ur-sync-track.cjs"
+      ],
+      "outputs": [
+        ".ur-sync-track.json",
+        "contracts/**",
+        "lib/**"
+      ],
+      "dependsOn": [],
+      "cache": true
     },
     "@laotl5342/universal-router#compile": {
       "inputs": [
         "contracts/**",
-        "lib/forge-std/**",
+        "lib/**",
+        ".ur-sync-track.json",
         "hardhat.config.cjs",
+        "hardhat.config.cts",
         "remappings.txt",
+        "scripts/run-compile.cjs",
         "scripts/sync-erc20-abi.cjs",
         "scripts/run-typechain.cjs",
-        "package.json"
+        "scripts/sync-mainnet-v4-periphery-lib.mjs",
+        "scripts/optional-forge-build.cjs",
+        "scripts/ensure-sync-track.cjs",
+        "scripts/ur-sync-track.cjs",
+        "package.json",
+        "../../packages/v4-periphery/**"
       ],
       "outputs": [
         "artifacts/**",
         "typechain/**",
         "typechain-types/**",
-        "test/artifacts-stub/ERC20.ts"
+        "test/artifacts-stub/ERC20.ts",
+        "out/**"
       ],
       "dependsOn": [],
+      "cache": true
+    },
+    "@laotl5342/universal-router#forge:build": {
+      "dependsOn": [
+        "compile"
+      ],
+      "inputs": [
+        "foundry.toml",
+        "remappings.txt",
+        "contracts/**",
+        "lib/**",
+        "scripts/optional-forge-build.cjs"
+      ],
+      "outputs": [
+        "out/**"
+      ],
       "cache": true
     },
     "@laotl5342/universal-router#build": {
@@ -427,11 +539,14 @@
         "package.json",
         "src/**/*.ts",
         "contracts/**",
-        "lib/forge-std/**",
+        "lib/**",
         "hardhat.config.cjs",
+        "hardhat.config.cts",
         "remappings.txt",
+        "scripts/run-compile.cjs",
         "scripts/sync-erc20-abi.cjs",
-        "scripts/run-typechain.cjs"
+        "scripts/run-typechain.cjs",
+        "scripts/scan-ur-encoding-paths.mjs"
       ],
       "outputs": [
         "dist/**",
@@ -440,7 +555,1046 @@
         "typechain-types/**",
         "test/artifacts-stub/ERC20.ts"
       ],
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "@laotl5342/universal-router#scan:ur-encoding": {
+      "dependsOn": [
+        "build"
+      ],
+      "inputs": [
+        "package.json",
+        "scripts/scan-ur-encoding-paths.mjs",
+        "src/**/*.ts",
+        "dist/**",
+        ".ur-sync-track.json"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/universal-router#verify:mainnet-bytecode": {
+      "dependsOn": [
+        "compile"
+      ],
+      "inputs": [
+        "package.json",
+        "scripts/compare-mainnet-bytecode.cjs",
+        "scripts/mainnet-universal-router-immutable-references.json",
+        "artifacts/contracts/UniversalRouter.sol/UniversalRouter.json",
+        "out/UniversalRouter.sol/UniversalRouter.json"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "MAINNET_RPC_URL",
+        "FORK_URL"
+      ]
+    },
+    "@laotl5342/universal-router#check:ur-mainnet": {
+      "dependsOn": [
+        "build"
+      ],
+      "inputs": [
+        "package.json",
+        "scripts/compare-mainnet-bytecode.cjs",
+        "scripts/mainnet-universal-router-immutable-references.json",
+        "artifacts/contracts/UniversalRouter.sol/UniversalRouter.json"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "MAINNET_RPC_URL",
+        "FORK_URL"
+      ]
+    },
+    "@laotl5342/universal-router-sdk#build": {
+      "dependsOn": [
+        "@laotl5342/permit2-sdk#build",
+        "@laotl5342/sdk-core#build",
+        "@laotl5342/v3-sdk#build",
+        "@laotl5342/v4-sdk#build",
+        "@laotl5342/router-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig*.json",
+        "src/**/*.ts",
+        "abis/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/universal-router#typecheck": {
+      "dependsOn": [
+        "compile",
+        "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/universal-router-sdk#build",
+        "@laotl5342/router-sdk#build",
+        "^build"
+      ],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "hardhat.config.cjs",
+        "hardhat.config.cts",
+        "hardhat-env.d.ts",
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "test/**/*.json",
+        "typechain/**/*.ts",
+        "artifacts/**/*.json"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/universal-router#test:unit": {
+      "inputs": [
+        "package.json",
+        "jest.config.cjs",
+        "src/**/*.ts",
+        "tsconfig.json"
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "@laotl5342/ethers-lib-utils#build",
+        "@laotl5342/swap-router-contracts#build"
+      ],
+      "cache": true
+    },
+    "@laotl5342/universal-router#test:hardhat": {
+      "dependsOn": [
+        "compile",
+        "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "hardhat.config.cjs",
+        "hardhat.config.cts",
+        "test/**/*.ts",
+        "test/hardhat-test-setup.cjs",
+        "scripts/run-hardhat-tests.cjs",
+        "scripts/ensure-permit2-sdk-dist.cjs",
+        "artifacts/**",
+        "typechain/**",
+        "test/artifacts-stub/ERC20.ts",
+        "../../packages/permit2-sdk/dist/**"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "UPDATE_SNAPSHOT"
+      ]
+    },
+    "@laotl5342/universal-router#test:hardhat:gate": {
+      "dependsOn": [
+        "compile",
+        "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "package.json",
+        "hardhat.config.cjs",
+        "test/smoke.test.ts",
+        "test/integration-tests/CheckOwnership.test.ts",
+        "test/integration-tests/shared/**",
+        "test/hardhat-test-setup.cjs",
+        "scripts/run-hardhat-tests.cjs",
+        "scripts/ensure-permit2-sdk-dist.cjs",
+        "artifacts/**",
+        "typechain/**",
+        "test/artifacts-stub/ERC20.ts",
+        "../../packages/permit2-sdk/dist/**"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "CI"
+      ]
+    },
+    "@laotl5342/universal-router#test": {
+      "dependsOn": [
+        "test:unit",
+        "test:hardhat"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/universal-router#test:all": {
+      "dependsOn": [
+        "test:hardhat",
+        "test:forge"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "UPDATE_SNAPSHOT",
+        "UR_REQUIRE_FORGE",
+        "FOUNDRY_BIN"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:arbitrum": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "ARBITRUM_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:arbitrum-goerli": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "ARBITRUM_GOERLI_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:avalanche": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "AVALANCHE_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:base": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "BASE_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:base-goerli": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "BASE_GOERLI_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:base-sepolia": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "BASE_SEPOLIA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:blast": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "BLAST_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:bsc": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "BSC_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:celo": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "CELO_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:celo-alfajores": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "CELO_ALFAJORES_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:goerli": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "GOERLI_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:ink": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "INK_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:linea": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "LINEA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:mainnet": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "MAINNET_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:monad": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "MONAD_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:op-sepolia": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "OP_SEPOLIA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:optimism": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "OPTIMISM_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:optimism-goerli": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "OPTIMISM_GOERLI_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:polygon": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "POLYGON_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:polygon-mumbai": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "POLYGON_MUMBAI_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:sepolia": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "SEPOLIA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:soneium": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "SONEIUM_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:tempo": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "TEMPO_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:unichain": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "UNICHAIN_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:unichain-sepolia": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "UNICHAIN_SEPOLIA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:worldchain": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "WORLDCHAIN_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:xlayer": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "XLAYER_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:zora": {
+      "inputs": [
+        "script/**",
+        "contracts/**",
+        "lib/**",
+        "foundry.toml",
+        "remappings.txt",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/deploy-chains-shared.cjs"
+      ],
+      "outputs": [
+        "broadcast/**",
+        "deploy-addresses/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/universal-router#forge:build"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY",
+        "ZORA_RPC_URL"
+      ]
+    },
+    "@laotl5342/universal-router#deploy:all": {
+      "dependsOn": [
+        "@laotl5342/universal-router#deploy:arbitrum",
+        "@laotl5342/universal-router#deploy:arbitrum-goerli",
+        "@laotl5342/universal-router#deploy:avalanche",
+        "@laotl5342/universal-router#deploy:base",
+        "@laotl5342/universal-router#deploy:base-goerli",
+        "@laotl5342/universal-router#deploy:base-sepolia",
+        "@laotl5342/universal-router#deploy:blast",
+        "@laotl5342/universal-router#deploy:bsc",
+        "@laotl5342/universal-router#deploy:celo",
+        "@laotl5342/universal-router#deploy:celo-alfajores",
+        "@laotl5342/universal-router#deploy:goerli",
+        "@laotl5342/universal-router#deploy:ink",
+        "@laotl5342/universal-router#deploy:linea",
+        "@laotl5342/universal-router#deploy:mainnet",
+        "@laotl5342/universal-router#deploy:monad",
+        "@laotl5342/universal-router#deploy:op-sepolia",
+        "@laotl5342/universal-router#deploy:optimism",
+        "@laotl5342/universal-router#deploy:optimism-goerli",
+        "@laotl5342/universal-router#deploy:polygon",
+        "@laotl5342/universal-router#deploy:polygon-mumbai",
+        "@laotl5342/universal-router#deploy:sepolia",
+        "@laotl5342/universal-router#deploy:soneium",
+        "@laotl5342/universal-router#deploy:tempo",
+        "@laotl5342/universal-router#deploy:unichain",
+        "@laotl5342/universal-router#deploy:unichain-sepolia",
+        "@laotl5342/universal-router#deploy:worldchain",
+        "@laotl5342/universal-router#deploy:xlayer",
+        "@laotl5342/universal-router#deploy:zora"
+      ],
+      "cache": false,
+      "env": [
+        "PRIVATE_KEY",
+        "DEPLOYER_PRIVATE_KEY",
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "ETHERSCAN_API_KEY"
+      ]
+    },
+    "@laotl5342/universal-router#test:forge": {
+      "dependsOn": [
+        "forge:build"
+      ],
+      "inputs": [
+        "foundry.toml",
+        "remappings.txt",
+        "contracts/**",
+        "lib/**",
+        "test/**/*.sol",
+        "scripts/run-forge.cjs"
+      ],
+      "outputs": [],
+      "cache": false,
+      "env": [
+        "INFURA_API_KEY",
+        "INFURA_KEY",
+        "REACT_APP_INFURA_KEY",
+        "FORK_URL",
+        "FOUNDRY_BIN"
+      ]
     },
     "@laotl5342/v2-core#full-compile": {
       "inputs": [
@@ -506,7 +1660,7 @@
     "@uniswap/interface#build": {
       "dependsOn": [
         "@laotl5342/v2-core#build",
-        "@uniswap/permit2-sdk#build",
+        "@laotl5342/permit2-sdk#build",
         "^build"
       ],
       "inputs": [
@@ -520,8 +1674,7 @@
         "src/**/*.jsx",
         "src/**/*.json",
         "tsconfig.json",
-        "../../packages/permit2-sdk/dist/**",
-        "../../packages/uniswap-permit2-sdk/dist/**"
+        "../../packages/permit2-sdk/dist/**"
       ],
       "outputs": [
         "build/**"
@@ -530,7 +1683,7 @@
     "@uniswap/interface#build:production": {
       "dependsOn": [
         "prepare",
-        "@uniswap/permit2-sdk#build"
+        "@laotl5342/permit2-sdk#build"
       ],
       "inputs": [
         "yarn.lock",
@@ -543,8 +1696,7 @@
         "src/**/*.jsx",
         "src/**/*.json",
         "tsconfig.json",
-        "../../packages/permit2-sdk/dist/**",
-        "../../packages/uniswap-permit2-sdk/dist/**"
+        "../../packages/permit2-sdk/dist/**"
       ],
       "outputs": [
         "build/**"
@@ -553,13 +1705,13 @@
     "@uniswap/interface#test": {
       "dependsOn": [
         "^prepare",
-        "@uniswap/permit2-sdk#build"
+        "@laotl5342/permit2-sdk#build"
       ]
     },
     "@uniswap/interface#typecheck": {
       "dependsOn": [
         "prepare",
-        "@uniswap/permit2-sdk#build",
+        "@laotl5342/permit2-sdk#build",
         "^typecheck",
         "^build"
       ],
@@ -567,8 +1719,7 @@
         "src/**/*.ts",
         "src/**/*.tsx",
         "tsconfig.json",
-        "../../packages/permit2-sdk/dist/**",
-        "../../packages/uniswap-permit2-sdk/dist/**"
+        "../../packages/permit2-sdk/dist/**"
       ],
       "outputs": [
         "../../dist/out-tsc/apps/web/**"
@@ -577,7 +1728,10 @@
     "uniswap#watch": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build", "build"],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
       "outputs": []
     },
     "snapshots": {
@@ -720,6 +1874,8 @@
       "dependsOn": [
         "@laotl5342/v3-periphery#generate-types",
         "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/sdk-core#build",
+        "@laotl5342/v3-sdk#build",
         "prepare"
       ],
       "inputs": [
@@ -734,7 +1890,7 @@
       ],
       "outputs": []
     },
-    "@laotl5342/v3-sdk#build": {
+    "@laotl5342/sdk-core#build": {
       "dependsOn": [
         "^prepare"
       ],
@@ -744,6 +1900,29 @@
         "tsconfig.json",
         "tsup.config.ts",
         "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-sdk#build": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/sdk-core#build",
+        "@laotl5342/v3-periphery#compile",
+        "@laotl5342/v3-staker#compile",
+        "@laotl5342/swap-router-contracts#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts",
+        "../v3-periphery/artifacts/contracts/**/*.json",
+        "../v3-staker/artifacts/contracts/**/*.json",
+        "../swap-router-contracts/artifacts/contracts/**/*.json"
       ],
       "outputs": [
         "dist/**"
@@ -817,6 +1996,8 @@
     "@laotl5342/v3-staker#typecheck": {
       "dependsOn": [
         "compile",
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-periphery#compile",
         "prepare"
       ],
       "inputs": [
@@ -879,6 +2060,44 @@
       ],
       "dependsOn": [
         "^build"
+      ]
+    },
+    "@laotl5342/ethers-lib-utils#build": {
+      "inputs": [
+        "package.json",
+        "tsup.config.ts",
+        "tsconfig.build.json",
+        "src/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "@laotl5342/swap-router-contracts#compile": {
+      "dependsOn": [
+        "@laotl5342/v2-core#compile",
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-periphery#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "artifacts/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/swap-router-contracts#build": {
+      "dependsOn": [
+        "@laotl5342/swap-router-contracts#compile",
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        "artifacts/contracts/**"
       ]
     },
     "uniswap-v2-subgraph#build": {
@@ -1096,6 +2315,96 @@
         "^build"
       ]
     },
+    "@uniswap/interface#cypress:run": {
+      "dependsOn": [
+        "prepare",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "cypress/**",
+        "cypress.config.ts",
+        "hardhat.config.js",
+        "playwright/**",
+        "../../.env.defaults"
+      ],
+      "outputs": [
+        "test-results/cypress/**"
+      ],
+      "cache": false,
+      "env": [
+        "CI",
+        "CYPRESS_SKIP_WEB_SERVER",
+        "CYPRESS_SKIP_BACKEND",
+        "CYPRESS_UPSTREAM_RPC_URL",
+        "CYPRESS_RETRIES",
+        "CYPRESS_HARNESS_TMP",
+        "PORT",
+        "BACKEND_PORT",
+        "ETH_RPC_URL",
+        "MAINNET_RPC_URL",
+        "NODE_OPTIONS"
+      ]
+    },
+    "@uniswap/interface#cypress:test": {
+      "dependsOn": [
+        "prepare",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "cypress/**",
+        "cypress.config.ts",
+        "hardhat.config.js",
+        "playwright/**",
+        "../../.env.defaults"
+      ],
+      "outputs": [
+        "test-results/cypress/**"
+      ],
+      "cache": false,
+      "env": [
+        "CI",
+        "CYPRESS_SKIP_WEB_SERVER",
+        "CYPRESS_SKIP_BACKEND",
+        "CYPRESS_UPSTREAM_RPC_URL",
+        "CYPRESS_RETRIES",
+        "CYPRESS_HARNESS_TMP",
+        "PORT",
+        "BACKEND_PORT",
+        "ETH_RPC_URL",
+        "MAINNET_RPC_URL",
+        "NODE_OPTIONS"
+      ]
+    },
+    "@uniswap/interface#cypress:run:wallet": {
+      "dependsOn": [
+        "prepare",
+        "@laotl5342/permit2-sdk#build"
+      ],
+      "inputs": [
+        "cypress/**",
+        "cypress.config.ts",
+        "hardhat.config.js",
+        "../../.env.defaults"
+      ],
+      "outputs": [
+        "test-results/cypress/**"
+      ],
+      "cache": false,
+      "env": [
+        "CI",
+        "CYPRESS_EDGE_STACK",
+        "CYPRESS_SKIP_WEB_BUILD",
+        "CYPRESS_UPSTREAM_RPC_URL",
+        "CYPRESS_RETRIES",
+        "CYPRESS_HARNESS_TMP",
+        "PORT",
+        "BACKEND_PORT",
+        "WEB_PROXY_PORT",
+        "ETH_RPC_URL",
+        "MAINNET_RPC_URL",
+        "NODE_OPTIONS"
+      ]
+    },
     "storybook:build": {
       "cache": false,
       "dependsOn": [
@@ -1103,6 +2412,18 @@
       ]
     },
     "clean": {
+      "cache": false
+    },
+    "@laotl5342/universal-router#sync:deploy-scripts": {
+      "inputs": [
+        "script/deployParameters/**",
+        "scripts/sync-deploy-scripts.mjs",
+        "scripts/deploy-chains-shared.cjs",
+        "scripts/forge-deploy-chain.cjs",
+        "scripts/forge-deploy-all-chains.cjs",
+        "package.json"
+      ],
+      "outputs": [],
       "cache": false
     }
   }

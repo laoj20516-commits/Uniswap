@@ -1,6 +1,9 @@
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { createJestBootstrappedStatsigClient } from 'uniswap/src/features/gating/sdk/createJestBootstrappedStatsigClient'
-import { StatsigProvider, type StatsigUser } from 'uniswap/src/features/gating/sdk/statsigJestReactBindings'
+import {
+  StatsigProvider,
+  type StatsigUser,
+} from 'uniswap/src/features/gating/sdk/statsigJestReactBindings'
 import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 
 export type StatsigTestProviderProps = {
@@ -34,8 +37,9 @@ export type StatsigTestProviderProps = {
  * `test-utils/StatsigTestProvider.eventLogging.test.tsx`). Some suites still use
  * `jest.mock('uniswap/src/features/gating/hooks')` to stub specific hooks.
  *
- * On unmount, the client runs `shutdown()` so EventLogger intervals and pending flush timers are
- * cleared (cleaner Jest worker exit).
+ * Clients are cached by derived SDK key (production uses one {@link StatsigClient.instance} per key).
+ * Teardown runs via {@link ./test/primeStatsigGatesForUnitTest.resetStatsigUnitTestClient} in Jest
+ * `afterEach`, not on every provider unmount.
  *
  * @example
  * ```tsx
@@ -72,12 +76,6 @@ export function StatsigTestProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- gateKey/userKey/loggingKey serialize inputs
     [gateKey, userKey, loggingKey],
   )
-
-  useEffect(() => {
-    return (): void => {
-      client.shutdown().catch(() => {})
-    }
-  }, [client])
 
   return <StatsigProvider client={client}>{children}</StatsigProvider>
 }

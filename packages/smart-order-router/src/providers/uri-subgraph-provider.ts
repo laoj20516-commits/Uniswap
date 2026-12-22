@@ -27,8 +27,10 @@ export class URISubgraphProvider<TSubgraphPool extends V2SubgraphPool | V3Subgra
 
     await retry(
       async () => {
+        const abortController = new AbortController()
         const timeout = new Timeout()
         const timerPromise = timeout.set(this.timeout).then(() => {
+          abortController.abort()
           throw new Error(`Timed out getting pools from subgraph: ${this.timeout}`)
         })
 
@@ -36,7 +38,10 @@ export class URISubgraphProvider<TSubgraphPool extends V2SubgraphPool | V3Subgra
 
         /* eslint-disable no-useless-catch */
         try {
-          response = await Promise.race([axios.get(this.uri), timerPromise])
+          response = await Promise.race([
+            axios.get(this.uri, { signal: abortController.signal }),
+            timerPromise,
+          ])
         } catch (err) {
           throw err
         } finally {

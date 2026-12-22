@@ -176,5 +176,6 @@ export const getMaybeHoverColor = (nonHoveredColor: ColorValue): ColorTokens => 
     return maybeHoveredColor as ColorTokens
   }
 
-  return nonHoveredColor as unknown as ColorTokens
+  // Non-spore strings / DynamicColor / nullish — same whitelist cast as `validColor` (no `as unknown`).
+  return nonHoveredColor as ColorTokens
 }

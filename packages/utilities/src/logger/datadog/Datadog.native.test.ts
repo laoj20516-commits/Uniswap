@@ -144,7 +144,9 @@ describe('Datadog.native (local observability)', () => {
     )
     store.dispatch({ type: 'INC' })
     expect(
-      getLocalDatadogSnapshot().some((e) => e.type === 'rum_action' && e.name === 'Redux Action: INC'),
+      getLocalDatadogSnapshot().some(
+        (e) => e.type === 'rum_action' && e.name === 'Redux Action: INC',
+      ),
     ).toBe(true)
   })
 })

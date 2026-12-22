@@ -7,10 +7,7 @@ export interface DutchDecayConfig {
   decayEndTime: number;
 }
 
-export function getDecayedAmount(
-  config: DutchDecayConfig,
-  atTime: number = Math.floor(Date.now() / 1000)
-): BigNumber {
+export function getDecayedAmount(config: DutchDecayConfig, atTime: number = Math.floor(Date.now() / 1000)): BigNumber {
   const { startAmount, endAmount, decayStartTime, decayEndTime } = config;
 
   // decay is over, return the ending amount

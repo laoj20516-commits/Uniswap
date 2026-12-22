@@ -1,17 +1,17 @@
-import type { Token as SdkCoreToken } from '@uniswap/sdk-core'
 import { act, waitFor } from '@testing-library/react-native'
-import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
+import type { Token as SdkCoreToken } from '@uniswap/sdk-core'
 import { usePoolSearchResultsToPoolOptions } from 'uniswap/src/components/lists/items/pools/usePoolSearchResultsToPoolOptions'
+import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import type { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
   PoolSearchResultHydrated,
   SearchResultType,
 } from 'uniswap/src/features/search/SearchResult'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { renderHookWithProviders } from 'uniswap/src/test/render'
 import { token } from 'uniswap/src/test/fixtures/gql/assets/tokens'
 import { USDC, WETH } from 'uniswap/src/test/fixtures/lib/sdk'
+import { renderHookWithProviders } from 'uniswap/src/test/render'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 
 async function flushAsyncUpdates(): Promise<void> {
@@ -126,7 +126,10 @@ describe('usePoolSearchResultsToPoolOptions', () => {
     })
 
     expect(hook.result.current.map((o) => o.poolId).sort()).toEqual(
-      ['0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'].sort(),
+      [
+        '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      ].sort(),
     )
   })
 

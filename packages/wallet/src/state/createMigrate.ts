@@ -16,7 +16,11 @@ export function createMigrate(
       const inboundVersion: number = state._persist?.version ?? DEFAULT_VERSION
 
       if (inboundVersion === currentVersion) {
-        getLogger().debug('redux-persist', 'createMigrate', `versions match (${currentVersion}), noop migration`)
+        getLogger().debug(
+          'redux-persist',
+          'createMigrate',
+          `versions match (${currentVersion}), noop migration`,
+        )
         return Promise.resolve(state)
       }
 
@@ -32,12 +36,19 @@ export function createMigrate(
 
       getLogger().debug('redux-persist', 'createMigrate', `migrationKeys: ${migrationKeys}`)
 
-      const migratedState: PersistedState = migrationKeys.reduce((versionState: PersistedState, versionKey) => {
-        getLogger().debug('redux-persist', 'createMigrate', `running migration for versionKey: ${versionKey}`)
-        // Safe non-null assertion because `versionKey` comes from `Object.keys(migrations)`
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        return migrations[versionKey]!(versionState)
-      }, state)
+      const migratedState: PersistedState = migrationKeys.reduce(
+        (versionState: PersistedState, versionKey) => {
+          getLogger().debug(
+            'redux-persist',
+            'createMigrate',
+            `running migration for versionKey: ${versionKey}`,
+          )
+          // Safe non-null assertion because `versionKey` comes from `Object.keys(migrations)`
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          return migrations[versionKey]!(versionState)
+        },
+        state,
+      )
 
       return Promise.resolve(migratedState)
     } catch (error) {

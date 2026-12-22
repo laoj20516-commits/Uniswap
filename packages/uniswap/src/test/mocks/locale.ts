@@ -67,16 +67,24 @@ export function mockFiatConverter({
         placeholder,
       })
     },
-    formatNumberOrString(_: Parameters<LocalizationContextState['formatNumberOrString']>[0]): string {
+    formatNumberOrString(
+      _: Parameters<LocalizationContextState['formatNumberOrString']>[0],
+    ): string {
       throw new Error('Function not implemented.')
     },
-    formatCurrencyAmount(_: Parameters<LocalizationContextState['formatCurrencyAmount']>[0]): string {
+    formatCurrencyAmount(
+      _: Parameters<LocalizationContextState['formatCurrencyAmount']>[0],
+    ): string {
       throw new Error('Function not implemented.')
     },
     formatPercent(_: Maybe<string | number>): string {
       throw new Error('Function not implemented.')
     },
-    addFiatSymbolToNumber(_: { value: Maybe<string | number>; currencyCode: string; currencySymbol: string }): string {
+    addFiatSymbolToNumber(_: {
+      value: Maybe<string | number>
+      currencyCode: string
+      currencySymbol: string
+    }): string {
       throw new Error('Function not implemented.')
     },
   }

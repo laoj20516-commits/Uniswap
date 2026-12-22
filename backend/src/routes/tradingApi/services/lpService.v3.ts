@@ -12,6 +12,7 @@ import { FeeAmount } from '@laotl5342/v3-sdk'
 import { Pool, Position, NonfungiblePositionManager } from '@laotl5342/v3-sdk'
 import { getNPMAddress } from '../config/lpServiceConfig.js'
 import { CurrencyAmount } from '@laotl5342/sdk-core'
+import { resolveLpDepositAmounts } from './resolveLpDepositAmounts.js'
 import type {
   CreateLPPositionRequest,
   CreateLPPositionResponse,
@@ -97,17 +98,6 @@ function mapFeeToFeeAmount(fee?: number): FeeAmount {
   return FeeAmount.HIGH
 }
 
-function parseAmount(amount: string | { amount?: string } | undefined): string {
-  if (amount == null) {return '0'}
-  const s = typeof amount === 'string' ? amount : amount?.amount
-  if (!s || s === '0') {return '0'}
-  try {
-    return String(BigInt(s))
-  } catch {
-    return '0'
-  }
-}
-
 function isZeroAmount(amount: string): boolean {
   return !amount || amount === '0'
 }
@@ -138,8 +128,7 @@ export async function createLPPositionV3(
     throw new LPNotImplementedError('INVALID_REQUEST', 'tickLower must be less than tickUpper')
   }
 
-  const amount0Raw = parseAmount((request.amount0 as { amount?: string })?.amount ?? (request.amount0 as string))
-  const amount1Raw = parseAmount((request.amount1 as { amount?: string })?.amount ?? (request.amount1 as string))
+  const { amount0: amount0Raw, amount1: amount1Raw } = resolveLpDepositAmounts(request)
   if (BigInt(amount0Raw) === 0n && BigInt(amount1Raw) === 0n) {
     throw new LPNotImplementedError('INVALID_REQUEST', 'amount0 and amount1 cannot both be zero')
   }
@@ -244,8 +233,7 @@ export async function increaseLPPositionV3(
   const tickLower = position.tickLower ?? 0
   const tickUpper = position.tickUpper ?? 0
 
-  const amount0Raw = parseAmount(request.amount0)
-  const amount1Raw = parseAmount(request.amount1)
+  const { amount0: amount0Raw, amount1: amount1Raw } = resolveLpDepositAmounts(request)
   if (isZeroAmount(amount0Raw) && isZeroAmount(amount1Raw)) {
     throw new LPNotImplementedError('INVALID_REQUEST', 'amount0 and amount1 cannot both be zero')
   }

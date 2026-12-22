@@ -40,6 +40,8 @@ export function getAuthDataFromRequest(req: { body?: unknown; headers?: Record<s
 }
 
 const DEFAULT_MAX_AGE_MS = 5 * 60 * 1000 // 5 分钟
+/** Allow small client/server clock drift (production gateways typically tolerate modest future skew). */
+const DEFAULT_FUTURE_SKEW_MS = 30 * 1000
 
 /**
  * 校验 AuthData 时间戳是否在允许的时间窗内（防重放）。
@@ -50,5 +52,5 @@ const DEFAULT_MAX_AGE_MS = 5 * 60 * 1000 // 5 分钟
 export function validateAuthDataTimestamp(auth: AuthData, maxAgeMs: number = DEFAULT_MAX_AGE_MS): boolean {
   const now = Date.now()
   const age = now - auth['x-uni-timestamp']
-  return age >= 0 && age <= maxAgeMs
+  return age >= -DEFAULT_FUTURE_SKEW_MS && age <= maxAgeMs
 }

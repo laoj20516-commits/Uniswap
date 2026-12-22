@@ -32,10 +32,10 @@
  *            + `_fixture-index.json` (basename list for runtime Pools fixture selection)
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createRequire } from 'node:module'
 
 import { resolveConnectRestFixtureOutFile } from './connectRestPoolsFixtureResolveOutFile.mjs'
 
@@ -65,10 +65,7 @@ try {
   /* optional: monorepo root provides dotenv via apps/web */
 }
 
-const MANIFEST_PATH = join(
-  pkgRoot,
-  'src/data/rest/fixtures/connectRestFixtures.manifest.json',
-)
+const MANIFEST_PATH = join(pkgRoot, 'src/data/rest/fixtures/connectRestFixtures.manifest.json')
 const OUT_DIR = join(pkgRoot, 'src/data/rest/fixtures/generated')
 
 const DEFAULT_PUBLIC_GATEWAY = 'https://interface.gateway.uniswap.org'
@@ -105,8 +102,10 @@ function resolveAuthConfig() {
   }
   const pools = {
     bearer: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_BEARER || '').trim() || common.bearer,
-    headerName: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_NAME || '').trim() || common.headerName,
-    headerValue: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_VALUE || '').trim() || common.headerValue,
+    headerName:
+      (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_NAME || '').trim() || common.headerName,
+    headerValue:
+      (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_VALUE || '').trim() || common.headerValue,
   }
   return { common, pools }
 }
@@ -217,8 +216,12 @@ async function main() {
   console.log('[generate-connect-rest-fixtures] poolsOnly:', poolsOnly)
   console.log(
     '[generate-connect-rest-fixtures] auth:',
-    `common=${auth.common.bearer || (auth.common.headerName && auth.common.headerValue) ? 'on' : 'off'},`,
-    `pools=${auth.pools.bearer || (auth.pools.headerName && auth.pools.headerValue) ? 'on' : 'off'}`,
+    `common=${
+      auth.common.bearer || (auth.common.headerName && auth.common.headerValue) ? 'on' : 'off'
+    },`,
+    `pools=${
+      auth.pools.bearer || (auth.pools.headerName && auth.pools.headerValue) ? 'on' : 'off'
+    }`,
   )
 
   const generatedAt = new Date().toISOString()

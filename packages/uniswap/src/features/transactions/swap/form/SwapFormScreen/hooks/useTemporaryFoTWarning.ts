@@ -9,7 +9,11 @@ export const useTemporaryFoTWarning = (): {
   showWarning: boolean
   showTemporaryFoTWarning: () => void
 } => {
-  const { value: showWarning, setTrue: handleShowWarning, setFalse: handleHideWarning } = useBooleanState(false)
+  const {
+    value: showWarning,
+    setTrue: handleShowWarning,
+    setFalse: handleHideWarning,
+  } = useBooleanState(false)
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 

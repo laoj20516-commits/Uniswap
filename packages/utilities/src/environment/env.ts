@@ -8,9 +8,29 @@ function checkWindowForPlaywright(): boolean {
   return typeof window === 'undefined'
 }
 
+function isCypressBrowser(): boolean {
+  return typeof window !== 'undefined' && 'Cypress' in window
+}
+
+export function isUnitTestEnv(): boolean {
+  if (checkWindowForPlaywright()) {
+    return false
+  }
+
+  if (isCypressBrowser()) {
+    return true
+  }
+
+  throw new PlatformSplitStubError('isUnitTestEnv')
+}
+
 export function isTestEnv(): boolean {
   if (checkWindowForPlaywright()) {
     return false
+  }
+
+  if (isCypressBrowser()) {
+    return true
   }
 
   throw new PlatformSplitStubError('isTestEnv')
@@ -21,12 +41,20 @@ export function isPlaywrightEnv(): boolean {
     return true
   }
 
+  if (isCypressBrowser()) {
+    return false
+  }
+
   throw new PlatformSplitStubError('isPlaywrightEnv')
 }
 
 export function isDevEnv(): boolean {
   if (checkWindowForPlaywright()) {
     return false
+  }
+
+  if (isCypressBrowser()) {
+    return process.env.NODE_ENV === 'development'
   }
 
   throw new PlatformSplitStubError('isDevEnv')
@@ -37,10 +65,18 @@ export function isBetaEnv(): boolean {
     return false
   }
 
+  if (isCypressBrowser()) {
+    return false
+  }
+
   throw new PlatformSplitStubError('isBetaEnv')
 }
 
 export function isProdEnv(): boolean {
+  if (isCypressBrowser()) {
+    return false
+  }
+
   throw new PlatformSplitStubError('isProdEnv')
 }
 
@@ -49,10 +85,7 @@ export function isRNDev(): boolean {
     return false
   }
 
-  // Ugly hack to get around the fact that cypress accesses this function during setup
-  // and doesn't know it's actually a web function it just throws the PlatformSplitStubError
-  // so we need to early return false here
-  if (window.Cypress) {
+  if (isCypressBrowser()) {
     return false
   }
 
@@ -77,6 +110,10 @@ export function isBrowserRouterEnabled(): boolean {
     return false
   }
 
+  if (isCypressBrowser()) {
+    return true
+  }
+
   throw new PlatformSplitStubError('isBrowserRouterEnabled')
 }
 
@@ -89,12 +126,19 @@ export function isRemoteReportingEnabled(): boolean {
     return false
   }
 
+  if (isCypressBrowser()) {
+    return false
+  }
+
   throw new PlatformSplitStubError('isRemoteReportingEnabled')
 }
 
 /**
  * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ *
+ * Prefer accessing `process.env[key]` directly (see `env.web.ts`): webpack DefinePlugin replaces
+ * `process.env` as a MemberExpression; gating on `typeof process` skips the replacement.
  */
 export function readReactAppEnvVar(key: string): string | undefined {
   // Storybook injects this constant at compile time; available before module side effects run.
@@ -102,9 +146,10 @@ export function readReactAppEnvVar(key: string): string | undefined {
     return __RUNTIME_REACT_APP_ENV__[key]
   }
 
-  if (typeof process === 'undefined' || !process.env) {
+  try {
+    const value = (process.env as Record<string, string | undefined>)[key]
+    return typeof value === 'string' ? value : undefined
+  } catch {
     return undefined
   }
-
-  return (process.env as Record<string, string | undefined>)[key]
 }

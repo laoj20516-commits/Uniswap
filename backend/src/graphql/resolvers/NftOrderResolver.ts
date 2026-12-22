@@ -1,115 +1,86 @@
 /**
  * Nft Order Resolver
  *
- * Resolves NftOrder type fields
+ * Resolves NftOrder type fields.
+ * Upstream schema + types-and-hooks: optional fields are `Maybe<T> = T | undefined`.
+ * Absent values return undefined (not null / not `as unknown` casts).
  */
 
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 
 export const NftOrderResolvers = {
   NftOrder: {
-    /**
-     * Resolve NftOrder.id field
-     */
-    id: (parent: ResolversParentTypes['NftOrder'] & { id?: string }) => (parent?.id ?? '') as unknown as ResolversParentTypes['NftOrder']['id'],
+    id: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['id'] =>
+      parent.id,
+
+    address: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['address'] => parent.address,
+
+    tokenId: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['tokenId'] => parent.tokenId ?? undefined,
+
+    type: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['type'] =>
+      parent.type,
+
+    marketplace: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['marketplace'] => parent.marketplace,
+
+    marketplaceUrl: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['marketplaceUrl'] => parent.marketplaceUrl,
 
     /**
-     * Resolve NftOrder.address field
-     */
-    address: (parent: ResolversParentTypes['NftOrder'] & { address?: string }) => (parent?.address ?? '') as unknown as ResolversParentTypes['NftOrder']['address'],
-
-    /**
-     * Resolve NftOrder.tokenId field
-     */
-    tokenId: (parent: ResolversParentTypes['NftOrder'] & { tokenId?: string | null }) => parent?.tokenId ?? null as unknown as ResolversParentTypes['NftOrder']['tokenId'],
-
-    /**
-     * Resolve NftOrder.type field
-     */
-    type: (parent: ResolversParentTypes['NftOrder']) => parent?.type as unknown as ResolversParentTypes['NftOrder']['type'],
-
-    /**
-     * Resolve NftOrder.marketplace field
-     */
-    marketplace: (parent: ResolversParentTypes['NftOrder']) => parent?.marketplace as unknown as ResolversParentTypes['NftOrder']['marketplace'],
-
-    /**
-     * Resolve NftOrder.marketplaceUrl field
-     */
-    marketplaceUrl: (parent: ResolversParentTypes['NftOrder'] & { marketplaceUrl?: string | null | undefined }) => (parent?.marketplaceUrl ?? '') as unknown as ResolversParentTypes['NftOrder']['marketplaceUrl'],
-
-    /**
-     * Resolve NftOrder.price field
      * Note: Amount resolver is handled by TokenResolvers.Amount
      */
-    price: (parent: ResolversParentTypes['NftOrder'] & { price?: ResolversParentTypes['TimestampedAmount'] | null | undefined }) => parent?.price ?? undefined as unknown as ResolversParentTypes['NftOrder']['price'],
+    price: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['price'] =>
+      parent.price,
+
+    quantity: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['quantity'] => parent.quantity,
+
+    orderHash: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['orderHash'] => parent.orderHash ?? undefined,
+
+    status: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['status'] => parent.status,
+
+    createdAt: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['createdAt'] => parent.createdAt,
+
+    startAt: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['startAt'] => parent.startAt,
+
+    endAt: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['endAt'] =>
+      parent.endAt ?? undefined,
+
+    maker: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['maker'] =>
+      parent.maker,
+
+    taker: (parent: ResolversParentTypes['NftOrder']): ResolversParentTypes['NftOrder']['taker'] =>
+      parent.taker ?? undefined,
+
+    auctionType: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['auctionType'] => parent.auctionType ?? undefined,
 
     /**
-     * Resolve NftOrder.quantity field
+     * AWSJSON scalar resolver handles serialization; return value as-is.
      */
-    quantity: (parent: ResolversParentTypes['NftOrder'] & { quantity?: number | null | undefined }) => (parent?.quantity ?? 0) as unknown as ResolversParentTypes['NftOrder']['quantity'],
+    protocolParameters: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['protocolParameters'] =>
+      parent.protocolParameters ?? undefined,
 
-    /**
-     * Resolve NftOrder.orderHash field
-     */
-    orderHash: (parent: ResolversParentTypes['NftOrder'] & { orderHash?: string | null | undefined }) => parent?.orderHash ?? null as unknown as ResolversParentTypes['NftOrder']['orderHash'],
-
-    /**
-     * Resolve NftOrder.status field
-     */
-    status: (parent: ResolversParentTypes['NftOrder']) => parent?.status as unknown as ResolversParentTypes['NftOrder']['status'],
-
-    /**
-     * Resolve NftOrder.createdAt field
-     */
-    createdAt: (parent: ResolversParentTypes['NftOrder'] & { createdAt?: number | null | undefined }) => (parent?.createdAt ?? 0) as unknown as ResolversParentTypes['NftOrder']['createdAt'],
-
-    /**
-     * Resolve NftOrder.startAt field
-     */
-    startAt: (parent: ResolversParentTypes['NftOrder'] & { startAt?: number | null | undefined }) => (parent?.startAt ?? 0) as unknown as ResolversParentTypes['NftOrder']['startAt'],
-
-    /**
-     * Resolve NftOrder.endAt field
-     */
-    endAt: (parent: ResolversParentTypes['NftOrder'] & { endAt?: number | null | undefined }) => parent?.endAt ?? null as unknown as ResolversParentTypes['NftOrder']['endAt'],
-
-    /**
-     * Resolve NftOrder.maker field
-     */
-    maker: (parent: ResolversParentTypes['NftOrder'] & { maker?: string | null | undefined }) => (parent?.maker ?? '') as unknown as ResolversParentTypes['NftOrder']['maker'],
-
-    /**
-     * Resolve NftOrder.taker field
-     */
-    taker: (parent: ResolversParentTypes['NftOrder'] & { taker?: string | null | undefined }) => parent?.taker ?? null as unknown as ResolversParentTypes['NftOrder']['taker'],
-
-    /**
-     * Resolve NftOrder.auctionType field
-     */
-    auctionType: (parent: ResolversParentTypes['NftOrder'] & { auctionType?: string | null | undefined }) => parent?.auctionType ?? null as unknown as ResolversParentTypes['NftOrder']['auctionType'],
-
-    /**
-     * Resolve NftOrder.protocolParameters field
-     * ✅ AWSJSON scalar resolver will automatically handle serialization
-     * This resolver just ensures the field is accessible
-     */
-    protocolParameters: (parent: ResolversParentTypes['NftOrder'] & { protocolParameters?: Record<string, unknown> | null | undefined }) => {
-      // AWSJSON scalar resolver will handle serialization automatically
-      // Just return the value as-is, it can be object, array, or null
-      return (parent?.protocolParameters ?? null) as unknown as ResolversParentTypes['NftOrder']['protocolParameters']
-    },
-
-    /**
-     * Resolve NftOrder.poolPrices field
-     */
-    poolPrices: (parent: ResolversParentTypes['NftOrder'] & { poolPrices?: Array<string> | null | undefined }) => {
-      const prices = parent?.poolPrices
-      if (Array.isArray(prices)) {
-        return prices.filter((p): p is string => typeof p === 'string') as unknown as ResolversParentTypes['NftOrder']['poolPrices']
-      }
-      return [] as unknown as ResolversParentTypes['NftOrder']['poolPrices']
-    },
+    poolPrices: (
+      parent: ResolversParentTypes['NftOrder'],
+    ): ResolversParentTypes['NftOrder']['poolPrices'] => parent.poolPrices ?? undefined,
   },
 }
-

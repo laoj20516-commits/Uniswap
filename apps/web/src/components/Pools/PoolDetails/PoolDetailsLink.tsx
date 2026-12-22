@@ -25,6 +25,7 @@ import {
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isAddress, shortenAddress } from 'utilities/src/addresses'
 import { getChainUrlParam } from 'utils/chainParams'
 
@@ -156,7 +157,7 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
 
   if (loading || !chainId) {
     return (
-      <Flex gap="$spacing8" data-testid="pdp-links-loading-skeleton">
+      <Flex gap="$spacing8" data-testid={TestID.PDPLinksLoadingSkeleton}>
         <LoadingBubble containerWidth="100%" width="100%" />
         <LoadingBubble containerWidth="100%" width="100%" />
       </Flex>
@@ -193,7 +194,7 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
               row
               alignItems="center"
               gap="$gap4"
-              testID="pool-details-token-symbol-row"
+              testID={TestID.PoolDetailsTokenSymbolRow}
             >
               <Text>{tokens[0]?.symbol}</Text>
               <ChevronRight size={16} color={theme.neutral2} />

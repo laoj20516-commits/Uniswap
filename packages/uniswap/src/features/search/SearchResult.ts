@@ -7,13 +7,15 @@
  * Persist only: type + address (or stable pool identifiers for pools). All other data (currencyInfo, primaryENSName,
  * ENS name, symbol, name, logoUrl, etc.) is dynamic and should be re-fetched when the result is used.
  */
-import { FeeData, ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  FeeData,
+  ProtocolVersion,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SafetyInfo } from 'uniswap/src/features/dataApi/types'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { UNITAG_SUBDOMAIN, UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
 import { CurrencyId } from 'uniswap/src/types/currency'
-import { Address } from 'viem'
 
 export type SearchResult =
   | TokenSearchResult
@@ -60,6 +62,9 @@ export interface TokenSearchResult extends SearchResultBase {
 
 /** WEB-6283: Minimal shape to persist for token results. All other fields re-fetch at use site. */
 export type TokenSearchResultStored = Pick<TokenSearchResult, 'type' | 'chainId' | 'address'>
+
+/** Stored token search row with stable list key (recent search / selector tests). */
+export type TokenSearchResultStoredWithId = TokenSearchResultStored & { searchId: string }
 
 export function isTokenSearchResult(x: SearchResult): x is TokenSearchResult {
   return x.type === SearchResultType.Token
@@ -128,7 +133,10 @@ export function isEtherscanSearchResult(x: SearchResult): x is EtherscanSearchRe
 }
 
 /** Stored form of WalletOption for search history (WEB-6283). Convert via walletSearchHistoryAdapter. */
-export type WalletSearchResult = ENSAddressSearchResult | UnitagSearchResult | WalletByAddressSearchResult
+export type WalletSearchResult =
+  | ENSAddressSearchResult
+  | UnitagSearchResult
+  | WalletByAddressSearchResult
 /** Wallet entries as persisted in search history. */
 export type StoredWalletSearchResult = WalletSearchResult
 
@@ -164,7 +172,10 @@ export interface UnitagSearchResult extends SearchResultBase {
   unitag?: string
 }
 
-export function extractDomain(walletName: string, type: SearchResultType.Unitag | SearchResultType.ENSAddress): string {
+export function extractDomain(
+  walletName: string,
+  type: SearchResultType.Unitag | SearchResultType.ENSAddress,
+): string {
   const index = walletName.indexOf('.')
   if (index === -1 || index === walletName.length - 1) {
     return type === SearchResultType.Unitag ? UNITAG_SUFFIX : ENS_SUFFIX

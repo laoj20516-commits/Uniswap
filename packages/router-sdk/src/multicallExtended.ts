@@ -1,9 +1,7 @@
 import { Interface } from '@ethersproject/abi'
 import { BigintIsh } from '@laotl5342/sdk-core'
-import IMulticallExtendedArtifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IMulticallExtended.sol/IMulticallExtended.json'
+import IMulticallExtended from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IMulticallExtended.sol/IMulticallExtended.json'
 import { Multicall, toHex } from '@laotl5342/v3-sdk'
-
-const { abi } = IMulticallExtendedArtifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 // deadline or previousBlockhash
 export type Validation = BigintIsh | string
@@ -17,7 +15,7 @@ function validateAndParseBytes32(bytes32: string): string {
 }
 
 export abstract class MulticallExtended {
-  public static INTERFACE: Interface = new Interface(abi)
+  public static INTERFACE: Interface = new Interface(IMulticallExtended.abi)
 
   /**
    * Cannot be constructed.

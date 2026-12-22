@@ -1,0 +1,300 @@
+{
+  "_meta": {
+    "generatedAt": "2026-05-17T21:10:20.279Z",
+    "fixtureId": "f869831c11e7b100",
+    "operationName": "TokenProjects",
+    "source": "sync-from-local:http",
+    "contracts": "see tokenProjectsFixtures.shared.mjs CONTRACTS",
+    "note": "9 CONTRACTS (5 native + USDC/USDT/WBTC/WETH); feeData + protectionInfo + Coingecko logos. Normalized via sync:official-reference-tokenProjects when gateway unreachable."
+  },
+  "data": [
+    {
+      "id": "eth",
+      "logo": {
+        "id": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-logo",
+        "url": "https://assets.coingecko.com/coins/images/279/large/ethereum.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "1:0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "address": null,
+          "chain": "ETHEREUM",
+          "decimals": 18,
+          "name": "Ether",
+          "standard": "NATIVE",
+          "symbol": "ETH",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "usdc",
+      "logo": {
+        "id": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48-logo",
+        "url": "https://assets.coingecko.com/coins/images/6319/thumb/USD_Coin_icon.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "chain": "ETHEREUM",
+          "decimals": 6,
+          "name": "USD Coin",
+          "standard": "ERC20",
+          "symbol": "USDC",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "usdt",
+      "logo": {
+        "id": "0xdac17f958d2ee523a2206206994597c13d831ec7-logo",
+        "url": "https://assets.coingecko.com/coins/images/325/thumb/Tether-logo.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "1:0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "chain": "ETHEREUM",
+          "decimals": 6,
+          "name": "Tether USD",
+          "standard": "ERC20",
+          "symbol": "USDT",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wbtc",
+      "logo": {
+        "id": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599-logo",
+        "url": "https://assets.coingecko.com/coins/images/7598/thumb/wrapped_bitcoin_wbtc.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "1:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "chain": "ETHEREUM",
+          "decimals": 8,
+          "name": "Wrapped BTC",
+          "standard": "ERC20",
+          "symbol": "WBTC",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "weth",
+      "logo": {
+        "id": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2-logo",
+        "url": "https://assets.coingecko.com/coins/images/2518/thumb/weth.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "1:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "chain": "ETHEREUM",
+          "decimals": 18,
+          "name": "Wrapped Ether",
+          "standard": "ERC20",
+          "symbol": "WETH",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pol",
+      "logo": {
+        "id": "0x0000000000000000000000000000000000001010-logo",
+        "url": "https://assets.coingecko.com/coins/images/4713/large/matic-token-icon.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "137:0x0000000000000000000000000000000000001010",
+          "address": "0x0000000000000000000000000000000000001010",
+          "chain": "POLYGON",
+          "decimals": 18,
+          "name": "Polygon",
+          "standard": "NATIVE",
+          "symbol": "POL",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bnb",
+      "logo": {
+        "id": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-logo",
+        "url": "https://assets.coingecko.com/coins/images/825/large/bnb-icon2_2x.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "56:0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "address": null,
+          "chain": "BNB",
+          "decimals": 18,
+          "name": "BNB",
+          "standard": "NATIVE",
+          "symbol": "BNB",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "celo",
+      "logo": {
+        "id": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-logo",
+        "url": "https://assets.coingecko.com/coins/images/11090/large/InjXBNx9_400x400.jpg"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "42220:0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "address": null,
+          "chain": "CELO",
+          "decimals": 18,
+          "name": "Celo",
+          "standard": "NATIVE",
+          "symbol": "CELO",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "avax",
+      "logo": {
+        "id": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-logo",
+        "url": "https://assets.coingecko.com/coins/images/12559/large/avalanche-avax-logo.png"
+      },
+      "safetyLevel": "VERIFIED",
+      "tokens": [
+        {
+          "id": "43114:0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "address": null,
+          "chain": "AVALANCHE",
+          "decimals": 18,
+          "name": "Avalanche",
+          "standard": "NATIVE",
+          "symbol": "AVAX",
+          "feeData": {
+            "buyFeeBps": null,
+            "sellFeeBps": null
+          },
+          "protectionInfo": {
+            "result": "BENIGN",
+            "attackTypes": [],
+            "blockaidFees": {
+              "buy": 0,
+              "sell": 0,
+              "transfer": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

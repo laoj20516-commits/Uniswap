@@ -9,6 +9,10 @@ import {
   validParams,
   validPoolDataResponse,
 } from 'test-utils/pools/fixtures'
+import {
+  createMockPoolDataEmpty,
+  createMockPoolDataLoading,
+} from 'test-utils/poolDataTestDoubles'
 import { screen, waitFor } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
@@ -34,16 +38,22 @@ jest.mock('graphql/data/pools/usePoolData', () => {
   }
 })
 
-jest.mock('uniswap/src/data/rest/getPositions', () => ({
-  useGetPositionsQuery: () => ({
-    data: { positions: [] },
-    isLoading: false,
-    isError: false,
-    error: null,
-    isSuccess: true,
-    status: 'success',
-  }),
-}))
+jest.mock('uniswap/src/data/rest/getPositions', () => {
+  const {
+    createMockGetPositionsQueryResult,
+    createMockListPositionsResponse,
+  } = jest.requireActual<typeof import('test-utils/getPositionsQueryTestDoubles')>(
+    'test-utils/getPositionsQueryTestDoubles',
+  )
+  return {
+    useGetPositionsQuery: () =>
+      createMockGetPositionsQueryResult({
+        data: createMockListPositionsResponse([]),
+        isLoading: false,
+        isError: false,
+      }),
+  }
+})
 
 jest.mock('hooks/useColor', () => {
   const originalModule = jest.requireActual('hooks/useColor')
@@ -94,7 +104,9 @@ describe('PoolDetailsPage', () => {
     await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found', {
+        replace: true,
+      })
     })
   })
 
@@ -103,7 +115,9 @@ describe('PoolDetailsPage', () => {
     await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found', {
+        replace: true,
+      })
     })
   })
 
@@ -114,29 +128,25 @@ describe('PoolDetailsPage', () => {
     await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found', {
+        replace: true,
+      })
     })
   })
 
   it('redirects to explore when no data is received from backend', async () => {
-    mocked(usePoolData).mockReturnValue({
-      data: undefined,
-      loading: false,
-      error: false,
-    })
+    mocked(usePoolData).mockReturnValue(createMockPoolDataEmpty())
     await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found', {
+        replace: true,
+      })
     })
   })
 
   it('shows link loading placeholders while data is loading', async () => {
-    mocked(usePoolData).mockReturnValue({
-      data: undefined,
-      loading: true,
-      error: false,
-    })
+    mocked(usePoolData).mockReturnValue(createMockPoolDataLoading())
     await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {

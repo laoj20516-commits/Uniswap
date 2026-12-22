@@ -1,12 +1,7 @@
-import { Address } from 'viem'
 import { AuthData } from 'uniswap/src/data/types'
+import { objectToQueryString } from 'uniswap/src/data/objectToQueryString'
 
-export const objectToQueryString = (obj: Record<string, string | number | boolean>): string => {
-  return Object.entries(obj)
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-    .join('&')
-}
+export { objectToQueryString } from 'uniswap/src/data/objectToQueryString'
 
 export type SignMessageFunc = (message: string) => Promise<string>
 export type SignedRequestParams<T> = {

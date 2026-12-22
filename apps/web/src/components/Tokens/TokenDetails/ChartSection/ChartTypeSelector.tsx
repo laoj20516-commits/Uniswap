@@ -5,8 +5,9 @@ import { useTheme } from 'lib/styled-components'
 import { useState } from 'react'
 import { Check, Info } from 'react-feather'
 import { Trans } from 'react-i18next'
-import { FlexProps } from 'ui/src'
+import { FlexProps, Text } from 'ui/src'
 import { isMobileWeb } from 'utilities/src/platform'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const StyledDropdownButton = {
   borderRadius: 20,
@@ -55,6 +56,7 @@ export function ChartTypeDropdown<T extends ChartType | PriceChartType>({
       buttonStyle={StyledDropdownButton}
       dropdownStyle={{ minWidth: 130 }}
       alignRight
+      dataTestId={TestID.ChartTypeSelector}
     >
       {options.map((option) => {
         const { value: chartType, display } = getChartTypeSelectorOption(option)
@@ -68,6 +70,7 @@ export function ChartTypeDropdown<T extends ChartType | PriceChartType>({
             disabled={!disabled}
           >
             <InternalMenuItem
+              data-testid={`${TestID.ChartTypeOption}-${chartType}`}
               onPress={() => {
                 if (disabled) {
                   return
@@ -77,7 +80,11 @@ export function ChartTypeDropdown<T extends ChartType | PriceChartType>({
               }}
               disabled={disabled}
             >
-              {display ?? CHART_TYPE_LABELS[chartType]}
+              {display ?? (
+                <Text variant="body2" color="$neutral1">
+                  {CHART_TYPE_LABELS[chartType]}
+                </Text>
+              )}
               {chartType === currentChartType && <Check size={20} color={theme.accent1} />}
               {disabled && <Info size={20} color={theme.neutral2} />}
             </InternalMenuItem>

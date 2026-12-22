@@ -1,24 +1,19 @@
 import { Currency, CurrencyAmount, Price, TradeType } from "@laotl5342/sdk-core";
 
-import {
-  UnsignedPriorityOrder,
-  UnsignedPriorityOrderInfo,
-} from "../order/index.js";
+import { UnsignedPriorityOrder, UnsignedPriorityOrderInfo } from "../order/index.js";
 import type { PriorityOutput } from "../order/types.js";
 
 import { areCurrenciesEqual } from "./utils.js";
 
-export class PriorityOrderTrade<
-  TInput extends Currency,
-  TOutput extends Currency,
-  TTradeType extends TradeType
-> {
+export class PriorityOrderTrade<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType> {
   public readonly tradeType: TTradeType;
   public readonly order: UnsignedPriorityOrder;
-  public readonly expectedAmounts: {
-    expectedAmountIn: string;
-    expectedAmountOut: string;
-  } | undefined;
+  public readonly expectedAmounts:
+    | {
+        expectedAmountIn: string;
+        expectedAmountOut: string;
+      }
+    | undefined;
 
   private _inputAmount: CurrencyAmount<TInput> | undefined;
   private _outputAmounts: CurrencyAmount<TOutput>[] | undefined;
@@ -57,10 +52,7 @@ export class PriorityOrderTrade<
     // If we have expected quote data use that, otherwise use the order input amount
     const amount = this.expectedAmounts?.expectedAmountIn
       ? this.getExpectedAmountIn()
-      : CurrencyAmount.fromRawAmount(
-          this._currencyIn,
-          this.order.info.input.amount.toString()
-        );
+      : CurrencyAmount.fromRawAmount(this._currencyIn, this.order.info.input.amount.toString());
     this._inputAmount = amount;
     return amount;
   }
@@ -71,30 +63,24 @@ export class PriorityOrderTrade<
     const amounts = this.order.info.outputs.map((output: PriorityOutput) => {
       // assume single chain ids across all outputs for now
       const currencyOut = this._currenciesOut.find((currency) =>
-        areCurrenciesEqual(currency, output.token, currency.chainId)
+        areCurrenciesEqual(currency, output.token, currency.chainId),
       );
 
       if (!currencyOut) {
         throw new Error("currency not found in output array");
       }
 
-      return CurrencyAmount.fromRawAmount(
-        currencyOut,
-        output.amount.toString()
-      );
+      return CurrencyAmount.fromRawAmount(currencyOut, output.amount.toString());
     });
 
     this._outputAmounts = amounts;
     return amounts;
   }
 
-  private _firstNonFeeOutputAmount:
-    | CurrencyAmount<TOutput>
-    | undefined;
+  private _firstNonFeeOutputAmount: CurrencyAmount<TOutput> | undefined;
 
   private getFirstNonFeeOutputAmount(): CurrencyAmount<TOutput> {
-    if (this._firstNonFeeOutputAmount)
-      return this._firstNonFeeOutputAmount;
+    if (this._firstNonFeeOutputAmount) return this._firstNonFeeOutputAmount;
 
     if (this.order.info.outputs.length === 0) {
       throw new Error("there must be at least one output token");
@@ -103,20 +89,14 @@ export class PriorityOrderTrade<
 
     // assume single chain ids across all outputs for now
     const currencyOut = this._currenciesOut.find((currency) =>
-      areCurrenciesEqual(currency, output.token, currency.chainId)
+      areCurrenciesEqual(currency, output.token, currency.chainId),
     );
 
     if (!currencyOut) {
-      throw new Error(
-        "currency output from order must exist in currenciesOut list"
-      );
+      throw new Error("currency output from order must exist in currenciesOut list");
     }
 
-    const amount =
-      CurrencyAmount.fromRawAmount(
-        currencyOut,
-        output.amount.toString()
-      );
+    const amount = CurrencyAmount.fromRawAmount(currencyOut, output.amount.toString());
 
     this._firstNonFeeOutputAmount = amount;
     return amount;
@@ -125,9 +105,7 @@ export class PriorityOrderTrade<
   // TODO: revise when there are actually multiple output amounts. for now, assume only one non-fee output at a time
   public get outputAmount(): CurrencyAmount<TOutput> {
     // If we have expected quote data use that, otherwise use the first non-fee output
-    return this.expectedAmounts?.expectedAmountOut
-      ? this.getExpectedAmountOut()
-      : this.getFirstNonFeeOutputAmount();
+    return this.expectedAmounts?.expectedAmountOut ? this.getExpectedAmountOut() : this.getFirstNonFeeOutputAmount();
   }
 
   public minimumAmountOut(): CurrencyAmount<TOutput> {
@@ -135,10 +113,7 @@ export class PriorityOrderTrade<
   }
 
   public maximumAmountIn(): CurrencyAmount<TInput> {
-    return CurrencyAmount.fromRawAmount(
-      this._currencyIn,
-      this.order.info.input.amount.toString()
-    );
+    return CurrencyAmount.fromRawAmount(this._currencyIn, this.order.info.input.amount.toString());
   }
 
   private _executionPrice: Price<TInput, TOutput> | undefined;
@@ -153,7 +128,7 @@ export class PriorityOrderTrade<
         this.inputAmount.currency,
         this.outputAmount.currency,
         this.inputAmount.quotient,
-        this.outputAmount.quotient
+        this.outputAmount.quotient,
       ))
     );
   }
@@ -167,7 +142,7 @@ export class PriorityOrderTrade<
       this.inputAmount.currency,
       this.outputAmount.currency,
       this.maximumAmountIn().quotient,
-      this.minimumAmountOut().quotient
+      this.minimumAmountOut().quotient,
     );
   }
 
@@ -176,10 +151,7 @@ export class PriorityOrderTrade<
       throw new Error("expectedAmountIn not set");
     }
 
-    return CurrencyAmount.fromRawAmount(
-      this._currencyIn,
-      this.expectedAmounts.expectedAmountIn
-    );
+    return CurrencyAmount.fromRawAmount(this._currencyIn, this.expectedAmounts.expectedAmountIn);
   }
 
   private getExpectedAmountOut(): CurrencyAmount<TOutput> {
@@ -187,9 +159,6 @@ export class PriorityOrderTrade<
       throw new Error("expectedAmountOut not set");
     }
 
-    return CurrencyAmount.fromRawAmount(
-      this._currenciesOut[0],
-      this.expectedAmounts.expectedAmountOut
-    );
+    return CurrencyAmount.fromRawAmount(this._currenciesOut[0], this.expectedAmounts.expectedAmountOut);
   }
 }

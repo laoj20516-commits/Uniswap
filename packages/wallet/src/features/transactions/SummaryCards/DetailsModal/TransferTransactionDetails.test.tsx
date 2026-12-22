@@ -65,9 +65,11 @@ const getCurrencyInfoForChain = (chainId: number): CurrencyInfo => {
 }
 
 jest.mock('uniswap/src/features/gating/hooks', () => ({
-  useDynamicConfigValue: jest.fn().mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
-    return defaultVal
-  }),
+  useDynamicConfigValue: jest
+    .fn()
+    .mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
+      return defaultVal
+    }),
   useFeatureFlag: jest.fn().mockReturnValue(true),
   getFeatureFlag: jest.fn().mockReturnValue(true),
   useExperimentValue: jest.fn().mockReturnValue('CLASSIC'),
@@ -97,7 +99,11 @@ describe('TransferTransactionDetails Component', () => {
     const onClose = jest.fn()
 
     const tree = render(
-      <TransferTransactionDetails transactionDetails={mockTransaction} typeInfo={transferTypeInfo} onClose={onClose} />,
+      <TransferTransactionDetails
+        transactionDetails={mockTransaction}
+        typeInfo={transferTypeInfo}
+        onClose={onClose}
+      />,
       {
         preloadedState,
       },

@@ -2,15 +2,15 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { Token } from '@uniswap/sdk-core'
 import type { ComponentProps } from 'react'
 import { ProtectionResult } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { CurrencyInfo, SafetyInfo } from 'uniswap/src/features/dataApi/types'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { LocalizationContextProvider } from 'uniswap/src/features/language/LocalizationContext'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TokenWarningFlagsTable } from 'uniswap/src/features/tokens/TokenWarningFlagsTable'
 import { TokenProtectionWarning } from 'uniswap/src/features/tokens/safetyUtils'
 import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
-import { renderWithProviders } from 'uniswap/src/test/render'
 import { MAINNET_CURRENCY } from 'uniswap/src/test/fixtures/wallet/currencies'
+import { renderWithProviders } from 'uniswap/src/test/render'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 
 /** Same checksumming as fixtures; FoT fields use real `Token` + `BigNumber` (no mocked currency). */
@@ -37,7 +37,9 @@ function currencyInfoFromToken(token: Token, safetyInfo: SafetyInfo): CurrencyIn
   }
 }
 
-function renderTable(props: ComponentProps<typeof TokenWarningFlagsTable>): ReturnType<typeof renderWithProviders> {
+function renderTable(
+  props: ComponentProps<typeof TokenWarningFlagsTable>,
+): ReturnType<typeof renderWithProviders> {
   return renderWithProviders(
     <LocalizationContextProvider>
       <TokenWarningFlagsTable {...props} />

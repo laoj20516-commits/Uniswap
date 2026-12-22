@@ -43,6 +43,9 @@ export class NativeCurrency implements NativeCurrencyClass {
   private static _cachedNativeCurrency: { [chainId: number]: NativeCurrency } = {}
 
   public static onChain(chainId: number): NativeCurrency {
-    return this._cachedNativeCurrency[chainId] ?? (this._cachedNativeCurrency[chainId] = new NativeCurrency(chainId))
+    return (
+      this._cachedNativeCurrency[chainId] ??
+      (this._cachedNativeCurrency[chainId] = new NativeCurrency(chainId))
+    )
   }
 }

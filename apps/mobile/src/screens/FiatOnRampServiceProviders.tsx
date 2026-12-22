@@ -64,7 +64,9 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
     }
     return (
       <Flex px="$spacing12" py="$spacing8">
-        {baseCurrencyInfo && <FORQuoteItem serviceProvider={item.serviceProviderDetails} onPress={onPress} />}
+        {baseCurrencyInfo && (
+          <FORQuoteItem serviceProvider={item.serviceProviderDetails} onPress={onPress} />
+        )}
       </Flex>
     )
   }
@@ -76,7 +78,11 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
   }): JSX.Element => (
     <Flex px="$spacing12">
       {type === InitialQuoteSelection.Best ? null : type === InitialQuoteSelection.MostRecent ? (
-        <SectionHeader Icon={TimePast} iconColor="$neutral3" title={t('fiatOnRamp.quote.type.recent')} />
+        <SectionHeader
+          Icon={TimePast}
+          iconColor="$neutral3"
+          title={t('fiatOnRamp.quote.type.recent')}
+        />
       ) : (
         <Flex centered row gap="$spacing12" my="$spacing12">
           <Separator />
@@ -93,7 +99,14 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
     <Screen edges={['top', 'bottom']}>
       <HandleBar backgroundColor="none" />
       <Flex height="100%">
-        <Flex row alignItems="center" justifyContent="space-between" pb="$spacing16" pt="$spacing12" px="$spacing16">
+        <Flex
+          row
+          alignItems="center"
+          justifyContent="space-between"
+          pb="$spacing16"
+          pt="$spacing12"
+          px="$spacing16"
+        >
           <BackButton />
           <Text color="$neutral1" mt="$spacing2" textAlign="center" variant="subheading1">
             {isOffRamp ? t('fiatOffRamp.checkout.title') : t('fiatOnRamp.checkout.title')}
@@ -101,7 +114,7 @@ export function FiatOnRampServiceProvidersScreen({ navigation }: Props): JSX.Ele
           <Flex width="$spacing24" />
         </Flex>
         <Flex grow gap="$spacing16" px="$spacing16">
-          <Flex animation="fast" animateEnterExit="fadeInOut" grow pb="$spacing24" pt="$spacing4">
+          <Flex grow animation="fast" animateEnterExit="fadeInOut" pb="$spacing24" pt="$spacing4">
             <BottomSheetSectionList
               bounces
               ListEmptyComponent={<Flex />}

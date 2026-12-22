@@ -51,7 +51,10 @@ export async function getExtractedColors(
   return undefined
 }
 
-function applyColorStrategy(imageColors: Record<string, string | undefined>, strategy: ColorStrategy): ExtractedColors {
+function applyColorStrategy(
+  imageColors: Record<string, string | undefined>,
+  strategy: ColorStrategy,
+): ExtractedColors {
   switch (strategy) {
     case 'vibrant':
       return {

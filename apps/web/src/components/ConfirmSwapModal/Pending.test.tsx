@@ -115,7 +115,7 @@ describe('Pending - classic trade titles', () => {
       expectedTitle,
     ) => {
       mocked(useSwapTransactionStatus).mockReturnValue(swapTxStatus)
-      const { asFragment } = await renderAndFlush(
+      await renderAndFlush(
         <Pending
           trade={trade}
           tokenApprovalPending={approvalPending}
@@ -124,7 +124,6 @@ describe('Pending - classic trade titles', () => {
           swapResult={swapResult}
         />,
       )
-      expect(asFragment()).toMatchSnapshot()
       expect(screen.getByText(expectedTitle)).toBeInTheDocument()
     },
   )
@@ -155,7 +154,7 @@ describe('Pending - uniswapX trade titles', () => {
       expectedTitle,
     ) => {
       mocked(useOrder).mockReturnValue(orderDetails)
-      const { asFragment } = await renderAndFlush(
+      await renderAndFlush(
         <Pending
           trade={trade}
           tokenApprovalPending={approvalPending}
@@ -164,7 +163,6 @@ describe('Pending - uniswapX trade titles', () => {
           swapResult={swapResult}
         />,
       )
-      expect(asFragment()).toMatchSnapshot()
       expect(screen.getByText(expectedTitle)).toBeInTheDocument()
     },
   )

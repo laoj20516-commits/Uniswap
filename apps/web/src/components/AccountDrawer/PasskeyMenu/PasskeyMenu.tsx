@@ -3,15 +3,27 @@ import { DeletePasskeyMenu } from 'components/AccountDrawer/PasskeyMenu/DeletePa
 import { DeletePasskeySpeedbumpMenu } from 'components/AccountDrawer/PasskeyMenu/DeletePasskeySpeedbumpMenu'
 import { PasskeyMenuModalState } from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
 import { VerifyPasskeyMenu } from 'components/AccountDrawer/PasskeyMenu/VerifyPasskeyMenu'
+import {
+  AuthenticatorDisplay,
+  AuthenticatorProvider,
+} from 'components/AccountDrawer/PasskeyMenu/passkeyMenuDisplay'
 import { SlideOutMenu } from 'components/AccountDrawer/SlideOutMenu'
 import { MenuColumn } from 'components/AccountDrawer/shared'
 import { AndroidLogo } from 'components/Icons/AndroidLogo'
 import { AppleLogo } from 'components/Icons/AppleLogo'
 import { usePasskeyAuthWithHelpModal } from 'hooks/usePasskeyAuthWithHelpModal'
 import { t } from 'i18next'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LifeBuoy } from 'react-feather'
 import { useTranslation } from 'react-i18next'
+import { getDefaultStore, useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { passkeyMenuAuthenticatorsAtom } from 'state/passkeyMenuAuthenticators'
+import { passkeyMenuModalStateAtom } from 'state/passkeyMenuModalState'
+import {
+  passkeyMenuPendingVerifyAtom,
+  type PasskeyMenuPendingVerify,
+} from 'state/passkeyMenuPendingVerify'
+import { passkeyMenuVerifyCredentialAtom } from 'state/passkeyMenuVerifyCredential'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Anchor, Button, Flex, Image, Loader, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { CHROME_LOGO } from 'ui/src/assets'
@@ -30,21 +42,10 @@ import {
 } from 'uniswap/src/features/passkey/embeddedWallet'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isMobileWeb } from 'utilities/src/platform'
+import { isWebAuthnCeremonyInProgress } from 'uniswap/src/features/passkey/passkey'
 import { useEvent } from 'utilities/src/react/hooks'
-
-enum AuthenticatorProvider {
-  Google = 'Chrome',
-  Apple = 'iCloud',
-  Microsoft = 'Windows',
-  Android = 'Android',
-  Other = 'Other',
-}
-
-type AuthenticatorDisplay = Authenticator & {
-  provider: AuthenticatorProvider
-  label: string
-}
 
 function getProviderIcon(provider: AuthenticatorProvider, colors: UseSporeColorsReturn) {
   switch (provider) {
@@ -101,10 +102,13 @@ function convertAuthenticatorsToDisplay(authenticators: Authenticator[]): Authen
     const label = getProviderLabel(provider, otherPasskeyCount)
     isOtherPasskey && otherPasskeyCount++
     return {
-      ...authenticator,
+      id: authenticator.id,
+      type: authenticator.type,
+      providerName: authenticator.providerName,
+      creationTime: authenticator.creationTime?.toDate(),
       provider,
       label,
-    } as AuthenticatorDisplay
+    }
   })
 }
 
@@ -118,7 +122,7 @@ const AuthenticatorRow = ({
   const { t } = useTranslation()
   const colors = useSporeColors()
   const [showDeleteIcon, setShowDeleteIcon] = useState(false)
-  const createdAtDate = authenticator.creationTime?.toDate()
+  const createdAtDate = authenticator.creationTime
   const isValidDate = createdAtDate instanceof Date && !isNaN(createdAtDate.getTime())
   const formattedDate = createdAtDate?.toLocaleDateString('en-US', {
     month: 'short',
@@ -184,88 +188,99 @@ function LoadingPasskeyRow() {
 export default function PasskeyMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const colors = useSporeColors()
-  const [authenticators, setAuthenticators] = useState<AuthenticatorDisplay[]>([])
-  const [passkeyMenuModalState, setPasskeyMenuModalState] = useState<
-    PasskeyMenuModalState | undefined
-  >(undefined)
+  const [authenticators] = useAtom(passkeyMenuAuthenticatorsAtom)
+  const [passkeyMenuModalState, setPasskeyMenuModalState] = useAtom(passkeyMenuModalStateAtom)
   const [selectedAuthenticator, setSelectedAuthenticator] = useState<
     AuthenticatorDisplay | undefined
   >(undefined)
-  const [credential, setCredential] = useState<string | undefined>(undefined)
-  // Used by the verify passkey modal to determine the next action add or delete
-  const [actionAfterVerify, setActionAfterVerify] = useState<
-    PasskeyMenuModalState.ADD_PASSKEY | PasskeyMenuModalState.DELETE_PASSKEY_SPEEDBUMP | undefined
-  >(undefined)
+  const [credential] = useAtom(passkeyMenuVerifyCredentialAtom)
+  const setPendingVerify = useSetAtom(passkeyMenuPendingVerifyAtom)
+  const pendingVerify = useAtomValue(passkeyMenuPendingVerifyAtom)
 
-  const { mutate: refreshAuthenticators, isPending: areAuthenticatorsLoading } =
-    usePasskeyAuthWithHelpModal(
-      async () => {
-        const authenticators = await listAuthenticators()
-        const authenticatorsDisplay = convertAuthenticatorsToDisplay(authenticators)
-        // Sort by creation time, oldest to newest
-        authenticatorsDisplay.sort((a, b) => {
-          const aDate = a.creationTime?.toDate()
-          const bDate = b.creationTime?.toDate()
-          if (!aDate || !bDate) {
-            return 0
-          }
-          return aDate.getTime() - bDate.getTime()
-        })
-        return authenticatorsDisplay
-      },
-      {
-        onSuccess: (authenticatorsDisplay) => {
-          setAuthenticators(authenticatorsDisplay)
-        },
-      },
-    )
+  // Ignore stale list results: mount/StrictMode refresh must not overwrite a newer post-register list.
+  const listAuthenticatorsGenerationRef = useRef(0)
 
-  const { mutate: verifyPasskey } = usePasskeyAuthWithHelpModal(
-    async () => {
-      return await authenticateWithPasskey(
-        actionAfterVerify === PasskeyMenuModalState.ADD_PASSKEY
-          ? Action.REGISTER_NEW_AUTHENTICATION_TYPES
-          : Action.DELETE_RECORD,
-      )
-    },
-    {
-      onSuccess: (credential) => {
-        setCredential(credential)
-        setPasskeyMenuModalState(actionAfterVerify)
-        setActionAfterVerify(undefined)
+  const listPasskeysForDisplay = useEvent(async (): Promise<AuthenticatorDisplay[]> => {
+    const generation = ++listAuthenticatorsGenerationRef.current
+    const nextAuthenticators = await listAuthenticators()
+    const authenticatorsDisplay = convertAuthenticatorsToDisplay(nextAuthenticators ?? [])
+    authenticatorsDisplay.sort((a, b) => {
+      const aDate = a.creationTime
+      const bDate = b.creationTime
+      if (!aDate || !bDate) {
+        return 0
+      }
+      return aDate.getTime() - bDate.getTime()
+    })
+    if (generation !== listAuthenticatorsGenerationRef.current) {
+      return getDefaultStore().get(passkeyMenuAuthenticatorsAtom) ?? authenticatorsDisplay
+    }
+    getDefaultStore().set(passkeyMenuAuthenticatorsAtom, authenticatorsDisplay)
+    return authenticatorsDisplay
+  })
+
+  const { mutate: refreshAuthenticators, mutateAsync: refreshAuthenticatorsAsync, isPending: areAuthenticatorsLoading } =
+    usePasskeyAuthWithHelpModal(listPasskeysForDisplay, {
+      onSuccess: (authenticatorsDisplay) => {
+        getDefaultStore().set(passkeyMenuAuthenticatorsAtom, authenticatorsDisplay)
       },
-    },
-  )
+    })
+
+  const refreshAuthenticatorList = useEvent(async () => {
+    await refreshAuthenticatorsAsync()
+  })
+
+  const verifyPasskeyFn = useEvent(async (pending: PasskeyMenuPendingVerify) => {
+    const nextCredential = await authenticateWithPasskey(pending.action)
+    if (nextCredential) {
+      const store = getDefaultStore()
+      store.set(passkeyMenuVerifyCredentialAtom, nextCredential)
+      store.set(passkeyMenuModalStateAtom, pending.nextModalState)
+      store.set(passkeyMenuPendingVerifyAtom, undefined)
+    }
+    return nextCredential
+  })
+
+  const { mutate: verifyPasskey } = usePasskeyAuthWithHelpModal(verifyPasskeyFn)
 
   useEffect(() => {
     refreshAuthenticators()
   }, [refreshAuthenticators])
 
   const handleCloseDrawer = useCallback(() => {
+    if (isWebAuthnCeremonyInProgress()) {
+      return
+    }
     if (passkeyMenuModalState !== undefined && isMobileWeb) {
       setPasskeyMenuModalState(undefined)
     } else {
       onClose()
     }
-  }, [onClose, passkeyMenuModalState])
+  }, [onClose, passkeyMenuModalState, setPasskeyMenuModalState])
 
   const handleAddPasskey = useEvent(() => {
-    setActionAfterVerify(PasskeyMenuModalState.ADD_PASSKEY)
+    setPendingVerify({
+      action: Action.REGISTER_NEW_AUTHENTICATION_TYPES,
+      nextModalState: PasskeyMenuModalState.ADD_PASSKEY,
+    })
     setPasskeyMenuModalState(PasskeyMenuModalState.VERIFY_PASSKEY)
   })
 
   const handleDeletePasskey = useEvent((authenticator: AuthenticatorDisplay) => {
     setSelectedAuthenticator(authenticator)
-    setActionAfterVerify(PasskeyMenuModalState.DELETE_PASSKEY_SPEEDBUMP)
+    setPendingVerify({
+      action: Action.DELETE_RECORD,
+      nextModalState: PasskeyMenuModalState.DELETE_PASSKEY_SPEEDBUMP,
+    })
     setPasskeyMenuModalState(PasskeyMenuModalState.VERIFY_PASSKEY)
   })
 
-  const handleVerification = useCallback(async () => {
-    if (!actionAfterVerify) {
+  const handleVerification = useEvent(() => {
+    if (!pendingVerify) {
       return
     }
-    verifyPasskey()
-  }, [actionAfterVerify, verifyPasskey])
+    verifyPasskey(pendingVerify)
+  })
 
   return (
     <Trace logImpression modal={ModalName.PasskeyManagement}>
@@ -309,7 +324,7 @@ export default function PasskeyMenu({ onClose }: { onClose: () => void }) {
         <AddPasskeyMenu
           show={passkeyMenuModalState === PasskeyMenuModalState.ADD_PASSKEY}
           setPasskeyMenuModalState={setPasskeyMenuModalState}
-          refreshAuthenticators={refreshAuthenticators}
+          refreshAuthenticators={refreshAuthenticatorList}
           credential={credential}
           numAuthenticators={authenticators.length}
         />
@@ -321,42 +336,46 @@ export default function PasskeyMenu({ onClose }: { onClose: () => void }) {
           <DeletePasskeyMenu
             show={passkeyMenuModalState === PasskeyMenuModalState.DELETE_PASSKEY}
             setPasskeyMenuModalState={setPasskeyMenuModalState}
-            refreshAuthenticators={refreshAuthenticators}
-            authenticator={selectedAuthenticator}
+            refreshAuthenticators={refreshAuthenticatorList}
+            authenticator={
+              { id: selectedAuthenticator.id, type: selectedAuthenticator.type } as Authenticator
+            }
             isLastAuthenticator={authenticators.length === 1}
             credential={credential}
           />
         )}
         {passkeyMenuModalState === undefined || !isMobileWeb ? (
-          <MenuColumn gap="12px">
-            {!areAuthenticatorsLoading && authenticators.length ? (
-              <>
-                {authenticators.map((authenticator) => (
-                  <AuthenticatorRow
-                    key={authenticator.id}
-                    authenticator={authenticator}
-                    handleDeletePasskey={handleDeletePasskey}
-                  />
-                ))}
-                <Flex row alignSelf="stretch">
-                  <Trace logPress element={ElementName.AddPasskey}>
-                    <Button
-                      py="$padding16"
-                      variant="branded"
-                      emphasis="secondary"
-                      onPress={handleAddPasskey}
-                    >
-                      <Text variant="buttonLabel2" color="$accent1">
-                        {t('common.passkeys.add')}
-                      </Text>
-                    </Button>
-                  </Trace>
-                </Flex>
-              </>
-            ) : (
-              Array.from({ length: 3 }).map((_, index) => <LoadingPasskeyRow key={index} />)
-            )}
-          </MenuColumn>
+          <Flex testID={TestID.PasskeyManagementScreen}>
+            <MenuColumn gap="12px">
+              {areAuthenticatorsLoading && authenticators.length === 0 ? (
+                Array.from({ length: 3 }).map((_, index) => <LoadingPasskeyRow key={index} />)
+              ) : (
+                <>
+                  {authenticators.map((authenticator) => (
+                    <AuthenticatorRow
+                      key={authenticator.id}
+                      authenticator={authenticator}
+                      handleDeletePasskey={handleDeletePasskey}
+                    />
+                  ))}
+                  <Flex row alignSelf="stretch" testID={TestID.AddPasskeyButton}>
+                    <Trace logPress element={ElementName.AddPasskey}>
+                      <Button
+                        py="$padding16"
+                        variant="branded"
+                        emphasis="secondary"
+                        onPress={handleAddPasskey}
+                      >
+                        <Text variant="buttonLabel2" color="$accent1">
+                          {t('common.passkeys.add')}
+                        </Text>
+                      </Button>
+                    </Trace>
+                  </Flex>
+                </>
+              )}
+            </MenuColumn>
+          </Flex>
         ) : null}
       </SlideOutMenu>
     </Trace>

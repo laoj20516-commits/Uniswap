@@ -3,6 +3,7 @@ import { validBEPoolToken0 } from 'test-utils/pools/fixtures'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 describe('TokenLinkCell', () => {
   it('renders unknown token', async () => {
@@ -23,7 +24,7 @@ describe('TokenLinkCell', () => {
     const { asFragment } = await renderAndFlush(
       <TokenLinkCell token={{ ...validBEPoolToken0, chain: Chain.Polygon }} />,
     )
-    const networkLogo = screen.getByTestId('network-logo')
+    const networkLogo = screen.getByTestId(TestID.NetworkLogo)
     expect(networkLogo.querySelector('img')).toHaveAttribute('src', 'polygon-logo.png')
     expect(asFragment()).toMatchSnapshot()
   })

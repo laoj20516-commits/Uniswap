@@ -4,7 +4,7 @@
  * Run: yarn workspace backend test --testPathPattern="priceHistoryLocalFallback"
  */
 
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
   Chain,
   Currency as CurrencyEnum,
@@ -22,17 +22,17 @@ jest.mock('../../utils/logger.js', () => {
     silly: jest.fn(),
   }
   return {
-  __esModule: true,
-  default: logStub,
-  logger: logStub,
-  getLogger: () => logStub,
-  rawLogger: logStub,
-  logInfo: jest.fn(),
-  logWarn: jest.fn(),
-  logError: jest.fn(),
-  logDebug: jest.fn(),
-  logHttp: jest.fn(),
-  logVerbose: jest.fn(),
+    __esModule: true,
+    default: logStub,
+    logger: logStub,
+    getLogger: () => logStub,
+    rawLogger: logStub,
+    logInfo: jest.fn(),
+    logWarn: jest.fn(),
+    logError: jest.fn(),
+    logDebug: jest.fn(),
+    logHttp: jest.fn(),
+    logVerbose: jest.fn(),
   }
 })
 
@@ -53,9 +53,23 @@ const getLocalTokenForLookup = localData.getLocalTokenForLookup as jest.MockedFu
   typeof localData.getLocalTokenForLookup
 >
 
+const savedEnv: Record<string, string | undefined> = {}
+
 beforeEach(() => {
+  savedEnv.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED =
+    process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED
+  process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED = 'false'
   getLocalHistoricalPrice.mockImplementation(() => [])
   getLocalTokenForLookup.mockReset()
+})
+
+afterEach(() => {
+  if (savedEnv.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === undefined) {
+    delete process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED
+  } else {
+    process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED =
+      savedEnv.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED
+  }
 })
 
 describe('getTokenPriceHistory local synthetic fallback', () => {
@@ -68,6 +82,7 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
       '0x8b1484d57abbe239bb280661377363b03c89caea',
       HistoryDurationEnum.Day,
       CurrencyEnum.Usd,
+      { allowGraphQLFallback: false },
     )
     expect(out).toEqual([])
   })
@@ -81,6 +96,7 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
       '0x0000000000000000000000000000000000000001',
       HistoryDurationEnum.Day,
       CurrencyEnum.Usd,
+      { allowGraphQLFallback: false },
     )
     expect(out).toEqual([])
   })
@@ -94,8 +110,9 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
       '0x0000000000000000000000000000000000000002',
       HistoryDurationEnum.Day,
       CurrencyEnum.Usd,
+      { allowGraphQLFallback: false },
     )
-    expect(out.length).toBeGreaterThanOrEqual(2)
+    expect(out.length).toBeGreaterThanOrEqual(3)
     expect(out.every((p) => p.value === 1.23)).toBe(true)
   })
 })

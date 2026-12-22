@@ -33,7 +33,9 @@ import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { useCanAddressClaimUnitag } from 'wallet/src/features/unitags/hooks/useCanAddressClaimUnitag'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
 
-export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalName.ManageWalletsModal>): JSX.Element {
+export function ManageWalletsModal({
+  route,
+}: AppStackScreenProp<typeof ModalName.ManageWalletsModal>): JSX.Element {
   const { t } = useTranslation()
   const colors = useSporeColors()
   const addressToAccount = useAccounts()
@@ -60,7 +62,11 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
   }
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<SettingsSectionItem | SettingsSectionItemComponent>): JSX.Element | null => {
+    ({
+      item,
+    }: ListRenderItemInfo<
+      SettingsSectionItem | SettingsSectionItemComponent
+    >): JSX.Element | null => {
       if (item.isHidden) {
         return null
       }
@@ -86,7 +92,7 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
 
   const sections: SettingsSection[] = useMemo((): SettingsSection[] => {
     const iconProps: IconProps = {
-      color: colors.neutral2!.get(),
+      color: colors.neutral2.get(),
       size: iconSizes.icon24,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
@@ -135,7 +141,9 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
           ...(currentAccount?.type === AccountType.SignerMnemonic && !onlyLabeledWallet
             ? []
             : [editNicknameSectionOption]),
-          ...(ensName === undefined || unitag?.username !== undefined ? [editLabelSectionOption] : []),
+          ...(ensName === undefined || unitag?.username !== undefined
+            ? [editLabelSectionOption]
+            : []),
           {
             navigationModal: ModalName.ConnectionsDappListModal,
             text: t('settings.setting.wallet.connections.title'),
@@ -155,8 +163,12 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
   }, [onlyLabeledWallet, ensName, unitag, address, sessions, colors, currentAccount?.type, t])
 
   return (
-    <Modal backgroundColor={colors.surface1!.val} name={ModalName.ManageWalletsModal} onClose={onClose}>
-      <Flex backgroundColor={colors.surface1!.val}>
+    <Modal
+      backgroundColor={colors.surface1.val}
+      name={ModalName.ManageWalletsModal}
+      onClose={onClose}
+    >
+      <Flex backgroundColor={colors.surface1.val}>
         {isRemoveWalletOpen ? (
           <RemoveWalletContent address={address} onClose={onClose} />
         ) : (
@@ -174,7 +186,12 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
             </Flex>
 
             {showUnitagBanner && currentAccount?.type === AccountType.SignerMnemonic && (
-              <UnitagBanner compact address={address} entryPoint={MobileScreens.Settings} onPressClaim={onClose} />
+              <UnitagBanner
+                compact
+                address={address}
+                entryPoint={MobileScreens.Settings}
+                onPressClaim={onClose}
+              />
             )}
 
             <Flex>

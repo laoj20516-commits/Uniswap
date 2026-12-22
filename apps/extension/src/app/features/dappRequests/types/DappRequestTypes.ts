@@ -1,5 +1,4 @@
 /* eslint-disable import/no-unused-modules */
-import { EvmAddressSchema } from 'src/app/features/dappRequests/types/utilityTypes'
 import { EthereumRpcErrorSchema } from 'src/app/features/dappRequests/types/ErrorTypes'
 import {
   BatchIdSchema,
@@ -203,7 +202,7 @@ export type ChangeChainResponse = z.infer<typeof ChangeChainResponseSchema>
 
 export const AccountResponseSchema = BaseDappResponseSchema.extend({
   type: z.literal(DappResponseType.AccountResponse),
-  connectedAddresses: z.array(EvmAddressSchema),
+  connectedAddresses: z.array(z.string()),
   chainId: z.string(),
   providerUrl: z.string(),
 })

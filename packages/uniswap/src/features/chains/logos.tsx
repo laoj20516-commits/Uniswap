@@ -1,4 +1,4 @@
-import { useIsDarkMode } from 'ui/src'
+﻿import { useIsDarkMode } from 'ui/src'
 import { GeneratedIcon } from 'ui/src/components/factories/createIcon'
 import { BlockExplorer } from 'ui/src/components/icons/BlockExplorer'
 import { ArbiscanLogoDark } from 'ui/src/components/logos/ArbiscanLogoDark'
@@ -9,8 +9,8 @@ import { OpEtherscanLogoDark } from 'ui/src/components/logos/OpEtherscanLogoDark
 import { OpEtherscanLogoLight } from 'ui/src/components/logos/OpEtherscanLogoLight'
 import { PolygonscanLogoDark } from 'ui/src/components/logos/PolygonscanLogoDark'
 import { PolygonscanLogoLight } from 'ui/src/components/logos/PolygonscanLogoLight'
-import { SolscanLogoLight } from 'ui/src/components/logos/SolscanLogoLight'
 import { SolscanLogoDark } from 'ui/src/components/logos/SolscanLogoDark'
+import { SolscanLogoLight } from 'ui/src/components/logos/SolscanLogoLight'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 // Keeping this separate from UNIVERSE_CHAIN_INFO to avoid import issues on extension content script
@@ -31,7 +31,7 @@ const BLOCK_EXPLORER_LOGOS_LIGHT: Record<UniverseChainId, GeneratedIcon> = {
   [UniverseChainId.Blast]: BlockExplorer,
   [UniverseChainId.Bnb]: EtherscanLogoLight,
   [UniverseChainId.Celo]: BlockExplorer,
-  [UniverseChainId.MonadTestnet]: BlockExplorer,
+  [UniverseChainId.Monad]: BlockExplorer,
   [UniverseChainId.Optimism]: OpEtherscanLogoLight,
   [UniverseChainId.Polygon]: PolygonscanLogoLight,
   [UniverseChainId.Sepolia]: EtherscanLogoLight,

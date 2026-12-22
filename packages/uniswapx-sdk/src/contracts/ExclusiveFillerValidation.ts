@@ -18,7 +18,7 @@ import type {
   TypedEvent,
   TypedEventFilter,
   TypedListener,
-} from "./common.js";
+} from "./common";
 
 export type OrderInfoStruct = {
   reactor: string;

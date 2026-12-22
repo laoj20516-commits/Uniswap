@@ -27,4 +27,3 @@ describe('selectHasCustomFavoriteTokens', () => {
     expect(selectHasCustomFavoriteTokens(state)).toBe(true)
   })
 })
-

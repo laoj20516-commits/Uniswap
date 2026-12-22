@@ -1,4 +1,4 @@
-// contracts-config.ts
+﻿// contracts-config.ts
 // 合约地址配置与管理工具
 import { Address } from 'viem';
 import fs from 'fs';
@@ -11,7 +11,7 @@ export enum ContractType {
   EMPTY_IMPL = 'emptyImpl',
   SYNC_ENGINE = 'syncEngine',
   DATA_NODE = 'dataNode',
-  PROXY_ADMIN = 'proxyAdmin'
+  PROXY_ADMIN = 'proxyAdmin',
 }
 
 // 字段名映射配置 - 用于适配不同命名风格的部署数据
@@ -20,7 +20,7 @@ const FieldNameMapping: Record<ContractType, string[]> = {
   [ContractType.EMPTY_IMPL]: ['emptyLogicImpl', 'emptyImpl', 'initialImpl'],
   [ContractType.SYNC_ENGINE]: ['stealthLogicImpl', 'syncEngineImpl', 'newImpl'],
   [ContractType.DATA_NODE]: ['dataNode', 'proxyAddress', 'proxyImpl'],
-  [ContractType.PROXY_ADMIN]: ['proxyAdmin', 'adminAddress']
+  [ContractType.PROXY_ADMIN]: ['proxyAdmin', 'adminAddress'],
 };
 
 // 默认合约地址 - 本地网络的默认值
@@ -143,10 +143,10 @@ export class ContractsConfig {
   
   /**
    * 更新部署数据
-   * @param newData 新的部署数据
+   * @param newData 新的部署数据（与已有文件合并后写回）
    * @returns 是否成功更新
    */
-  async updateDeploymentData(_p0: { network: string; emptyLogicImpl: `0x${string}`; spenderFactory: `0x${string}`; proxyAdmin: unknown; deploymentTime: string; deployer: `0x${string}`; admins: number; $: unknown; }, newData: Partial<DeploymentData>): Promise<boolean> {
+  async updateDeploymentData(newData: Partial<DeploymentData>): Promise<boolean> {
     if (!this.initialized) {
       await this.initialize();
     }
@@ -154,12 +154,12 @@ export class ContractsConfig {
     if (!this.deployData) {
       this.deployData = {
         network: this.networkName,
-        ...newData
+        ...newData,
       };
     } else {
       this.deployData = {
         ...this.deployData,
-        ...newData
+        ...newData,
       };
     }
     
@@ -238,141 +238,58 @@ export async function getProxyAdminAddress(): Promise<Address> {
   return contractsConfig.getContractAddress(ContractType.PROXY_ADMIN);
 }
 
-// 导出所有ABI常量，使得它们可以被其他模块复用
-export const factoryAbi = [
-  // 实现升级相关函数
-  {
-    name: 'setAttackImplementation',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'newImpl', type: 'address' }],
-    outputs: []
-  },
-  {
-    name: 'upgradeAllSpenders',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [],
-    outputs: []
-  },
-  {
-    name: 'upgradeSpender',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'proxy', type: 'address' }],
-    outputs: []
-  },
-  {
-    name: 'batchUpgradeSpenders',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'proxies', type: 'address[]' }],
-    outputs: []
-  },
-  
-  // 查询函数
-  {
-    name: 'getSpenderCount',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'uint256' }]
-  },
-  {
-    name: 'getAllSpenders',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address[]' }]
-  },
-  {
-    name: 'currentAttackImplementation',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address' }]
-  },
-  {
-    name: 'implementation',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address' }]
-  },
-  {
-    name: 'version',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'string' }]
-  },
-  
-  // 访问控制相关函数
-  {
-    name: 'hasRole',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'role', type: 'bytes32' },
-      { name: 'account', type: 'address' }
-    ],
-    outputs: [{ type: 'bool' }]
-  },
-  {
-    name: 'UPGRADER_ROLE',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'bytes32' }]
-  },
-  {
-    name: 'ADMIN_ROLE',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'bytes32' }]
-  },
-  {
-    name: 'grantRole',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'role', type: 'bytes32' },
-      { name: 'account', type: 'address' }
-    ],
-    outputs: []
-  },
-  
-  // Ownable相关函数
-  {
-    name: 'owner',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'address' }]
-  },
-  {
-    name: 'transferOwnership',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'newOwner', type: 'address' }],
-    outputs: []
-  }
-] as const;
+/**
+ * 从 Hardhat artifacts 加载 ABI（与 .sol 编译产物对齐，勿再手写子集）。
+ * 路径相对包根；兼容 scripts/ 与 dist/scripts/。
+ */
+const ARTIFACT_RELATIVE_PATHS = {
+  SyncNodeFactory: 'artifacts/contracts/factory/SyncNodeFactory.sol/SyncNodeFactory.json',
+  SyncEngineV2: 'artifacts/contracts/logic/SyncEngineV2.sol/SyncEngineV2.json',
+  EmptyLogic: 'artifacts/contracts/logic/EmptyLogic.sol/EmptyLogic.json',
+  DataNode: 'artifacts/contracts/proxy/DataNode.sol/DataNode.json',
+  MockERC20: 'artifacts/contracts/test/MockERC20.sol/MockERC20.json',
+} as const;
 
-export const syncEngineAbi = [
-  {
-    name: 'version',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ type: 'string' }]
-  },
-  {
-    name: 'initialize',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'owner_', type: 'address' }],
-    outputs: []
+export type ArtifactContractName = keyof typeof ARTIFACT_RELATIVE_PATHS;
+
+function packageRoot(): string {
+  // scripts/*.ts → .. ; dist/scripts/*.js → ../..
+  if (path.basename(__dirname) === 'scripts' && path.basename(path.dirname(__dirname)) === 'dist') {
+    return path.join(__dirname, '../..');
   }
-] as const;
+  return path.join(__dirname, '..');
+}
+
+export interface ContractArtifactJson {
+  abi: readonly unknown[];
+  bytecode?: string;
+  deployedBytecode?: string;
+}
+
+export function loadContractArtifact(name: ArtifactContractName): ContractArtifactJson {
+  const artifactPath = path.join(packageRoot(), ARTIFACT_RELATIVE_PATHS[name]);
+  if (!fs.existsSync(artifactPath)) {
+    throw new Error(
+      `缺少 artifact: ${artifactPath}。请先在本包执行 yarn build / hardhat compile`,
+    );
+  }
+  const json = JSON.parse(fs.readFileSync(artifactPath, 'utf8')) as {
+    abi?: unknown[];
+    bytecode?: string;
+    deployedBytecode?: string;
+  };
+  if (!Array.isArray(json.abi)) {
+    throw new Error(`artifact 无 abi 字段: ${artifactPath}`);
+  }
+  return {
+    abi: json.abi,
+    bytecode: json.bytecode,
+    deployedBytecode: json.deployedBytecode,
+  };
+}
+
+/** 与 SyncNodeFactory.json 对齐 */
+export const factoryAbi = loadContractArtifact('SyncNodeFactory').abi;
+
+/** 与 SyncEngineV2.json 对齐 */
+export const syncEngineAbi = loadContractArtifact('SyncEngineV2').abi;

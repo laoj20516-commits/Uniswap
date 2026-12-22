@@ -1,6 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { ReactNavigationPerformanceView } from '@shopify/react-native-performance-navigation'
-import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import dayjs from 'dayjs'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,14 +22,13 @@ import { AccountType } from 'uniswap/src/features/accounts/types'
 import { DynamicConfigs, OnDeviceRecoveryConfigKey } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
+import { ElementName, ModalName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
-import { Address } from 'viem'
 import { getLogger } from 'utilities/src/logger/logger'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
@@ -57,7 +55,9 @@ export function OnDeviceRecoveryScreen({
   const hideSplashScreen = useHideSplashScreen()
 
   const [selectedMnemonicId, setSelectedMnemonicId] = useState<Address>()
-  const [selectedRecoveryWalletInfos, setSelectedRecoveryWalletInfos] = useState<RecoveryWalletInfo[]>([])
+  const [selectedRecoveryWalletInfos, setSelectedRecoveryWalletInfos] = useState<
+    RecoveryWalletInfo[]
+  >([])
 
   const [hasAnySignificantWallets, setHasAnySignificantWallets] = useState(false)
   const [loadedWallets, setLoadedWallets] = useState(0)
@@ -86,7 +86,11 @@ export function OnDeviceRecoveryScreen({
     const storedAddresses = await Keyring.getAddressesForStoredPrivateKeys()
     await Promise.all(
       storedAddresses.map((address) => {
-        if (!selectedRecoveryWalletInfos.find((walletInfo) => areAddressesEqual(walletInfo.address as Address, address as Address))) {
+        if (
+          !selectedRecoveryWalletInfos.find((walletInfo) =>
+            areAddressesEqual(walletInfo.address as Address, address as Address),
+          )
+        ) {
           return Keyring.removePrivateKey(address)
         }
         return Promise.resolve()
@@ -98,7 +102,11 @@ export function OnDeviceRecoveryScreen({
     (significantWalletCount: number) => {
       setLoadedWallets((prev) => {
         const loaded = prev + 1
-        getLogger().debug('OnDeviceRecoveryScreen', 'onLoadComplete', `${loaded} of ${mnemonicIds.length} loaded`)
+        getLogger().debug(
+          'OnDeviceRecoveryScreen',
+          'onLoadComplete',
+          `${loaded} of ${mnemonicIds.length} loaded`,
+        )
         return loaded
       })
 
@@ -171,7 +179,7 @@ export function OnDeviceRecoveryScreen({
         )
       }
     }, recoveryLoadingTimeoutMs)
-    return () => clearTimeout(timeout)
+    return (): void => clearTimeout(timeout)
   }, [recoveryLoadingTimeoutMs, screenLoading])
 
   // If all wallets are loaded and there are no wallets with a balance/usernames, show them all
@@ -229,7 +237,10 @@ export function OnDeviceRecoveryScreen({
                       .fill(0)
                       .map((_, index) => (
                         <Flex key={`loading-${index}`}>
-                          <OnDeviceRecoveryWalletCardLoader index={index} totalCount={LOADING_COUNT} />
+                          <OnDeviceRecoveryWalletCardLoader
+                            index={index}
+                            totalCount={LOADING_COUNT}
+                          />
                         </Flex>
                       ))
                   : null}
@@ -242,7 +253,12 @@ export function OnDeviceRecoveryScreen({
                   {t('onboarding.import.onDeviceRecovery.other_options.label')}
                 </Text>
                 <Trace logPress element={ElementName.OnDeviceRecoveryImportOther}>
-                  <TouchableArea alignItems="center" hitSlop={16} mb="$spacing12" testID={TestID.WatchWallet}>
+                  <TouchableArea
+                    alignItems="center"
+                    hitSlop={16}
+                    mb="$spacing12"
+                    testID={TestID.WatchWallet}
+                  >
                     <Text color="$accent1" variant="buttonLabel2" onPress={onPressOtherWallet}>
                       {t('onboarding.import.onDeviceRecovery.other_options')}
                     </Text>

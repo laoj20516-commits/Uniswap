@@ -12,6 +12,7 @@ import { ThemedText } from 'theme/components'
 import { Flex } from 'ui/src'
 import { chainSupportsGasEstimates } from 'uniswap/src/features/chains/utils'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const StyledGasIcon = styled(Gas)`
@@ -51,7 +52,7 @@ export default function GasEstimateTooltip({
       <LoadingOpacityContainer $loading={loading}>
         <Flex row position="relative" width="fit-content" alignItems="center" gap="$gap4">
           {isUniswapXTrade(trade) ? (
-            <UniswapXRouterIcon testId="gas-estimate-uniswapx-icon" />
+            <UniswapXRouterIcon testId={TestID.GasEstimateUniswapXIcon} />
           ) : (
             <StyledGasIcon />
           )}

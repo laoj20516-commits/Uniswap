@@ -32,7 +32,9 @@ export function parseSafetyLevel(safetyLevel?: string): SafetyLevel | undefined 
   }
 }
 
-export function parseProtectionInfo(protectionInfo?: ProtectionInfoProtobuf): ProtectionInfo | undefined {
+export function parseProtectionInfo(
+  protectionInfo?: ProtectionInfoProtobuf,
+): ProtectionInfo | undefined {
   if (!protectionInfo) {
     return undefined
   }

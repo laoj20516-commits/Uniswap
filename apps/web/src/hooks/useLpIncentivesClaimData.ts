@@ -1,10 +1,12 @@
 import { useCallback } from 'react'
 import { fetchClaimLpIncentiveRewards } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { ClaimLPRewardsResponse, Distributor } from 'uniswap/src/data/tradingApi/__generated__'
+import { isUniverseChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
+import { toTradingApiChainId } from 'uniswap/src/features/smartWallet/eip7702/tradingApiChainIds'
 
 interface UseLpIncentivesClaimDataParams {
   walletAddress: string
-  chainId: number
+  chainId: UniverseChainId | number
   tokens: string[]
   distributor: Distributor
 }
@@ -23,9 +25,16 @@ export function useLpIncentivesClaimData() {
       error: Error | null
     }> => {
       try {
+        const numericChainId = Number(chainId)
+        if (!isUniverseChainId(numericChainId)) {
+          return {
+            data: null,
+            error: new Error(`Unsupported chainId for LP incentive claim: ${chainId}`),
+          }
+        }
         const response = await fetchClaimLpIncentiveRewards({
           walletAddress,
-          chainId,
+          chainId: toTradingApiChainId(numericChainId),
           tokens,
           distributor,
           simulateTransaction: true,

@@ -24,7 +24,10 @@ type SmartWalletAdvancedSettingsModalProps = {
   onClose: () => void
 }
 
-export type SmartWalletAdvancedSettingsModalState = Omit<SmartWalletAdvancedSettingsModalProps, 'onClose' | 'isOpen'>
+export type SmartWalletAdvancedSettingsModalState = Omit<
+  SmartWalletAdvancedSettingsModalProps,
+  'onClose' | 'isOpen'
+>
 
 export function SmartWalletAdvancedSettingsModal({
   isOpen,
@@ -103,7 +106,11 @@ function AdvancedSettingsOptions({
       <Flex row justifyContent="space-between" alignItems="center">
         <Flex row gap="$spacing12">
           {icon}
-          <Text alignSelf="center" style={{ color: colors.neutral1?.val ?? '' }} variant="subheading2">
+          <Text
+            alignSelf="center"
+            style={{ color: colors.neutral1?.val ?? '' }}
+            variant="subheading2"
+          >
             {title}
           </Text>
         </Flex>
@@ -118,7 +125,12 @@ function AdvancedSettingsOptions({
           }}
         />
       ) : (
-        <RotatableChevron color="$neutral3" direction="right" height={iconSizes.icon24} width={iconSizes.icon24} />
+        <RotatableChevron
+          color="$neutral3"
+          direction="right"
+          height={iconSizes.icon24}
+          width={iconSizes.icon24}
+        />
       )}
     </TouchableArea>
   )

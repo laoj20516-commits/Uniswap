@@ -19,8 +19,8 @@ function NetworkFeeWarningContent({ gasInfo }: { gasInfo: GasInfo }): JSX.Elemen
     gasInfo.isHighRelativeToValue && !isInterface
       ? '$statusCritical'
       : priceUXEnabled && gasInfo.isLoading
-        ? '$neutral3'
-        : '$neutral2' // Avoid high gas UI on interface
+      ? '$neutral3'
+      : '$neutral2' // Avoid high gas UI on interface
   const uniswapXSavings = gasInfo.uniswapXGasFeeInfo?.preSavingsGasFeeFormatted
 
   return uniswapXSavings ? (
@@ -35,11 +35,18 @@ function NetworkFeeWarningContent({ gasInfo }: { gasInfo: GasInfo }): JSX.Elemen
   )
 }
 
-export function GasInfoRow({ gasInfo, hidden }: { gasInfo: GasInfo; hidden?: boolean }): JSX.Element | null {
+export function GasInfoRow({
+  gasInfo,
+  hidden,
+}: {
+  gasInfo: GasInfo
+  hidden?: boolean
+}): JSX.Element | null {
   const priceUXEnabled = usePriceUXEnabled()
   const meta = gasInfo.swapTxGasQueryMeta
   const showSkeletonPlaceholder =
-    Boolean(meta?.isSwapTxGasSkeleton) || (Boolean(gasInfo.isLoading) && !gasInfo.fiatPriceFormatted)
+    Boolean(meta?.isSwapTxGasSkeleton) ||
+    (Boolean(gasInfo.isLoading) && !gasInfo.fiatPriceFormatted)
 
   if (!gasInfo.fiatPriceFormatted && !showSkeletonPlaceholder) {
     return null
@@ -54,15 +61,7 @@ export function GasInfoRow({ gasInfo, hidden }: { gasInfo: GasInfo; hidden?: boo
       animation="quick"
       enterStyle={{ opacity: 0 }}
       opacity={
-        priceUXEnabled
-          ? 1
-          : hidden
-            ? 0
-            : gasInfo.isLoading
-              ? 0.6
-              : placeholderStale
-                ? 0.75
-                : 1
+        priceUXEnabled ? 1 : hidden ? 0 : gasInfo.isLoading ? 0.6 : placeholderStale ? 0.75 : 1
       }
     >
       <NetworkFeeWarning
@@ -74,7 +73,12 @@ export function GasInfoRow({ gasInfo, hidden }: { gasInfo: GasInfo; hidden?: boo
               <>
                 <Gas color="$neutral3" size="$icon.16" />
                 <Skeleton>
-                  <Flex height={14} width={64} borderRadius="$rounded4" backgroundColor="$surface3" />
+                  <Flex
+                    height={14}
+                    width={64}
+                    borderRadius="$rounded4"
+                    backgroundColor="$surface3"
+                  />
                 </Skeleton>
               </>
             ) : (

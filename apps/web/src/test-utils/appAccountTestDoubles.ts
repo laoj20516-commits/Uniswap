@@ -1,24 +1,26 @@
 /**
  * Test doubles for **`hooks/useAccount`** (the app wrapper), not for `wagmi` directly.
  *
- * The real hook forwards wagmi’s `useAccount` result and replaces `chainId` with
- * `UniverseChainId | undefined` via `useSupportedChainIdWithConnector`. Under
- * `jest.mock('hooks/useAccount')`, that logic does not run — you only supply an object
- * whose fields match what the code under test reads.
+ * Production `useAccount` returns wagmi’s account shape with `chainId` replaced by
+ * `UniverseChainId | undefined` (`UseAccountReturnType`). Under `jest.mock('hooks/useAccount')`,
+ * supply full status-discriminated objects from these helpers — do not `as unknown` cast
+ * incomplete `{ address }` / `{ chainId }` stubs.
  *
- * - **`createMockAppAccountConnected` / `createMockAppAccountDisconnected`** — start from
- *   wagmi-shaped objects in `wagmiHookTestDoubles` (`createMockWagmiAccountConnected` /
- *   `Disconnected`), then cast to `ReturnType<typeof useAccount>`. Use when you care about
- *   realistic `status`, `connector`, `addresses`, etc.
- * - **`createMockAppAccountChainOnly`** — minimal `{ chainId }` cast. Only safe when the SUT
- *   does not read other `useAccount` fields (or tolerates `undefined`).
+ * For mocking **`wagmi`** hooks directly, use `test-utils/wagmiHookTestDoubles.ts`.
  *
- * For mocking **`wagmi`** hooks directly, use `wagmiHookTestDoubles.ts`.
+ * ## apps/web `as unknown` inventory (A–F)
+ * - **A. App account mock (this module)** — status-Extract doubles; no `as unknown`.
+ * - **B. Wagmi Connector / hook doubles** — `wagmiHookTestDoubles` + `jestWagmiConnectorStub`.
+ * - **C. window.ethereum / MediaQueryList test shells** — typed Window + `matchMediaTestDoubles`.
+ * - **D. E2E window probes** — out of scope (diagnostic `page.evaluate` casts).
+ * - **E. Production runtime** — Apollo/chainId maps; separate hardening.
+ * - **F. Other fixtures** — Chart/Pool Currency; out of scope.
  *
  * @module test-utils/appAccountTestDoubles
  */
-import { useAccount } from 'hooks/useAccount'
+import type { UseAccountReturnType } from 'hooks/useAccount'
 import type { Address } from 'viem'
+import { getAddress } from 'viem'
 import type { Connector } from 'wagmi'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
@@ -26,13 +28,18 @@ import {
   createMockWagmiAccountDisconnected,
 } from 'test-utils/wagmiHookTestDoubles'
 
-export type MockAppAccount = ReturnType<typeof useAccount>
+export type MockAppAccount = UseAccountReturnType
+export type MockAppAccountConnected = Extract<MockAppAccount, { status: 'connected' }>
+export type MockAppAccountDisconnected = Extract<MockAppAccount, { status: 'disconnected' }>
+
+/** Sentinel address for chain-only fixtures (SUT must not depend on this address). */
+const CHAIN_ONLY_SENTINEL_ADDRESS = getAddress('0x0000000000000000000000000000000000000001')
 
 export function createMockAppAccountConnected(options: {
   address: Address
-  chainId: UniverseChainId | number
+  chainId: UniverseChainId
   connector?: Connector
-}): MockAppAccount {
+}): MockAppAccountConnected {
   const { address, chainId, connector } = options
   const wagmiConnected = createMockWagmiAccountConnected({
     address,
@@ -41,15 +48,22 @@ export function createMockAppAccountConnected(options: {
   })
   return {
     ...wagmiConnected,
-    chainId: chainId as MockAppAccount['chainId'],
-  } as MockAppAccount
+    chainId,
+  }
 }
 
-export function createMockAppAccountDisconnected(): MockAppAccount {
-  return createMockWagmiAccountDisconnected() as unknown as MockAppAccount
+export function createMockAppAccountDisconnected(): MockAppAccountDisconnected {
+  return createMockWagmiAccountDisconnected()
 }
 
-/** Minimal mock: only `chainId` is defined; use only when the SUT reads nothing else from `useAccount`. */
-export function createMockAppAccountChainOnly(chainId: UniverseChainId): MockAppAccount {
-  return { chainId } as MockAppAccount
+/**
+ * Full connected double when the SUT only reads `chainId`.
+ * Prefer {@link createMockAppAccountConnected} / {@link createMockAppAccountDisconnected}
+ * when address or connection status matter.
+ */
+export function createMockAppAccountChainOnly(chainId: UniverseChainId): MockAppAccountConnected {
+  return createMockAppAccountConnected({
+    address: CHAIN_ONLY_SENTINEL_ADDRESS,
+    chainId,
+  })
 }

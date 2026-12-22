@@ -3,7 +3,7 @@
 exports[`SwapRouter gas tests #exactInput 0 -> 1 -> 2 1`] = `
 Object {
   "calldataByteLength": 324,
-  "gasUsed": 172498,
+  "gasUsed": 172486,
 }
 `;
 
@@ -38,7 +38,7 @@ Object {
 exports[`SwapRouter gas tests #exactInput 3 trades (directly to sender) 1`] = `
 Object {
   "calldataByteLength": 1220,
-  "gasUsed": 258735,
+  "gasUsed": 258723,
 }
 `;
 
@@ -73,7 +73,7 @@ Object {
 exports[`SwapRouter gas tests #exactOutput 0 -> 1 -> 2 1`] = `
 Object {
   "calldataByteLength": 484,
-  "gasUsed": 169275,
+  "gasUsed": 169263,
 }
 `;
 

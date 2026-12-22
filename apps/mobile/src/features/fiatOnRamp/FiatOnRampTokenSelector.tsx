@@ -43,12 +43,16 @@ export function FiatOnRampTokenSelectorModal({
       hideKeyboardOnDismiss
       hideKeyboardOnSwipeDown
       renderBehindBottomInset
-      backgroundColor={colors.surface1!.val}
+      backgroundColor={colors.surface1.val}
       name={ModalName.FiatOnRampTokenSelector}
       snapPoints={FOR_MODAL_SNAP_POINTS}
       onClose={onClose}
     >
-      <Trace logImpression element={ElementName.FiatOnRampTokenSelector} section={SectionName.TokenSelector}>
+      <Trace
+        logImpression
+        element={ElementName.FiatOnRampTokenSelector}
+        section={SectionName.TokenSelector}
+      >
         <Flex grow gap="$spacing16" px="$spacing16">
           <Text color="$neutral1" mt="$spacing2" textAlign="center" variant="subheading1">
             {t('fiatOnRamp.button.chooseToken')}

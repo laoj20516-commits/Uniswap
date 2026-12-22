@@ -1,0 +1,43 @@
+{
+  "extends": ["../../../config/tsconfig/web.json", "../tsconfig.paths.json"],
+  "references": [
+    { "path": "../../../packages/ui" },
+    { "path": "../../../packages/uniswap" },
+    { "path": "../../../packages/utilities" },
+    { "path": "../../../packages/sdk-core" },
+    { "path": "../../../packages/trading-api-route-types" },
+    { "path": "../../../packages/axios" }
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "../node_modules/.cache/functions-tsconfig-media.tsbuildinfo",
+    "incremental": true,
+    "isolatedModules": false,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": false,
+    "preserveSymlinks": false,
+    "sourceMap": false,
+    "target": "ESNext",
+    "moduleResolution": "node",
+    "types": ["@cloudflare/workers-types", "jest", "node", "react", "react-dom"]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "types.d.ts",
+    "../src/pages/paths.ts",
+    "../src/shared-cloud/**/*.ts",
+    "../src/constants/tokens.ts"
+  ],
+  "exclude": [
+    "utils/proxyToBackend.ts",
+    "utils/proxyToBackend.test.ts",
+    "utils/emitPagesFunctionsE2e.ts",
+    "_middleware.ts",
+    "_middleware.test.ts",
+    "setupAfterEnv.ts",
+    "jest.*.cjs",
+    "tsconfig.workers.json",
+    "tsconfig.jest.json"
+  ]
+}

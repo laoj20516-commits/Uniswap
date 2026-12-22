@@ -17,12 +17,17 @@ import {
   setLastTxNotificationUpdate,
   setNotificationStatus,
 } from 'uniswap/src/features/notifications/slice'
-import { ReceiveCurrencyTxNotification, ReceiveNFTNotification } from 'uniswap/src/features/notifications/types'
+import {
+  ReceiveCurrencyTxNotification,
+  ReceiveNFTNotification,
+} from 'uniswap/src/features/notifications/types'
 import { GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE } from 'uniswap/src/features/portfolio/portfolioUpdates/constants'
 import { useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
 import { useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import type { Address } from 'viem'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { buildReceiveNotification } from 'wallet/src/features/notifications/buildReceiveNotification'
 import { shouldSuppressNotification } from 'wallet/src/features/notifications/notificationWatcherSaga'
@@ -59,7 +64,10 @@ export function TransactionHistoryUpdater(): JSX.Element | null {
     skip: nonActiveAccountAddresses.length === 0,
   })
 
-  const combinedPortfoliosData = [...(activeAccountData?.portfolios ?? []), ...(nonActiveAccountData?.portfolios ?? [])]
+  const combinedPortfoliosData = [
+    ...(activeAccountData?.portfolios ?? []),
+    ...(nonActiveAccountData?.portfolios ?? []),
+  ]
 
   if (!combinedPortfoliosData.length) {
     return null
@@ -73,8 +81,14 @@ export function TransactionHistoryUpdater(): JSX.Element | null {
         }
 
         return (
-          <View key={portfolio.ownerAddress} testID={`AddressTransactionHistoryUpdater/${portfolio.ownerAddress}`}>
-            <AddressTransactionHistoryUpdater activities={portfolio.assetActivities} address={portfolio.ownerAddress} />
+          <View
+            key={portfolio.ownerAddress}
+            testID={`AddressTransactionHistoryUpdater/${portfolio.ownerAddress}`}
+          >
+            <AddressTransactionHistoryUpdater
+              activities={portfolio.assetActivities}
+              address={portfolio.ownerAddress}
+            />
           </View>
         )
       })}
@@ -119,7 +133,12 @@ function AddressTransactionHistoryUpdater({
         }
 
         if (!lastTxNotificationUpdateTimestamp) {
-          dispatch(setLastTxNotificationUpdate({ address: address as Address, timestamp: dayjs().valueOf() })) // Note this is in ms
+          dispatch(
+            setLastTxNotificationUpdate({
+              address: address as Address,
+              timestamp: dayjs().valueOf(),
+            }),
+          ) // Note this is in ms
           return
         }
 
@@ -127,12 +146,19 @@ function AddressTransactionHistoryUpdater({
         const hasNewTxn = updatedTimestampMs > lastTxNotificationUpdateTimestamp
 
         if (hasNewTxn) {
-          dispatch(setLastTxNotificationUpdate({ address: address as Address, timestamp: updatedTimestampMs }))
+          dispatch(
+            setLastTxNotificationUpdate({
+              address: address as Address,
+              timestamp: updatedTimestampMs,
+            }),
+          )
 
           // Dont flag notification status for txns submitted from app, this is handled in transactionWatcherSaga.
           const confirmedLocally = localTransactions?.some(
             // eslint-disable-next-line max-nested-callbacks
-            (localTx) => activity.details.__typename === 'TransactionDetails' && localTx.hash === activity.details.hash,
+            (localTx) =>
+              activity.details.__typename === 'TransactionDetails' &&
+              localTx.hash === activity.details.hash,
           )
           if (!confirmedLocally) {
             dispatch(setNotificationStatus({ address: address as Address, hasNotifications: true }))
@@ -145,7 +171,11 @@ function AddressTransactionHistoryUpdater({
 
       if (newTransactionsFound && address === activeAccountAddress) {
         // Fetch full recent txn history and dispatch receive notification if needed.
-        await fetchAndDispatchReceiveNotification(address as Address, lastTxNotificationUpdateTimestamp, hideSpamTokens)
+        await fetchAndDispatchReceiveNotification(
+          address as Address,
+          lastTxNotificationUpdateTimestamp,
+          hideSpamTokens,
+        )
         await apolloClient.refetchQueries({ include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE })
       }
     }).catch(() => undefined)

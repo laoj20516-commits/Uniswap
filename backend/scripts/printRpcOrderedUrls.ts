@@ -41,25 +41,31 @@
  * - `RPC_LOCAL_NODE_URL` / `RPC_LOCAL_NODE_EXCLUSIVE` 与 `getOrderedRpcUrls` 一致，见 `.env.defaults` 注释
  */
 
+import dotenv from 'dotenv'
 import fs from 'fs'
 import { resolve } from 'path'
-import dotenv from 'dotenv'
-import { getRepoRootDir } from '../src/utils/runtimePaths.js'
 import { ALL_CHAIN_IDS } from '../src/constants/chainAddresses.js'
 import { getOrderedRpcUrls, getResolvedRpcUrlList } from '../src/utils/rpcConfig.js'
+import { getRepoRootDir } from '../src/utils/runtimePaths.js'
 
 const args = process.argv.slice(2)
 const showRef = args.includes('--ref')
 const compact = args.includes('--compact')
 
 const repoRoot = getRepoRootDir()
-const defaultsPath = resolve(repoRoot, '.env.defaults')
-if (fs.existsSync(defaultsPath)) {
-  dotenv.config({ path: defaultsPath, override: false })
-}
-const envLocal = resolve(repoRoot, '.env')
-if (fs.existsSync(envLocal)) {
-  dotenv.config({ path: envLocal, override: true })
+// Same order as backend `loadRepoEnvDefaults`: .env.defaults → .env → .env.local
+const envFiles = [
+  resolve(repoRoot, '.env.defaults'),
+  resolve(repoRoot, '.env'),
+  resolve(repoRoot, '.env.local'),
+] as const
+const loaded: string[] = []
+for (const p of envFiles) {
+  if (!fs.existsSync(p)) {
+    continue
+  }
+  dotenv.config({ path: p, override: !p.endsWith('.env.defaults') })
+  loaded.push(p.slice(repoRoot.length + 1).replace(/\\/g, '/'))
 }
 
 function maskUrl(url: string): string {
@@ -68,7 +74,7 @@ function maskUrl(url: string): string {
 
 console.log('=== printRpcOrderedUrls ===')
 console.log(`repo root: ${repoRoot}`)
-console.log(`loaded: ${fs.existsSync(defaultsPath) ? '.env.defaults ' : ''}${fs.existsSync(envLocal) ? '.env' : ''}`)
+console.log(`loaded: ${loaded.length ? loaded.join(' ') : '(none)'}`)
 console.log('env hints:', {
   RPC_URL: process.env.RPC_URL ? '(set)' : '(empty)',
   MAINNET_RPC_URL: process.env.MAINNET_RPC_URL ? '(set)' : '(empty)',
@@ -78,8 +84,8 @@ console.log('env hints:', {
   RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK: process.env.RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK
     ? `(set=${process.env.RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK})`
     : process.env.RPC_ALLOW_REACT_APP_FALLBACK
-      ? `(deprecated alias=${process.env.RPC_ALLOW_REACT_APP_FALLBACK})`
-      : '(empty)',
+    ? `(deprecated alias=${process.env.RPC_ALLOW_REACT_APP_FALLBACK})`
+    : '(empty)',
 })
 console.log('')
 
@@ -105,7 +111,9 @@ for (const chainId of uniqueChainIds) {
 
   if (compact) {
     console.log(
-      `chainId=${chainId} count=${urls.length} first=${first ? maskUrl(first) : '(null)'} | refQnFb[0]=${refFirst} (n=${refList.length})`,
+      `chainId=${chainId} count=${urls.length} first=${
+        first ? maskUrl(first) : '(null)'
+      } | refQnFb[0]=${refFirst} (n=${refList.length})`,
     )
     continue
   }

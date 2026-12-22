@@ -29,7 +29,15 @@ export type WrapParams = {
 
 export function* wrap(params: WrapParams) {
   try {
-    const { account, inputCurrencyAmount, txRequest, txId, skipPushNotification, swapTxId, gasEstimates } = params
+    const {
+      account,
+      inputCurrencyAmount,
+      txRequest,
+      txId,
+      skipPushNotification,
+      swapTxId,
+      gasEstimates,
+    } = params
     let typeInfo: TransactionTypeInfo
 
     if (inputCurrencyAmount.currency.isNative) {

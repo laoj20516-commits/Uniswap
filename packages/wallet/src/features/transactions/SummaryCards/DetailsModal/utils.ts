@@ -47,7 +47,10 @@ export function useFormattedCurrencyAmountAndUSDValue({
     tilde: isApproximateAmount ? '~' : '',
     amount: `${formattedAmount}`,
     value: value
-      ? formatter.convertFiatAmountFormatted(parseFloat(value.toExact()), NumberType.FiatTokenQuantity)
+      ? formatter.convertFiatAmountFormatted(
+          parseFloat(value.toExact()),
+          NumberType.FiatTokenQuantity,
+        )
       : '-', // default placeholder string for when value is loading
   }
 }
@@ -88,15 +91,22 @@ export function getFormattedSwapRatio({
   const outputExactAmount = outputCurrencyAmount ? parseFloat(outputCurrencyAmount.toExact()) : 0
 
   const outputMoreValuable = inputExactAmount > outputExactAmount // If there are more input tokens per output token, then output token is worth more
-  const swapRate = outputMoreValuable ? inputExactAmount / outputExactAmount : outputExactAmount / inputExactAmount
-  const higherValueSymbol = outputMoreValuable ? outputCurrency.currency.symbol : inputCurrency.currency.symbol
-  const lowerValueSymbol = outputMoreValuable ? inputCurrency.currency.symbol : outputCurrency.currency.symbol
+  const swapRate = outputMoreValuable
+    ? inputExactAmount / outputExactAmount
+    : outputExactAmount / inputExactAmount
+  const higherValueSymbol = outputMoreValuable
+    ? outputCurrency.currency.symbol
+    : inputCurrency.currency.symbol
+  const lowerValueSymbol = outputMoreValuable
+    ? inputCurrency.currency.symbol
+    : outputCurrency.currency.symbol
 
   const formattedSwapRate = formatter.formatNumberOrString({
     value: swapRate,
     type: NumberType.TokenTx,
   })
-  const formattedLine = '1 ' + higherValueSymbol + ' = ' + formattedSwapRate + ' ' + lowerValueSymbol
+  const formattedLine =
+    '1 ' + higherValueSymbol + ' = ' + formattedSwapRate + ' ' + lowerValueSymbol
 
   return formattedLine
 }

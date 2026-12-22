@@ -1,7 +1,7 @@
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { slimPersistedSearchHistoryResults } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
+import { slimPersistedSearchHistoryResults } from 'uniswap/src/features/search/slimPersistedSearchHistory'
 
 describe('slimPersistedSearchHistoryResults', () => {
   it('should return [] for non-array input', () => {

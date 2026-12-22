@@ -1,12 +1,33 @@
-import { fireEvent, waitFor } from '@testing-library/react-native'
+import type { PreloadedState } from '@reduxjs/toolkit'
+import { cleanup, fireEvent, waitFor } from '@testing-library/react-native'
 import { PropsWithChildren } from 'react'
+import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
+import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SearchModalNoQueryList } from 'uniswap/src/features/search/SearchModal/SearchModalNoQueryList'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
-import { flushAsyncQueryUpdates } from 'uniswap/src/test/flushAsyncQueryUpdates'
+import type { UniswapState } from 'uniswap/src/state/uniswapReducer'
+import { resetTestApolloClients } from 'uniswap/src/test/mocks/gql/provider'
 import { renderWithProviders } from 'uniswap/src/test/render'
+
+const SEARCH_HISTORY_PRELOAD: PreloadedState<UniswapState> = {
+  searchHistory: {
+    results: [
+      {
+        type: SearchResultType.Token,
+        chainId: UniverseChainId.Mainnet,
+        address: '0x0000000000000000000000000000000000000000',
+        searchId: 'token-1-0x0000000000000000000000000000000000000000',
+      },
+      {
+        type: SearchResultType.WalletByAddress,
+        address: '0x00000000000000000000000000000000000000c1',
+        searchId: 'wallet-0x00000000000000000000000000000000000000c1',
+      },
+    ],
+  },
+}
 
 function renderNoQueryList(activeTab: SearchTab): ReturnType<typeof renderWithProviders> {
   const Wrapper = ({ children }: PropsWithChildren): JSX.Element => (
@@ -31,72 +52,64 @@ function renderNoQueryList(activeTab: SearchTab): ReturnType<typeof renderWithPr
 
   return renderWithProviders(
     <Wrapper>
-      <SearchModalNoQueryList
-        chainFilter={UniverseChainId.Mainnet}
-        activeTab={activeTab}
-      />
+      <SearchModalNoQueryList chainFilter={UniverseChainId.Mainnet} activeTab={activeTab} />
     </Wrapper>,
-    {
-      preloadedState: {
-        searchHistory: {
-          results: [
-            {
-              type: SearchResultType.Token,
-              chainId: UniverseChainId.Mainnet,
-              address: '0x0000000000000000000000000000000000000000',
-              searchId: 'token-1-0x0000000000000000000000000000000000000000',
-            },
-            {
-              type: SearchResultType.WalletByAddress,
-              address: '0x00000000000000000000000000000000000000c1',
-              searchId: 'wallet-0x00000000000000000000000000000000000000c1',
-            },
-          ],
-        },
-      },
-    },
+    { preloadedState: SEARCH_HISTORY_PRELOAD },
   )
 }
 
+/** Wait until the list paints a stable surface (loaded rows, empty/error, or loading shell). */
+async function waitForNoQueryListSurface(
+  view: ReturnType<typeof renderWithProviders>,
+  { includeLoadingShell = false }: { includeLoadingShell?: boolean } = {},
+): Promise<void> {
+  await waitFor(
+    () => {
+      const clearButtons = view.queryAllByText('Clear')
+      const errorTitles = view.queryAllByText("Couldn't load search results")
+      const emptyStates = view.queryAllByText('No results found.')
+      const loadingShell = includeLoadingShell
+        ? [...view.queryAllByTestId('shimmer'), ...view.queryAllByTestId('shimmer-placeholder')]
+        : []
+      expect(
+        clearButtons.length + errorTitles.length + emptyStates.length + loadingShell.length,
+      ).toBeGreaterThan(0)
+    },
+    { timeout: 12_000 },
+  )
+}
+
+const NO_QUERY_TABS: SearchTab[] = [
+  SearchTab.All,
+  SearchTab.Tokens,
+  SearchTab.Pools,
+  SearchTab.Wallets,
+  SearchTab.NFTCollections,
+]
+
 describe('SearchModalNoQueryList', () => {
+  beforeEach(async () => {
+    await SharedQueryClient.cancelQueries()
+    await resetTestApolloClients()
+  })
+
   it('renders recent section and clears search history from clear button', async () => {
     const view = renderNoQueryList(SearchTab.Wallets)
-    await flushAsyncQueryUpdates()
-
-    await waitFor(() => {
-      expect(view.getAllByText('Clear').length).toBeGreaterThan(0)
-    })
+    await waitForNoQueryListSurface(view)
 
     fireEvent.press(view.getAllByText('Clear')[0] as Parameters<typeof fireEvent.press>[0])
-    await flushAsyncQueryUpdates()
 
-    expect(view.store.getState().searchHistory.results).toEqual([])
-    view.unmount()
-    await flushAsyncQueryUpdates()
-  })
+    await waitFor(() => {
+      expect(view.store.getState().searchHistory.results).toEqual([])
+    })
+  }, 20_000)
 
   it('renders without crashing for all no-query tabs', async () => {
-    const allTabs: SearchTab[] = [
-      SearchTab.All,
-      SearchTab.Tokens,
-      SearchTab.Pools,
-      SearchTab.Wallets,
-      SearchTab.NFTCollections,
-    ]
-
-    for (const tab of allTabs) {
+    for (const tab of NO_QUERY_TABS) {
       const view = renderNoQueryList(tab)
-      await flushAsyncQueryUpdates()
-
-      await waitFor(() => {
-        const clearButtons = view.queryAllByText('Clear')
-        const errorTitles = view.queryAllByText('Couldn’t load search results')
-        const emptyStates = view.queryAllByText('No results found.')
-        expect(clearButtons.length + errorTitles.length + emptyStates.length).toBeGreaterThan(0)
-      })
-
-      view.unmount()
-      await flushAsyncQueryUpdates()
+      await waitForNoQueryListSurface(view, { includeLoadingShell: true })
+      cleanup()
+      await SharedQueryClient.cancelQueries()
     }
-  })
+  }, 75_000)
 })

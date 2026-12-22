@@ -17,7 +17,9 @@ function calculatePercentageDifference({
   acceptedDerivedSwapInfo: DerivedSwapInfo<CurrencyInfo, CurrencyInfo>
 }): string | null {
   const derivedCurrencyField =
-    derivedSwapInfo.exactCurrencyField === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT
+    derivedSwapInfo.exactCurrencyField === CurrencyField.INPUT
+      ? CurrencyField.OUTPUT
+      : CurrencyField.INPUT
 
   // It's important to convert these to fractions before doing math on them in order to preserve full precision on each step.
   const newAmount = derivedSwapInfo.currencyAmounts[derivedCurrencyField]?.asFraction
@@ -45,10 +47,14 @@ export function AcceptNewQuoteRow({
   const { formatCurrencyAmount } = useLocalizationContext()
 
   const derivedCurrencyField =
-    derivedSwapInfo.exactCurrencyField === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT
+    derivedSwapInfo.exactCurrencyField === CurrencyField.INPUT
+      ? CurrencyField.OUTPUT
+      : CurrencyField.INPUT
 
   const derivedAmount = derivedSwapInfo.currencyAmounts[derivedCurrencyField]
-  const derivedSymbol = getSymbolDisplayText(derivedSwapInfo.currencies[derivedCurrencyField]?.currency.symbol)
+  const derivedSymbol = getSymbolDisplayText(
+    derivedSwapInfo.currencies[derivedCurrencyField]?.currency.symbol,
+  )
   const formattedDerivedAmount = formatCurrencyAmount({
     value: derivedAmount,
     type: NumberType.TokenTx,
@@ -80,8 +86,15 @@ export function AcceptNewQuoteRow({
             : t('swap.details.newQuote.input')}
         </Text>
         <Flex row alignItems="center">
-          <Text adjustsFontSizeToFit color="$neutral1" numberOfLines={1} textAlign="center" variant="body3">
-            {formattedDerivedAmount} {derivedSymbol} <Text color="$neutral2">({percentageDifference}%)</Text>
+          <Text
+            adjustsFontSizeToFit
+            color="$neutral1"
+            numberOfLines={1}
+            textAlign="center"
+            variant="body3"
+          >
+            {formattedDerivedAmount} {derivedSymbol}{' '}
+            <Text color="$neutral2">({percentageDifference}%)</Text>
           </Text>
         </Flex>
       </Flex>

@@ -45,6 +45,8 @@ export function attachUnhandledRejectionHandler(): void {
   throw new PlatformSplitStubError('attachUnhandledRejectionHandler')
 }
 
-export async function setAttributesToDatadog(_attributes: { [key: string]: unknown }): Promise<void> {
+export async function setAttributesToDatadog(_attributes: {
+  [key: string]: unknown
+}): Promise<void> {
   throw new PlatformSplitStubError('setAttributes')
 }

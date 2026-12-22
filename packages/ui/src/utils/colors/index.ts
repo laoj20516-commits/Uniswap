@@ -1,11 +1,15 @@
-import 'ui/src/tamagui.config'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColorTokens, ThemeKeys } from 'tamagui'
 import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
-import { logolessColorSchemes as globalLogolessColorSchemes } from 'ui/src/theme/color/colors'
+import 'ui/src/tamagui.config'
 import { colorsLight } from 'ui/src/theme'
-import { ColorStrategy, ExtractedColors, getExtractedColors } from 'ui/src/utils/colors/getExtractedColors'
+import { logolessColorSchemes as globalLogolessColorSchemes } from 'ui/src/theme/color/colors'
+import {
+  ColorStrategy,
+  ExtractedColors,
+  getExtractedColors,
+} from 'ui/src/utils/colors/getExtractedColors'
 import { isSVGUri } from 'utilities/src/format/urls'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { hex } from 'wcag-contrast'
@@ -18,7 +22,8 @@ export const SPECIAL_CASE_TOKEN_COLORS: { [key: string]: string } = {
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599/logo.png':
     '#F09241',
   // new WBTC
-  'https://assets.coingecko.com/coins/images/7598/large/wrapped_bitcoin_wbtc.png?1548822744': '#F09241',
+  'https://assets.coingecko.com/coins/images/7598/large/wrapped_bitcoin_wbtc.png?1548822744':
+    '#F09241',
   // DAI
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png':
     '#FAB01B',
@@ -33,14 +38,16 @@ export const SPECIAL_CASE_TOKEN_COLORS: { [key: string]: string } = {
   // ETH
   'https://token-icons.s3.amazonaws.com/eth.png': '#4970D5',
   // HARRYPOTTERSHIBAINUBITCOIN
-  'https://assets.coingecko.com/coins/images/30323/large/hpos10i_logo_casino_night-dexview.png?1684117567': '#DE3110',
+  'https://assets.coingecko.com/coins/images/30323/large/hpos10i_logo_casino_night-dexview.png?1684117567':
+    '#DE3110',
   // PEPE
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x6982508145454Ce325dDbE47a25d4ec3d2311933/logo.png':
     '#3EAE14',
   // Unibot V2
   'https://s2.coinmarketcap.com/static/img/coins/64x64/25436.png': '#4A0A4F',
   // UNIBOT v1
-  'https://assets.coingecko.com/coins/images/30462/small/logonoline_%281%29.png?1687510315': '#4A0A4F',
+  'https://assets.coingecko.com/coins/images/30462/small/logonoline_%281%29.png?1687510315':
+    '#4A0A4F',
   // USDC
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png':
     '#0066D9',
@@ -62,7 +69,8 @@ export const SPECIAL_CASE_TOKEN_COLORS: { [key: string]: string } = {
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA35923162C49cF95e6BF26623385eb431ad920D3/logo.png':
     '#BD6E29',
   // AIDOGE
-  'https://assets.coingecko.com/coins/images/29852/large/photo_2023-04-18_14-25-28.jpg?1681799160': '#29A1F1',
+  'https://assets.coingecko.com/coins/images/29852/large/photo_2023-04-18_14-25-28.jpg?1681799160':
+    '#29A1F1',
   // SIMPSON
   'https://assets.coingecko.com/coins/images/30243/large/1111.png?1683692033': '#E88F00',
   // MAKER
@@ -71,7 +79,8 @@ export const SPECIAL_CASE_TOKEN_COLORS: { [key: string]: string } = {
   // OX
   'https://assets.coingecko.com/coins/images/30604/large/Logo2.png?1685522119': '#2959D9',
   // ANGLE
-  'https://assets.coingecko.com/coins/images/19060/large/ANGLE_Token-light.png?1666774221': '#FF5555',
+  'https://assets.coingecko.com/coins/images/19060/large/ANGLE_Token-light.png?1666774221':
+    '#FF5555',
   // APE
   'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x4d224452801ACEd8B2F0aebE155379bb5D594381/logo.png':
     '#054AA9',
@@ -109,7 +118,7 @@ export function useExtractedColors(
   const getImageColors = useCallback(
     async () =>
       getExtractedColors(imageUrl, {
-        fallback: sporeColors[options.fallback]?.val ?? sporeColors.accent1?.val ?? '#FF37C7',
+        fallback: sporeColors[options.fallback].val,
         cache: options.cache,
         colorStrategy: options.colorStrategy,
       }),
@@ -225,9 +234,14 @@ type LogolessColorSchemes = {
 }
 
 // MOB-2417: single source of truth from global colors file
-const logolessColorSchemes = globalLogolessColorSchemes as LogolessColorSchemes
+export const logolessColorSchemes = globalLogolessColorSchemes as LogolessColorSchemes
 
-function getLogolessColorIndex(tokenName: string, numOptions: number): number {
+export const LOGOLESS_COLOR_SCHEME_KEYS = Object.keys(LOGOLESS_COLORS) as LOGOLESS_COLORS[]
+
+export function getLogolessColorIndex(tokenName: string, numOptions: number): number {
+  if (numOptions <= 0) {
+    return 0
+  }
   const charCodes = Array.from(tokenName).map((char) => char.charCodeAt(0))
   const sum = charCodes.reduce((acc, curr) => acc + curr, 0)
   return sum % numOptions
@@ -239,11 +253,15 @@ function getLogolessColorIndex(tokenName: string, numOptions: number): number {
  * @param tokenName The name of the token
  * @returns a light and dark version of a color scheme with a foreground and background color
  */
+export function getLogolessColorSchemeFromSeed(seed: string): ColorScheme {
+  const keys = LOGOLESS_COLOR_SCHEME_KEYS
+  const index = getLogolessColorIndex(seed, keys.length)
+  const schemeKey = keys[index] ?? LOGOLESS_COLORS.PINK
+  return logolessColorSchemes[schemeKey]
+}
+
 function useLogolessColorScheme(tokenName: string): ColorScheme {
-  return useMemo(() => {
-    const index = getLogolessColorIndex(tokenName, Object.keys(LOGOLESS_COLORS).length)
-    return logolessColorSchemes[LOGOLESS_COLORS[Object.keys(LOGOLESS_COLORS)[index] as keyof typeof LOGOLESS_COLORS]]
-  }, [tokenName])
+  return useMemo(() => getLogolessColorSchemeFromSeed(tokenName), [tokenName])
 }
 
 /**
@@ -259,12 +277,18 @@ export function useColorSchemeFromSeed(seed: string): {
 } {
   const isDarkMode = useIsDarkMode()
   const logolessColorScheme = useLogolessColorScheme(seed)
-  const { foreground, background } = isDarkMode ? logolessColorScheme.dark : logolessColorScheme.light
+  const { foreground, background } = isDarkMode
+    ? logolessColorScheme.dark
+    : logolessColorScheme.light
 
   return { foreground, background }
 }
 
-export function passesContrast(color: string, backgroundColor: string, contrastThreshold: number): boolean {
+export function passesContrast(
+  color: string,
+  backgroundColor: string,
+  contrastThreshold: number,
+): boolean {
   // sometimes the extracted colors come back as black or white, discard those
   if (!color || color === '#000000' || color === '#FFFFFF') {
     return false

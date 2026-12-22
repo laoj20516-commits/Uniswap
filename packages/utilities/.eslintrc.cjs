@@ -26,7 +26,15 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['src/index.ts', 'src/platform/*', 'src/addresses/*', 'src/errors/*', 'src/platform/*'],
+      files: [
+        'src/index.ts',
+        'src/e2e/index.ts',
+        'src/environment/index.ts',
+        'src/platform/*',
+        'src/addresses/*',
+        'src/errors/*',
+        'src/platform/*',
+      ],
       rules: {
         'check-file/no-index': 'off',
       },

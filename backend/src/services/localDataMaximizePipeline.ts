@@ -86,6 +86,20 @@ export const MAX_LOCAL_DATA_PIPELINE: MaximizePipelineStep[] = [
     optional: true,
   },
   {
+    id: 'protection-info-seed',
+    yarnScript: 'seed:local-protection-info',
+    description: 'Official-shaped protectionInfo → localFeeData (reference fixture + safetyLevel synthesis, no Blockaid API)',
+    skipInQuick: true,
+    optional: true,
+  },
+  {
+    id: 'blockaid-fee-protection',
+    yarnScript: 'enrich:local-fee-data-blockaid',
+    description: 'Optional Blockaid token scan (requires BLOCKAID_API_KEY); seed:local-protection-info covers offline parity',
+    skipInQuick: true,
+    optional: true,
+  },
+  {
     id: 'normalize-ticks',
     yarnScript: 'normalize:pool-ticks',
     description: 'Normalize V3/V4 ticks in local JSON',

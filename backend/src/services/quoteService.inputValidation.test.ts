@@ -1,15 +1,82 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toEqual: (expected: any) => void
-  toBeUndefined: () => void
-  rejects: { toThrow: (msg?: string) => Promise<void> }
-}
+import { describe, expect, it } from '@jest/globals'
 
-import { computeClassicMarketPrice, generateQuote } from './quoteService.js'
+import {
+  buildClassicQuoteLegs,
+  computeClassicMarketPrice,
+  generateQuote,
+  synthesizeQuoteAmountFromDerivedETH,
+  synthesizeQuoteAmountFromUsdPrices,
+} from './quoteService.js'
 
 describe('quoteService input validation and market price', () => {
+  it('buildClassicQuoteLegs maps EXACT_OUTPUT amounts to tokenIn/tokenOut legs', () => {
+    const legs = buildClassicQuoteLegs({
+      tradeType: 'EXACT_OUTPUT',
+      tokenIn: '0xusdp',
+      tokenOut: '0xusdc',
+      swapper: '0xswapper',
+      amount: '1000000',
+      quote: '999000000000000000',
+    })
+    expect(legs.input).toEqual({ token: '0xusdp', amount: '999000000000000000' })
+    expect(legs.output).toEqual({
+      token: '0xusdc',
+      amount: '1000000',
+      recipient: '0xswapper',
+    })
+  })
+
+  it('synthesizeQuoteAmountFromUsdPrices computes EXACT_OUTPUT input from USD prices', () => {
+    const out = synthesizeQuoteAmountFromUsdPrices({
+      amount: '1000000',
+      isExactInput: false,
+      tokenInDecimals: 18,
+      tokenOutDecimals: 6,
+      priceInUSD: 1,
+      priceOutUSD: 1,
+    })
+    expect(out).toBe('1000000000000000000')
+  })
+
+  it('synthesizeQuoteAmountFromUsdPrices returns null when prices are missing', () => {
+    expect(
+      synthesizeQuoteAmountFromUsdPrices({
+        amount: '1000000',
+        isExactInput: false,
+        tokenInDecimals: 18,
+        tokenOutDecimals: 6,
+        priceInUSD: 0,
+        priceOutUSD: 1,
+      }),
+    ).toBeNull()
+  })
+
+  it('synthesizeQuoteAmountFromDerivedETH computes EXACT_OUTPUT input from derivedETH ratio', () => {
+    const out = synthesizeQuoteAmountFromDerivedETH({
+      amount: '1000000',
+      isExactInput: false,
+      tokenInDecimals: 18,
+      tokenOutDecimals: 6,
+      fromDerivedETH: 1,
+      toDerivedETH: 1,
+    })
+    expect(out).toBe('1000000000000000000')
+  })
+
+  it('synthesizeQuoteAmountFromDerivedETH returns null when derivedETH is missing', () => {
+    expect(
+      synthesizeQuoteAmountFromDerivedETH({
+        amount: '1000000',
+        isExactInput: false,
+        tokenInDecimals: 18,
+        tokenOutDecimals: 6,
+        fromDerivedETH: 0,
+        toDerivedETH: 1,
+      }),
+    ).toBeNull()
+  })
+
   it('computeClassicMarketPrice returns undefined when amount is 0', () => {
     const out = computeClassicMarketPrice({
       amount: '0',

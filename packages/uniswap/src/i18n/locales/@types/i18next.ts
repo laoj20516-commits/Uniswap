@@ -1,16 +1,19 @@
 import 'i18next'
 
-type UniswapTranslationResources = {
-  translation: typeof import('uniswap/src/i18n/locales/source/en-US.json')
-}
-
+/**
+ * Upstream uses `const resources = { translation: en } as const` + `typeof resources`
+ * (oxlint). Local eslint flags that as `@typescript-eslint/no-unused-vars` (“only used as
+ * a type”). Inline the same shape: `Record<string, string>` so typed `t()` does not build
+ * a ParseKeys union from every flat locale key (avoids plural `_` rewriting / TS2345 / TS2589).
+ */
 declare module 'i18next' {
   interface CustomTypeOptions {
-    resources: UniswapTranslationResources
+    resources: {
+      translation: Record<string, string>
+    }
     /**
-     * Must match {@link I18N_SHARED_CONFIG.keySeparator} in `sharedConfig.ts`.
-     * Locale JSON uses flat keys like `common.fee`; with the default type option `.`,
-     * i18next’s `ParseTReturn` treats segments as nested paths and infers `never` for `t(...)`.
+     * Must match {@link I18N_SHARED_CONFIG.keySeparator}. Locale JSON is flat
+     * (`common.opensea.link`); default `.` makes ParseTReturn treat dots as nesting.
      */
     keySeparator: false
   }

@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`renders text with few matches 1`] = `
-<View
+<RCTView
   style={
     {
       "flexDirection": "row",
@@ -9,492 +9,446 @@ exports[`renders text with few matches 1`] = `
     }
   }
 >
-  <Text
-    allowFontScaling={true}
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     A
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
      
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     t
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     e
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     x
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     t
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
      
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     w
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "#FFFFFF",
-            "light": "#131313",
-          },
-        },
+        "color": "#131313",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     i
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     t
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     h
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     o
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     u
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     t
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
      
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     m
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     a
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     t
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     c
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     h
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     e
-  </Text>
-  <Text
-    allowFontScaling={true}
+  </RCTText>
+  <RCTText
+    accessible={true}
+    allowFontScaling={false}
+    ellipsizeMode="tail"
+    isHighlighted={false}
     maxFontSizeMultiplier={1.4}
+    selectionColor={null}
     style={
       {
-        "color": {
-          "dynamic": {
-            "dark": "rgba(255, 255, 255, 0.38)",
-            "light": "rgba(19, 19, 19, 0.35)",
-          },
-        },
+        "color": "rgba(19, 19, 19, 0.35)",
         "fontFamily": "Basel Grotesk",
         "fontSize": 19,
         "fontWeight": "400",
         "lineHeight": 24.7,
       }
     }
-    suppressHighlighting={true}
   >
     s
-  </Text>
-</View>
+  </RCTText>
+</RCTView>
 `;
 
 exports[`renders text without matches 1`] = `
-<Text
-  allowFontScaling={true}
+<RCTText
+  accessible={true}
+  allowFontScaling={false}
+  ellipsizeMode="tail"
+  isHighlighted={false}
   maxFontSizeMultiplier={1.4}
   numberOfLines={1}
+  selectionColor={null}
   style={
     {
-      "color": {
-        "dynamic": {
-          "dark": "#FFFFFF",
-          "light": "#131313",
-        },
-      },
+      "color": "#131313",
       "fontFamily": "Basel Grotesk",
       "fontSize": 19,
       "fontWeight": "400",
       "lineHeight": 24.7,
     }
   }
-  suppressHighlighting={true}
 >
   A text without matches
-</Text>
+</RCTText>
 `;

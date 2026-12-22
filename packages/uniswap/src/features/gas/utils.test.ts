@@ -16,20 +16,29 @@ describe(applyNativeTokenPercentageBuffer, () => {
   })
 
   it('takes a percentage and returns the remaining amount', () => {
-    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 10)?.quotient.toString()).toEqual('900000000000000000')
+    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 10)?.quotient.toString()).toEqual(
+      '900000000000000000',
+    )
   })
 
   it('handles decimal based percentage buffers', () => {
-    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 1.5)?.quotient.toString()).toEqual('985000000000000000')
+    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 1.5)?.quotient.toString()).toEqual(
+      '985000000000000000',
+    )
   })
 
   it('returns the original amount if no percentage is provided', () => {
-    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 0)?.quotient.toString()).toEqual('1000000000000000000')
+    expect(applyNativeTokenPercentageBuffer(ONE_ETH, 0)?.quotient.toString()).toEqual(
+      '1000000000000000000',
+    )
   })
 
   it('returns the original amount if the currency is not native', () => {
     expect(
-      applyNativeTokenPercentageBuffer(CurrencyAmount.fromRawAmount(DAI, '100000000'), 10)?.quotient.toString(),
+      applyNativeTokenPercentageBuffer(
+        CurrencyAmount.fromRawAmount(DAI, '100000000'),
+        10,
+      )?.quotient.toString(),
     ).toEqual('100000000')
   })
 })

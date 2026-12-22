@@ -6,7 +6,7 @@ import { Contract, ContractFactory, Overrides, Signer, utils } from "ethers";
 import type {
   MockDSTokenInterface,
   MockDSTokenInterfaceInterface,
-} from "../MockDSTokenInterface.js";
+} from "../MockDSTokenInterface";
 
 const _abi = [
   {

@@ -2,14 +2,19 @@ import { QueryClient, QueryKey, UseQueryResult, skipToken, useQuery } from '@tan
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { is404Error } from 'uniswap/src/data/apiClients/FetchError'
 import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { fetchIndicativeQuote } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import { IndicativeQuoteRequest, IndicativeQuoteResponse } from 'uniswap/src/data/tradingApi/__generated__'
-import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
+import {
+  IndicativeQuoteRequest,
+  IndicativeQuoteResponse,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
-function getTradingApiIndicativeQuoteQueryKey(params: IndicativeQuoteRequest | undefined): QueryKey {
+function getTradingApiIndicativeQuoteQueryKey(
+  params: IndicativeQuoteRequest | undefined,
+): QueryKey {
   return [
     ReactQueryCacheKey.TradingApi,
     uniswapUrls.tradingApiPaths.indicativeQuote,

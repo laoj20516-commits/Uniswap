@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react-hooks'
 import { useTokenDetailsCTAVariant } from 'src/components/TokenDetails/useTokenDetailsCTAVariant'
+import { renderHookWithProviders } from 'src/test/render'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
 const mockOnPress = jest.fn()
@@ -24,7 +24,7 @@ describe('useTokenDetailsCTAVariant', () => {
 
   describe('Token Details CTA variant', () => {
     it('returns Buy button when no token balance, is native currency, supports fiat on-ramp and no bridging tokens', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -37,7 +37,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Buy button when no token balance, supports fiat on-ramp and no bridging tokens', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -50,7 +50,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Get button when no token balance, not native currency, and has zero native balance', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -63,7 +63,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Get Token fallback when no token symbol', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -76,7 +76,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Swap button when no token balance, is native currency, supports fiat on-ramp and has bridging token', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -89,7 +89,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Swap button if not FOR currency', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,
@@ -100,7 +100,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Swap button when user has token balance', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: true,
@@ -110,12 +110,12 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('returns Swap button as default when no other conditions met', () => {
-      const { result } = renderHook(() => useTokenDetailsCTAVariant(defaultParams))
+      const { result } = renderHookWithProviders(() => useTokenDetailsCTAVariant(defaultParams))
       expect(result.current.title).toBe('Swap')
     })
 
     it('passes CurrencyField.INPUT to swap function when user has token balance', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: true,
@@ -127,7 +127,7 @@ describe('useTokenDetailsCTAVariant', () => {
     })
 
     it('passes CurrencyField.OUTPUT to swap function when user has no token balance', () => {
-      const { result } = renderHook(() =>
+      const { result } = renderHookWithProviders(() =>
         useTokenDetailsCTAVariant({
           ...defaultParams,
           hasTokenBalance: false,

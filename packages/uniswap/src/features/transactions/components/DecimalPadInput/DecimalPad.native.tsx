@@ -170,7 +170,8 @@ export const DecimalPad = memo(function DecimalPad({
         <Flex key={rowIndex} row alignItems="center">
           {row.map((key, keyIndex) => {
             const isNumberKey =
-              key.label.charCodeAt(0) >= '0'.charCodeAt(0) && key.label.charCodeAt(0) <= '9'.charCodeAt(0)
+              key.label.charCodeAt(0) >= '0'.charCodeAt(0) &&
+              key.label.charCodeAt(0) <= '9'.charCodeAt(0)
 
             const isKeyDisabled = disabled || disabledKeys[key.label]
             const shouldTriggerShake = isKeyDisabled && isNumberKey
@@ -186,7 +187,9 @@ export const DecimalPad = memo(function DecimalPad({
                 // Because of this, we don't set the `disabled` prop on the number keys so we can trigger the `onPress` event.
                 disabled={disabled || (isKeyDisabled && !shouldTriggerShake)}
                 sizeMultiplier={sizeMultiplier}
-                onLongPressStart={shouldTriggerShake ? onTriggerInputShakeAnimation : onKeyLongPressStart}
+                onLongPressStart={
+                  shouldTriggerShake ? onTriggerInputShakeAnimation : onKeyLongPressStart
+                }
                 onLongPressEnd={shouldTriggerShake ? undefined : onKeyLongPressEnd}
                 onPress={shouldTriggerShake ? onTriggerInputShakeAnimation : onKeyPress}
               />
@@ -226,7 +229,10 @@ const KeyButton = memo(function KeyButton({
   const handlePress = useCallback(async (): Promise<void> => {
     onPress?.(label, action)
     scale.value = withSequence(withTiming(1.3, animationOptions), withTiming(1, animationOptions))
-    opacity.value = withSequence(withTiming(0.75, animationOptions), withTiming(1, animationOptions))
+    opacity.value = withSequence(
+      withTiming(0.75, animationOptions),
+      withTiming(1, animationOptions),
+    )
   }, [action, label, onPress, opacity, scale])
 
   const handleLongPressStart = useCallback((): void => {

@@ -1010,7 +1010,7 @@ export function sha256Hash(data: string | Buffer): string {
  * @returns {string} 唯一请求ID
  * @description
  * 生成一个基于时间戳和随机数的唯一ID。
- * 格式：`{prefix}_{timestamp}_{random}`
+ * 格式：`{prefix}_{random}_{timestamp}`（随机段靠前，避免日志截断时间戳前缀时全部撞车）
  *
  * 使用场景：
  * - 请求追踪
@@ -1020,7 +1020,7 @@ export function sha256Hash(data: string | Buffer): string {
  * @example
  * ```typescript
  * const requestId = generateRequestId('debug')
- * // 返回: "debug_1698765432100_a2b5c7d9e"
+ * // 返回: "debug_a2b5c7d9e_1698765432100"
  * ```
  *
  * @since 2.2.0
@@ -1028,7 +1028,7 @@ export function sha256Hash(data: string | Buffer): string {
 export function generateRequestId(prefix: string = 'req'): string {
   const timestamp = getCurrentTimestamp()
   const random = Math.random().toString(36).substring(2, 11)
-  return `${prefix}_${timestamp}_${random}`
+  return `${prefix}_${random}_${timestamp}`
 }
 
 /**

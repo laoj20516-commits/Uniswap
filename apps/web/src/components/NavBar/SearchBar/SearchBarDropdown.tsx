@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Clock, TrendingUp } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
-import { Flex, Text, styled, useScrollbarStyles } from 'ui/src'
+import { Flex, Text, XStack, styled, useScrollbarStyles } from 'ui/src'
 import Badge from 'uniswap/src/components/badge/Badge'
 import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
@@ -55,14 +55,14 @@ function SearchBarDropdownSection({
   eventProperties,
 }: SearchBarDropdownSectionProps) {
   return (
-    <Flex gap="$spacing4" data-testid="searchbar-dropdown">
-      <Flex row alignItems="center" py="$spacing4" px="$spacing16">
-        <Flex row alignItems="center" gap="$spacing8">
+    <Flex gap="$spacing4">
+      <XStack alignItems="center" py="$spacing4" px="$spacing16">
+        <XStack alignItems="center" gap="$spacing8">
           {headerIcon ? headerIcon : null}
           <Text variant="body3">{header}</Text>
-        </Flex>
+        </XStack>
         {headerInfoText ? <QuestionHelper text={headerInfoText} /> : null}
-      </Flex>
+      </XStack>
       <Flex gap="$spacing4">
         {suggestions.map((suggestion, index) =>
           isLoading || !suggestion ? (
@@ -95,7 +95,6 @@ function SearchBarDropdownSection({
 
 const ChainComingSoonBadge = styled(Badge, {
   display: 'flex',
-  flexDirection: 'row',
   justifyContent: 'flex-start',
   opacity: 1,
   p: '$8',
@@ -131,7 +130,14 @@ export function SearchBarDropdown(props: SearchBarDropdownProps) {
       }}
     >
       <SuspenseWithPreviousRenderAsFallback>
-        <SuspendConditionally if={isLoading}>
+        {/*
+          Only suspend when we have nothing to show yet. Suspending on every Apollo `loading`
+          flicker (variable change / network-only refetch) unmounts results and leaves the
+          Suspense fallback on stale recent-search rows — SearchTokensWeb completes but
+          `searchbar-token-row-*` for the active query never mounts (Universal Search E2E).
+          Keep prior tokens visible while refetching (stale-while-revalidate).
+        */}
+        <SuspendConditionally if={isLoading && props.tokens.length === 0}>
           <SearchBarDropdownContents {...props} />
         </SuspendConditionally>
       </SuspenseWithPreviousRenderAsFallback>

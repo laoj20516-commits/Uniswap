@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { GqlResult } from 'uniswap/src/data/types'
 import { usePortfolioBalances } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
-import { Address } from 'viem'
 
 export function usePortfolioBalancesForAddressById(
   address: Address | undefined,
@@ -21,9 +20,9 @@ export function usePortfolioBalancesForAddressById(
     () => ({
       data: portfolioBalancesById,
       error,
-      refetch,
+      refetch: address ? refetch : undefined,
       loading,
     }),
-    [portfolioBalancesById, error, refetch, loading],
+    [address, portfolioBalancesById, error, refetch, loading],
   )
 }

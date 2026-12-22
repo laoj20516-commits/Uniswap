@@ -6,11 +6,32 @@ import { PageType, useIsPage } from 'hooks/useIsPage'
 import { PasskeysHelpModalTypeAtom } from 'hooks/usePasskeyAuthWithHelpModal'
 import { useAtomValue } from 'jotai'
 import React from 'react'
+import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { PasskeysHelpModalTypes } from 'uniswap/src/features/passkey/PasskeysHelpModal'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isBetaEnv, isDevEnv, isPlaywrightEnv } from 'utilities/src/environment/env'
 import { getLogger } from 'utilities/src/logger/logger'
+
+/** Passkey management + recovery phrase on `/` (embedded wallet signup stays on landing). */
+function EmbeddedWalletTopLevelModals({
+  passkeysHelpModalType,
+  accountName,
+}: {
+  passkeysHelpModalType: PasskeysHelpModalTypes
+  accountName?: string
+}) {
+  return (
+    <>
+      <ModalRenderer modalName={ModalName.RecoveryPhrase} />
+      <ModalRenderer
+        modalName={ModalName.PasskeysHelp}
+        componentProps={{ type: passkeysHelpModalType, accountName }}
+      />
+    </>
+  )
+}
 
 export default function TopLevelModals() {
   const isLandingPage = useIsPage(PageType.LANDING)
@@ -19,12 +40,14 @@ export default function TopLevelModals() {
   const accountName = unitag?.username
     ? unitag.username + '.uni.eth'
     : account.address
-    ? shortenAddress(account.address)
-    : undefined
+      ? shortenAddress(account.address)
+      : undefined
   useAccountRiskCheck(account.address)
   const passkeysHelpModalType = useAtomValue(PasskeysHelpModalTypeAtom)
   const shouldShowDevFlags = isDevEnv() || isBetaEnv() || isPlaywrightEnv()
-  const connection = useConnect() // 顶层调用 hooks
+  const connection = useConnect()
+  const isEmbeddedWalletConnected =
+    account.connector?.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID
 
   React.useEffect(() => {
     getLogger().debug('TopLevelModals', 'useEffect', '[TopLevelModals] useConnect context:', connection)
@@ -46,6 +69,12 @@ export default function TopLevelModals() {
         {shouldShowDevFlags && <ModalRenderer modalName={ModalName.DevFlags} />}
         <ModalRenderer modalName={ModalName.ActivityDetail} />
         <ModalRenderer modalName={ModalName.OffchainActivity} />
+        {isEmbeddedWalletConnected ? (
+          <EmbeddedWalletTopLevelModals
+            passkeysHelpModalType={passkeysHelpModalType}
+            accountName={accountName}
+          />
+        ) : null}
       </>
     )
   }

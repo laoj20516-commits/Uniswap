@@ -9,11 +9,7 @@
 
 import { BigNumber } from "ethers";
 
-import {
-  CosignedV2DutchOrder,
-  type CosignerData,
-  UnsignedV2DutchOrder,
-} from "../index.js";
+import { CosignedV2DutchOrder, type CosignerData, UnsignedV2DutchOrder } from "../index.js";
 
 const CHAIN_ID = 1;
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -59,7 +55,7 @@ async function main() {
       ...unsignedOrderInfo,
       cosigner: await cosignerSigner.getAddress(),
     },
-    CHAIN_ID
+    CHAIN_ID,
   );
 
   // 2. CosignerData：衰减区间与 override 金额
@@ -69,38 +65,25 @@ async function main() {
     exclusiveFiller: ZERO,
     exclusivityOverrideBps: BigNumber.from(0),
     inputOverride: unsignedOrder.info.input.startAmount,
-    outputOverrides: unsignedOrder.info.outputs.map((o) =>
-      o.startAmount.mul(102).div(100)
-    ),
+    outputOverrides: unsignedOrder.info.outputs.map((o) => o.startAmount.mul(102).div(100)),
   };
 
-  // 3. 得到带 cosigner 的完整订单
-  const cosignedOrder = await CosignedV2DutchOrder.createFromUnsigned(
-    unsignedOrder,
-    cosignerData,
-    cosignerSigner
-  );
+  // 3. 得到带 cosigner 的完整订单（与 V2DutchOrder.test.ts 一致：hash || cosignerData 后签名）
+  const cosignature = await cosignerSigner.signMessage(unsignedOrder.cosignatureHash(cosignerData));
+  const cosignedOrder = CosignedV2DutchOrder.fromUnsignedOrder(unsignedOrder, cosignerData, cosignature);
 
   console.log("Cosigner recovered:", cosignedOrder.recoverCosigner());
 
   // 4. 按时间解析金额：当前时间
-  const resolved = cosignedOrder.resolveAt(Math.floor(Date.now() / 1000));
+  const nowTs = Math.floor(Date.now() / 1000);
+  const resolved = cosignedOrder.resolve({ timestamp: nowTs });
   console.log("Resolved now - input amount:", resolved.input.amount.toString());
-  console.log(
-    "Resolved now - output amount:",
-    resolved.outputs[0].amount.toString()
-  );
+  console.log("Resolved now - output amount:", resolved.outputs[0].amount.toString());
 
   // 5. 按时间解析金额：deadline 时刻
-  const atDeadline = cosignedOrder.resolveAt(cosignedOrder.info.deadline);
-  console.log(
-    "Resolved at deadline - input:",
-    atDeadline.input.amount.toString()
-  );
-  console.log(
-    "Resolved at deadline - output:",
-    atDeadline.outputs[0].amount.toString()
-  );
+  const atDeadline = cosignedOrder.resolve({ timestamp: cosignedOrder.info.deadline });
+  console.log("Resolved at deadline - input:", atDeadline.input.amount.toString());
+  console.log("Resolved at deadline - output:", atDeadline.outputs[0].amount.toString());
 }
 
 main().catch(console.error);

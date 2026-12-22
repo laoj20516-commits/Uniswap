@@ -49,17 +49,23 @@ async function fetchWrapped(
   }
 }
 
-export async function fetchExploreStatsFixture(chainId: string | undefined): Promise<ExploreStatsResponse> {
+export async function fetchExploreStatsFixture(
+  chainId: string | undefined,
+): Promise<ExploreStatsResponse> {
   const data = await fetchWrapped('ExploreStats', chainId)
   return ExploreStatsResponse.fromJson(data)
 }
 
-export async function fetchProtocolStatsFixture(chainId: string | undefined): Promise<ProtocolStatsResponse> {
+export async function fetchProtocolStatsFixture(
+  chainId: string | undefined,
+): Promise<ProtocolStatsResponse> {
   const data = await fetchWrapped('ProtocolStats', chainId)
   return ProtocolStatsResponse.fromJson(data)
 }
 
-export async function fetchTokenRankingsFixture(chainId: string | undefined): Promise<TokenRankingsResponse> {
+export async function fetchTokenRankingsFixture(
+  chainId: string | undefined,
+): Promise<TokenRankingsResponse> {
   const data = await fetchWrapped('TokenRankings', chainId)
   return TokenRankingsResponse.fromJson(data)
 }

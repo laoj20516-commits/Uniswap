@@ -11,10 +11,12 @@ import { useAtom } from 'jotai'
 import { useCallback, useEffect, useRef } from 'react'
 import { ChevronsRight } from 'react-feather'
 import { transitions } from 'theme/styles'
+import { isWebAuthnCeremonyInProgress } from 'uniswap/src/features/passkey/passkey'
 import {
   AnimatePresence,
   Flex,
   FlexProps,
+  RemoveScroll,
   TouchableArea,
   WebBottomSheet,
   styled,
@@ -25,6 +27,7 @@ import {
 } from 'ui/src'
 import { INTERFACE_NAV_HEIGHT, zIndexes } from 'ui/src/theme'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { isMobileWeb } from 'utilities/src/platform'
 
 const DRAWER_SPECS = {
   WIDTH_XL: '390px',
@@ -142,6 +145,9 @@ function AccountDropdown({ isOpen, onClose, children }: AccountDrawerProps) {
   useOnClickOutside(
     modalRef,
     () => {
+      if (isWebAuthnCeremonyInProgress()) {
+        return
+      }
       onClose()
     },
     // Prevents quick close & re-open when tapping the Web3Status
@@ -174,6 +180,9 @@ function AccountSideDrawer({ isOpen, onClose, children }: AccountDrawerProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const handleCloseDrawerPress = useCallback(() => {
+    if (isWebAuthnCeremonyInProgress()) {
+      return
+    }
     sendAnalyticsEvent(InterfaceEventName.MINI_PORTFOLIO_TOGGLED, { type: 'close' })
     onClose()
   }, [onClose])
@@ -300,6 +309,9 @@ function AccountDrawer() {
   useEffect(() => {
     const escapeKeyDownHandler = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && accountDrawer.isOpen) {
+        if (isWebAuthnCeremonyInProgress()) {
+          return
+        }
         event.preventDefault()
         accountDrawer.close()
       }
@@ -344,9 +356,13 @@ function AccountDrawer() {
   }, [accountDrawer.isOpen, wasAccountDrawerOpen, web3StatusRef])
 
   return (
-    <Drawer>
-      <DefaultMenu />
-    </Drawer>
+    // Upstream AccountDrawer: RemoveScroll only on mobile web (CSS overflow via ui RemoveScroll).
+    // Desktop drawer/dropdown must not aria-hide the page under a focused CTA.
+    <RemoveScroll enabled={accountDrawer.isOpen && isMobileWeb}>
+      <Drawer>
+        <DefaultMenu />
+      </Drawer>
+    </RemoveScroll>
   )
 }
 

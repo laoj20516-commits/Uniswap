@@ -1,19 +1,30 @@
-import { config } from 'uniswap/src/config'
 import {
   getChainInfo,
   getFeeOnTransferDetectorAddress,
   getQuicknodeChainId,
   getQuicknodeChainIdPathSuffix,
-  getQuicknodeEndpointUrl,
 } from 'uniswap/src/features/chains/chainInfo'
 import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
 
-jest.mock('uniswap/src/config', () => ({
-  config: {
-    quicknodeEndpointName: 'test-endpoint',
-    quicknodeEndpointToken: 'test-token-123',
-  },
-}))
+const mockQuicknodeConfig = {
+  quicknodeEndpointName: 'test-endpoint',
+  quicknodeEndpointToken: 'test-token-123',
+}
+
+function loadQuicknodeUrlModule(): Pick<
+  typeof import('uniswap/src/features/chains/chainInfo'),
+  'getQuicknodeEndpointUrl' | 'getQuicknodeChainId' | 'getQuicknodeChainIdPathSuffix'
+> {
+  let mod: Pick<
+    typeof import('uniswap/src/features/chains/chainInfo'),
+    'getQuicknodeEndpointUrl' | 'getQuicknodeChainId' | 'getQuicknodeChainIdPathSuffix'
+  >
+  jest.isolateModules(() => {
+    jest.doMock('uniswap/src/config', () => ({ config: mockQuicknodeConfig }))
+    mod = require('uniswap/src/features/chains/chainInfo') as typeof mod
+  })
+  return mod!
+}
 
 describe('getQuicknodeChainIdPathSuffix', () => {
   const testCases: Array<[UniverseChainId, string, string]> = [
@@ -24,7 +35,7 @@ describe('getQuicknodeChainIdPathSuffix', () => {
     [UniverseChainId.Blast, '', 'Blast chain'],
     [UniverseChainId.Bnb, '', 'BNB chain'],
     [UniverseChainId.Celo, '', 'Celo chain'],
-    [UniverseChainId.MonadTestnet, '', 'Monad testnet'],
+    [UniverseChainId.Monad, '', 'Monad'],
     [UniverseChainId.Optimism, '', 'Optimism chain'],
     [UniverseChainId.Polygon, '', 'Polygon chain'],
     [UniverseChainId.Sepolia, '', 'Sepolia testnet'],
@@ -41,45 +52,45 @@ describe('getQuicknodeChainIdPathSuffix', () => {
 })
 
 describe('getQuicknodeEndpointUrl', () => {
-  it('constructs URL with different config values', () => {
-    // Override config mock for this test
-    jest.mocked(config).quicknodeEndpointName = 'different-endpoint'
-    jest.mocked(config).quicknodeEndpointToken = 'different-token'
+  beforeEach(() => {
+    mockQuicknodeConfig.quicknodeEndpointName = 'test-endpoint'
+    mockQuicknodeConfig.quicknodeEndpointToken = 'test-token-123'
+  })
 
+  it('constructs URL with different config values', () => {
+    mockQuicknodeConfig.quicknodeEndpointName = 'different-endpoint'
+    mockQuicknodeConfig.quicknodeEndpointToken = 'different-token'
+
+    const { getQuicknodeEndpointUrl } = loadQuicknodeUrlModule()
     const url = getQuicknodeEndpointUrl(UniverseChainId.Base)
     expect(url).toBe('https://different-endpoint.base-mainnet.quiknode.pro/different-token')
-
-    // Reset mock to original values
-    jest.mocked(config).quicknodeEndpointName = 'test-endpoint'
-    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
   })
 
   it('returns empty string when QuickNode name or token is missing', () => {
-    jest.mocked(config).quicknodeEndpointName = ''
-    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
+    const { getQuicknodeEndpointUrl } = loadQuicknodeUrlModule()
+
+    mockQuicknodeConfig.quicknodeEndpointName = ''
+    mockQuicknodeConfig.quicknodeEndpointToken = 'test-token-123'
     expect(getQuicknodeEndpointUrl(UniverseChainId.Mainnet)).toBe('')
 
-    jest.mocked(config).quicknodeEndpointName = 'test-endpoint'
-    jest.mocked(config).quicknodeEndpointToken = ''
+    mockQuicknodeConfig.quicknodeEndpointName = 'test-endpoint'
+    mockQuicknodeConfig.quicknodeEndpointToken = ''
     expect(getQuicknodeEndpointUrl(UniverseChainId.Polygon)).toBe('')
 
-    jest.mocked(config).quicknodeEndpointName = '   '
-    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
+    mockQuicknodeConfig.quicknodeEndpointName = '   '
+    mockQuicknodeConfig.quicknodeEndpointToken = 'test-token-123'
     expect(getQuicknodeEndpointUrl(UniverseChainId.Mainnet)).toBe('')
-
-    jest.mocked(config).quicknodeEndpointName = 'test-endpoint'
-    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
   })
 
   it('throws error for unsupported chain', () => {
-    // We intentionally pass a value that is not a valid UniverseChainId to test this error path
+    const { getQuicknodeEndpointUrl } = loadQuicknodeUrlModule()
     expect(() => getQuicknodeEndpointUrl(999999 as UniverseChainId)).toThrow(
       'Chain 999999 does not have a corresponding QuickNode chain ID',
     )
   })
 
-
   it('handles all supported chains without throwing', () => {
+    const { getQuicknodeEndpointUrl } = loadQuicknodeUrlModule()
     const supportedChains = [
       UniverseChainId.ArbitrumOne,
       UniverseChainId.Avalanche,
@@ -87,7 +98,7 @@ describe('getQuicknodeEndpointUrl', () => {
       UniverseChainId.Blast,
       UniverseChainId.Bnb,
       UniverseChainId.Celo,
-      UniverseChainId.MonadTestnet,
+      UniverseChainId.Monad,
       UniverseChainId.Optimism,
       UniverseChainId.Polygon,
       UniverseChainId.Sepolia,
@@ -103,7 +114,9 @@ describe('getQuicknodeEndpointUrl', () => {
       const url = getQuicknodeEndpointUrl(chainId)
 
       expect(url).toEqual(
-        `https://test-endpoint${chainId === UniverseChainId.Mainnet ? '' : `.${getQuicknodeChainId(chainId)}`}.quiknode.pro/test-token-123${getQuicknodeChainIdPathSuffix(chainId)}`,
+        `https://test-endpoint${
+          chainId === UniverseChainId.Mainnet ? '' : `.${getQuicknodeChainId(chainId)}`
+        }.quiknode.pro/test-token-123${getQuicknodeChainIdPathSuffix(chainId)}`,
       )
     })
   })
@@ -118,7 +131,7 @@ describe('getQuicknodeChainId', () => {
     expect(getQuicknodeChainId(UniverseChainId.Blast)).toBe('blast-mainnet')
     expect(getQuicknodeChainId(UniverseChainId.Bnb)).toBe('bsc')
     expect(getQuicknodeChainId(UniverseChainId.Celo)).toBe('celo-mainnet')
-    expect(getQuicknodeChainId(UniverseChainId.MonadTestnet)).toBe('monad-testnet')
+    expect(getQuicknodeChainId(UniverseChainId.Monad)).toBe('monad-mainnet')
     expect(getQuicknodeChainId(UniverseChainId.Optimism)).toBe('optimism')
     expect(getQuicknodeChainId(UniverseChainId.Polygon)).toBe('matic')
     expect(getQuicknodeChainId(UniverseChainId.Sepolia)).toBe('ethereum-sepolia')
@@ -131,7 +144,9 @@ describe('getQuicknodeChainId', () => {
 
   it('throws error for unsupported chain', () => {
     // We intentionally pass a value that is not a valid UniverseChainId to test this error path
-    expect(() => getQuicknodeChainId(999999 as UniverseChainId)).toThrow('Chain 999999 does not have a corresponding QuickNode chain ID')
+    expect(() => getQuicknodeChainId(999999 as UniverseChainId)).toThrow(
+      'Chain 999999 does not have a corresponding QuickNode chain ID',
+    )
   })
 })
 
@@ -145,7 +160,9 @@ describe('getFeeOnTransferDetectorAddress', () => {
     expect(getFeeOnTransferDetectorAddress(withDetector)).toBe(
       getChainInfo(withDetector).feeOnTransferDetectorAddress,
     )
-    expect(getFeeOnTransferDetectorAddress(withDetector)).toBe('0x19C97dc2a25845C7f9d1d519c8C2d4809c58b43f')
+    expect(getFeeOnTransferDetectorAddress(withDetector)).toBe(
+      '0x19C97dc2a25845C7f9d1d519c8C2d4809c58b43f',
+    )
   })
 
   it('returns undefined for chains without a deployed detector', () => {
@@ -159,11 +176,9 @@ describe('UNIVERSE_CHAIN_INFO Base rpcUrls (non-Playwright default)', () => {
       jest.doMock('utilities/src/environment/env', () => ({
         isPlaywrightEnv: (): boolean => false,
       }))
-       
-      const {
-        BASE_CHAIN_DEFAULT_RPC_URL,
-        UNIVERSE_CHAIN_INFO,
-      } = require('uniswap/src/features/chains/chainInfo') as typeof import('uniswap/src/features/chains/chainInfo')
+
+      const { BASE_CHAIN_DEFAULT_RPC_URL, UNIVERSE_CHAIN_INFO } =
+        require('uniswap/src/features/chains/chainInfo') as typeof import('uniswap/src/features/chains/chainInfo')
 
       const defaultHttp = UNIVERSE_CHAIN_INFO[UniverseChainId.Base].rpcUrls[RPCType.Default].http
       expect(defaultHttp).toEqual([BASE_CHAIN_DEFAULT_RPC_URL])

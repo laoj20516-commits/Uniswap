@@ -56,10 +56,49 @@ describe('toTradingApiClassicQuote', () => {
     expect(out.output?.amount).toBe('2000')
   })
 
+  it('swaps leg amounts for EXACT_OUTPUT (tokenIn amount on input, fixed output on output)', () => {
+    const data = minimalClassicData()
+    data.tradeType = 'EXACT_OUTPUT'
+    data.amount = '1000000'
+    data.quote = '999000000000000000'
+    const out = toTradingApiClassicQuote(data, {
+      tokenIn: '0xrequestIn',
+      tokenOut: '0xrequestOut',
+      chainId: 1,
+    })
+    expect(out.input?.amount).toBe('999000000000000000')
+    expect(out.output?.amount).toBe('1000000')
+  })
+
   it('preserves non-gas fields from ClassicQuoteData via spread', () => {
     const data = minimalClassicData()
     data.quoteId = 'q1'
     const out = toTradingApiClassicQuote(data, { tokenIn: 'a', tokenOut: 'b', chainId: 1 })
     expect(out.quoteId).toBe('q1')
+  })
+
+  it('should preserve output.recipient from classic data (or fall back to swapper)', () => {
+    const data = minimalClassicData()
+    data.output = {
+      token: '0xoldout',
+      amount: '2000',
+      recipient: '0xRecipientFromOutput00000000000000000001',
+    }
+    const out = toTradingApiClassicQuote(data, {
+      tokenIn: '0xin',
+      tokenOut: '0xout',
+      chainId: 1,
+    })
+    expect(out.output?.recipient).toBe('0xRecipientFromOutput00000000000000000001')
+
+    const noRecipient = minimalClassicData()
+    noRecipient.output = { token: '0xoldout', amount: '2000' }
+    noRecipient.swapper = '0xSwapperFallback000000000000000000001'
+    const out2 = toTradingApiClassicQuote(noRecipient, {
+      tokenIn: '0xin',
+      tokenOut: '0xout',
+      chainId: 1,
+    })
+    expect(out2.output?.recipient).toBe('0xSwapperFallback000000000000000000001')
   })
 })

@@ -1,0 +1,46 @@
+{
+  "data": {
+    "token": {
+      "id": "ETHEREUM_0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "decimals": 18,
+      "name": "Ethereum",
+      "chain": "ETHEREUM",
+      "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "symbol": "ETH",
+      "standard": "NATIVE",
+      "market": {
+        "id": "market-eth",
+        "price": {
+          "id": "spot",
+          "value": 3000.0,
+          "__typename": "Amount"
+        },
+        "__typename": "TokenMarket"
+      },
+      "project": {
+        "id": "eth",
+        "name": "Ethereum",
+        "description": "",
+        "homepageUrl": "",
+        "twitterName": "",
+        "logoUrl": "ETH",
+        "logo": {
+          "id": "eth-logo",
+          "url": "ETH",
+          "__typename": "Image"
+        },
+        "tokens": [
+          {
+            "id": "ETHEREUM_0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "chain": "ETHEREUM",
+            "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "__typename": "Token"
+          }
+        ],
+        "markets": [],
+        "__typename": "TokenProject"
+      },
+      "__typename": "Token"
+    }
+  }
+}

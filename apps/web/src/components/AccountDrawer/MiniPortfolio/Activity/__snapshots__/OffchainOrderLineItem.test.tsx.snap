@@ -6,36 +6,44 @@ exports[`OffchainOrderLineItem should render type EXCHANGE_RATE 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
-        data-testid="swap-li-label"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        Rate
-      </div>
-      <div
-        class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
-      >
-        <button
-          class="sc-jlZhew eLKbOa"
-          title="1 USDC = <0.00001 DAI "
+        <div
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
         >
           <div
-            class="sc-jXbUNg cqDaEN css-142zc9n"
+            class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
+            data-testid="swap-li-label"
           >
-            1 USDC = &lt;0.00001 DAI 
+            Rate
           </div>
-           
           <div
-            class="sc-jXbUNg eeiTXY css-142zc9n"
+            class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
           >
-            ($1.00)
+            <button
+              class="sc-jlZhew eLKbOa"
+              title="1 USDC = <0.00001 DAI "
+            >
+              <div
+                class="sc-jXbUNg cqDaEN css-142zc9n"
+              >
+                1 USDC = &lt;0.00001 DAI 
+              </div>
+               
+              <div
+                class="sc-jXbUNg eeiTXY css-142zc9n"
+              >
+                ($1.00)
+              </div>
+            </button>
           </div>
-        </button>
-      </div>
-    </div>
+        </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />
@@ -49,23 +57,31 @@ exports[`OffchainOrderLineItem should render type NETWORK_COST 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
-        data-testid="swap-li-label"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        Network cost
-      </div>
-      <div
-        class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
-      >
-        <span>
-          $0
-        </span>
-      </div>
-    </div>
+        <div
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+        >
+          <div
+            class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
+            data-testid="swap-li-label"
+          >
+            Network cost
+          </div>
+          <div
+            class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
+          >
+            <span>
+              $0
+            </span>
+          </div>
+        </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />
@@ -79,28 +95,36 @@ exports[`OffchainOrderLineItem should render type TRANSACTION_ID 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
-        data-testid="swap-li-label"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        Transaction ID
-      </div>
-      <div
-        class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
-      >
-        <a
-          class="sc-jEACwC fSKaeK"
-          href="https://etherscan.io/tx/0x123"
-          rel="noopener noreferrer"
-          target="_blank"
+        <div
+          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _width-10037"
         >
-          0x12...x123
-        </a>
-      </div>
-    </div>
+          <div
+            class="sc-jXbUNg cqDaEN sc-kpDqfm iCjXdP css-142zc9n"
+            data-testid="swap-li-label"
+          >
+            Transaction ID
+          </div>
+          <div
+            class="sc-jXbUNg cqDaEN sc-dAlyuH driZVr css-142zc9n"
+          >
+            <a
+              class="sc-jEACwC fSKaeK"
+              href="https://etherscan.io/tx/0x123"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              0x12...x123
+            </a>
+          </div>
+        </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />

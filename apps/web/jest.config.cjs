@@ -22,6 +22,7 @@ const {
   getMonorepoSdkJestModuleNameMapper,
 } = require('../../config/jest-presets/jest/web-app-jest.cjs')
 const { getTamaguiWebJestModuleNameMapper } = require('../../config/jest-presets/jest/tamagui-web-jest-moduleNameMapper.cjs')
+const { getPlaywrightAppJestModuleNameMapper } = require('../../config/jest-presets/jest/playwright-app-jest-moduleNameMapper.cjs')
 
 const base = stripGlobalOnlyJestKeys(createJestConfig(cracoConfig, { env: process.env.NODE_ENV }))
 
@@ -43,8 +44,7 @@ const tamaguiWebMapper = getTamaguiWebJestModuleNameMapper({
   resolveRoots: [rootDir, path.join(rootDir, '..', '..')],
 })
 
-// Windows workers + cache: generic `config/jest-presets/jest/jest-cache-directory.cjs`,
-// web binding `config/jest-presets/jest/web-jest-cache-directory.cjs`.
+// Durable cache: `apps/web/.jest-cache/uniswap-interface-jest-cache` (override: `JEST_CACHE_DIRECTORY`).
 /** @type {number | string | undefined} */
 const jestMaxWorkers =
   process.env.JEST_MAX_WORKERS !== undefined && process.env.JEST_MAX_WORKERS !== ''
@@ -58,7 +58,7 @@ const jestMaxWorkers =
 module.exports = {
   ...base,
   rootDir,
-  cacheDirectory: resolveWebJestCacheDirectory(base.cacheDirectory),
+  cacheDirectory: resolveWebJestCacheDirectory(rootDir),
   ...(jestMaxWorkers !== undefined ? { maxWorkers: jestMaxWorkers } : {}),
   // CRA also derives `modulePaths` from cwd; empty when Jest is started from the monorepo root.
   modulePaths: [path.join(rootDir, 'src')],
@@ -72,9 +72,12 @@ module.exports = {
   moduleNameMapper: {
     ...(base.moduleNameMapper || {}),
     ...getMonorepoSdkJestModuleNameMapper(),
+    // Upstream web alias: bare `uniswap/src/i18n` → index.web-app (no wallet i18n-setup).
+    '^uniswap/src/i18n$': path.join(rootDir, '../../packages/uniswap/src/i18n/index.web-app.ts'),
     '^react-native-reanimated$': reanimatedShimPath,
     '^hooks/useConnect$': '<rootDir>/src/hooks/useConnect.tsx',
     '^@/hooks/useConnect$': '<rootDir>/src/hooks/useConnect.tsx',
+    '^~/(.*)$': '<rootDir>/src/$1',
     '^hooks/connectionProvider$': '<rootDir>/src/hooks/connectionProvider.tsx',
     '^@/hooks/connectionProvider$': '<rootDir>/src/hooks/connectionProvider.tsx',
     '^hooks/wagmiConnectWrappers$': '<rootDir>/src/hooks/wagmiConnectWrappers.tsx',
@@ -84,6 +87,10 @@ module.exports = {
     '^@mswjs/interceptors/ClientRequest$': path.join(mswInterceptorsNodeDir, 'ClientRequest', 'index.js'),
     '^@mswjs/interceptors/XMLHttpRequest$': path.join(mswInterceptorsNodeDir, 'XMLHttpRequest', 'index.js'),
     '^@mswjs/interceptors/fetch$': path.join(mswInterceptorsNodeDir, 'fetch', 'index.js'),
+    // Same as craco jest.configure + register-module-aliases PLAYWRIGHT_APP_SUBPATHS.
+    ...getPlaywrightAppJestModuleNameMapper(),
+    // Cypress fixture imports (`cypress/fixtures/...`) from Jest — anchored like Playwright subpaths.
+    '^cypress/fixtures/(.*)$': '<rootDir>/cypress/fixtures/$1',
     ...tamaguiWebMapper,
   },
   collectCoverageFrom: [

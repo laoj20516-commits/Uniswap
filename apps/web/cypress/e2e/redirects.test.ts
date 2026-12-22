@@ -1,4 +1,4 @@
-describe('Redirect', () => {
+describe.skip('Redirect (migrated → src/pages/Redirects.e2e.test.ts)', () => {
   it('should redirect to /vote/create-proposal when visiting /create-proposal', () => {
     cy.visit('/create-proposal')
     cy.url().should('match', /\/vote.uniswapfoundation.org/)
@@ -9,7 +9,7 @@ describe('Redirect', () => {
   })
 })
 
-describe('RedirectExplore', () => {
+describe.skip('RedirectExplore (migrated → src/pages/Redirects.e2e.test.ts)', () => {
   it('should redirect from /tokens/ to /explore', () => {
     cy.visit('/tokens')
     cy.url().should('match', /\/explore/)
@@ -22,7 +22,7 @@ describe('RedirectExplore', () => {
   })
 })
 
-describe('Legacy Pool Redirects', () => {
+describe.skip('Legacy Pool Redirects (migrated → src/pages/Redirects.e2e.test.ts)', () => {
   it('should redirect /pool to /positions', () => {
     cy.visit('/pool')
     cy.url().should('match', /\/positions/)

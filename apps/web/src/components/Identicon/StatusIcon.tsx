@@ -6,6 +6,7 @@ import { useHasSocks } from 'hooks/useSocksBalance'
 import styled from 'lib/styled-components'
 import { flexColumnNoWrap } from 'theme/styles'
 import { breakpoints } from 'ui/src/theme'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const IconWrapper = styled.div<{ size?: number }>`
   position: relative;
@@ -84,7 +85,7 @@ export default function StatusIcon({
   const account = useAccount()
   const hasSocks = useHasSocks()
   return (
-    <IconWrapper size={size} data-testid="StatusIconRoot">
+    <IconWrapper size={size} data-testid={TestID.StatusIconRoot}>
       <Identicon account={address ?? account.address} size={size} />
       {showMiniIcons && <MiniWalletIcon />}
       {hasSocks && showMiniIcons && <Socks />}

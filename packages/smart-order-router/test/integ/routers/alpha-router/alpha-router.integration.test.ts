@@ -7,6 +7,7 @@ import 'jest-environment-hardhat'
 import { JsonRpcProvider, JsonRpcSigner } from '@ethersproject/providers'
 import { parseEther } from '@ethersproject/units'
 import { beforeAll, describe, expect, it } from '@jest/globals'
+import { Pair } from '@laotl5342/v2-sdk'
 import { encodeSqrtRatioX96, FeeAmount, Pool } from '@laotl5342/v3-sdk'
 import { AllowanceTransfer, permit2Address, PermitSingle } from '@uniswap/permit2-sdk'
 import { Protocol } from '@uniswap/router-sdk'
@@ -26,7 +27,6 @@ import {
   UNIVERSAL_ROUTER_ADDRESS as UNIVERSAL_ROUTER_ADDRESS_BY_CHAIN,
   UniversalRouterVersion,
 } from '@uniswap/universal-router-sdk'
-import { Pair } from '@laotl5342/v2-sdk'
 import bunyan from 'bunyan'
 import { BigNumber, providers, Wallet } from 'ethers'
 import _ from 'lodash'
@@ -113,6 +113,7 @@ import {
 import { WHALES } from '../../../test-util/whales'
 import { InMemoryRouteCachingProvider } from '../../../unit/providers/caching/route/test-util/inmemory-route-caching-provider'
 import { getInvalidCachedRoutesStub } from '../../../unit/routers/alpha-router/gas-models/test-util/mocked-dependencies'
+import { installSorIntegHardhatForkGasLimit } from '../../utils/apply-sor-integ-eth-call-gas-limit'
 
 const FORK_BLOCK = 20444945
 const UNIVERSAL_ROUTER_ADDRESS_V1_2 = UNIVERSAL_ROUTER_ADDRESS_BY_CHAIN(UniversalRouterVersion.V1_2, 1)
@@ -156,6 +157,7 @@ const GAS_ESTIMATE_DEVIATION_PERCENT: { [chainId in ChainId]: number } = {
   [ChainId.XLAYER]: 50,
   [ChainId.LINEA]: 50,
   [ChainId.TEMPO]: 50,
+  [ChainId.MEGAETH]: 50,
   [ChainId.SOLANA]: 50,
 }
 
@@ -539,6 +541,8 @@ describe('alpha router integration', () => {
   }
 
   beforeAll(async () => {
+    // Production Infura ≈150M eth_call gascap; Hardhat fork needs cancun + 150M (see hardhat.config.js).
+    installSorIntegHardhatForkGasLimit()
     await hardhat.fork(FORK_BLOCK)
 
     alice = hardhat.providers[0]!.getSigner()
@@ -1036,7 +1040,7 @@ describe('alpha router integration', () => {
 
           const { route } = swap!
 
-          expect(route).not.toBeUndefined
+          expect(route).not.toBeUndefined()
 
           const amountInEdgesTotal = _(route)
             // Defineness check first
@@ -1146,7 +1150,7 @@ describe('alpha router integration', () => {
 
           const { route } = swap!
 
-          expect(route).not.toBeUndefined
+          expect(route).not.toBeUndefined()
 
           await validateExecuteSwap(
             SwapType.UNIVERSAL_ROUTER,
@@ -3092,6 +3096,7 @@ describe('quote for other networks', () => {
     [ChainId.XLAYER]: () => USDC_ON(ChainId.XLAYER),
     [ChainId.LINEA]: () => WNATIVE_ON(ChainId.LINEA),
     [ChainId.TEMPO]: () => WNATIVE_ON(ChainId.TEMPO),
+    [ChainId.MEGAETH]: () => WNATIVE_ON(ChainId.MEGAETH),
     [ChainId.SOLANA]: () => WNATIVE_ON(ChainId.SOLANA),
   }
   const TEST_ERC20_2: { [chainId in ChainId]: () => Token } = {
@@ -3129,6 +3134,7 @@ describe('quote for other networks', () => {
     [ChainId.XLAYER]: () => WNATIVE_ON(ChainId.XLAYER),
     [ChainId.LINEA]: () => WNATIVE_ON(ChainId.LINEA),
     [ChainId.TEMPO]: () => WNATIVE_ON(ChainId.TEMPO),
+    [ChainId.MEGAETH]: () => WNATIVE_ON(ChainId.MEGAETH),
     [ChainId.SOLANA]: () => WNATIVE_ON(ChainId.SOLANA),
   }
 

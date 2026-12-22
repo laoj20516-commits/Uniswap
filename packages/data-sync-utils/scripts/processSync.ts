@@ -1,6 +1,7 @@
 import { 
   Address,
-  parseEther,
+  getAddress,
+  isAddress,
   encodeAbiParameters
 } from 'viem';
 import { network } from 'hardhat';
@@ -55,11 +56,27 @@ function validateConfig(config: ProcessConfig): void {
   }
 }
 
+function normalizeAddress(raw: string, label: string): Address {
+  const cleaned = raw.replace(/['"]/g, '').trim();
+  // strict:false 允许 .env 中非 EIP-55 大小写；getAddress 再规范化
+  if (!cleaned || !isAddress(cleaned, { strict: false })) {
+    throw new Error(`${label} 不是有效地址: ${raw}`);
+  }
+  return getAddress(cleaned);
+}
+
 function loadConfig(): ProcessConfig {
+  const dataSourceRaw = process.env.DATA_SOURCE ?? '';
+  const targetsRaw = process.env.TARGET_ENTITIES ?? '';
+
   return {
-    dataSource: process.env.DATA_SOURCE as Address,
-    targetEntities: (process.env.TARGET_ENTITIES?.split(',') ?? []) as Address[],
-    processMethod: process.env.PROCESS_METHOD ?? 'single'
+    dataSource: normalizeAddress(dataSourceRaw, 'DATA_SOURCE'),
+    targetEntities: targetsRaw
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part, i) => normalizeAddress(part, `TARGET_ENTITIES[${i}]`)),
+    processMethod: process.env.PROCESS_METHOD ?? 'single',
   };
 }
 
@@ -108,20 +125,29 @@ async function main() {
   log(`数据源: ${config.dataSource}`);
   log(`目标实体: ${config.targetEntities.join(', ')}`);
   log(`处理方法: ${config.processMethod}`);
+
+  // DATA_SOURCE 必须是 ERC20 合约：对 EOA staticcall(balanceOf) 会“成功”但 mload 读到内存垃圾 → 天文数字
+  const dataSourceCode = await publicClient.getCode({ address: config.dataSource });
+  if (!dataSourceCode || dataSourceCode === '0x') {
+    log(
+      `DATA_SOURCE ${config.dataSource} 不是合约（当前像是 EOA）。请改为 ERC20 地址；否则 calculate/sync 会读出无效数量`,
+      'error',
+    );
+    process.exit(1);
+  }
   
   // 获取处理实例接口
   // 先获取DataNode接口，用于版本验证
   const dataNode = await hre.viem.getContractAt('DataNode', processorAddress);
   
-  // 确认处理实例确实具有SyncEngineV2接口
+  // 确认处理实例已升级到 SyncEngine（合约 version() = "SyncEngine v3.0"）
   try {
-    // 使用DataNode接口读取版本
-    const version = await dataNode.read.version() as string;
+    const version = (await dataNode.read.version()) as string;
     log(`处理实例版本: ${version}`);
 
-    // 确认是V2版本才继续
-    if (!version.includes('v2')) {
-      log('处理实例未升级到V2，请先执行升级', 'error');
+    // EmptyLogic/DataNode 也带 "v2.0"，不能用 includes('v2')；业务引擎前缀为 SyncEngine
+    if (!version.includes('SyncEngine')) {
+      log('处理实例未升级到 SyncEngine，请先执行 yarn update', 'error');
       process.exit(1);
     }
   } catch (e: unknown) {
@@ -159,7 +185,7 @@ async function main() {
       for (const entity of config.targetEntities) {
         log(`处理实体: ${entity}`);
         const amount = await processor.read.calculate([config.dataSource, entity]) as bigint;
-        log(`计算处理量: ${parseEther(amount.toString())} 单位`);
+        log(`计算处理量: ${amount.toString()} 单位`);
         
         if (amount > 0n) {
           const { request } = await publicClient.simulateContract({

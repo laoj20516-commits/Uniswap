@@ -20,7 +20,7 @@ export type UseAsyncMemoOptions = {
  * @param deps 依赖项数组
  * @param initial 初始值
  * @param onCancel 取消回调函数
- * @param options 可选：禁用异步计算（例如测试环境关闭 Permit2 指纹）
+ * @param options 可选：`enabled: false` 跳过异步 factory（初始态 `loading: false`）
  */
 export function useAsyncMemo<T>(
   factory: () => Promise<T>,

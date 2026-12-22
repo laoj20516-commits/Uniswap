@@ -1,7 +1,6 @@
 import type { MockedResponse } from '@apollo/client/testing'
 import { queries } from '@testing-library/dom'
-import { RenderOptions, render } from '@testing-library/react'
-import { RenderHookOptions, WrapperComponent, renderHook } from '@testing-library/react-hooks'
+import { RenderOptions, render, renderHook, type RenderHookOptions } from '@testing-library/react'
 import { ReactElement, ReactNode } from 'react'
 import {
   AppTestProviders,
@@ -19,6 +18,12 @@ export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
   statsigGateValues?: Record<string, boolean>
   /** Prepended before default Apollo mocks on {@link AppTestProviders}. */
   apolloMocks?: MockedResponse[]
+  /** When set, wraps the tree in `MemoryRouter` with these entries instead of `BrowserRouter`. */
+  memoryRouterInitialEntries?: string[]
+  /** Wraps the tree in `SwapFormContextProvider`. */
+  withSwapFormProvider?: boolean
+  /** Passed to {@link AppTestProviders}; default true (production parity). */
+  autoStartPermitFlow?: boolean
 }
 
 /**
@@ -33,11 +38,26 @@ export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
  * Provider 树见 {@link AppTestProviders}（`test-utils/renderInterfaceUI` 等同名导出可一并使用）。
  */
 export function renderWithAppProviders(ui: ReactElement, options?: TestRenderOptions) {
-  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...renderOptions } = options ?? {}
+  const {
+    web3Updater: web3UpdaterOpt,
+    statsigGateValues,
+    apolloMocks,
+    memoryRouterInitialEntries,
+    withSwapFormProvider,
+    autoStartPermitFlow,
+    ...renderOptions
+  } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
     return (
-      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
+      <AppTestProviders
+        web3Updater={mountUpdater}
+        statsigGateValues={statsigGateValues}
+        apolloMocks={apolloMocks}
+        memoryRouterInitialEntries={memoryRouterInitialEntries}
+        withSwapFormProvider={withSwapFormProvider}
+        autoStartPermitFlow={autoStartPermitFlow}
+      >
         {children}
       </AppTestProviders>
     )
@@ -49,22 +69,40 @@ export type TestRenderHookOptions<Props> = Omit<RenderHookOptions<Props>, 'wrapp
   web3Updater?: boolean
   statsigGateValues?: Record<string, boolean>
   apolloMocks?: MockedResponse[]
+  memoryRouterInitialEntries?: string[]
+  withSwapFormProvider?: boolean
+  autoStartPermitFlow?: boolean
 }
 
 function customRenderHook<Result, Props>(
   hook: (initialProps: Props) => Result,
   options?: TestRenderHookOptions<Props>,
 ) {
-  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...hookOptions } = options ?? {}
+  const {
+    web3Updater: web3UpdaterOpt,
+    statsigGateValues,
+    apolloMocks,
+    memoryRouterInitialEntries,
+    withSwapFormProvider,
+    autoStartPermitFlow,
+    ...hookOptions
+  } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
     return (
-      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
+      <AppTestProviders
+        web3Updater={mountUpdater}
+        statsigGateValues={statsigGateValues}
+        apolloMocks={apolloMocks}
+        memoryRouterInitialEntries={memoryRouterInitialEntries}
+        withSwapFormProvider={withSwapFormProvider}
+        autoStartPermitFlow={autoStartPermitFlow}
+      >
         {children}
       </AppTestProviders>
     )
   }
-  return renderHook(hook, { ...hookOptions, wrapper: Wrapper as WrapperComponent<Props> })
+  return renderHook(hook, { ...hookOptions, wrapper: Wrapper })
 }
 
 // Re-export for suites that need an extra flush between assertions (see `renderHookAndFlush`).

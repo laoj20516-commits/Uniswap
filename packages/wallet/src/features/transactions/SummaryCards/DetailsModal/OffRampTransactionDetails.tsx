@@ -21,7 +21,9 @@ export function OffRampTransactionDetails({
   onClose: () => void
 }): JSX.Element {
   const formatter = useLocalizationContext()
-  const currencyInfo = useCurrencyInfo(buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress))
+  const currencyInfo = useCurrencyInfo(
+    buildCurrencyId(transactionDetails.chainId, typeInfo.destinationTokenAddress),
+  )
 
   const { amount, value } = useFormattedCurrencyAmountAndUSDValue({
     currency: currencyInfo?.currency,

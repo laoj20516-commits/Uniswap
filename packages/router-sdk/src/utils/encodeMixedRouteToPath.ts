@@ -1,54 +1,112 @@
 import { pack } from '@ethersproject/solidity'
-import { Currency, Token } from '@laotl5342/sdk-core'
+import { Currency } from '@laotl5342/sdk-core'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
-import { MixedRoutePool, MixedRouteSDK } from '../entities/mixedRoute/route.js'
-import { V2_FEE_PATH_PLACEHOLDER } from '../constants.js'
-import { invariant } from './invariant.js'
+import {
+  ADDRESS_ZERO,
+  MIXED_QUOTER_V2_V2_FEE_PATH_PLACEHOLDER,
+  MIXED_QUOTER_V2_V3_FEE_PATH_PLACEHOLDER,
+  MIXED_QUOTER_V2_V4_FEE_PATH_PLACEHOLDER,
+  MIXED_QUOTER_V1_V2_FEE_PATH_PLACEHOLDER,
+} from '../constants.js'
+import { MixedRouteSDK } from '../entities/mixedRoute/route.js'
+import { TPool } from './TPool.js'
 
 /**
  * Converts a route to a hex encoded path
- * @notice only supports exactIn route encodings for V2 + V3 hops (SwapRouter02-style).
- * V4 pools use Universal Router encoding instead.
+ * @notice only supports exactIn route encodings
  * @param route the mixed path to convert to an encoded path
+ * @param useMixedRouterQuoteV2 if true, uses the Mixed Quoter V2 encoding for v4 pools. By default, we do not set it. This is only used in SOR for explicit setting during onchain quoting.
  * @returns the exactIn encoded path
  */
-export function encodeMixedRouteToPath(route: MixedRouteSDK<Currency, Currency>): string {
-  invariant(
-    !route.pools.some((p) => p instanceof V4Pool),
-    'V4_POOLS_IN_PATH',
-  )
+export function encodeMixedRouteToPath(
+  route: MixedRouteSDK<Currency, Currency>,
+  useMixedRouterQuoteV2?: boolean
+): string {
+  const containsV4Pool = useMixedRouterQuoteV2 ?? route.pools.some((pool) => pool instanceof V4Pool)
 
-  const firstInputToken: Token = (route.input as Token).wrapped
+  let path: (string | number)[]
+  let types: string[]
 
-  const { path, types } = route.pools.reduce(
-    (
-      { inputToken, path, types }: { inputToken: Token; path: (string | number)[]; types: string[] },
-      pool: MixedRoutePool,
-      index,
-    ): { inputToken: Token; path: (string | number)[]; types: string[] } => {
-      // Route is V2/V3-only here (invariant above); token0/token1 are Tokens.
-      const outputToken = (pool.token0.equals(inputToken) ? pool.token1 : pool.token0) as Token
-      if (index === 0) {
-        return {
-          inputToken: outputToken,
-          types: ['address', 'uint24', 'address'],
-          path: [
-            inputToken.address,
-            pool instanceof V3Pool ? pool.fee : V2_FEE_PATH_PLACEHOLDER,
-            outputToken.address,
-          ],
+  if (containsV4Pool) {
+    path = [route.pathInput.isNative ? ADDRESS_ZERO : route.pathInput.address]
+    types = ['address']
+    let currencyIn = route.pathInput
+
+    for (const pool of route.pools) {
+      const currencyOut = currencyIn.equals(pool.token0) ? pool.token1 : pool.token0
+
+      if (pool instanceof V4Pool) {
+        // a tickSpacing of 0 indicates a "fake" v4 pool where the quote actually requires a wrap or unwrap
+        // the fake v4 pool will always have native as token0 and wrapped native as token1
+        if (pool.tickSpacing === 0) {
+          const wrapOrUnwrapEncoding = 0
+          path.push(wrapOrUnwrapEncoding, currencyOut.isNative ? ADDRESS_ZERO : currencyOut.wrapped.address)
+          types.push('uint8', 'address')
+        } else {
+          const v4Fee = pool.fee + MIXED_QUOTER_V2_V4_FEE_PATH_PLACEHOLDER
+          path.push(
+            v4Fee,
+            pool.tickSpacing,
+            pool.hooks,
+            currencyOut.isNative ? ADDRESS_ZERO : currencyOut.wrapped.address
+          )
+          types.push('uint24', 'uint24', 'address', 'address')
         }
+      } else if (pool instanceof V3Pool) {
+        const v3Fee = pool.fee + MIXED_QUOTER_V2_V3_FEE_PATH_PLACEHOLDER
+        path.push(v3Fee, currencyOut.wrapped.address)
+        types.push('uint24', 'address')
+      } else if (pool instanceof Pair) {
+        const v2Fee = MIXED_QUOTER_V2_V2_FEE_PATH_PLACEHOLDER
+        path.push(v2Fee, currencyOut.wrapped.address)
+        types.push('uint8', 'address')
       } else {
-        return {
-          inputToken: outputToken,
-          types: [...types, 'uint24', 'address'],
-          path: [...path, pool instanceof V3Pool ? pool.fee : V2_FEE_PATH_PLACEHOLDER, outputToken.address],
-        }
+        throw new Error(`Unsupported pool type ${JSON.stringify(pool)}`)
       }
-    },
-    { inputToken: firstInputToken, path: [], types: [] },
-  )
+
+      currencyIn = currencyOut
+    }
+  } else {
+    // TODO: ROUTE-276 - delete this else block
+    // We introduced this else block as a safety measure to prevent non-v4 mixed routes from potentially regressing
+    // We'd like to gain more confidence in the new implementation before removing this block
+    const result = route.pools.reduce(
+      (
+        { inputToken, path, types }: { inputToken: Currency; path: (string | number)[]; types: string[] },
+        pool: TPool,
+        index
+      ): { inputToken: Currency; path: (string | number)[]; types: string[] } => {
+        const outputToken: Currency = pool.token0.equals(inputToken) ? pool.token1 : pool.token0
+        if (index === 0) {
+          return {
+            inputToken: outputToken,
+            types: ['address', 'uint24', 'address'],
+            path: [
+              inputToken.wrapped.address,
+              pool instanceof V3Pool ? pool.fee : MIXED_QUOTER_V1_V2_FEE_PATH_PLACEHOLDER,
+              outputToken.wrapped.address,
+            ],
+          }
+        } else {
+          return {
+            inputToken: outputToken,
+            types: [...types, 'uint24', 'address'],
+            path: [
+              ...path,
+              pool instanceof V3Pool ? pool.fee : MIXED_QUOTER_V1_V2_FEE_PATH_PLACEHOLDER,
+              outputToken.wrapped.address,
+            ],
+          }
+        }
+      },
+      { inputToken: route.input, path: [], types: [] }
+    )
+
+    path = result.path
+    types = result.types
+  }
 
   return pack(types, path)
 }

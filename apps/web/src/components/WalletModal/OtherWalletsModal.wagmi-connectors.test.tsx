@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 function InitializeMenuState({ value }: { value: MenuState }) {
   const setMenu = useSetAtom(miniPortfolioMenuStateAtom)
@@ -37,7 +38,7 @@ describe('OtherWalletsModal (wagmi/connectors real)', () => {
   it('renders modal shell with real wallet options', async () => {
     await renderAndFlush(<OtherWalletsModal />)
 
-    expect(screen.getByTestId('other-wallet-modal')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.OtherWalletModal)).toBeInTheDocument()
     expect(
       screen.getByTestId(`wallet-option-${CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID}`),
     ).toBeInTheDocument()
@@ -87,7 +88,7 @@ describe('OtherWalletsModal (wagmi/connectors real)', () => {
 
   it('renders separators count equal to wallet options minus one', async () => {
     const { container } = await renderAndFlush(<OtherWalletsModal />)
-    const optionGrid = container.querySelector('[data-testid="option-grid"]')
+    const optionGrid = container.querySelector(`[data-testid="${TestID.OptionGrid}"]`)
     expect(optionGrid).toBeTruthy()
 
     const optionNodes = container.querySelectorAll('[data-testid^="wallet-option-"]')

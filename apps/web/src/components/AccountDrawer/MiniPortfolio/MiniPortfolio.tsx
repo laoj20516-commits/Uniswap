@@ -16,6 +16,7 @@ import { Flex, styled as tamaguiStyled } from 'ui/src'
 import { Loader } from 'ui/src/loading/Loader'
 import { breakpoints } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 const Tokens = lazy(() => import('components/AccountDrawer/MiniPortfolio/Tokens/TokensTab'))
 const NFTs = lazy(() => import('components/AccountDrawer/MiniPortfolio/NFTs/NFTTab'))
@@ -32,7 +33,9 @@ const Wrapper = styled(Column)`
   margin-top: 28px;
   display: flex;
   flex-direction: column;
+  flex: 1;
   height: 100%;
+  min-height: 0;
   gap: 12px;
 
   @media screen and (max-width: ${breakpoints.md}px) {
@@ -73,6 +76,9 @@ const PageWrapper = styled.div`
   margin-left: -16px;
   width: calc(100% + 32px);
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 `
 
 interface Page {
@@ -148,52 +154,56 @@ export default function MiniPortfolio({ account }: { account: string }) {
   return (
     <Trace section={InterfaceSectionName.MINI_PORTFOLIO}>
       <Wrapper>
-        <Nav data-testid="mini-portfolio-navbar">
-          {Pages.map(({ title, loggingElementName, key }, index) => {
-            if (shouldDisableNFTRoutes && loggingElementName.includes('nft')) {
-              return null
-            }
-            const isUnselectedActivity = key === 'activity' && currentKey !== 'activity'
-            const showActivityIndicator =
-              isUnselectedActivity && (hasPendingActivity || activityUnread)
-            const handleNavItemClick = () => {
-              setCurrentPage(index)
-              if (key === 'activity') {
-                setActivityUnread(false)
+        {/* Host testID on plain Flex — styled(Nav) drops data-testid (same Tamagui path as ActionTile;
+            ActivityHistory E2E diary: waiting forever for mini-portfolio-navbar). */}
+        <Flex testID={TestID.MiniPortfolioNavbar}>
+          <Nav>
+            {Pages.map(({ title, loggingElementName, key }, index) => {
+              if (shouldDisableNFTRoutes && loggingElementName.includes('nft')) {
+                return null
               }
-            }
-            return (
-              <Trace
-                logPress
-                eventOnTrigger={SharedEventName.NAVBAR_CLICKED}
-                element={loggingElementName}
-                key={index}
-              >
-                <NavItem onClick={handleNavItemClick} active={currentPage === index} key={key}>
-                  <span>{title}</span>
-                  {showActivityIndicator && (
-                    <>
-                      &nbsp;
-                      {hasPendingActivity ? (
-                        <LoaderV2 />
-                      ) : (
-                        <svg
-                          width="8"
-                          height="8"
-                          viewBox="0 0 8 8"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <circle cx="4" cy="4" r="4" fill={theme.accent1} />
-                        </svg>
-                      )}
-                    </>
-                  )}
-                </NavItem>
-              </Trace>
-            )
-          })}
-        </Nav>
+              const isUnselectedActivity = key === 'activity' && currentKey !== 'activity'
+              const showActivityIndicator =
+                isUnselectedActivity && (hasPendingActivity || activityUnread)
+              const handleNavItemClick = () => {
+                setCurrentPage(index)
+                if (key === 'activity') {
+                  setActivityUnread(false)
+                }
+              }
+              return (
+                <Trace
+                  logPress
+                  eventOnTrigger={SharedEventName.NAVBAR_CLICKED}
+                  element={loggingElementName}
+                  key={index}
+                >
+                  <NavItem onClick={handleNavItemClick} active={currentPage === index} key={key}>
+                    <span>{title}</span>
+                    {showActivityIndicator && (
+                      <>
+                        &nbsp;
+                        {hasPendingActivity ? (
+                          <LoaderV2 />
+                        ) : (
+                          <svg
+                            width="8"
+                            height="8"
+                            viewBox="0 0 8 8"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <circle cx="4" cy="4" r="4" fill={theme.accent1} />
+                          </svg>
+                        )}
+                      </>
+                    )}
+                  </NavItem>
+                </Trace>
+              )
+            })}
+          </Nav>
+        </Flex>
         <PageWrapper data-testid="mini-portfolio-page">
           <Page account={account} />
         </PageWrapper>

@@ -14,8 +14,8 @@ import {
 } from '@laotl5342/v3-sdk'
 import { MixedRouteSDK } from './entities/mixedRoute/route.js'
 import { MixedRouteTrade } from './entities/mixedRoute/trade.js'
-import { AlphaRouter, AlphaRouterConfig, IRouteProvider, SwapRoute } from './alphaRouter.js'
-import type { SwapOptions } from './swapRouter.js'
+import { AlphaRouter, AlphaRouterConfig, IRouteProvider, SwapRoute, SwapType } from './alphaRouter.js'
+import type { SwapOptions } from './alphaRouter.js'
 
 describe('AlphaRouter', () => {
   const chainId = 1
@@ -24,8 +24,8 @@ describe('AlphaRouter', () => {
   const token0 = new Token(chainId, '0x0000000000000000000000000000000000000001', 18, 't0', 'token0')
   const token1 = new Token(chainId, '0x0000000000000000000000000000000000000002', 18, 't1', 'token1')
   const swapOptions: SwapOptions = {
+    type: SwapType.SWAP_ROUTER_02,
     slippageTolerance: new Percent(1, 100),
-    type: 'SWAP_ROUTER_02',
   }
 
   function makeV3Pool(tokenA: Token, tokenB: Token, reserveA: number, reserveB: number): Pool {

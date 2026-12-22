@@ -3,6 +3,7 @@ import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOr
 import { PortalProvider } from '@tamagui/portal'
 import { QueryClientPersistProvider } from 'components/PersistQueryClient'
 import Web3Provider, { WalletCapabilitiesEffects, Web3ProviderUpdater } from 'components/Web3Provider'
+import { PlaywrightWagmiE2eSelectChainBridge } from 'components/Web3Provider/PlaywrightWagmiE2eSelectChainBridge'
 import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
 import { Permit2Provider } from 'contexts/Permit2Context'
 import { ApolloPersistProvider } from 'graphql/data/apollo/ApolloPersistProvider'
@@ -10,6 +11,7 @@ import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
 import { ConnectionProvider } from 'hooks/connectionProvider'
+import { FiatCurrencyProvider } from 'i18n/FiatCurrencyProvider'
 import { LanguageProvider } from 'i18n/LanguageProvider'
 import App from 'pages/App'
 import type { ReactElement } from 'react'
@@ -42,14 +44,18 @@ import { isDevEnv } from 'utilities/src/environment/env'
 import { isBrowserRouterEnabled } from 'utils/env'
 import { getCanonicalUrl } from 'utils/urlRoutes'
 
-function Updaters() {
+function RouterCanonicalLink() {
   const location = useLocation()
+  return (
+    <Helmet>
+      <link rel="canonical" href={getCanonicalUrl(location.pathname)} />
+    </Helmet>
+  )
+}
 
+function Updaters() {
   return (
     <>
-      <Helmet>
-        <link rel="canonical" href={getCanonicalUrl(location.pathname)} />
-      </Helmet>
       <ListsQueryUpdater />
       <SystemThemeUpdater />
       <ThemeColorMetaUpdater />
@@ -58,6 +64,7 @@ function Updaters() {
       <LogsUpdater />
       <FiatOnRampTransactionsUpdater />
       <Web3ProviderUpdater />
+      <PlaywrightWagmiE2eSelectChainBridge />
     </>
   )
 }
@@ -150,27 +157,30 @@ export function InterfaceApplicationRoot(): ReactElement {
                   <Router>
                     <I18nextProvider i18n={i18n}>
                       <LanguageProvider>
-                        <ThemeProvider>
-                          <TamaguiProvider>
-                            <StatsigProvider>
-                              <WebUniswapProvider>
-                                <GraphqlProviders>
-                                  <LocalizationContextProvider>
-                                    <PortalProvider>
-                                      <Permit2Provider>
-                                        <ConnectionProvider>
-                                          <Updaters />
-                                          <ThemedGlobalStyle />
-                                          <App />
-                                        </ConnectionProvider>
-                                      </Permit2Provider>
-                                    </PortalProvider>
-                                  </LocalizationContextProvider>
-                                </GraphqlProviders>
-                              </WebUniswapProvider>
-                            </StatsigProvider>
-                          </TamaguiProvider>
-                        </ThemeProvider>
+                        <FiatCurrencyProvider>
+                          <ThemeProvider>
+                            <TamaguiProvider>
+                              <RouterCanonicalLink />
+                              <StatsigProvider>
+                                <WebUniswapProvider>
+                                  <GraphqlProviders>
+                                    <LocalizationContextProvider>
+                                      <PortalProvider>
+                                        <Permit2Provider>
+                                          <ConnectionProvider>
+                                            <Updaters />
+                                            <ThemedGlobalStyle />
+                                            <App />
+                                          </ConnectionProvider>
+                                        </Permit2Provider>
+                                      </PortalProvider>
+                                    </LocalizationContextProvider>
+                                  </GraphqlProviders>
+                                </WebUniswapProvider>
+                              </StatsigProvider>
+                            </TamaguiProvider>
+                          </ThemeProvider>
+                        </FiatCurrencyProvider>
                       </LanguageProvider>
                     </I18nextProvider>
                   </Router>

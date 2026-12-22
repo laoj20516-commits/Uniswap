@@ -7,11 +7,7 @@ import { areCurrenciesEqual } from "./utils.js";
 /// A high level Trade object that representes a Relay order
 /// It requires an output amount to be provided in order to calculate execution price
 /// @dev the execution price does not take into account gas fees
-export class RelayOrderTrade<
-  TInput extends Currency,
-  TOutput extends Currency,
-  TTradeType extends TradeType
-> {
+export class RelayOrderTrade<TInput extends Currency, TOutput extends Currency, TTradeType extends TradeType> {
   public readonly tradeType: TTradeType;
   public readonly order: RelayOrder;
 
@@ -65,24 +61,16 @@ export class RelayOrderTrade<
 
     // assume single chain ids across all outputs for now
     const currencyIn = this._currenciesIn.find((currency) =>
-      areCurrenciesEqual(currency, this.order.info.fee.token, currency.chainId)
+      areCurrenciesEqual(currency, this.order.info.fee.token, currency.chainId),
     );
 
     if (!currencyIn) {
-      throw new Error(
-        "currency output from order must exist in currenciesOut list"
-      );
+      throw new Error("currency output from order must exist in currenciesOut list");
     }
 
     const startEndAmounts = {
-      startAmount: CurrencyAmount.fromRawAmount(
-        currencyIn,
-        this.order.info.fee.startAmount.toString()
-      ),
-      endAmount: CurrencyAmount.fromRawAmount(
-        currencyIn,
-        this.order.info.fee.endAmount.toString()
-      ),
+      startAmount: CurrencyAmount.fromRawAmount(currencyIn, this.order.info.fee.startAmount.toString()),
+      endAmount: CurrencyAmount.fromRawAmount(currencyIn, this.order.info.fee.endAmount.toString()),
     };
 
     this._feeStartEndAmounts = startEndAmounts;
@@ -99,23 +87,14 @@ export class RelayOrderTrade<
 
     // assume single chain ids across all outputs for now
     const currencyIn = this._currenciesIn.find((currency) =>
-      areCurrenciesEqual(
-        currency,
-        this.order.info.input.token,
-        currency.chainId
-      )
+      areCurrenciesEqual(currency, this.order.info.input.token, currency.chainId),
     );
 
     if (!currencyIn) {
-      throw new Error(
-        "currency input from order must exist in currenciesIn list"
-      );
+      throw new Error("currency input from order must exist in currenciesIn list");
     }
 
-    const inputAmount = CurrencyAmount.fromRawAmount(
-      currencyIn,
-      this.order.info.input.amount.toString()
-    );
+    const inputAmount = CurrencyAmount.fromRawAmount(currencyIn, this.order.info.input.amount.toString());
 
     this._inputAmount = inputAmount;
     return inputAmount;
@@ -148,7 +127,7 @@ export class RelayOrderTrade<
         this.amountIn.currency,
         this.outputAmount.currency,
         this.amountIn.quotient,
-        this.outputAmount.quotient
+        this.outputAmount.quotient,
       ))
     );
   }
@@ -163,7 +142,7 @@ export class RelayOrderTrade<
       this.amountIn.currency,
       this.outputAmount.currency,
       this.amountIn.quotient,
-      this.outputAmount.quotient
+      this.outputAmount.quotient,
     );
   }
 }

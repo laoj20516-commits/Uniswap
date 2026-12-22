@@ -43,7 +43,9 @@ describe('SwapEventTimestampTracker', () => {
     const successTime = instance.setElapsedTime(SwapEventType.FirstSwapSuccess)
     expect(actionTime).toBe(10)
     expect(successTime).toBe(35)
-    expect(instance.getElapsedTime(SwapEventType.FirstSwapSuccess, SwapEventType.FirstSwapAction)).toEqual(25)
+    expect(
+      instance.getElapsedTime(SwapEventType.FirstSwapSuccess, SwapEventType.FirstSwapAction),
+    ).toEqual(25)
   })
 
   it('should return undefined if event type not set', () => {

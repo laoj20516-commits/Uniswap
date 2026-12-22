@@ -112,14 +112,14 @@ export const EmptyWalletModule = ({
           {showTokenActions ? (
             <>
               <Button
-                data-testid="empty-wallet-buy-crypto-button"
+                testID="empty-wallet-buy-crypto-button"
                 variant="branded"
                 onPress={primaryClick}
               >
                 {tokenEmptyActions.primary.label}
               </Button>
               <Button
-                data-testid="empty-wallet-explore-tokens-button"
+                testID="empty-wallet-explore-tokens-button"
                 emphasis="secondary"
                 onPress={secondaryClick}
               >
@@ -129,7 +129,7 @@ export const EmptyWalletModule = ({
           ) : (
             content.urlPath && (
               <Button
-                data-testid="nft-explore-nfts-button"
+                testID="nft-explore-nfts-button"
                 variant="branded"
                 onPress={primaryClick}
               >

@@ -1,5 +1,6 @@
 export * from './array'
 export * from './factory'
+export * from './portfolioBalancesGraphQLErrorResolvers'
 export * from './random'
 export * from './resolvers'
 export * from './setupFakeTimersWithStubbedPerformanceMark'

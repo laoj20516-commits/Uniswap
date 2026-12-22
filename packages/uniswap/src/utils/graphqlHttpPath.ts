@@ -32,7 +32,10 @@ const ENV_KEY_BACKEND_GRAPHQL_PATH = 'BACKEND_GRAPHQL_PATH'
 /**
  * 前端 Apollo / graphql-ws 使用的路径段；默认 `/v1/graphql`。
  */
-function pickNonEmptyEnv(e: Record<string, string | undefined>, ...keys: string[]): string | undefined {
+function pickNonEmptyEnv(
+  e: Record<string, string | undefined>,
+  ...keys: string[]
+): string | undefined {
   for (const k of keys) {
     const v = e[k]
     if (v !== undefined && String(v).trim() !== '') {

@@ -1,9 +1,14 @@
+import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
   TransactionDetails,
   TransactionStatus,
-  TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  approveTransactionInfo,
+  extractInputSwapTransactionInfo,
+  transactionDetails,
+} from 'uniswap/src/test/fixtures/wallet/transactions/fixtures'
 import { ONE_HOUR_MS, ONE_MINUTE_MS } from 'utilities/src/time/time'
 import {
   MIN_FEEDBACK_REMINDER_MS,
@@ -11,134 +16,130 @@ import {
   appRatingStateSelector,
   hasConsecutiveRecentSwapsSelector,
 } from 'wallet/src/features/appRating/selectors'
-import { WalletState } from 'wallet/src/state/walletReducer'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
-import { preloadedWalletReducerState } from 'wallet/src/test/fixtures/wallet/redux'
+import { createWalletSelectorTestState } from 'wallet/src/test/fixtures/wallet/redux'
 
 const account = signerMnemonicAccount()
 
 const MOCK_DATE_PROMPTED = Date.now()
 
-const state = {
-  ...preloadedWalletReducerState(),
+function createSwapTransaction(overrides: Partial<TransactionDetails> = {}): TransactionDetails {
+  return {
+    ...transactionDetails(),
+    from: account.address,
+    routing: Routing.CLASSIC,
+    typeInfo: extractInputSwapTransactionInfo(),
+    status: TransactionStatus.Success,
+    ...overrides,
+  }
+}
+
+function createApproveTransaction(overrides: Partial<TransactionDetails> = {}): TransactionDetails {
+  return {
+    ...transactionDetails(),
+    from: account.address,
+    routing: Routing.CLASSIC,
+    typeInfo: approveTransactionInfo(),
+    status: TransactionStatus.Success,
+    ...overrides,
+  }
+}
+
+function createTransactionsState(
+  txs: Record<string, TransactionDetails>,
+): ReturnType<typeof createWalletSelectorTestState>['transactions'] {
+  return {
+    [account.address]: {
+      [UniverseChainId.Mainnet]: txs,
+    },
+  }
+}
+
+const state = createWalletSelectorTestState({
+  account,
   wallet: {
     appRatingProvidedMs: MOCK_DATE_PROMPTED,
   },
-  transactions: {
-    [account.address]: {
-      [UniverseChainId.Mainnet]: {
-        '0x123': {
-          addedTime: MOCK_DATE_PROMPTED + 1000,
-          typeInfo: { type: TransactionType.Swap },
-          status: TransactionStatus.Success,
-        } as TransactionDetails,
-        '0x456': {
-          addedTime: MOCK_DATE_PROMPTED + 1000,
-          typeInfo: { type: TransactionType.Swap },
-          status: TransactionStatus.Success,
-        } as TransactionDetails,
-        '0x890': {
-          addedTime: MOCK_DATE_PROMPTED + 1000,
-          typeInfo: { type: TransactionType.Approve },
-          status: TransactionStatus.Success,
-        } as TransactionDetails,
-      },
-    },
-  },
-} as unknown as WalletState
+  transactions: createTransactionsState({
+    '0x123': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED + 1000 }),
+    '0x456': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED + 1000 }),
+    '0x890': createApproveTransaction({ addedTime: MOCK_DATE_PROMPTED + 1000 }),
+  }),
+})
 
 describe('consecutiveSwapsSelector', () => {
   it('returns false for empty state', () => {
-    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector({
-      ...state,
-      transactions: {},
-    })
+    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector(
+      createWalletSelectorTestState({
+        account,
+        wallet: state.wallet,
+        transactions: {},
+      }),
+    )
 
     expect(isConsecutiveSwaps).toBeFalsy()
   })
 
   it('returns false when no new swaps since prompt', () => {
-    const condition = hasConsecutiveRecentSwapsSelector({
-      ...state,
-      wallet: { appRatingPromptedMs: MOCK_DATE_PROMPTED + 2000 },
-    } as unknown as WalletState)
+    const condition = hasConsecutiveRecentSwapsSelector(
+      createWalletSelectorTestState({
+        account,
+        wallet: {
+          ...state.wallet,
+          appRatingPromptedMs: MOCK_DATE_PROMPTED + 2000,
+        },
+        transactions: state.transactions,
+      }),
+    )
 
     expect(condition).toBeFalsy()
   })
 
   it('returns false when last swaps contain failure', () => {
-    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector({
-      ...state,
-      transactions: {
-        [account.address]: {
-          [UniverseChainId.Mainnet]: {
-            '0x123': {
-              addedTime: MOCK_DATE_PROMPTED,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-            '0x456': {
-              addedTime: MOCK_DATE_PROMPTED + 500,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-            '0x890': {
-              addedTime: MOCK_DATE_PROMPTED + 1000,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Failed,
-            } as TransactionDetails,
-          },
-        },
-      },
-    })
+    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector(
+      createWalletSelectorTestState({
+        account,
+        wallet: state.wallet,
+        transactions: createTransactionsState({
+          '0x123': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED }),
+          '0x456': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED + 500 }),
+          '0x890': createSwapTransaction({
+            addedTime: MOCK_DATE_PROMPTED + 1000,
+            status: TransactionStatus.Failed,
+          }),
+        }),
+      }),
+    )
 
     expect(isConsecutiveSwaps).toBeFalsy()
   })
 
   it('returns false for consecutive success, but not swap type', () => {
-    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector({
-      ...state,
-      transactions: {
-        [account.address]: {
-          [UniverseChainId.Mainnet]: {
-            '0x123': {
-              addedTime: MOCK_DATE_PROMPTED + 1000,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-            '0x890': {
-              addedTime: MOCK_DATE_PROMPTED + 1000,
-              typeInfo: { type: TransactionType.Approve },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-          },
-        },
-      },
-    })
+    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector(
+      createWalletSelectorTestState({
+        account,
+        wallet: state.wallet,
+        transactions: createTransactionsState({
+          '0x123': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED + 1000 }),
+          '0x890': createApproveTransaction({ addedTime: MOCK_DATE_PROMPTED + 1000 }),
+        }),
+      }),
+    )
 
     expect(isConsecutiveSwaps).toBeFalsy()
   })
 
   it('returns false when last swap was done over a min ago', () => {
-    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector({
-      ...state,
-      transactions: {
-        [account.address]: {
-          [UniverseChainId.Mainnet]: {
-            '0x123': {
-              addedTime: MOCK_DATE_PROMPTED - ONE_HOUR_MS,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-            '0x456': {
-              addedTime: MOCK_DATE_PROMPTED - 2 * ONE_MINUTE_MS,
-              typeInfo: { type: TransactionType.Swap },
-              status: TransactionStatus.Success,
-            } as TransactionDetails,
-          },
-        },
-      },
-    })
+    const isConsecutiveSwaps = hasConsecutiveRecentSwapsSelector(
+      createWalletSelectorTestState({
+        account,
+        wallet: state.wallet,
+        transactions: createTransactionsState({
+          '0x123': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED - ONE_HOUR_MS }),
+          '0x456': createSwapTransaction({ addedTime: MOCK_DATE_PROMPTED - 2 * ONE_MINUTE_MS }),
+        }),
+      }),
+    )
 
     expect(isConsecutiveSwaps).toBeFalsy()
   })
@@ -160,14 +161,15 @@ describe('appRatingStateSelector', () => {
   })
 
   it('returns correct state when never prompted before', () => {
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: undefined,
         appRatingFeedbackProvidedMs: undefined,
       },
-    } as WalletState
+      transactions: state.transactions,
+    })
 
     const result = appRatingStateSelector(baseState)
 
@@ -180,15 +182,15 @@ describe('appRatingStateSelector', () => {
   })
 
   it('returns shouldPrompt false when consecutive swaps condition is false', () => {
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: undefined,
         appRatingFeedbackProvidedMs: undefined,
       },
       transactions: {},
-    } as WalletState
+    })
 
     const result = appRatingStateSelector(baseState)
 
@@ -202,14 +204,15 @@ describe('appRatingStateSelector', () => {
 
   it('returns shouldPrompt true when enough time passed since last prompt', () => {
     const lastPromptTime = MOCK_DATE_PROMPTED - MIN_PROMPT_REMINDER_MS - ONE_HOUR_MS
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: lastPromptTime,
         appRatingFeedbackProvidedMs: undefined,
       },
-    } as WalletState
+      transactions: state.transactions,
+    })
 
     const result = appRatingStateSelector(baseState)
 
@@ -223,14 +226,15 @@ describe('appRatingStateSelector', () => {
 
   it('returns shouldPrompt false when not enough time passed since last prompt', () => {
     const lastPromptTime = MOCK_DATE_PROMPTED - MIN_PROMPT_REMINDER_MS + ONE_HOUR_MS
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: lastPromptTime,
         appRatingFeedbackProvidedMs: undefined,
       },
-    } as WalletState
+      transactions: state.transactions,
+    })
 
     const result = appRatingStateSelector(baseState)
 
@@ -244,14 +248,15 @@ describe('appRatingStateSelector', () => {
 
   it('returns shouldPrompt true when enough time passed since last feedback', () => {
     const lastFeedbackTime = MOCK_DATE_PROMPTED - MIN_FEEDBACK_REMINDER_MS - ONE_HOUR_MS
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: undefined,
         appRatingFeedbackProvidedMs: lastFeedbackTime,
       },
-    } as WalletState
+      transactions: state.transactions,
+    })
 
     const result = appRatingStateSelector(baseState)
 
@@ -266,14 +271,15 @@ describe('appRatingStateSelector', () => {
   it('returns shouldPrompt false when not enough time passed since last feedback', () => {
     const lastPromptTime = MOCK_DATE_PROMPTED - MIN_PROMPT_REMINDER_MS - ONE_HOUR_MS
     const lastFeedbackTime = MOCK_DATE_PROMPTED - MIN_FEEDBACK_REMINDER_MS + ONE_HOUR_MS
-    const baseState = {
-      ...state,
+    const baseState = createWalletSelectorTestState({
+      account,
       wallet: {
         appRatingProvidedMs: undefined,
         appRatingPromptedMs: lastPromptTime,
         appRatingFeedbackProvidedMs: lastFeedbackTime,
       },
-    } as WalletState
+      transactions: state.transactions,
+    })
 
     const result = appRatingStateSelector(baseState)
 

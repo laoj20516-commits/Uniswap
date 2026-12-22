@@ -13,6 +13,8 @@ import { getChainIdFromChainUrlParam } from 'utils/chainParams'
 export default function QueryTokenLogo(
   props: AssetLogoBaseProps & {
     token?: GqlSearchToken | TokenStat
+    /** Explore tables show the chain badge even on mainnet. */
+    showChainBadge?: boolean
   },
 ) {
   const chainId =
@@ -36,5 +38,15 @@ export default function QueryTokenLogo(
     [currency, isNative, isTokenStat],
   )
 
-  return <PortfolioLogo currencies={currencies} chainId={chainId} images={[logoUrl]} {...props} />
+  const { showChainBadge, ...logoProps } = props
+
+  return (
+    <PortfolioLogo
+      currencies={currencies}
+      chainId={chainId}
+      images={[logoUrl]}
+      showChainBadge={showChainBadge}
+      {...logoProps}
+    />
+  )
 }

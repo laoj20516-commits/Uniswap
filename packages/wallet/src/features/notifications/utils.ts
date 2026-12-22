@@ -3,11 +3,18 @@ import { getChainLabel, toSupportedChainId } from 'uniswap/src/features/chains/u
 import { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
 import { NftDisplayAsset } from 'uniswap/src/features/nfts/types'
 import { WalletConnectNotification } from 'uniswap/src/features/notifications/types'
-import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import i18n from 'uniswap/src/i18n'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { getCurrencyDisplayText, getFormattedCurrencyAmount, getSymbolDisplayText } from 'uniswap/src/utils/currency'
+import {
+  getCurrencyDisplayText,
+  getFormattedCurrencyAmount,
+  getSymbolDisplayText,
+} from 'uniswap/src/utils/currency'
 import { currencyIdToAddress } from 'uniswap/src/utils/currencyId'
 import { shortenAddress } from 'utilities/src/addresses'
 
@@ -52,13 +59,13 @@ export const formApproveNotificationTitle = (
         address,
       })
     : txStatus === TransactionStatus.Canceled
-      ? i18n.t('notification.transaction.approve.canceled', {
-          currencySymbol: currencyDisplayText,
-        })
-      : i18n.t('notification.transaction.approve.fail', {
-          currencySymbol: currencyDisplayText,
-          address,
-        })
+    ? i18n.t('notification.transaction.approve.canceled', {
+        currencySymbol: currencyDisplayText,
+      })
+    : i18n.t('notification.transaction.approve.fail', {
+        currencySymbol: currencyDisplayText,
+        address,
+      })
 }
 
 export const formBridgeNotificationTitle = (txStatus: TransactionStatus): string => {
@@ -83,8 +90,14 @@ export const formSwapNotificationTitle = (
   outputCurrencyAmountRaw: string,
   tradeType?: TradeType,
 ): string => {
-  const inputCurrencySymbol = getCurrencyDisplayText(inputCurrency, currencyIdToAddress(inputCurrencyId))
-  const outputCurrencySymbol = getCurrencyDisplayText(outputCurrency, currencyIdToAddress(outputCurrencyId))
+  const inputCurrencySymbol = getCurrencyDisplayText(
+    inputCurrency,
+    currencyIdToAddress(inputCurrencyId),
+  )
+  const outputCurrencySymbol = getCurrencyDisplayText(
+    outputCurrency,
+    currencyIdToAddress(outputCurrencyId),
+  )
 
   const inputAmount = getFormattedCurrencyAmount(
     inputCurrency,
@@ -150,12 +163,12 @@ export const formWrapNotificationTitle = (
           outputCurrencyAmountWithSymbol,
         })
       : txStatus === TransactionStatus.Canceled
-        ? i18n.t('notification.transaction.unwrap.canceled', {
-            inputCurrencySymbol,
-          })
-        : i18n.t('notification.transaction.unwrap.fail', {
-            inputCurrencyAmountWithSymbol,
-          })
+      ? i18n.t('notification.transaction.unwrap.canceled', {
+          inputCurrencySymbol,
+        })
+      : i18n.t('notification.transaction.unwrap.fail', {
+          inputCurrencyAmountWithSymbol,
+        })
   }
   return txStatus === TransactionStatus.Success
     ? i18n.t('notification.transaction.wrap.success', {
@@ -163,12 +176,12 @@ export const formWrapNotificationTitle = (
         outputCurrencyAmountWithSymbol,
       })
     : txStatus === TransactionStatus.Canceled
-      ? i18n.t('notification.transaction.wrap.canceled', {
-          inputCurrencySymbol,
-        })
-      : i18n.t('notification.transaction.wrap.fail', {
-          inputCurrencyAmountWithSymbol,
-        })
+    ? i18n.t('notification.transaction.wrap.canceled', {
+        inputCurrencySymbol,
+      })
+    : i18n.t('notification.transaction.wrap.fail', {
+        inputCurrencyAmountWithSymbol,
+      })
 }
 
 export const formTransferCurrencyNotificationTitle = (
@@ -182,7 +195,7 @@ export const formTransferCurrencyNotificationTitle = (
 ): string => {
   const currencySymbol = getCurrencyDisplayText(currency, tokenAddress as Address)
   const amount = getFormattedCurrencyAmount(currency, currencyAmountRaw, formatter)
-  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient as unknown as Address)
+  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient)
   return formTransferTxTitle(txType, txStatus, `${amount}${currencySymbol}`, shortenedAddressOrENS)
 }
 
@@ -195,7 +208,7 @@ export const formTransferNFTNotificationTitle = (
   senderOrRecipient: string,
 ): string => {
   const nftName = nft?.name ?? `NFT ${shortenAddress(tokenAddress)} #${tokenId}`
-  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient as unknown as Address)
+  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient)
   return formTransferTxTitle(txType, txStatus, nftName, shortenedAddressOrENS)
 }
 
@@ -233,13 +246,13 @@ const formTransferTxTitle = (
           walletNameOrAddress,
         })
       : txStatus === TransactionStatus.Canceled
-        ? i18n.t('notification.transaction.transfer.canceled', {
-            tokenNameOrAddress,
-          })
-        : i18n.t('notification.transaction.transfer.fail', {
-            tokenNameOrAddress,
-            walletNameOrAddress,
-          })
+      ? i18n.t('notification.transaction.transfer.canceled', {
+          tokenNameOrAddress,
+        })
+      : i18n.t('notification.transaction.transfer.fail', {
+          tokenNameOrAddress,
+          walletNameOrAddress,
+        })
   }
 
   return i18n.t('notification.transaction.transfer.received', {

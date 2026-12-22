@@ -10,12 +10,12 @@ jest.mock('uniswap/src/features/ens/createEnsPublicClient', () => ({
   createMainnetEnsPublicClient: jest.fn(() => ({})),
 }))
 
-import type { Hex } from 'viem'
-import { normalize } from 'viem/ens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { createMainnetEnsPublicClient } from 'uniswap/src/features/ens/createEnsPublicClient'
 import { resolveEnsNameToChainAddress } from 'uniswap/src/features/ens/ensForwardResolve'
 import { getEnsAddrDecodedHex } from 'uniswap/src/features/ens/ensUniversalResolverAddr'
+import type { Hex } from 'viem'
+import { normalize } from 'viem/ens'
 
 function h(hex: string): Hex {
   return hex as Hex
@@ -31,7 +31,9 @@ describe('resolveEnsNameToChainAddress', () => {
   })
 
   it('should call getEnsAddrDecodedHex without coinType on Mainnet and return raw hex', async () => {
-    jest.mocked(getEnsAddrDecodedHex).mockResolvedValue(h('0x0000000000000000000000000000000000000001'))
+    jest
+      .mocked(getEnsAddrDecodedHex)
+      .mockResolvedValue(h('0x0000000000000000000000000000000000000001'))
 
     const result = await resolveEnsNameToChainAddress('alice.eth', UniverseChainId.Mainnet)
 
@@ -42,7 +44,9 @@ describe('resolveEnsNameToChainAddress', () => {
   })
 
   it('should pass ENSIP-11 coinType for Base', async () => {
-    jest.mocked(getEnsAddrDecodedHex).mockResolvedValue(h('0x0000000000000000000000000000000000000002'))
+    jest
+      .mocked(getEnsAddrDecodedHex)
+      .mockResolvedValue(h('0x0000000000000000000000000000000000000002'))
 
     await resolveEnsNameToChainAddress('bob.eth', UniverseChainId.Base)
 
@@ -67,7 +71,9 @@ describe('resolveEnsNameToChainAddress', () => {
 
   it('should return null when createMainnetEnsPublicClient returns null', async () => {
     jest.mocked(createMainnetEnsPublicClient).mockReturnValue(null)
-    jest.mocked(getEnsAddrDecodedHex).mockResolvedValue(h('0x0000000000000000000000000000000000000001'))
+    jest
+      .mocked(getEnsAddrDecodedHex)
+      .mockResolvedValue(h('0x0000000000000000000000000000000000000001'))
 
     await expect(resolveEnsNameToChainAddress('x.eth', UniverseChainId.Mainnet)).resolves.toBeNull()
     expect(getEnsAddrDecodedHex).not.toHaveBeenCalled()
@@ -76,7 +82,9 @@ describe('resolveEnsNameToChainAddress', () => {
   it('should return null when getEnsAddrDecodedHex resolves to null', async () => {
     jest.mocked(getEnsAddrDecodedHex).mockResolvedValue(null)
 
-    await expect(resolveEnsNameToChainAddress('missing.eth', UniverseChainId.Mainnet)).resolves.toBeNull()
+    await expect(
+      resolveEnsNameToChainAddress('missing.eth', UniverseChainId.Mainnet),
+    ).resolves.toBeNull()
   })
 
   it('should return null when getEnsAddrDecodedHex throws', async () => {

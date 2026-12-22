@@ -1,5 +1,4 @@
 import ms from 'ms'
-import { Address } from 'viem'
 import {
   DEFAULT_HEADERS,
   GOOGLE_CONVERSION_EVENTS,
@@ -7,7 +6,11 @@ import {
   REDDIT_CONVERSION_URL,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
 import { buildProxyRequest } from 'uniswap/src/data/rest/conversionTracking/tracking'
-import { BuildProxyRequestArgs, PlatformIdType, RequestType } from 'uniswap/src/data/rest/conversionTracking/types'
+import {
+  BuildProxyRequestArgs,
+  PlatformIdType,
+  RequestType,
+} from 'uniswap/src/data/rest/conversionTracking/types'
 import { hashAddress } from 'uniswap/src/data/rest/conversionTracking/utils'
 
 describe(buildProxyRequest, () => {

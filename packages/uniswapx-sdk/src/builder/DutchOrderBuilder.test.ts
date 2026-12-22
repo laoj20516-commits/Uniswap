@@ -1,9 +1,9 @@
 import { BigNumber } from "ethers";
 
-import { DutchOrder } from "../order/DutchOrder";
-import { encodeExclusiveFillerData, ValidationType } from "../order/validation";
+import { DutchOrder } from "../order/DutchOrder.js";
+import { encodeExclusiveFillerData, ValidationType } from "../order/validation.js";
 
-import { DutchOrderBuilder } from "./DutchOrderBuilder";
+import { DutchOrderBuilder } from "./DutchOrderBuilder.js";
 
 describe("DutchOrderBuilder", () => {
   let builder: DutchOrderBuilder;
@@ -40,15 +40,9 @@ describe("DutchOrderBuilder", () => {
   it("Builds a valid order with validation", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .deadline(deadline)
       .decayEndTime(deadline)
@@ -83,15 +77,9 @@ describe("DutchOrderBuilder", () => {
   it("Regenerates builder from order", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .deadline(deadline)
       .decayEndTime(deadline)
@@ -119,15 +107,9 @@ describe("DutchOrderBuilder", () => {
   it("Regenerates builder from order json", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .deadline(deadline)
       .decayEndTime(deadline)
@@ -149,24 +131,16 @@ describe("DutchOrderBuilder", () => {
       .build();
 
     const json = order.toJSON();
-    const regenerated = DutchOrderBuilder.fromOrder(
-      DutchOrder.fromJSON(json, 1)
-    ).build();
+    const regenerated = DutchOrderBuilder.fromOrder(DutchOrder.fromJSON(json, 1)).build();
     expect(regenerated.toJSON()).toMatchObject(order.toJSON());
   });
 
   it("Regenerates builder allows modification", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const fillerAddress = "0x1111111111111111111111111111111111111111";
-    const additionalValidationContract =
-      "0x2222222222222222222222222222222222222222";
+    const additionalValidationContract = "0x2222222222222222222222222222222222222222";
     const timestamp = Math.floor(Date.now() / 1000) + 100;
-    const validationInfo = encodeExclusiveFillerData(
-      fillerAddress,
-      timestamp,
-      1,
-      additionalValidationContract
-    );
+    const validationInfo = encodeExclusiveFillerData(fillerAddress, timestamp, 1, additionalValidationContract);
     const order = builder
       .deadline(deadline)
       .decayEndTime(deadline)
@@ -190,9 +164,7 @@ describe("DutchOrderBuilder", () => {
     const regenerated = DutchOrderBuilder.fromOrder(order)
       .decayStartTime(order.info.decayStartTime + 1)
       .build();
-    expect(regenerated.info.decayStartTime).toEqual(
-      order.info.decayStartTime + 1
-    );
+    expect(regenerated.info.decayStartTime).toEqual(order.info.decayStartTime + 1);
   });
 
   it("Builds a valid order with multiple outputs", () => {
@@ -246,7 +218,7 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("110"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("startAmount must be greater than endAmount: 100");
   });
 
@@ -271,7 +243,7 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("90"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow(`Deadline must be in the future: ${expiredDeadline}`);
   });
 
@@ -301,23 +273,17 @@ describe("DutchOrderBuilder", () => {
         recipient: "0x0000000000000000000000000000000000000001",
       });
 
-    expect(() => order.build()).toThrow(
-      `decayStartTime must be before or same as deadline: ${deadline + 1}`
-    );
+    expect(() => order.build()).toThrow(`decayStartTime must be before or same as deadline: ${deadline + 1}`);
   });
 
   it("Does not throw before an order has not been finished building", () => {
     const deadline = Math.floor(Date.now() / 1000) + 1000;
-    expect(() =>
-      builder.deadline(deadline).decayStartTime(deadline + 1)
-    ).not.toThrowError();
+    expect(() => builder.deadline(deadline).decayStartTime(deadline + 1)).not.toThrowError();
   });
 
   it("Unknown chainId", () => {
     const chainId = 99999999;
-    expect(() => new DutchOrderBuilder(chainId)).toThrow(
-      `Missing configuration for reactor: ${chainId}`
-    );
+    expect(() => new DutchOrderBuilder(chainId)).toThrow(`Missing configuration for reactor: ${chainId}`);
   });
 
   it("Must set swapper", () => {
@@ -339,7 +305,7 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("900000000000000000"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("Invariant failed: swapper not set");
   });
 
@@ -361,7 +327,7 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("900000000000000000"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("Invariant failed: decayEndTime not set");
   });
 
@@ -407,12 +373,8 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("900000000000000000"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
-    ).toThrow(
-      `Invariant failed: decayEndTime must be before or same as deadline: ${
-        deadline + 1
-      }`
-    );
+        .build(),
+    ).toThrow(`Invariant failed: decayEndTime must be before or same as deadline: ${deadline + 1}`);
   });
 
   it("deadline defaults to decayEndTime", () => {
@@ -455,7 +417,7 @@ describe("DutchOrderBuilder", () => {
           endAmount: BigNumber.from("900000000000000000"),
           recipient: "0x0000000000000000000000000000000000000000",
         })
-        .build()
+        .build(),
     ).toThrow("Invariant failed: nonce not set");
   });
 });

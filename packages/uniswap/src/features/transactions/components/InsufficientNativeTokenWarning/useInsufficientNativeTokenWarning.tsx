@@ -40,7 +40,9 @@ export function useInsufficientNativeTokenWarning({
   const { defaultChainId, isTestnetModeEnabled } = useEnabledChains()
   const { convertFiatAmountFormatted } = useLocalizationContext()
 
-  const insufficientGasFundsWarning = warnings.find((w) => w.type === WarningLabel.InsufficientGasFunds)
+  const insufficientGasFundsWarning = warnings.find(
+    (w) => w.type === WarningLabel.InsufficientGasFunds,
+  )
 
   const insufficientFundsWarning: Warning | undefined =
     flow === 'swap' ? warnings.find((w) => w.type === WarningLabel.InsufficientFunds) : undefined
@@ -63,14 +65,19 @@ export function useInsufficientNativeTokenWarning({
       getCurrencyAmount({
         value: gasFee.value,
         valueType: ValueType.Raw,
-        currency: nativeCurrency?.chainId ? NativeCurrency.onChain(nativeCurrency.chainId) : undefined,
+        currency: nativeCurrency?.chainId
+          ? NativeCurrency.onChain(nativeCurrency.chainId)
+          : undefined,
       }),
     [gasFee.value, nativeCurrency?.chainId],
   )
 
   const gasAmountUsd = useUSDCValue(gasAmount)
 
-  const gasAmountFiatFormatted = convertFiatAmountFormatted(gasAmountUsd?.toExact(), NumberType.FiatGasPrice)
+  const gasAmountFiatFormatted = convertFiatAmountFormatted(
+    gasAmountUsd?.toExact(),
+    NumberType.FiatGasPrice,
+  )
 
   if (!shouldShowWarning || !nativeCurrency || !nativeCurrencyInfo) {
     return null
@@ -152,7 +159,10 @@ export function useInsufficientNativeTokenWarning({
         )
       } else {
         return (
-          <Trans i18nKey="transaction.warning.insufficientGas.modal.messageSwapWithoutTokenAmount" values={values} />
+          <Trans
+            i18nKey="transaction.warning.insufficientGas.modal.messageSwapWithoutTokenAmount"
+            values={values}
+          />
         )
       }
     }

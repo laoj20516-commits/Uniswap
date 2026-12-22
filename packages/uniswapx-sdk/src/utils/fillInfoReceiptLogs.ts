@@ -7,9 +7,7 @@ import type { Log } from "@ethersproject/providers";
 export function receiptLogsForFillSegment(
   receiptLogs: Log[],
   prevFillLogIndex: number,
-  currentFillLogIndex: number
+  currentFillLogIndex: number,
 ): Log[] {
-  return receiptLogs.filter(
-    (l) => l.logIndex > prevFillLogIndex && l.logIndex < currentFillLogIndex
-  );
+  return receiptLogs.filter((l) => l.logIndex > prevFillLogIndex && l.logIndex < currentFillLogIndex);
 }

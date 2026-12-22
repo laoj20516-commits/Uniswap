@@ -16,8 +16,8 @@ module.exports = withJestGlobals({
   testMatch: ['**/*.test.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/INPUT_URL/', '/dist/'],
   cacheDirectory: resolveJestCacheDirectory({
-    fallbackCacheDirectory: path.join(__dirname, 'node_modules', '.cache', 'jest'),
-    windowsTempSubdir: 'token-list-bridge-utils-jest-cache',
+    packageRootDir: __dirname,
+    cacheSubdir: 'token-list-bridge-utils-jest-cache',
   }),
   transform: {
     '^.+\\.tsx?$': [

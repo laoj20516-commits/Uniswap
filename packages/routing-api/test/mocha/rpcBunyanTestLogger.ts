@@ -5,7 +5,7 @@ import { default as bunyan } from 'bunyan'
  * Discards all log records (no stdout/stderr) so heavy RPC unit tests do not interleave JSON lines
  * with IDE terminal banners (e.g. "Terminal will be reused..."), which can corrupt the last line.
  *
- * Verbose JSON logs: `ROUTING_API_MOCHA_RPC_LOGS=1 yarn test:unit` (or same env when running ts-mocha).
+ * Verbose JSON logs: `ROUTING_API_MOCHA_RPC_LOGS=1 yarn test:unit` (or same env when running mocha via run-mocha-with-tsx).
  */
 class NullWritable extends Writable {
   _write(_chunk: Buffer, _encoding: BufferEncoding, callback: (error?: Error | null) => void): void {

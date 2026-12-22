@@ -1,8 +1,10 @@
-import { CommandParser, UniversalRouterCall } from '@uniswap/universal-router-sdk'
+import { UniversalRouterCall } from '@uniswap/universal-router-sdk'
 import { V4BaseActionsParser, V4RouterCall } from '@uniswap/v4-sdk'
 import { EthSendTransactionRPCActions } from 'src/app/features/dappRequests/types/DappRequestTypes'
 import { parseCalldata as parseNfPMCalldata } from 'src/app/features/dappRequests/types/NonfungiblePositionManager'
 import { NonfungiblePositionManagerCall } from 'src/app/features/dappRequests/types/NonfungiblePositionManagerTypes'
+import type { UniversalRouterCall as ExtensionUniversalRouterCall } from 'src/app/features/dappRequests/types/UniversalRouterTypes'
+import { parseUniversalRouterCalldataForExtension } from 'src/background/utils/parseUniversalRouterCalldataForExtension'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { wrappedNativeCurrency } from 'uniswap/src/utils/currency'
 import methodHashToFunctionSignature from 'utilities/src/calldata/methodHashToFunctionSignature'
@@ -12,7 +14,11 @@ interface GetCalldataInfoFromTransactionReturnValue {
   functionSignature: string | undefined
   contractInteractions: EthSendTransactionRPCActions
   to: string | undefined
-  parsedCalldata?: V4RouterCall | UniversalRouterCall | NonfungiblePositionManagerCall
+  parsedCalldata?:
+    | V4RouterCall
+    | UniversalRouterCall
+    | ExtensionUniversalRouterCall
+    | NonfungiblePositionManagerCall
 }
 
 function getCalldataInfoFromTransaction(
@@ -50,7 +56,8 @@ function getCalldataInfoFromTransaction(
       noop()
     }
     try {
-      const URCalldata = CommandParser.parseCalldata(data)
+      // Local UR parser first (mainnet 5-field / 0x66a98…), SDK CommandParser as fallback.
+      const URCalldata = parseUniversalRouterCalldataForExtension(data)
 
       if (URCalldata) {
         result.contractInteractions = EthSendTransactionRPCActions.Swap
@@ -72,10 +79,14 @@ function getCalldataInfoFromTransaction(
       noop()
     }
 
-    const isWrapUnwrapSignature = functionSignature === 'deposit()' || functionSignature === 'withdraw(uint256)'
+    const isWrapUnwrapSignature =
+      functionSignature === 'deposit()' || functionSignature === 'withdraw(uint256)'
     const isNativeWrappedCurrencyTo =
       chainId && to?.toLowerCase() === wrappedNativeCurrency(chainId).address.toLowerCase()
-    if (functionSignature.includes('wrap') || (isWrapUnwrapSignature && isNativeWrappedCurrencyTo)) {
+    if (
+      functionSignature.includes('wrap') ||
+      (isWrapUnwrapSignature && isNativeWrappedCurrencyTo)
+    ) {
       result.contractInteractions = EthSendTransactionRPCActions.Wrap
       return result
     }

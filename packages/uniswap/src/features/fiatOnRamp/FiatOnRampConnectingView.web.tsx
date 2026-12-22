@@ -26,8 +26,16 @@ export function FiatOnRampConnectingView({
       <AnimatePresence>
         <Flex centered grow style={{ marginBottom: insets.bottom }}>
           <Flex row gap="$spacing16" pb="$spacing16">
-            <Flex alignItems="center" justifyContent="center" style={ServiceProviderLogoStyles.uniswapLogoWrapper}>
-              <Image height={iconSizes.icon64} source={UNISWAP_LOGO_LARGE} width={iconSizes.icon64} />
+            <Flex
+              alignItems="center"
+              justifyContent="center"
+              style={ServiceProviderLogoStyles.uniswapLogoWrapper}
+            >
+              <Image
+                height={iconSizes.icon64}
+                source={UNISWAP_LOGO_LARGE}
+                width={iconSizes.icon64}
+              />
             </Flex>
             {serviceProviderLogo}
           </Flex>

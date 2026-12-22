@@ -21,9 +21,15 @@ import { FeeAmount, SwapMath, TickMath } from '@laotl5342/v3-sdk'
 import { getLogger } from '../utils/logger.js'
 import { safeToNumber } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
-import { getChainFromChainId, getNativeAddress, getWrappedNativeAddressByChainIdSync } from '../constants/chainAddresses.js'
+import { getChainFromChainId, getNativeAddress, getWrappedNativeAddressByChainIdSync, DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
+import { isNativeAssetSymbol, nativeAssetSymbolToAddress } from '../graphql/utils/validation.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
+import {
+  fotBpsAsBigNumber,
+  hasNonZeroFotFees,
+  tokenInRouteFotFieldsFromLocal,
+} from './quoteService.fotFees.js'
 
 /** 与 `@laotl5342/subgraph-math` 一致 */
 export {
@@ -36,16 +42,24 @@ export {
 /** 基点数量（与 v2-sdk BASIS_POINTS 一致），用于 Dutch 等需 10000 基点的计算 */
 const BASIS_POINTS_NUM = Number(V2_BASIS_POINTS.toString())
 
-/** 池内代币地址是否等价（native DEFAULT_NATIVE_ADDRESS 与 wrapped WETH 视为同一代币，与 quoteService.multihop 一致） */
+/** 池内代币地址是否等价（native / wrapped / 原生符号 ETH 与 WETH 视为同一代币，与 quoteService.routeUtils 一致） */
 function poolAddressesEqual(a: string, b: string, chainId: number): boolean {
-  const la = a.toLowerCase()
-  const lb = b.toLowerCase()
+  const la = a.toLowerCase().trim()
+  const lb = b.toLowerCase().trim()
   if (la === lb) {return true}
   const chain = getChainFromChainId(chainId)
   if (!chain) {return false}
   const nativeAddr = getNativeAddress(chain).toLowerCase()
   const wrappedAddr = getWrappedNativeAddressByChainIdSync(chainId).toLowerCase()
-  return (la === nativeAddr && lb === wrappedAddr) || (la === wrappedAddr && lb === nativeAddr)
+  const defNat = DEFAULT_NATIVE_ADDRESS.toLowerCase()
+  const aIsNativeish = la === nativeAddr || la === defNat
+  const bIsNativeish = lb === nativeAddr || lb === defNat
+  const aIsWrapped = la === wrappedAddr
+  const bIsWrapped = lb === wrappedAddr
+  if ((aIsNativeish && bIsWrapped) || (aIsWrapped && bIsNativeish)) {return true}
+  if (aIsWrapped && isNativeAssetSymbol(b) && nativeAssetSymbolToAddress(chain, b)) {return true}
+  if (bIsWrapped && isNativeAssetSymbol(a) && nativeAssetSymbolToAddress(chain, a)) {return true}
+  return false
 }
 
 const Q96 = BigNumber.from(2).pow(96) // Uniswap V3 sqrtPriceX96 常量
@@ -85,6 +99,43 @@ export function isPositive(value: BigNumber): boolean {
 /** 请求中的 decimals 合法范围（与前端一致）；0 为有效值（部分代币） */
 export function isValidRequestDecimals(d: number): boolean {
   return typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 255 && !Number.isNaN(d)
+}
+
+/**
+ * Hop 报价精度：池元数据与请求侧 getTokenInfo 对齐。
+ * - 池有明确非 18、请求为默认 18 → 信池（WBTC 8 等，避免 request fallback 18 算穿）
+ * - 池为默认 18、请求有明确非 18 → 信请求（本地/子图常把 exotic 9-dec 错写成 18）
+ * - 两者均明确且不一致 → 信请求（RPC/list 权威）
+ * - 仅一侧可用 → 用该侧
+ */
+export function resolveHopTokenDecimals(poolDecimals: number, requestDecimals: number): number {
+  const poolOk = isValidRequestDecimals(poolDecimals) && poolDecimals > 0
+  const reqOk = isValidRequestDecimals(requestDecimals) && requestDecimals > 0
+  if (poolOk && reqOk) {
+    if (poolDecimals === requestDecimals) {
+      return poolDecimals
+    }
+    if (poolDecimals === 18 && requestDecimals !== 18) {
+      return requestDecimals
+    }
+    if (requestDecimals === 18 && poolDecimals !== 18) {
+      return poolDecimals
+    }
+    return requestDecimals
+  }
+  if (poolOk) {
+    return poolDecimals
+  }
+  if (reqOk) {
+    return requestDecimals
+  }
+  if (isValidRequestDecimals(poolDecimals)) {
+    return poolDecimals
+  }
+  if (isValidRequestDecimals(requestDecimals)) {
+    return requestDecimals
+  }
+  return 18
 }
 
 // ============================================================================
@@ -164,12 +215,26 @@ export function getTickAtSqrtRatioX96Safe(sqrtRatioX96: string): number | null {
  * 核心逻辑在 `@laotl5342/subgraph-math` 的 `deriveSqrtRatioX96FromPoolFields`；此处仅绑定 `LocalPoolDataSource`。
  */
 export function deriveV3SqrtRatioX96FromLocalPoolData(localPool: LocalPoolDataSource): string {
+  const dec0 =
+    typeof localPool.token0?.decimals === 'number'
+      ? localPool.token0.decimals
+      : typeof localPool.token0?.decimals === 'string'
+        ? parseInt(localPool.token0.decimals, 10)
+        : undefined
+  const dec1 =
+    typeof localPool.token1?.decimals === 'number'
+      ? localPool.token1.decimals
+      : typeof localPool.token1?.decimals === 'string'
+        ? parseInt(localPool.token1.decimals, 10)
+        : undefined
   return deriveSqrtRatioX96FromPoolFields({
     sqrtPrice: localPool.sqrtPrice,
     token0Price: localPool.token0Price,
     token1Price: localPool.token1Price,
     token0Supply: localPool.token0Supply,
     token1Supply: localPool.token1Supply,
+    ...(Number.isFinite(dec0) ? { token0Decimals: dec0 as number } : {}),
+    ...(Number.isFinite(dec1) ? { token1Decimals: dec1 as number } : {}),
   })
 }
 
@@ -311,16 +376,6 @@ export function calculateV3Output(
       return BigNumber.from(0)
     }
 
-    // price = (sqrtPriceX96/2^96)^2；整数运算下若 sqrtPrice 过小则 price 会向下取整为 0（常见于池价 token1/token0 极低或 SwapMath 未命中时的回退路径）
-    const price = sqrtPrice.mul(sqrtPrice).div(Q96).div(Q96)
-    if (!price.gt(0)) {
-      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'price rounded to zero (sqrtPrice too small for fixed-point)', {
-        sqrtPriceX96: sqrtPriceX96?.slice(0, 50),
-        sqrtPriceDecimal: sqrtPrice.toString().slice(0, 30),
-      })
-      return BigNumber.from(0)
-    }
-
     // 调整小数位数差异（限制范围避免 10^decimalsDiff 溢出 256 位）
     const decimalsDiff = tokenInDecimals - tokenOutDecimals
     const safeDecimalsDiff = Math.max(0, Math.min(60, decimalsDiff))
@@ -331,16 +386,38 @@ export function calculateV3Output(
     const feeBps = BigNumber.from(feeBpsStr)
     const basisPoints = BigNumber.from(BASIS_POINTS_NUM)
 
+    // price = (sqrtPriceX96/2^96)^2；token1/token0 < 1 时 price 会向下取整为 0（如 Base WETH→cbBTC 且 WETH 为 token0）
+    const price = sqrtPrice.mul(sqrtPrice).div(Q96).div(Q96)
+
     try {
       if (isExactInput) {
-        let amountOut = amountIn.mul(price).div(decimalsAdjustment)
+        let amountOut: BigNumber
+        if (price.gt(0)) {
+          amountOut = amountIn.mul(price).div(decimalsAdjustment)
+        } else {
+          // amountOut = amountIn * sqrtPrice^2 / Q96^2 / decimalsAdjustment（逐步 mul-div，避免 price 整数下溢）
+          amountOut = amountIn.mul(sqrtPrice).div(Q96).mul(sqrtPrice).div(Q96)
+          if (decimalsAdjustment.gt(1)) {
+            amountOut = amountOut.div(decimalsAdjustment)
+          }
+        }
         const feeAmount = amountOut.mul(feeBps).div(basisPoints)
         amountOut = amountOut.sub(feeAmount)
+        if (!isPositive(amountOut) && !price.gt(0)) {
+          getLogger().debug('quoteService.calculations', 'calculateV3Output', 'V3 quote zero after high-precision sqrt ratio fallback', {
+            sqrtPriceX96: sqrtPriceX96?.slice(0, 50),
+          })
+        }
         return isPositive(amountOut) ? amountOut : BigNumber.from(0)
       } else {
         const feeMultiplier = basisPoints.add(feeBps)
         const amountInWithFee = amountIn.mul(feeMultiplier).div(basisPoints)
-        const amountInAdjusted = amountInWithFee.mul(decimalsAdjustment).div(price)
+        let amountInAdjusted: BigNumber
+        if (price.gt(0)) {
+          amountInAdjusted = amountInWithFee.mul(decimalsAdjustment).div(price)
+        } else {
+          amountInAdjusted = amountInWithFee.mul(decimalsAdjustment).mul(Q96).div(sqrtPrice).mul(Q96).div(sqrtPrice)
+        }
         return isPositive(amountInAdjusted) ? amountInAdjusted : BigNumber.from(0)
       }
     } catch (arithmeticError) {
@@ -372,6 +449,11 @@ export interface V2PairOptions {
   tokenInDecimals: number
   tokenOutAddress: string
   tokenOutDecimals: number
+  /** When set, overrides local FeeData lookup for Pair Token taxes. */
+  tokenInBuyFeeBps?: string
+  tokenInSellFeeBps?: string
+  tokenOutBuyFeeBps?: string
+  tokenOutSellFeeBps?: string
 }
 
 /**
@@ -407,8 +489,43 @@ export function calculateV2Output(
     if (v2PairOptions) {
       try {
         const { chainId, tokenInAddress, tokenInDecimals, tokenOutAddress, tokenOutDecimals } = v2PairOptions
-        const tokenIn = new Token(chainId, tokenInAddress, tokenInDecimals)
-        const tokenOut = new Token(chainId, tokenOutAddress, tokenOutDecimals)
+        const inFees =
+          v2PairOptions.tokenInBuyFeeBps != null || v2PairOptions.tokenInSellFeeBps != null
+            ? {
+                buyFeeBps: v2PairOptions.tokenInBuyFeeBps,
+                sellFeeBps: v2PairOptions.tokenInSellFeeBps,
+              }
+            : tokenInRouteFotFieldsFromLocal(chainId, tokenInAddress)
+        const outFees =
+          v2PairOptions.tokenOutBuyFeeBps != null || v2PairOptions.tokenOutSellFeeBps != null
+            ? {
+                buyFeeBps: v2PairOptions.tokenOutBuyFeeBps,
+                sellFeeBps: v2PairOptions.tokenOutSellFeeBps,
+              }
+            : tokenInRouteFotFieldsFromLocal(chainId, tokenOutAddress)
+        // Match SOR V2QuoteProvider: apply Pair FOT math when either side has tax (or caller opts in).
+        const applyFotFees =
+          calculateFotFees || hasNonZeroFotFees(inFees) || hasNonZeroFotFees(outFees)
+        const tokenIn = new Token(
+          chainId,
+          tokenInAddress,
+          tokenInDecimals,
+          undefined,
+          undefined,
+          undefined,
+          fotBpsAsBigNumber(inFees.buyFeeBps),
+          fotBpsAsBigNumber(inFees.sellFeeBps),
+        )
+        const tokenOut = new Token(
+          chainId,
+          tokenOutAddress,
+          tokenOutDecimals,
+          undefined,
+          undefined,
+          undefined,
+          fotBpsAsBigNumber(outFees.buyFeeBps),
+          fotBpsAsBigNumber(outFees.sellFeeBps),
+        )
         const [token0, token1] = tokenIn.sortsBefore(tokenOut) ? [tokenIn, tokenOut] : [tokenOut, tokenIn]
         const reserve0 = tokenIn.sortsBefore(tokenOut) ? reserveIn : reserveOut
         const reserve1 = tokenIn.sortsBefore(tokenOut) ? reserveOut : reserveIn
@@ -417,12 +534,12 @@ export function calculateV2Output(
         const pair = new Pair(reserve0Amount, reserve1Amount)
         if (isExactInput) {
           const inputAmount = CurrencyAmount.fromRawAmount(tokenIn, amountIn.toString())
-          const [outputAmount] = pair.getOutputAmount(inputAmount, calculateFotFees)
+          const [outputAmount] = pair.getOutputAmount(inputAmount, applyFotFees)
           return BigNumber.from(outputAmount.quotient.toString())
         } else {
           const amountOut = amountIn
           const outputAmount = CurrencyAmount.fromRawAmount(tokenOut, amountOut.toString())
-          const [inputAmount] = pair.getInputAmount(outputAmount, calculateFotFees)
+          const [inputAmount] = pair.getInputAmount(outputAmount, applyFotFees)
           return BigNumber.from(inputAmount.quotient.toString())
         }
       } catch (pairErr) {
@@ -539,12 +656,12 @@ export function calculateSingleHopQuote(
     const poolTokenInDecimals = isToken0In ? v3Pool.token0.decimals : v3Pool.token1.decimals
     const poolTokenOutDecimals = isToken0Out ? v3Pool.token0.decimals : v3Pool.token1.decimals
 
-    const actualTokenInDecimals = isValidRequestDecimals(tokenInDecimals) ? tokenInDecimals : poolTokenInDecimals
-    const actualTokenOutDecimals = isValidRequestDecimals(tokenOutDecimals) ? tokenOutDecimals : poolTokenOutDecimals
+    const actualTokenInDecimals = resolveHopTokenDecimals(poolTokenInDecimals, tokenInDecimals)
+    const actualTokenOutDecimals = resolveHopTokenDecimals(poolTokenOutDecimals, tokenOutDecimals)
 
     if (process.env.NODE_ENV === 'development' &&
         (tokenInDecimals !== poolTokenInDecimals || tokenOutDecimals !== poolTokenOutDecimals)) {
-      getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'Decimals: using request or pool fallback', {
+      getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'Decimals: pool metadata preferred over request', {
         tokenIn,
         tokenOut,
         requestTokenInDecimals: tokenInDecimals,
@@ -595,6 +712,8 @@ export function calculateSingleHopQuote(
       })
     }
 
+    const zeroForOne = isReverseSwap ? true : isToken0In
+
     return calculateV3Output(
       amountIn,
       sqrtPriceToUse,
@@ -603,7 +722,7 @@ export function calculateSingleHopQuote(
       actualTokenInDecimals,
       actualTokenOutDecimals,
       isExactInput,
-      isToken0In
+      zeroForOne
     )
   }
 
@@ -654,12 +773,12 @@ export function calculateSingleHopQuote(
     ? safeToNumber(v2Pair.token0.decimals, 18)
     : safeToNumber(v2Pair.token1.decimals, 18)
 
-  const actualTokenInDecimals = isValidRequestDecimals(tokenInDecimals) ? tokenInDecimals : poolTokenInDecimals
-  const actualTokenOutDecimals = isValidRequestDecimals(tokenOutDecimals) ? tokenOutDecimals : poolTokenOutDecimals
+  const actualTokenInDecimals = resolveHopTokenDecimals(poolTokenInDecimals, tokenInDecimals)
+  const actualTokenOutDecimals = resolveHopTokenDecimals(poolTokenOutDecimals, tokenOutDecimals)
 
   if (process.env.NODE_ENV === 'development' &&
       (tokenInDecimals !== poolTokenInDecimals || tokenOutDecimals !== poolTokenOutDecimals)) {
-    getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'V2: request vs pool decimals', {
+    getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'V2: pool metadata preferred over request', {
       tokenIn,
       tokenOut,
       requestTokenInDecimals: tokenInDecimals,
@@ -852,10 +971,20 @@ export function computeMidPriceFormatted(
     if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || amountNum <= 0) {return undefined}
     const ratio = quoteNum / amountNum
     if (!Number.isFinite(ratio)) {return undefined}
-    return ratio.toFixed(6)
+    return formatLimitMidPriceRatio(ratio)
   } catch {
     return undefined
   }
+}
+
+function formatLimitMidPriceRatio(ratio: number): string {
+  if (ratio >= 1000) {
+    return ratio.toFixed(2)
+  }
+  if (ratio < 0.1) {
+    return ratio.toFixed(9).replace(/\.?0+$/, '')
+  }
+  return ratio.toFixed(6)
 }
 
 /**
@@ -878,7 +1007,7 @@ export function computeMidPriceFormattedInverted(
     if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || quoteNum <= 0) {return undefined}
     const ratio = amountNum / quoteNum
     if (!Number.isFinite(ratio)) {return undefined}
-    return ratio.toFixed(6)
+    return formatLimitMidPriceRatio(ratio)
   } catch {
     return undefined
   }

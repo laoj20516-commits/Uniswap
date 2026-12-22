@@ -5,7 +5,10 @@ import { NullablePermit } from 'uniswap/src/data/tradingApi/__generated__'
 import { signTypedData } from 'uniswap/src/features/transactions/signing'
 import { isInterface } from 'utilities/src/platform'
 
-async function getSignature(permitData: NullablePermit, signer: Signer): Promise<string | undefined> {
+async function getSignature(
+  permitData: NullablePermit,
+  signer: Signer,
+): Promise<string | undefined> {
   const { domain, types, values } = permitData || {}
   if (!domain || !types || !values) {
     return undefined

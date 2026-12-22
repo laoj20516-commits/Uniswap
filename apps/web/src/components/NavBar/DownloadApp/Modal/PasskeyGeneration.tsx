@@ -91,16 +91,19 @@ export function PasskeyGenerationModal({
       >
         <Flex px="$spacing32" mb="$spacing32" width="100%">
           <Trace logPress element={ElementName.CreatePasskey}>
-            <Button
-              testID={TestID.CreatePasskey}
-              fill={false}
-              icon={<Passkey size="$icon.24" />}
-              variant="branded"
-              size="large"
-              onPress={() => signInWithPasskey()}
-            >
-              {t('onboarding.passkey.create')}
-            </Button>
+            <Flex testID={TestID.CreatePasskey} width="fit-content">
+              <Button
+                testID={TestID.CreatePasskey}
+                data-testid={TestID.CreatePasskey}
+                fill={false}
+                icon={<Passkey size="$icon.24" />}
+                variant="branded"
+                size="large"
+                onPress={() => signInWithPasskey()}
+              >
+                {t('onboarding.passkey.create')}
+              </Button>
+            </Flex>
           </Trace>
         </Flex>
       </ModalContent>

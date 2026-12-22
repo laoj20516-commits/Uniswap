@@ -59,14 +59,20 @@ function assertSkiaManualMockContract(mod) {
   }
   const skia = mod.Skia
   if (skia === null || typeof skia !== 'object') {
-    throw new Error('@shopify/react-native-skia manual mock contract: Skia must be a non-null object')
+    throw new Error(
+      '@shopify/react-native-skia manual mock contract: Skia must be a non-null object',
+    )
   }
   const path = skia.Path
   if (path === null || typeof path !== 'object') {
-    throw new Error('@shopify/react-native-skia manual mock contract: Skia.Path must be a non-null object')
+    throw new Error(
+      '@shopify/react-native-skia manual mock contract: Skia.Path must be a non-null object',
+    )
   }
   if (typeof path.Make !== 'function') {
-    throw new Error('@shopify/react-native-skia manual mock contract: Skia.Path.Make must be a function')
+    throw new Error(
+      '@shopify/react-native-skia manual mock contract: Skia.Path.Make must be a function',
+    )
   }
   if (typeof mod.useImage !== 'function') {
     throw new Error('@shopify/react-native-skia manual mock contract: useImage must be a function')

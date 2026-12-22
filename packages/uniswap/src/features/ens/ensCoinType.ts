@@ -17,7 +17,9 @@ export function ensip11EvmCoinType(evmChainId: number): number {
  * - `undefined` → omit `coinType` (resolver default = Ethereum mainnet / SLIP-44 60).
  * - `501` → Solana (SLIP-0044); decode bytes → Base58 in `getAddressFetch`.
  */
-export function universeChainIdToEnsAddrCoinType(chainId: UniverseChainId | undefined): number | undefined {
+export function universeChainIdToEnsAddrCoinType(
+  chainId: UniverseChainId | undefined,
+): number | undefined {
   if (chainId === undefined) {
     return undefined
   }

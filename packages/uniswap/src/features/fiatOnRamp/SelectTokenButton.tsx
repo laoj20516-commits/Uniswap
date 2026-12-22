@@ -35,7 +35,12 @@ export function SelectTokenButton({
   const backgroundColor = selectedCurrencyInfo ? '$surface1' : '$accent1'
 
   return (
-    <TouchableArea borderRadius="$roundedFull" disabled={disabled} testID={testID} onPress={onPress}>
+    <TouchableArea
+      borderRadius="$roundedFull"
+      disabled={disabled}
+      testID={testID}
+      onPress={onPress}
+    >
       <Flex
         centered
         row
@@ -71,7 +76,11 @@ export function SelectTokenButton({
             <Trans i18nKey="common.selectToken.label" />
           </Text>
         )}
-        <RotatableChevron color={textColor} direction={chevronDirection} height={iconSizes.icon16} />
+        <RotatableChevron
+          color={textColor}
+          direction={chevronDirection}
+          height={iconSizes.icon16}
+        />
       </Flex>
     </TouchableArea>
   )

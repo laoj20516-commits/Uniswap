@@ -17,7 +17,10 @@ import { TokenItem } from 'src/components/explore/TokenItem'
 import { TokenItemData } from 'src/components/explore/TokenItemData'
 import { getTokenMetadataDisplayType } from 'src/features/explore/utils'
 import { Flex, Loader, Text, TouchableArea, useSporeColors } from 'ui/src'
-import { AnimatedBottomSheetFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
+import {
+  AnimatedBottomSheetFlashList,
+  type AnimatedFlashListRef,
+} from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 import { iconSizes, spacing } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
@@ -27,7 +30,10 @@ import { useTokenRankingsQuery } from 'uniswap/src/data/rest/tokenRankings'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { selectHasFavoriteTokens, selectHasWatchedWallets } from 'uniswap/src/features/favorites/selectors'
+import {
+  selectHasFavoriteTokens,
+  selectHasWatchedWallets,
+} from 'uniswap/src/features/favorites/selectors'
 import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
@@ -38,16 +44,18 @@ import { useInitialLoadingState } from 'utilities/src/react/useInitialLoadingSta
 import { selectTokensOrderBy } from 'wallet/src/features/wallet/selectors'
 import { setTokensOrderBy } from 'wallet/src/features/wallet/slice'
 import { ExploreOrderBy, TokenMetadataDisplayType } from 'wallet/src/features/wallet/types'
-import { Address } from 'viem'
 
 const TOKEN_ITEM_SIZE = 68
 const AMOUNT_TO_DRAW = 18
 
+type TokenItemDataWithMetadata = {
+  tokenItemData: TokenItemData
+  tokenMetadataDisplayType: TokenMetadataDisplayType
+}
+
 type ExploreSectionsProps = {
   listRef: AnimatedRef<FlatList>
 }
-
-type TokenItemDataWithMetadata = { tokenItemData: TokenItemData; tokenMetadataDisplayType: TokenMetadataDisplayType }
 
 export function ExploreSections({ listRef }: ExploreSectionsProps): JSX.Element {
   const { t } = useTranslation()
@@ -69,7 +77,10 @@ export function ExploreSections({ listRef }: ExploreSectionsProps): JSX.Element 
   usePerformanceLogger(DDRumManualTiming.RenderExploreSections, [selectedNetwork, orderBy])
 
   const renderItem: ListRenderItem<TokenItemDataWithMetadata> = useCallback(
-    ({ item: { tokenItemData, tokenMetadataDisplayType }, index }: ListRenderItemInfo<TokenItemDataWithMetadata>) => {
+    ({
+      item: { tokenItemData, tokenMetadataDisplayType },
+      index,
+    }: ListRenderItemInfo<TokenItemDataWithMetadata>) => {
       return (
         <TokenItem
           eventName={MobileEventName.ExploreTokenItemSelected}
@@ -95,7 +106,8 @@ export function ExploreSections({ listRef }: ExploreSectionsProps): JSX.Element 
 
   const hasAllData = !!data
   const isLoadingOrFetching = isLoading || isFetching
-  const showFullScreenLoadingState = (!hasAllData && isLoadingOrFetching) || (!!error && isLoadingOrFetching)
+  const showFullScreenLoadingState =
+    (!hasAllData && isLoadingOrFetching) || (!!error && isLoadingOrFetching)
 
   if (!hasAllData && error) {
     return (
@@ -112,7 +124,7 @@ export function ExploreSections({ listRef }: ExploreSectionsProps): JSX.Element 
   return (
     <Flex fill animation="100ms">
       <AnimatedBottomSheetFlashList
-        ref={listRef}
+        ref={listRef as React.Ref<AnimatedFlashListRef<TokenItemDataWithMetadata>>}
         ListEmptyComponent={ListEmptyComponent}
         ListHeaderComponent={
           <ListHeaderComponent
@@ -161,7 +173,7 @@ const NetworkPillsRow = React.memo(function NetworkPillsRow({
             borderColor="$surface3"
             borderRadius="$rounded12"
             chainId={item}
-            foregroundColor={colors.neutral1!.val}
+            foregroundColor={colors.neutral1.val}
             iconSize={iconSizes.icon24}
             pl="$spacing4"
             pr="$spacing12"
@@ -172,7 +184,7 @@ const NetworkPillsRow = React.memo(function NetworkPillsRow({
         </TouchableArea>
       )
     },
-    [colors.neutral1!.val, onSelectNetwork, selectedNetwork],
+    [colors.neutral1.val, onSelectNetwork, selectedNetwork],
   )
 
   return (
@@ -180,11 +192,18 @@ const NetworkPillsRow = React.memo(function NetworkPillsRow({
       <FlatList
         horizontal
         ListHeaderComponent={
-          <AllNetworksPill selected={selectedNetwork === null} onPress={() => onSelectNetwork(null)} />
+          <AllNetworksPill
+            selected={selectedNetwork === null}
+            onPress={() => onSelectNetwork(null)}
+          />
         }
         data={chains}
         keyExtractor={(chainId: UniverseChainId) => chainId.toString()}
-        contentContainerStyle={{ alignItems: 'center', gap: spacing.spacing8, paddingHorizontal: spacing.spacing8 }}
+        contentContainerStyle={{
+          alignItems: 'center',
+          gap: spacing.spacing8,
+          paddingHorizontal: spacing.spacing8,
+        }}
         renderItem={renderItem}
         showsHorizontalScrollIndicator={false}
       />
@@ -229,7 +248,9 @@ const tokenKey = (token: TokenItemDataWithMetadata, index: number): string => {
   }-${index}`
 }
 
-function tokenRankingStatsToTokenItemData(tokenRankingStat: TokenRankingsStat): TokenItemData | null {
+function tokenRankingStatsToTokenItemData(
+  tokenRankingStat: TokenRankingsStat,
+): TokenItemData | null {
   const formattedChain = fromGraphQLChain(tokenRankingStat.chain)
 
   if (!formattedChain) {
@@ -280,7 +301,7 @@ const styles = StyleSheet.create({
 function getTokenMetadataDisplayTypeSafe(orderBy: ExploreOrderBy): TokenMetadataDisplayType | null {
   try {
     return getTokenMetadataDisplayType(orderBy)
-  } catch (e) {
+  } catch {
     return null
   }
 }
@@ -373,7 +394,10 @@ type NetworkPillsProps = {
   onSelectNetwork: (chainId: UniverseChainId | null) => void
 }
 
-const NetworkPills = React.memo(function NetworkPills({ selectedNetwork, onSelectNetwork }: NetworkPillsProps) {
+const NetworkPills = React.memo(function NetworkPills({
+  selectedNetwork,
+  onSelectNetwork,
+}: NetworkPillsProps) {
   const handleOnSelectNetwork = useCallback(
     (network: UniverseChainId | null) => {
       setImmediate(() => onSelectNetwork(network))
@@ -381,7 +405,9 @@ const NetworkPills = React.memo(function NetworkPills({ selectedNetwork, onSelec
     [onSelectNetwork],
   )
 
-  return <NetworkPillsRow selectedNetwork={selectedNetwork} onSelectNetwork={handleOnSelectNetwork} />
+  return (
+    <NetworkPillsRow selectedNetwork={selectedNetwork} onSelectNetwork={handleOnSelectNetwork} />
+  )
 })
 
 const ListHeaderComponent = ({
@@ -394,7 +420,12 @@ const ListHeaderComponent = ({
 }: ListHeaderProps & NetworkPillsProps): JSX.Element => {
   return (
     <>
-      <ListHeader listRef={listRef} orderBy={orderBy} showLoading={showLoading} onOrderByChange={onOrderByChange} />
+      <ListHeader
+        listRef={listRef}
+        orderBy={orderBy}
+        showLoading={showLoading}
+        onOrderByChange={onOrderByChange}
+      />
       <NetworkPills selectedNetwork={selectedNetwork} onSelectNetwork={onSelectNetwork} />
     </>
   )

@@ -22,7 +22,10 @@ export function isPoolsFixtureMissingError(error: unknown): boolean {
   return message.startsWith(`${POOLS_FIXTURE_MISSING_ERROR_CODE}:`)
 }
 
-export function useExploreRestFixtureBranch(chainId: string | undefined, liveEnabled: boolean): {
+export function useExploreRestFixtureBranch(
+  chainId: string | undefined,
+  liveEnabled: boolean,
+): {
   useFixtureBranch: boolean
   useLiveBranch: boolean
 } {

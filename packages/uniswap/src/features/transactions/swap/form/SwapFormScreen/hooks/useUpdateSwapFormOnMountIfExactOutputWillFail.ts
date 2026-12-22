@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
-export const useUpdateSwapFormOnMountIfExactOutputWillFail = (exactOutputWillFail: boolean): void => {
+export const useUpdateSwapFormOnMountIfExactOutputWillFail = (
+  exactOutputWillFail: boolean,
+): void => {
   const { updateSwapForm } = useSwapFormContext()
 
   useEffect(() => {

@@ -32,7 +32,8 @@ export function UniversalImage({
   const [errored, setErrored] = useState(false)
 
   const hasWidthAndHeight = computedSize.width !== undefined && computedSize.height !== undefined
-  const hasHeightAndRatio = computedSize.height !== undefined && computedSize.aspectRatio !== undefined
+  const hasHeightAndRatio =
+    computedSize.height !== undefined && computedSize.aspectRatio !== undefined
   const sizeKnown = hasWidthAndHeight || hasHeightAndRatio
 
   const isRequireSource = typeof uri === 'number'

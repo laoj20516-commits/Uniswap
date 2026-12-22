@@ -13,7 +13,7 @@ describe('useDebouncedCallback', () => {
   it('should debounce the callback and prevent multiple rapid calls', async () => {
     const callback = jest.fn()
     const { result } = renderHook(() => useDebouncedCallback(callback, 1000))
-    const [debouncedCallback, isDebouncing] = result.current
+    const [debouncedCallback] = result.current
 
     await act(async () => {
       await debouncedCallback()
@@ -22,12 +22,11 @@ describe('useDebouncedCallback', () => {
       await debouncedCallback()
     })
     expect(callback).toHaveBeenCalledTimes(1)
-    // expect(isDebouncing).toBe(true) // unsure why this is failing but this is the correct behavior
 
     act(() => {
       jest.advanceTimersByTime(1000)
     })
-    expect(isDebouncing).toBe(false)
+    expect(result.current[1]).toBe(false)
 
     await act(async () => {
       await debouncedCallback()
@@ -36,5 +35,23 @@ describe('useDebouncedCallback', () => {
       await debouncedCallback()
     })
     expect(callback).toHaveBeenCalledTimes(2)
+  })
+
+  it('should clear the post-callback debounce timer on unmount so it cannot run after teardown', async () => {
+    const callback = jest.fn()
+    const { result, unmount } = renderHook(() => useDebouncedCallback(callback, 1000))
+    const [debouncedCallback] = result.current
+
+    await act(async () => {
+      await debouncedCallback()
+    })
+    expect(callback).toHaveBeenCalledTimes(1)
+
+    unmount()
+
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    // No throw from setState-on-unmounted host; debounce window must not keep a live timer.
   })
 })

@@ -9780,8 +9780,9 @@ var EXTENSION_CHAINS_WITH_ADDRESSES = [
   143,
   59144,
   196,
-  4217
-  /* TEMPO */
+  4217,
+  4326
+  /* MEGAETH */
 ];
 var DEFAULT_NETWORKS = [
   1,
@@ -10210,6 +10211,10 @@ var CHAIN_TO_ADDRESSES_MAP = {
   [
     4217
     /* TEMPO */
+  ]: EXTENSION_EVM_DEFAULT_ADDRESSES,
+  [
+    4326
+    /* MEGAETH */
   ]: EXTENSION_EVM_DEFAULT_ADDRESSES
 };
 var ALL_CHAINS_FOR_ADDRESS_MAP = [
@@ -11164,7 +11169,7 @@ function throwFault2(fault, operation, value) {
 function validateAndParseAddress(address) {
   try {
     return getAddress(address);
-  } catch (error) {
+  } catch (_error) {
     throw new Error(`${address} is not a valid address.`);
   }
 }
@@ -11266,7 +11271,11 @@ var WETH9 = {
   [81457]: new Token(81457, "0x4300000000000000000000000000000000000004", 18, "WETH", "Wrapped Ether"),
   [1301]: new Token(1301, "0x760afe86e5de5fa0ee542fc7b7b713e1c5425701", 18, "WMON", "Wrapped MON"),
   // Wormhole virtual chain placeholder (mainnet WETH)
-  [143]: new Token(143, "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 18, "WETH", "Wrapped Ether")
+  [143]: new Token(143, "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 18, "WETH", "Wrapped Ether"),
+  // Linea / Tempo / MegaETH (OP Stack WETH predeploy where applicable)
+  [59144]: new Token(59144, "0xe5D7c2a44fFddf6B295A15c148655DaA0B8b5dd8", 18, "WETH", "Wrapped Ether"),
+  [4217]: new Token(4217, "0x4200000000000000000000000000000000000006", 18, "WETH", "Wrapped Ether"),
+  [4326]: new Token(4326, "0x4200000000000000000000000000000000000006", 18, "WETH", "Wrapped Ether")
 };
 var _Ether = class _Ether2 extends NativeCurrency {
   constructor(chainId) {
@@ -22765,10 +22774,13 @@ var _SwapRouter = class _SwapRouter2 {
 _SwapRouter.INTERFACE = new Interface(SwapRouter_default.abi);
 
 // test/shared/expect.ts
-var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // ../../node_modules/bignumber.js/bignumber.mjs
 var isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;

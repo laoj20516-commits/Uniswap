@@ -1,7 +1,10 @@
 import { Token } from '@uniswap/sdk-core'
 import { ActivitySection } from 'components/Tokens/TokenDetails/ActivitySection'
+import { useTDPContext } from 'pages/TokenDetails/TDPContext'
+import { mocked } from 'test-utils/mocked'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { createMockLoadedTdpContext } from 'test-utils/tdpContextTestDoubles'
 
 const mockToken = new Token(
   1,
@@ -12,14 +15,19 @@ const mockToken = new Token(
 )
 
 jest.mock('pages/TokenDetails/TDPContext', () => ({
-  useTDPContext: () => {
-    return {
-      currency: mockToken,
-    }
-  },
+  useTDPContext: jest.fn(),
 }))
 
 describe('ActivitySection', () => {
+  beforeEach(() => {
+    mocked(useTDPContext).mockReturnValue(
+      createMockLoadedTdpContext({
+        address: mockToken.address,
+        currency: mockToken,
+      }),
+    )
+  })
+
   it('has Pools and Transactions tabs', async () => {
     await renderAndFlush(<ActivitySection />)
 

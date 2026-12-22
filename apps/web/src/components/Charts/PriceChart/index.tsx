@@ -19,7 +19,7 @@ import {
   PriceLineOptions,
   UTCTimestamp,
 } from 'lightweight-charts'
-import { useMemo } from 'react'
+import { PropsWithChildren, useMemo } from 'react'
 import { Trans } from 'react-i18next'
 import { Flex, Text, styled } from 'ui/src'
 import { opacify } from 'ui/src/theme'
@@ -233,29 +233,43 @@ const CandlestickTooltipRow = styled(Flex, {
   gap: '$sm',
 })
 
+function CandlestickTooltipText({ children }: PropsWithChildren) {
+  return (
+    <Text variant="body3" color="$neutral1">
+      {children}
+    </Text>
+  )
+}
+
 function CandlestickTooltip({ data }: { data: PriceChartData }) {
   const { formatFiatPrice } = useFormatter()
   return (
-    <>
-      <Text variant="body3" color="$neutral1">
-        <CandlestickTooltipRow>
+    <Flex>
+      <CandlestickTooltipRow>
+        <CandlestickTooltipText>
           <Trans i18nKey="chart.price.label.open" />
-          <Flex>{formatFiatPrice({ price: data.open })}</Flex>
-        </CandlestickTooltipRow>
-        <CandlestickTooltipRow>
+        </CandlestickTooltipText>
+        <CandlestickTooltipText>{formatFiatPrice({ price: data.open })}</CandlestickTooltipText>
+      </CandlestickTooltipRow>
+      <CandlestickTooltipRow>
+        <CandlestickTooltipText>
           <Trans i18nKey="chart.price.label.high" />
-          <Flex>{formatFiatPrice({ price: data.high })}</Flex>
-        </CandlestickTooltipRow>
-        <CandlestickTooltipRow>
+        </CandlestickTooltipText>
+        <CandlestickTooltipText>{formatFiatPrice({ price: data.high })}</CandlestickTooltipText>
+      </CandlestickTooltipRow>
+      <CandlestickTooltipRow>
+        <CandlestickTooltipText>
           <Trans i18nKey="chart.price.label.low" />
-          <Flex>{formatFiatPrice({ price: data.low })}</Flex>
-        </CandlestickTooltipRow>
-        <CandlestickTooltipRow>
+        </CandlestickTooltipText>
+        <CandlestickTooltipText>{formatFiatPrice({ price: data.low })}</CandlestickTooltipText>
+      </CandlestickTooltipRow>
+      <CandlestickTooltipRow>
+        <CandlestickTooltipText>
           <Trans i18nKey="chart.price.label.close" />
-          <Flex>{formatFiatPrice({ price: data.close })}</Flex>
-        </CandlestickTooltipRow>
-      </Text>
-    </>
+        </CandlestickTooltipText>
+        <CandlestickTooltipText>{formatFiatPrice({ price: data.close })}</CandlestickTooltipText>
+      </CandlestickTooltipRow>
+    </Flex>
   )
 }
 

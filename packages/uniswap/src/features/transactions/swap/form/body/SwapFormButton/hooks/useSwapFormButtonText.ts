@@ -24,7 +24,8 @@ export const useSwapFormButtonText = (): string => {
   const isAmountSelectionInvalid = useIsAmountSelectionInvalid()
 
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
-  const { insufficientBalanceWarning, blockingWarning, insufficientGasFundsWarning } = useParsedSwapWarnings()
+  const { insufficientBalanceWarning, blockingWarning, insufficientGasFundsWarning } =
+    useParsedSwapWarnings()
 
   const isLogIn = isEmbeddedWalletEnabled
 
@@ -65,7 +66,9 @@ export const useSwapFormButtonText = (): string => {
   }
 
   if (insufficientGasFundsWarning) {
-    return t('common.insufficientTokenBalance.error.simple', { tokenSymbol: nativeCurrency.symbol ?? '' })
+    return t('common.insufficientTokenBalance.error.simple', {
+      tokenSymbol: nativeCurrency.symbol ?? '',
+    })
   }
 
   if (isInterfaceWrap) {

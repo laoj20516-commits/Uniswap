@@ -1,17 +1,15 @@
 import { Interface } from '@ethersproject/abi'
 import { Percent, Token, validateAndParseAddress } from '@laotl5342/sdk-core'
-import IPeripheryPaymentsWithFeeExtendedArtifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IPeripheryPaymentsWithFeeExtended.sol/IPeripheryPaymentsWithFeeExtended.json'
+import IPeripheryPaymentsWithFeeExtended from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IPeripheryPaymentsWithFeeExtended.sol/IPeripheryPaymentsWithFeeExtended.json'
 import { FeeOptions, Payments, toHex } from '@laotl5342/v3-sdk'
 import JSBI from 'jsbi'
-
-const { abi } = IPeripheryPaymentsWithFeeExtendedArtifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 function encodeFeeBips(fee: Percent): string {
   return toHex(fee.multiply(10_000).quotient)
 }
 
 export abstract class PaymentsExtended {
-  public static INTERFACE: Interface = new Interface(abi)
+  public static INTERFACE: Interface = new Interface(IPeripheryPaymentsWithFeeExtended.abi)
 
   /**
    * Cannot be constructed.

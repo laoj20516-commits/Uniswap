@@ -52,7 +52,10 @@ export const DropdownMenuSheetItem = ({
   })
 
   const flexDirection: FlexProps['flexDirection'] = I18nManager.isRTL ? 'row-reverse' : 'row'
-  const hoverStyle: FlexProps['hoverStyle'] = useMemo(() => ({ opacity: disabled ? 1 : 0.8 }), [disabled])
+  const hoverStyle: TextProps['hoverStyle'] = useMemo(
+    () => ({ opacity: disabled ? 1 : 0.8 }),
+    [disabled],
+  )
 
   return (
     <TouchableArea
@@ -88,7 +91,9 @@ export const DropdownMenuSheetItem = ({
           {label}
         </Text>
       </Flex>
-      <Flex flexShrink={0}>{isSelected ? <CheckCircleFilled size="$icon.20" /> : <Spacer size="$spacing20" />}</Flex>
+      <Flex flexShrink={0}>
+        {isSelected ? <CheckCircleFilled size="$icon.20" /> : <Spacer size="$spacing20" />}
+      </Flex>
     </TouchableArea>
   )
 }

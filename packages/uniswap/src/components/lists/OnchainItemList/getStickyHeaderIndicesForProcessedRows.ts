@@ -6,7 +6,9 @@ import { OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItem
  * FlashList `stickyHeaderIndices`: one index per section header row in flattened `data`.
  * Omits `SuggestedTokens` — `SectionHeader` returns null for that key, so a sticky slot would be empty / glitchy.
  */
-export function getStickyHeaderIndicesForProcessedRows(data: ReadonlyArray<ProcessedRow>): number[] {
+export function getStickyHeaderIndicesForProcessedRows(
+  data: ReadonlyArray<ProcessedRow>,
+): number[] {
   const indices: number[] = []
   for (let i = 0; i < data.length; i++) {
     const row = data[i]

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Token metadata (name, decimals, display symbol) for ERC20_ADDRESSES tokens.
  * Used by generateStablecoinsDataSource to create full token entries.
  */
@@ -89,7 +89,8 @@ export const ERC20_TOKEN_METADATA: Record<string, TokenMetadata> = {
 
   // Testnets
   [TokenKey.USDC_SEPOLIA]: { name: 'USD//C', decimals: 6, symbol: 'USDC' },
-  [TokenKey.USDT_MONAD_TESTNET]: { name: 'Tether USD', decimals: 6, symbol: 'USDT' },
+  [TokenKey.USDC_MONAD]: { name: 'USD Coin', decimals: 6, symbol: 'USDC' },
+  [TokenKey.AUSD_MONAD]: { name: 'Agora USD', decimals: 6, symbol: 'AUSD' },
   [TokenKey.USDC_UNICHAIN_SEPOLIA]: { name: 'USD//C', decimals: 6, symbol: 'USDC' },
   [TokenKey.WMON]: { name: 'Wrapped Monad', decimals: 18, symbol: 'WMON' },
 }

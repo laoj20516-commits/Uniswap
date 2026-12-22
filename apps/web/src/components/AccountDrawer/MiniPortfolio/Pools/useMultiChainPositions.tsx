@@ -1,7 +1,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { CurrencyAmount, Token, V3_CORE_FACTORY_ADDRESSES } from '@uniswap/sdk-core'
 import IUniswapV3PoolStateJSON from '@uniswap/v3-core/artifacts/contracts/interfaces/pool/IUniswapV3PoolState.sol/IUniswapV3PoolState.json'
-import { Pool, Position, computePoolAddress } from '@uniswap/v3-sdk'
+import { Pool, Position, computePoolAddress } from '@laotl5342/v3-sdk'
 import {
   PositionInfo,
   useCachedPositions,
@@ -48,6 +48,27 @@ function createPositionInfo(
   const inRange = slot0.tick >= details.tickLower && slot0.tick < details.tickUpper
   const closed = details.liquidity.eq(0)
   return { owner, chainId, pool, position, details, inRange, closed }
+}
+
+function positionDetailsFromDecoded(
+  decoded: ReturnType<NonfungiblePositionManager['interface']['decodeFunctionResult']>,
+  tokenId: BigNumber,
+): PositionDetails {
+  return {
+    nonce: BigNumber.from(decoded.nonce),
+    tokenId,
+    operator: String(decoded.operator),
+    token0: String(decoded.token0),
+    token1: String(decoded.token1),
+    fee: Number(decoded.fee),
+    tickLower: Number(decoded.tickLower),
+    tickUpper: Number(decoded.tickUpper),
+    liquidity: BigNumber.from(decoded.liquidity),
+    feeGrowthInside0LastX128: BigNumber.from(decoded.feeGrowthInside0LastX128),
+    feeGrowthInside1LastX128: BigNumber.from(decoded.feeGrowthInside1LastX128),
+    tokensOwed0: BigNumber.from(decoded.tokensOwed0),
+    tokensOwed1: BigNumber.from(decoded.tokensOwed1),
+  }
 }
 
 type FeeAmounts = [BigNumber, BigNumber]
@@ -114,12 +135,11 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
   const fetchPositionDetails = useCallback(
     async (pm: NonfungiblePositionManager, positionIds: BigNumber[]) => {
       const callData = positionIds.map((id) => pm.interface.encodeFunctionData('positions', [id]))
-      return (await pm.callStatic.multicall(callData)).map(
-        (positionBytes, index) =>
-          ({
-            ...pm.interface.decodeFunctionResult('positions', positionBytes),
-            tokenId: positionIds[index],
-          } as unknown as PositionDetails),
+      return (await pm.callStatic.multicall(callData)).map((positionBytes, index) =>
+        positionDetailsFromDecoded(
+          pm.interface.decodeFunctionResult('positions', positionBytes),
+          positionIds[index],
+        ),
       )
     },
     [],

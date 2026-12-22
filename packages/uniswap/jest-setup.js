@@ -41,4 +41,15 @@ jest.mock('utilities/src/telemetry/trace/utils/calculateElapsedTimeWithPerforman
   return jest.requireActual('utilities/src/telemetry/trace/utils/calculateElapsedTimeWithPerformanceMarkMs.web.ts')
 })
 
+jest.mock(
+  '@laotl5342/swap-router-contracts/artifacts/contracts/lens/QuoterV2.sol/QuoterV2.json',
+  () => ({ abi: [], contractName: 'QuoterV2' }),
+  { virtual: true },
+)
+jest.mock(
+  '@laotl5342/v3-periphery/artifacts/contracts/lens/Quoter.sol/Quoter.json',
+  () => ({ abi: [], contractName: 'Quoter' }),
+  { virtual: true },
+)
+
 

@@ -25,7 +25,30 @@ function applyNoExternalFallbackEnv(): void {
   setEnv('INTERFACE_DATA_API_FORWARD_ENABLED', 'false')
   setEnv('PROTECTION_EXTERNAL_API_ENABLED', 'false')
   setEnv('FEEDATA_EXTERNAL_API_ENABLED', 'false')
-  setEnv('QUOTE_ATTACH_GAS_ESTIMATES', 'false')
+  // Classic quote gasEstimates: local pipeline uses quote fields + Infura/local gas (no Anvil getFeeData).
+  setEnv('QUOTE_ATTACH_GAS_ESTIMATES', 'true')
+  // tokenProjects: skip official GraphQL gateway (18s+ timeouts); use local JSON + logo pipeline.
+  setEnv('TOKEN_PROJECTS_UPSTREAM_ENABLED', 'false')
+  // Explore ConnectRPC: skip official-gateway prefetch; local fixture/service is authoritative (tier A/B).
+  setEnv('CONNECT_RPC_EXPLORE_FORCE_OFFICIAL', '0')
+}
+
+function applyLocalStatsigRouterEnv(): void {
+  if (!process.env.STATSIG_PROXY_URL_OVERRIDE?.trim()) {
+    setEnv('STATSIG_PROXY_URL_OVERRIDE', '/v1/statsig-proxy')
+  }
+  if (!process.env.REACT_APP_STATSIG_PROXY_URL_OVERRIDE?.trim()) {
+    setEnv(
+      'REACT_APP_STATSIG_PROXY_URL_OVERRIDE',
+      process.env.STATSIG_PROXY_URL_OVERRIDE ?? '/v1/statsig-proxy',
+    )
+  }
+  if (!process.env.GATING_USE_LOCAL?.trim()) {
+    setEnv('GATING_USE_LOCAL', '1')
+  }
+  if (!process.env.REACT_APP_GATING_USE_LOCAL?.trim()) {
+    setEnv('REACT_APP_GATING_USE_LOCAL', process.env.GATING_USE_LOCAL ?? '1')
+  }
 }
 
 /**
@@ -47,7 +70,9 @@ export function ensureLocalDataTierEnvApplied(): void {
   if (tier === 'C') {
     if (process.env.NODE_ENV !== 'test') {
       // eslint-disable-next-line no-console
-      console.debug('[localDataTier] LOCAL_DATA_TIER=C: no automatic env overrides (use production-aligned .env manually)')
+      console.debug(
+        '[localDataTier] LOCAL_DATA_TIER=C: no automatic env overrides (use production-aligned .env manually)',
+      )
     }
     return
   }
@@ -55,13 +80,14 @@ export function ensureLocalDataTierEnvApplied(): void {
   if (tier === 'A') {
     setEnv('USE_LOCAL_ONLY', 'true')
     applyNoExternalFallbackEnv()
+    applyLocalStatsigRouterEnv()
     setEnv('EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL', 'true')
     setEnv('EXPLORE_STATS_INCLUDE_BOOSTED_APR', 'true')
     setEnv('GET_POSITION_USE_SUBGRAPH', 'false')
     if (process.env.NODE_ENV !== 'test') {
       // eslint-disable-next-line no-console
       console.debug(
-        '[localDataTier] LOCAL_DATA_TIER=A: USE_LOCAL_ONLY=true, 外部回退默认关闭(TOKEN_MARKET/INTERFACE_FORWARD/PROTECTION/FEEDATA/QUOTE_GAS_ESTIMATES), EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL=true, EXPLORE_STATS_INCLUDE_BOOSTED_APR=true, GET_POSITION_USE_SUBGRAPH=false',
+        '[localDataTier] LOCAL_DATA_TIER=A: USE_LOCAL_ONLY=true, 外部回退默认关闭(TOKEN_MARKET/INTERFACE_FORWARD/PROTECTION/FEEDATA), QUOTE_ATTACH_GAS_ESTIMATES=true(本地 gas 管道), EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL=true, EXPLORE_STATS_INCLUDE_BOOSTED_APR=true, GET_POSITION_USE_SUBGRAPH=false',
       )
     }
     return
@@ -69,6 +95,7 @@ export function ensureLocalDataTierEnvApplied(): void {
 
   if (tier === 'B') {
     applyTierBStrictDataSourceEnv()
+    applyLocalStatsigRouterEnv()
     if (process.env.NODE_ENV !== 'test') {
       // eslint-disable-next-line no-console
       console.debug(
@@ -82,7 +109,9 @@ export function ensureLocalDataTierEnvApplied(): void {
 
   if (process.env.NODE_ENV !== 'test') {
     // eslint-disable-next-line no-console
-    console.warn(`[localDataTier] Unknown LOCAL_DATA_TIER=${raw} (expected A, B, or C); skipping tier overrides`)
+    console.warn(
+      `[localDataTier] Unknown LOCAL_DATA_TIER=${raw} (expected A, B, or C); skipping tier overrides`,
+    )
   }
 }
 
@@ -91,7 +120,9 @@ function parseTierBSkipPriceHistory(): boolean {
   if (v === undefined || v === '') {
     return false
   }
-  return v === '1' || v.toLowerCase() === 'true' || v.toLowerCase() === 'yes' || v.toLowerCase() === 'on'
+  return (
+    v === '1' || v.toLowerCase() === 'true' || v.toLowerCase() === 'yes' || v.toLowerCase() === 'on'
+  )
 }
 
 /**

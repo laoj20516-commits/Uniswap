@@ -10,13 +10,15 @@ interface UrlContext {
 export const UrlContext = createContext<UrlContext | null>(null)
 
 function useParsedQueryString(): ParsedQs {
-  const { search } = useLocation()
+  const { search, hash } = useLocation()
   return useMemo(() => {
-    const hash = window.location.hash
-    const query = search || hash.substr(hash.indexOf('?'))
+    const hashQuery = hash.includes('?') ? hash.substring(hash.indexOf('?')) : ''
+    const query = search || hashQuery
 
-    return query && query.length > 1 ? parse(query, { parseArrays: false, ignoreQueryPrefix: true }) : {}
-  }, [search])
+    return query && query.length > 1
+      ? parse(query, { parseArrays: false, ignoreQueryPrefix: true })
+      : {}
+  }, [search, hash])
 }
 
 function usePathname(): string {
@@ -27,8 +29,13 @@ function usePathname(): string {
   }, [pathname])
 }
 
-export function ReactRouterUrlProvider({ children }: { children: ReactNode | undefined }): JSX.Element {
-  return <UrlContext.Provider value={{ useParsedQueryString, usePathname }}>{children}</UrlContext.Provider>
+export function ReactRouterUrlProvider({
+  children,
+}: {
+  children: ReactNode | undefined
+}): JSX.Element {
+  const value = useMemo(() => ({ useParsedQueryString, usePathname }), [])
+  return <UrlContext.Provider value={value}>{children}</UrlContext.Provider>
 }
 
 export function BlankUrlProvider({ children }: { children: ReactNode | undefined }): JSX.Element {

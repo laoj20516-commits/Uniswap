@@ -128,7 +128,9 @@ export class OrderWatcher {
     // Avoid polling until the order has been submitted
     if (queueStatus !== QueuedOrderStatus.Submitted) {
       while (true) {
-        const { payload } = yield* take<ReturnType<typeof updateTransaction>>(updateTransaction.type)
+        const { payload } = yield* take<ReturnType<typeof updateTransaction>>(
+          updateTransaction.type,
+        )
         const p = payload as { orderHash?: string; queueStatus?: QueuedOrderStatus }
         if (
           isUniswapX(payload) &&

@@ -18,7 +18,13 @@ import { isInterface, isMobileApp } from 'utilities/src/platform'
 
 // TradeInfoRow take `gasInfo` as a prop (rather than directly using useDebouncedGasInfo) because on mobile,
 // the parent needs to check whether to render an empty row based on `gasInfo` fields first.
-export function TradeInfoRow({ gasInfo, warning }: { gasInfo: GasInfo; warning?: Warning }): JSX.Element | null {
+export function TradeInfoRow({
+  gasInfo,
+  warning,
+}: {
+  gasInfo: GasInfo
+  warning?: Warning
+}): JSX.Element | null {
   // Debounce the trade to prevent flickering on input
   const debouncedTrade = useDebouncedTrade()
   const { text: warningTextColor } = getAlertColor(warning?.severity)

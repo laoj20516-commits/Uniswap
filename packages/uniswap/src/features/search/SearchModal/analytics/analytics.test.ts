@@ -1,6 +1,8 @@
-import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Token } from '@uniswap/sdk-core'
-import { OnchainItemSection, OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSection,
+  OnchainItemSectionName,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import {
   NFTCollectionOption,
   OnchainItemListOptionType,
@@ -11,7 +13,7 @@ import {
 import { SearchFilterContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { sendSearchOptionItemClickedAnalytics } from 'uniswap/src/features/search/SearchModal/analytics/analytics'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
-import { MobileEventName } from 'uniswap/src/features/telemetry/events'
+import { InterfaceEventName, MobileEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 jest.mock('uniswap/src/features/telemetry/send', () => ({
@@ -91,19 +93,22 @@ describe('sendSearchOptionItemClickedAnalytics', () => {
       searchFilters: mockSearchFilters,
     })
 
-    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(MobileEventName.ExploreSearchResultClicked, {
-      category: OnchainItemSectionName.TrendingTokens,
-      isHistory: false,
-      position: 1,
-      suggestionCount: 2,
-      query: 'test',
-      name: 'Test Token 2',
-      chain: 130,
-      address: '0x345',
-      type: 'token',
-      searchChainFilter: null,
-      searchTabFilter: SearchTab.All,
-    })
+    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(
+      MobileEventName.ExploreSearchResultClicked,
+      {
+        category: OnchainItemSectionName.TrendingTokens,
+        isHistory: false,
+        position: 1,
+        suggestionCount: 2,
+        query: 'test',
+        name: 'Test Token 2',
+        chain: 130,
+        address: '0x345',
+        type: 'token',
+        searchChainFilter: null,
+        searchTabFilter: SearchTab.All,
+      },
+    )
   })
 
   it('sends token analytics event on web', () => {
@@ -167,19 +172,22 @@ describe('sendSearchOptionItemClickedAnalytics', () => {
       searchFilters: mockSearchFilters,
     })
 
-    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(MobileEventName.ExploreSearchResultClicked, {
-      category: OnchainItemSectionName.Wallets,
-      isHistory: false,
-      position: 0,
-      suggestionCount: 1,
-      query: 'test',
-      address: '0x456',
-      type: 'address',
-      searchChainFilter: null,
-      name: 'test-unitag.uni.eth',
-      domain: '.uni.eth',
-      searchTabFilter: SearchTab.Wallets,
-    })
+    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(
+      MobileEventName.ExploreSearchResultClicked,
+      {
+        category: OnchainItemSectionName.Wallets,
+        isHistory: false,
+        position: 0,
+        suggestionCount: 1,
+        query: 'test',
+        address: '0x456',
+        type: 'address',
+        searchChainFilter: null,
+        name: 'test-unitag.uni.eth',
+        domain: '.uni.eth',
+        searchTabFilter: SearchTab.Wallets,
+      },
+    )
   })
 
   it('sends nft analytics event', () => {
@@ -201,18 +209,21 @@ describe('sendSearchOptionItemClickedAnalytics', () => {
       searchFilters: mockSearchFilters,
     })
 
-    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(MobileEventName.ExploreSearchResultClicked, {
-      category: OnchainItemSectionName.NFTCollections,
-      isHistory: false,
-      position: 0,
-      suggestionCount: 1,
-      query: 'test',
-      name: 'Test Collection',
-      chain: 1,
-      address: '0x789',
-      type: 'collection',
-      searchChainFilter: null,
-      searchTabFilter: SearchTab.NFTCollections,
-    })
+    expect(mockSendAnalyticsEvent).toHaveBeenCalledWith(
+      MobileEventName.ExploreSearchResultClicked,
+      {
+        category: OnchainItemSectionName.NFTCollections,
+        isHistory: false,
+        position: 0,
+        suggestionCount: 1,
+        query: 'test',
+        name: 'Test Collection',
+        chain: 1,
+        address: '0x789',
+        type: 'collection',
+        searchChainFilter: null,
+        searchTabFilter: SearchTab.NFTCollections,
+      },
+    )
   })
 })

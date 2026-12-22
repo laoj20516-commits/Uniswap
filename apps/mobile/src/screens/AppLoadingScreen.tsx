@@ -13,7 +13,10 @@ import {
   useNotificationOSPermissionsEnabled,
 } from 'src/features/notifications/hooks/useNotificationOSPermissionsEnabled'
 import { useHideSplashScreen } from 'src/features/splashScreen/useHideSplashScreen'
-import { RecoveryWalletInfo, useOnDeviceRecoveryData } from 'src/screens/Import/useOnDeviceRecoveryData'
+import {
+  RecoveryWalletInfo,
+  useOnDeviceRecoveryData,
+} from 'src/screens/Import/useOnDeviceRecoveryData'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { DynamicConfigs, OnDeviceRecoveryConfigKey } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
@@ -23,7 +26,6 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { getLogger } from 'utilities/src/logger/logger'
-import { Address } from 'viem'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
@@ -40,24 +42,27 @@ function useFinishAutomatedRecovery(navigation: Props['navigation']): {
   const { setRecoveredImportedAccounts, finishOnboarding } = useOnboardingContext()
   const hideSplashScreen = useHideSplashScreen()
 
-  const { notificationPermissionsEnabled: notificationOSPermission } = useNotificationOSPermissionsEnabled()
+  const { notificationPermissionsEnabled: notificationOSPermission } =
+    useNotificationOSPermissionsEnabled()
   const hasAnyNotificationsEnabled = useSelector(selectAnyAddressHasNotificationsEnabled)
   const { deviceSupportsBiometrics } = useBiometricsState()
   const { requiredForTransactions: isBiometricAuthEnabled } = useBiometricAppSettings()
 
   const importAccounts = useCallback(
     async (mnemonicId: Address, recoveryWalletInfos: RecoveryWalletInfo[]) => {
-      const accountsToImport = recoveryWalletInfos.map((addressInfo, index): SignerMnemonicAccount => {
-        return {
-          type: AccountType.SignerMnemonic,
-          mnemonicId,
-          name: t('onboarding.wallet.defaultName', { number: index + 1 }),
-          address: addressInfo.address as Address,
-          derivationIndex: addressInfo.derivationIndex,
-          timeImportedMs: dayjs().valueOf(),
-          pushNotificationsEnabled: true,
-        }
-      })
+      const accountsToImport = recoveryWalletInfos.map(
+        (addressInfo, index): SignerMnemonicAccount => {
+          return {
+            type: AccountType.SignerMnemonic,
+            mnemonicId,
+            name: t('onboarding.wallet.defaultName', { number: index + 1 }),
+            address: addressInfo.address as Address,
+            derivationIndex: addressInfo.derivationIndex,
+            timeImportedMs: dayjs().valueOf(),
+            pushNotificationsEnabled: true,
+          }
+        },
+      )
       setRecoveredImportedAccounts(accountsToImport)
     },
     [t, setRecoveredImportedAccounts],
@@ -172,10 +177,14 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
       if (!finished) {
         setFinished(true)
         navigateToLanding()
-        getLogger().warn('AppLoadingScreen', 'useTimeout', `Loading timeout triggered after ${appLoadingTimeoutMs}ms`)
+        getLogger().warn(
+          'AppLoadingScreen',
+          'useTimeout',
+          `Loading timeout triggered after ${appLoadingTimeoutMs}ms`,
+        )
       }
     }, appLoadingTimeoutMs)
-    return () => clearTimeout(timeout)
+    return (): void => clearTimeout(timeout)
   }, [appLoadingTimeoutMs, finished, navigateToLanding])
 
   // Logic to determine what screen to show on app load

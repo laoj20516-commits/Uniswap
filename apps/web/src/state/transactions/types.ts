@@ -115,6 +115,8 @@ interface BaseTransactionDetails {
 export interface PendingTransactionDetails extends BaseTransactionDetails {
   status: TransactionStatus.Pending
   lastCheckedBlockNumber?: number
+  /** Wall-clock ms of the last receipt poll (idle tip rechecks when blocks stall). */
+  lastCheckedAt?: number
   deadline?: number
 }
 

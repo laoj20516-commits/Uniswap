@@ -5,7 +5,6 @@
  */
 import { TransactionRequest } from 'uniswap/src/data/tradingApi/__generated__/models/TransactionRequest'
 import { EthTransaction } from 'uniswap/src/types/walletConnect'
-import type { Address } from 'viem'
 import {
   Eip5792AddressHexSchema,
   Eip5792CallDataHexSchema,
@@ -87,7 +86,9 @@ export function transformCallsToTransactionRequests(
 }
 
 /** Maps Trading API transaction requests to EIP-1193-style txs for sequential `wallet_sendCalls` execution. */
-export function transactionRequestsToEthTransactions(requests: TransactionRequest[]): EthTransaction[] {
+export function transactionRequestsToEthTransactions(
+  requests: TransactionRequest[],
+): EthTransaction[] {
   return requests.map((tr) => ({
     to: tr.to,
     data: tr.data,

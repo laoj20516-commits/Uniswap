@@ -1,12 +1,7 @@
 import { StaticJsonRpcProvider } from "@ethersproject/providers";
 import { ethers } from "ethers";
 
-import {
-  OrderType,
-  PERMIT2_MAPPING,
-  REACTOR_ADDRESS_MAPPING,
-  UNISWAPX_ORDER_QUOTER_MAPPING,
-} from "../constants.js";
+import { OrderType, PERMIT2_MAPPING, REACTOR_ADDRESS_MAPPING, UNISWAPX_ORDER_QUOTER_MAPPING } from "../constants.js";
 import {
   OrderQuoter__factory,
   OrderQuoter as OrderQuoterContract,
@@ -14,20 +9,11 @@ import {
   RelayOrderReactor__factory,
 } from "../contracts/index.js";
 import { MissingConfiguration } from "../errors.js";
-import {
-  Order,
-  RelayOrder,
-  ResolvedRelayFee,
-  TokenAmount,
-  UniswapXOrder,
-} from "../order/index.js";
+import { Order, RelayOrder, ResolvedRelayFee, TokenAmount, UniswapXOrder } from "../order/index.js";
 import { parseExclusiveFillerData, ValidationType } from "../order/validation.js";
 
 import { NonceManager } from "./NonceManager.js";
-import {
-  MulticallResult,
-  multicallSameContractManyFunctions,
-} from "./multicall.js";
+import { MulticallResult, multicallSameContractManyFunctions } from "./multicall.js";
 
 export enum OrderValidation {
   Expired,
@@ -103,7 +89,7 @@ const KNOWN_ERRORS: { [key: string]: OrderValidation } = {
   d856fc5a: OrderValidation.InvalidOrderFields,
   // Signature expired
   cd21db4f: OrderValidation.Expired,
-  // PriorityOrderReactor:InvalidDeadline() 
+  // PriorityOrderReactor:InvalidDeadline()
   "769d11e4": OrderValidation.Expired,
   // PriorityOrderReactor:OrderNotFillable()
   c6035520: OrderValidation.OrderNotFillableYet,
@@ -141,7 +127,7 @@ async function checkTerminalStates(
   provider: StaticJsonRpcProvider,
   nonceManager: NonceManager,
   orders: (SignedUniswapXOrder | SignedRelayOrder)[],
-  validations: OrderValidation[]
+  validations: OrderValidation[],
 ): Promise<OrderValidation[]> {
   return await Promise.all(
     validations.map(async (validation, i) => {
@@ -151,10 +137,7 @@ async function checkTerminalStates(
         order.order.info.deadline < Math.floor(new Date().getTime() / 1000)
       ) {
         const maker = order.order.getSigner(order.signature);
-        const cancelled = await nonceManager.isUsed(
-          maker,
-          order.order.info.nonce
-        );
+        const cancelled = await nonceManager.isUsed(maker, order.order.info.nonce);
         return cancelled ? OrderValidation.NonceUsed : OrderValidation.Expired;
       }
       // if the order has block overrides AND order validation is OK, it is invalid if current block number is < block override
@@ -165,30 +148,25 @@ async function checkTerminalStates(
         }
       }
       return validation;
-    })
+    }),
   );
 }
 
 /**
  * UniswapX order quoter
  */
-export class UniswapXOrderQuoter
-  implements OrderQuoter<SignedUniswapXOrder, UniswapXOrderQuote>
-{
+export class UniswapXOrderQuoter implements OrderQuoter<SignedUniswapXOrder, UniswapXOrderQuote> {
   protected quoter: OrderQuoterContract;
 
   constructor(
     protected provider: StaticJsonRpcProvider,
     protected chainId: number,
-    orderQuoterAddress?: string
+    orderQuoterAddress?: string,
   ) {
     if (orderQuoterAddress) {
       this.quoter = OrderQuoter__factory.connect(orderQuoterAddress, provider);
     } else if (UNISWAPX_ORDER_QUOTER_MAPPING[chainId]) {
-      this.quoter = OrderQuoter__factory.connect(
-        UNISWAPX_ORDER_QUOTER_MAPPING[chainId],
-        this.provider
-      );
+      this.quoter = OrderQuoter__factory.connect(UNISWAPX_ORDER_QUOTER_MAPPING[chainId], this.provider);
     } else {
       throw new MissingConfiguration("quoter", chainId.toString());
     }
@@ -198,25 +176,17 @@ export class UniswapXOrderQuoter
     return (await this.quoteBatch([order]))[0];
   }
 
-  async quoteBatch(
-    orders: SignedUniswapXOrder[]
-  ): Promise<UniswapXOrderQuote[]> {
-    const results = await this.getMulticallResults(
-      "quote",
-      orders
-    );
+  async quoteBatch(orders: SignedUniswapXOrder[]): Promise<UniswapXOrderQuote[]> {
+    const results = await this.getMulticallResults("quote", orders);
     const validations = await this.getValidations(orders, results);
 
-    const quotes: (ResolvedUniswapXOrder | undefined)[] = results.map(
-      ({ success, returnData }) => {
-        if (!success) {
-          return undefined;
-        }
-
-        return this.quoter.interface.decodeFunctionResult("quote", returnData)
-          .result;
+    const quotes: (ResolvedUniswapXOrder | undefined)[] = results.map(({ success, returnData }) => {
+      if (!success) {
+        return undefined;
       }
-    );
+
+      return this.quoter.interface.decodeFunctionResult("quote", returnData).result;
+    });
 
     return validations.map((validation, i) => {
       return {
@@ -226,10 +196,7 @@ export class UniswapXOrderQuoter
     });
   }
 
-  private async getValidations(
-    orders: SignedUniswapXOrder[],
-    results: MulticallResult[]
-  ): Promise<OrderValidation[]> {
+  private async getValidations(orders: SignedUniswapXOrder[], results: MulticallResult[]): Promise<OrderValidation[]> {
     const validations = results.map((result, idx) => {
       if (result.success) {
         return OrderValidation.OK;
@@ -238,18 +205,13 @@ export class UniswapXOrderQuoter
 
         // Parse traditional string error messages
         if (returnData.startsWith(BASIC_ERROR)) {
-          returnData = new ethers.utils.AbiCoder().decode(
-            ["string"],
-            "0x" + returnData.slice(10)
-          )[0];
+          returnData = new ethers.utils.AbiCoder().decode(["string"], "0x" + returnData.slice(10))[0];
         }
 
         for (const key of Object.keys(KNOWN_ERRORS)) {
           if (returnData.includes(key)) {
             if (key === "0a0b0d79") {
-              const fillerValidation = parseExclusiveFillerData(
-                orders[idx].order.info.additionalValidationData
-              );
+              const fillerValidation = parseExclusiveFillerData(orders[idx].order.info.additionalValidationData);
               if (
                 fillerValidation.type === ValidationType.ExclusiveFiller &&
                 fillerValidation.data.filler !== ethers.constants.AddressZero
@@ -267,33 +229,31 @@ export class UniswapXOrderQuoter
 
     return await checkTerminalStates(
       this.provider,
-      new NonceManager(
-        this.provider,
-        this.chainId,
-        PERMIT2_MAPPING[this.chainId]
-      ),
+      new NonceManager(this.provider, this.chainId, PERMIT2_MAPPING[this.chainId]),
       orders,
-      validations
+      validations,
     );
   }
 
   /// Get the results of a multicall for a given function
   /// Each order with a blockOverride is multicalled separately
-  private async getMulticallResults(
-    functionName: string,
-    orders: SignedOrder[]
-  ): Promise<MulticallResult[]> {
+  private async getMulticallResults(functionName: string, orders: SignedOrder[]): Promise<MulticallResult[]> {
     const ordersWithBlockOverrides = orders.filter((order) => order.order.blockOverrides);
     const promises = [];
     ordersWithBlockOverrides.map((order) => {
       promises.push(
-        multicallSameContractManyFunctions(this.provider, {
-          address: this.quoter.address,
-          contractInterface: this.quoter.interface,
-          functionName: functionName,
-          functionParams: [[order.order.serialize(), order.signature]],
-        }, undefined, order.order.blockOverrides)
-      )
+        multicallSameContractManyFunctions(
+          this.provider,
+          {
+            address: this.quoter.address,
+            contractInterface: this.quoter.interface,
+            functionName: functionName,
+            functionParams: [[order.order.serialize(), order.signature]],
+          },
+          undefined,
+          order.order.blockOverrides,
+        ),
+      );
     });
 
     const ordersWithoutBlockOverrides = orders.filter((order) => !order.order.blockOverrides);
@@ -301,13 +261,15 @@ export class UniswapXOrderQuoter
     const calls = ordersWithoutBlockOverrides.map((order) => {
       return [order.order.serialize(), order.signature];
     });
-  
-    promises.push(multicallSameContractManyFunctions(this.provider, {
-      address: this.quoter.address,
-      contractInterface: this.quoter.interface,
-      functionName: functionName,
-      functionParams: calls,
-    }));
+
+    promises.push(
+      multicallSameContractManyFunctions(this.provider, {
+        address: this.quoter.address,
+        contractInterface: this.quoter.interface,
+        functionName: functionName,
+        functionParams: calls,
+      }),
+    );
 
     const results = await Promise.all(promises);
     return results.flat();
@@ -321,27 +283,22 @@ export class UniswapXOrderQuoter
 /**
  * Relay order quoter
  */
-export class RelayOrderQuoter
-  implements OrderQuoter<SignedRelayOrder, RelayOrderQuote>
-{
+export class RelayOrderQuoter implements OrderQuoter<SignedRelayOrder, RelayOrderQuote> {
   protected quoter: RelayOrderReactor;
   private quoteFunctionSelector = "0x3f62192e"; // function execute((bytes, bytes))
 
   constructor(
     protected provider: StaticJsonRpcProvider,
     protected chainId: number,
-    reactorAddress?: string
+    reactorAddress?: string,
   ) {
     if (reactorAddress) {
-      this.quoter = RelayOrderReactor__factory.connect(
-        reactorAddress,
-        provider
-      );
+      this.quoter = RelayOrderReactor__factory.connect(reactorAddress, provider);
     } else if (REACTOR_ADDRESS_MAPPING[chainId][OrderType.Relay]) {
       this.quoter = RelayOrderReactor__factory.connect(
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         REACTOR_ADDRESS_MAPPING[chainId][OrderType.Relay]!,
-        this.provider
+        this.provider,
       );
     } else {
       throw new MissingConfiguration("quoter", chainId.toString());
@@ -353,10 +310,7 @@ export class RelayOrderQuoter
   }
 
   async quoteBatch(orders: SignedRelayOrder[]): Promise<RelayOrderQuote[]> {
-    const results = await this.getMulticallResults(
-      this.quoteFunctionSelector,
-      orders
-    );
+    const results = await this.getMulticallResults(this.quoteFunctionSelector, orders);
     const validations = await this.getValidations(orders, results);
 
     const quotes: (ResolvedRelayOrder | undefined)[] = results.map(
@@ -370,7 +324,7 @@ export class RelayOrderQuoter
         return orders[idx].order.resolve({
           timestamp: Math.floor(new Date().getTime() / 1000),
         });
-      }
+      },
     );
 
     return validations.map((validation, i) => {
@@ -383,28 +337,30 @@ export class RelayOrderQuoter
 
   /// Get the results of a multicall for a given function
   /// Each order with a blockOverride is multicalled separately
-  private async getMulticallResults(
-    functionName: string,
-    orders: SignedRelayOrder[]
-  ): Promise<MulticallResult[]> {
+  private async getMulticallResults(functionName: string, orders: SignedRelayOrder[]): Promise<MulticallResult[]> {
     const ordersWithBlockOverrides = orders.filter((order) => order.order.blockOverrides);
     const promises = [];
     ordersWithBlockOverrides.map((order) => {
       promises.push(
-        multicallSameContractManyFunctions(this.provider, {
-          address: this.quoter.address,
-          contractInterface: this.quoter.interface,
-          functionName: functionName,
-          functionParams: [
-            [
-              {
-                order: order.order.serialize(), 
-                sig: order.signature,
-              },
+        multicallSameContractManyFunctions(
+          this.provider,
+          {
+            address: this.quoter.address,
+            contractInterface: this.quoter.interface,
+            functionName: functionName,
+            functionParams: [
+              [
+                {
+                  order: order.order.serialize(),
+                  sig: order.signature,
+                },
+              ],
             ],
-          ],
-        }, undefined, order.order.blockOverrides)
-      )
+          },
+          undefined,
+          order.order.blockOverrides,
+        ),
+      );
     });
 
     const ordersWithoutBlockOverrides = orders.filter((order) => !order.order.blockOverrides);
@@ -412,27 +368,26 @@ export class RelayOrderQuoter
     const calls = ordersWithoutBlockOverrides.map((order) => {
       return [
         {
-          order: order.order.serialize(), 
+          order: order.order.serialize(),
           sig: order.signature,
         },
       ];
     });
-  
-    promises.push(multicallSameContractManyFunctions(this.provider, {
-      address: this.quoter.address,
-      contractInterface: this.quoter.interface,
-      functionName: functionName,
-      functionParams: calls,
-    }));
+
+    promises.push(
+      multicallSameContractManyFunctions(this.provider, {
+        address: this.quoter.address,
+        contractInterface: this.quoter.interface,
+        functionName: functionName,
+        functionParams: calls,
+      }),
+    );
 
     const results = await Promise.all(promises);
     return results.flat();
   }
 
-  private async getValidations(
-    orders: SignedRelayOrder[],
-    results: MulticallResult[]
-  ): Promise<OrderValidation[]> {
+  private async getValidations(orders: SignedRelayOrder[], results: MulticallResult[]): Promise<OrderValidation[]> {
     const validations = results.map((result) => {
       if (result.success) {
         return OrderValidation.OK;
@@ -441,10 +396,7 @@ export class RelayOrderQuoter
 
         // Parse traditional string error messages
         if (returnData.startsWith(BASIC_ERROR)) {
-          returnData = new ethers.utils.AbiCoder().decode(
-            ["string"],
-            "0x" + returnData.slice(10)
-          )[0];
+          returnData = new ethers.utils.AbiCoder().decode(["string"], "0x" + returnData.slice(10))[0];
         }
 
         for (const key of Object.keys(KNOWN_ERRORS)) {
@@ -458,13 +410,9 @@ export class RelayOrderQuoter
 
     return await checkTerminalStates(
       this.provider,
-      new NonceManager(
-        this.provider,
-        this.chainId,
-        PERMIT2_MAPPING[this.chainId]
-      ),
+      new NonceManager(this.provider, this.chainId, PERMIT2_MAPPING[this.chainId]),
       orders,
-      validations
+      validations,
     );
   }
 

@@ -36,7 +36,7 @@ export function ListPriceBadge({
           <PriceAmount {...priceAmountProps} />
         </BlurView>
       ) : (
-        <Flex style={[styles.background, { backgroundColor: colors.surface2!.get() }]}>
+        <Flex style={[styles.background, { backgroundColor: colors.surface2.get() }]}>
           <PriceAmount {...priceAmountProps} />
         </Flex>
       )}

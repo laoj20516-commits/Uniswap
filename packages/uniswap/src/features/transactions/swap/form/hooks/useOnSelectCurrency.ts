@@ -1,12 +1,19 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { Currency } from '@uniswap/sdk-core'
 import { useCallback, useMemo } from 'react'
+import { getCommonBase } from 'uniswap/src/constants/routing'
+import { DAI, UNI, USDC_MAINNET, USDT, WBTC, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { getSwappableTokensQueryData } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwappableTokensQuery'
 import { ChainId, GetSwappableTokensResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { AssetType, TradeableAsset } from 'uniswap/src/entities/assets'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useTokenProjects } from 'uniswap/src/features/dataApi/tokenProjects'
+import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useTransactionModalContext } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModalContext'
-import { SwapFormState, useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
+import {
+  SwapFormState,
+  useSwapFormContext,
+} from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { getShouldResetExactAmountToken } from 'uniswap/src/features/transactions/swap/form/body/utils'
 import { maybeLogFirstSwapAction } from 'uniswap/src/features/transactions/swap/utils/maybeLogFirstSwapAction'
 import {
@@ -15,7 +22,12 @@ import {
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { areCurrencyIdsEqual, currencyAddress, currencyId } from 'uniswap/src/utils/currencyId'
+import {
+  areCurrencyIdsEqual,
+  currencyAddress,
+  currencyId,
+  isNativeCurrencyAddress,
+} from 'uniswap/src/utils/currencyId'
 import { useValueAsRef } from 'utilities/src/react/useValueAsRef'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
@@ -50,7 +62,7 @@ export function useOnSelectCurrency({
   const queryClient = useQueryClient()
 
   return useCallback(
-    // eslint-disable-next-line complexity
+     
     ({
       currency,
       field,
@@ -77,9 +89,11 @@ export function useOnSelectCurrency({
       }
 
       const otherField = field === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT
-      const otherFieldTradeableAsset = field === CurrencyField.INPUT ? swapCtx.output : swapCtx.input
+      const otherFieldTradeableAsset =
+        field === CurrencyField.INPUT ? swapCtx.output : swapCtx.input
 
-      const otherFieldTokenProjects = otherField === CurrencyField.INPUT ? inputTokenProjects : outputTokenProjects
+      const otherFieldTokenProjects =
+        otherField === CurrencyField.INPUT ? inputTokenProjects : outputTokenProjects
 
       const isBridgePair =
         // `forceIsBridgePair` means the user explicitly selected a bridge pair.
@@ -93,24 +107,36 @@ export function useOnSelectCurrency({
           : false)
 
       // swap order if tokens are the same
-      if (otherFieldTradeableAsset && areCurrencyIdsEqual(currencyId(currency), currencyId(otherFieldTradeableAsset))) {
-        const previouslySelectedTradableAsset = field === CurrencyField.INPUT ? swapCtx.input : swapCtx.output
+      if (
+        otherFieldTradeableAsset &&
+        areCurrencyIdsEqual(currencyId(currency), currencyId(otherFieldTradeableAsset))
+      ) {
+        const previouslySelectedTradableAsset =
+          field === CurrencyField.INPUT ? swapCtx.input : swapCtx.output
         // Given that we're swapping the order of tokens, we should also swap the `exactCurrencyField` and update the `focusOnCurrencyField` to make sure the correct input field is focused.
         newState.exactCurrencyField =
-          swapCtx.exactCurrencyField === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT
+          swapCtx.exactCurrencyField === CurrencyField.INPUT
+            ? CurrencyField.OUTPUT
+            : CurrencyField.INPUT
         newState.focusOnCurrencyField = newState.exactCurrencyField
         newState[otherField] = previouslySelectedTradableAsset
-      } else if (otherFieldTradeableAsset && currency.chainId !== otherFieldTradeableAsset.chainId && !isBridgePair) {
-        const otherCurrencyInNewChain = otherFieldTokenProjects?.data?.find(
-          (project) => project?.currency.chainId === currency.chainId,
+      } else if (
+        otherFieldTradeableAsset &&
+        currency.chainId !== otherFieldTradeableAsset.chainId &&
+        !isBridgePair
+      ) {
+        const otherCurrencyInNewChain = findPeerTokenProjectOnChain(
+          otherFieldTokenProjects?.data,
+          currency.chainId,
         )
 
         // if new token chain changes, try to find the other token's match on the new chain
-        const otherTradeableAssetInNewChain: TradeableAsset | undefined = otherCurrencyInNewChain && {
-          address: currencyAddress(otherCurrencyInNewChain.currency) as Address,
-          chainId: otherCurrencyInNewChain.currency.chainId,
-          type: AssetType.Currency,
-        }
+        const otherTradeableAssetInNewChain: TradeableAsset | undefined =
+          otherCurrencyInNewChain && {
+            address: currencyAddress(otherCurrencyInNewChain.currency) as Address,
+            chainId: otherCurrencyInNewChain.currency.chainId,
+            type: AssetType.Currency,
+          }
 
         newState[otherField] =
           otherTradeableAssetInNewChain &&
@@ -134,16 +160,16 @@ export function useOnSelectCurrency({
         newState.exactAmountFiat = ''
       }
 
-      // TODO(WEB-6230): This value is not what we want here, as it breaks bridging in the interface's TDP.
-      //                 Instead, what we want is the `Currency` object from `newState[otherField] || otherFieldTradeableAsset`.
-      const todoFixMeOtherCurrency = otherFieldTokenProjects?.data?.find(
-        (project) => project?.currency.chainId === currency.chainId,
-      )
-
-      const currencyState: { inputCurrency?: Currency; outputCurrency?: Currency } = {
-        inputCurrency: CurrencyField.INPUT === field ? currency : todoFixMeOtherCurrency?.currency,
-        outputCurrency: CurrencyField.OUTPUT === field ? currency : todoFixMeOtherCurrency?.currency,
-      }
+      // WEB-6230: use the swap form's other-field asset (after updates), not a peer lookup on the
+      // newly selected token's chain (that mis-resolves TDP bridge pairs, e.g. mainnet ETH → Unichain ETH).
+      const currencyState = buildOnCurrencyChangeState({
+        field,
+        selectedCurrency: currency,
+        newState,
+        otherFieldTradeableAsset,
+        inputTokenProjects: inputTokenProjects?.data,
+        outputTokenProjects: outputTokenProjects?.data,
+      })
 
       onSelect?.()
       updateSwapForm(newState)
@@ -225,6 +251,99 @@ function checkIsBridgePair({
   return inputHasMatchingBridgeToken || outputHasMatchingBridgeToken
 }
 
+/** Mainnet canonical ERC20 addresses must not be reused as L2 tokenProjects matches (GQL cross-chain noise). */
+export const MAINNET_CANONICAL_ERC20_LOWER = new Set(
+  [USDC_MAINNET, USDT, DAI, WBTC].map((t) => t.address.toLowerCase()),
+)
+
+export function isInvalidCrossChainTokenProject(currency: Currency): boolean {
+  if (currency.isNative || currency.chainId === UniverseChainId.Mainnet || !currency.isToken) {
+    return false
+  }
+  return MAINNET_CANONICAL_ERC20_LOWER.has(currency.wrapped.address.toLowerCase())
+}
+
+/** Resolve a swap-form {@link TradeableAsset} to a {@link Currency} for TDP `onCurrencyChange`. */
+export function currencyFromTradeableAsset(
+  tradeableAsset: TradeableAsset | undefined,
+  tokenProjectsOnAssetChain?: CurrencyInfo[],
+): Currency | undefined {
+  if (!tradeableAsset) {
+    return undefined
+  }
+
+  const { chainId, address } = tradeableAsset
+  const commonBase = getCommonBase(chainId, isNativeCurrencyAddress(chainId, address), address)
+  if (commonBase) {
+    return commonBase.currency
+  }
+
+  if (isNativeCurrencyAddress(chainId, address)) {
+    return nativeOnChain(chainId)
+  }
+
+  const knownCurrency = findKnownCurrencyFromTradeableAsset(tradeableAsset)
+  if (knownCurrency) {
+    return knownCurrency
+  }
+
+  return findPeerTokenProjectOnChain(tokenProjectsOnAssetChain, chainId)?.currency
+}
+
+/** First-class tokens missing from {@link getCommonBase} (e.g. UNI on mainnet TDP). */
+function findKnownCurrencyFromTradeableAsset(tradeableAsset: TradeableAsset): Currency | undefined {
+  if (tradeableAsset.type !== AssetType.Currency) {
+    return undefined
+  }
+
+  const uniForChain = UNI[tradeableAsset.chainId as keyof typeof UNI]
+  if (uniForChain && areAddressesEqual(uniForChain.address as Address, tradeableAsset.address)) {
+    return uniForChain
+  }
+
+  return undefined
+}
+
+/** Build `{ inputCurrency, outputCurrency }` passed to TDP `onCurrencyChange`. */
+export function buildOnCurrencyChangeState({
+  field,
+  selectedCurrency,
+  newState,
+  otherFieldTradeableAsset,
+  inputTokenProjects,
+  outputTokenProjects,
+}: {
+  field: CurrencyField
+  selectedCurrency: Currency
+  newState: Partial<SwapFormState>
+  otherFieldTradeableAsset: TradeableAsset | undefined
+  inputTokenProjects?: CurrencyInfo[]
+  outputTokenProjects?: CurrencyInfo[]
+}): { inputCurrency?: Currency; outputCurrency?: Currency } {
+  const otherField = field === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT
+  const otherTradeableAsset = newState[otherField] ?? otherFieldTradeableAsset
+  const otherFieldTokenProjects =
+    otherField === CurrencyField.INPUT ? inputTokenProjects : outputTokenProjects
+  const otherCurrency = currencyFromTradeableAsset(otherTradeableAsset, otherFieldTokenProjects)
+
+  return {
+    inputCurrency: field === CurrencyField.INPUT ? selectedCurrency : otherCurrency,
+    outputCurrency: field === CurrencyField.OUTPUT ? selectedCurrency : otherCurrency,
+  }
+}
+
+/** Pick peer token on `targetChainId` from TokenProjects, rejecting mainnet-address-on-L2 entries. */
+export function findPeerTokenProjectOnChain(
+  projects: CurrencyInfo[] | undefined,
+  targetChainId: UniverseChainId,
+): CurrencyInfo | undefined {
+  return projects?.find(
+    (project) =>
+      project?.currency.chainId === targetChainId &&
+      !isInvalidCrossChainTokenProject(project.currency),
+  )
+}
+
 function hasMatchingBridgeToken({
   bridgePairs,
   tokenAddress,
@@ -235,6 +354,7 @@ function hasMatchingBridgeToken({
   tokenChainId: ChainId
 }): boolean {
   return !!bridgePairs.tokens.find(
-    (token) => areAddressesEqual(token.address as Address, tokenAddress) && token.chainId === tokenChainId,
+    (token) =>
+      areAddressesEqual(token.address as Address, tokenAddress) && token.chainId === tokenChainId,
   )
 }

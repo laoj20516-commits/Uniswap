@@ -1,7 +1,10 @@
 import { migrateLpPosition } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import type { MigrateLPPositionRequest } from 'uniswap/src/data/tradingApi/__generated__'
 import { parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
-import { OnChainTransactionFields, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import {
+  OnChainTransactionFields,
+  TransactionStepType,
+} from 'uniswap/src/features/transactions/steps/types'
 import {
   ValidatedTransactionRequest,
   validateTransactionRequest,
@@ -18,7 +21,9 @@ export interface MigratePositionTransactionStepAsync {
   getTxRequest(signature: string): Promise<ValidatedTransactionRequest | undefined>
 }
 
-export function createMigratePositionStep(txRequest: ValidatedTransactionRequest): MigratePositionTransactionStep {
+export function createMigratePositionStep(
+  txRequest: ValidatedTransactionRequest,
+): MigratePositionTransactionStep {
   return {
     type: TransactionStepType.MigratePositionTransaction,
     txRequest,

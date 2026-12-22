@@ -6,17 +6,46 @@
  */
 
 import type { Maybe, Nullable } from '../../constants/chainAddresses.js'
-import { getLogger } from '../../utils/logger.js'
-import { AddressValidator } from './validation.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from './currencyResolver.js'
-import { getChainId } from '../client.js'
-import { getPoolIdToAddressMap } from '../services/localDataService.js'
+import { VALID_CHAINS } from '../../constants/chainAddresses.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
+import type {
+  Amount,
+  LocalPoolDataSource,
+  LocalTokenDataSource,
+  LocalTransactionDataSource,
+  TokenReference as TokenReferenceDataSource,
+  V4PoolHookDataSource,
+} from '../../types/dataSource.types.js'
 import type { ProtocolVersion } from '../../types/graphql.js'
-import { ProtocolVersion as ProtocolVersionEnum, PoolTransactionType, Currency as CurrencyEnum, GraphQLTypename } from '../../types/graphql.js'
-import type { LocalTokenDataSource, TokenReference as TokenReferenceDataSource, LocalPoolDataSource, LocalTransactionDataSource, Amount, V4PoolHookDataSource } from '../../types/dataSource.types.js'
+import {
+  Currency as CurrencyEnum,
+  GraphQLTypename,
+  PoolTransactionType,
+  ProtocolVersion as ProtocolVersionEnum,
+} from '../../types/graphql.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
+import { getLogger } from '../../utils/logger.js'
+import { getChainId } from '../client.js'
+import { getPoolIdToAddressMap } from '../services/localDataService.js'
+import { currencyFromChainAndAddress, isNativeCurrency } from './currencyResolver.js'
+import { AddressValidator, resolveGraphqlChainFromTokenFields } from './validation.js'
+
+/** Resolve TokenReference.chain from local wire variants (enum / chainId / "1"). */
+function tokenReferenceChain(
+  tokenChain: Chain | number | string | undefined,
+  tokenChainId: number | undefined,
+  fallback: Chain,
+): Chain {
+  return resolveGraphqlChainFromTokenFields(tokenChain, tokenChainId) ?? fallback
+}
+
+/** GraphQL Chain enum membership (rejects chainId strings like "1"). */
+const GRAPHQL_CHAIN_ENUM_SET: ReadonlySet<string> = new Set(VALID_CHAINS)
+
+function isGraphqlChainEnumValue(chain: unknown): chain is Chain {
+  return typeof chain === 'string' && GRAPHQL_CHAIN_ENUM_SET.has(chain)
+}
 
 /** 是否为 V4 风格 64/66 字符 poolId（0x + 62 或 64 hex） */
 function is64CharPoolId(s: string): boolean {
@@ -27,8 +56,12 @@ function is64CharPoolId(s: string): boolean {
 /** 将 64/66 字符 poolId 规范为 66 字符，与 getPoolIdToAddressMap 的键一致 */
 function normalizePoolId64To66(poolId: string): string {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
-  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
+  if (/^0x[a-f0-9]{64}$/.test(t)) {
+    return t
+  }
+  if (/^0x[a-f0-9]{62}$/.test(t)) {
+    return '0x00' + t.slice(2)
+  }
   return t
 }
 
@@ -52,8 +85,17 @@ function getAddressFromPoolIdMapping(chainId: number, poolId64: string): string 
  * @param token - Token reference data from subgraph or other sources
  * @returns Cleaned token reference data or null if invalid
  */
-export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, token: TokenReferenceDataSource | null | undefined): TokenReferenceDataSource | null | undefined {
-  if (!token || typeof token !== 'object' || !('address' in token && token.address) || !('id' in token && token.id)) {
+export function cleanTokenData(
+  p0: LocalTokenDataSource,
+  validatedChain: Chain,
+  token: TokenReferenceDataSource | null | undefined,
+): TokenReferenceDataSource | null | undefined {
+  if (
+    !token ||
+    typeof token !== 'object' ||
+    !('address' in token && token.address) ||
+    !('id' in token && token.id)
+  ) {
     return null
   }
 
@@ -73,15 +115,6 @@ export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, 
       }
     }
 
-    // Extract id address (for id field, we want just the address part if it's in "chainId:address" format)
-    let tokenId = token.id
-    if (tokenId && typeof tokenId === 'string' && tokenId.includes(':')) {
-      const parts = tokenId.split(':')
-      if (parts.length >= 2) {
-        tokenId = parts.slice(1).join(':')
-      }
-    }
-
     // Use validatedChain as fallback if token.chain is missing or invalid
     let tokenChain: Chain = validatedChain
     if (token.chain) {
@@ -93,21 +126,51 @@ export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, 
       }
     }
 
+    // Prefer GraphQL Chain enum when local row stored numeric/string chainId (e.g. 1 / "1")
+    if (p0?.chain != null) {
+      try {
+        const fromLocal =
+          typeof p0.chain === 'number' || (typeof p0.chain === 'string' && /^\d+$/.test(p0.chain))
+            ? AddressValidator.validateChainFromChainId(p0.chain, 'chain')
+            : AddressValidator.validateChain(String(p0.chain), 'chain')
+        if (fromLocal) {
+          tokenChain = fromLocal
+        }
+      } catch {
+        // keep tokenChain from token / validatedChain
+      }
+    }
+
+    const sanitizedAddress =
+      AddressValidator.sanitize(tokenAddress) ?? (tokenAddress as string | undefined | null) ?? ''
+    if (!sanitizedAddress) {
+      getLogger().warn('Token data missing required address field', {
+        token,
+        p0: p0 ? { id: p0.id, address: p0.address } : null,
+        validatedChain,
+      })
+      return null
+    }
+
     // Use p0 (local data source) as fallback for missing fields (symbol, name, decimals)
     const cleaned: TokenReferenceDataSource = {
-      id: AddressValidator.sanitize(tokenId) ?? (tokenId as string | undefined | null ?? '') as string,
-      address: AddressValidator.sanitize(tokenAddress) ?? (tokenAddress as string | undefined | null ?? '') as string,
+      // GraphQL Token.id: "{ChainEnum}:{address}" (never chainId prefix)
+      id: `${tokenChain}:${sanitizedAddress}`,
+      address: sanitizedAddress,
       chain: tokenChain,
       // Preserve symbol, name, decimals from token, fallback to p0 if missing
-      symbol: ('symbol' in token && token.symbol !== undefined && token.symbol !== null)
-        ? token.symbol as string | null | undefined
-        : (p0?.symbol ?? undefined),
-      name: ('name' in token && token.name !== undefined && token.name !== null)
-        ? token.name as string | null | undefined
-        : (p0?.name ?? undefined),
-      decimals: ('decimals' in token && token.decimals !== undefined && token.decimals !== null)
-        ? token.decimals as number | null | undefined
-        : (p0?.decimals ?? undefined),
+      symbol:
+        'symbol' in token && token.symbol !== undefined && token.symbol !== null
+          ? (token.symbol as string | null | undefined)
+          : p0?.symbol ?? undefined,
+      name:
+        'name' in token && token.name !== undefined && token.name !== null
+          ? (token.name as string | null | undefined)
+          : p0?.name ?? undefined,
+      decimals:
+        'decimals' in token && token.decimals !== undefined && token.decimals !== null
+          ? (token.decimals as number | null | undefined)
+          : p0?.decimals ?? undefined,
       __typename: GraphQLTypename.Token,
     }
 
@@ -119,14 +182,19 @@ export function cleanTokenData(p0: LocalTokenDataSource, validatedChain: Chain, 
       getLogger().warn('Token data missing required address field', {
         token,
         p0: p0 ? { id: p0.id, address: p0.address } : null,
-        validatedChain
+        validatedChain,
       })
       return null
     }
 
     return cleaned
   } catch (error) {
-    getLogger().error('Error cleaning token data:', { error, token, p0: p0 ? { id: p0.id, address: p0.address } : null, validatedChain })
+    getLogger().error('Error cleaning token data:', {
+      error,
+      token,
+      p0: p0 ? { id: p0.id, address: p0.address } : null,
+      validatedChain,
+    })
     return null
   }
 }
@@ -193,7 +261,12 @@ function fixTruncatedAddress(address: Maybe<string>): Nullable<string> {
  */
 function extractAddressFromPool(pool: PoolDataInput): string | null {
   // Try volumeUSD.id (format: "0x..._volumeUSD" or "pool_volume_...")
-  if (pool.volumeUSD && typeof pool.volumeUSD === 'object' && 'id' in pool.volumeUSD && typeof pool.volumeUSD.id === 'string') {
+  if (
+    pool.volumeUSD &&
+    typeof pool.volumeUSD === 'object' &&
+    'id' in pool.volumeUSD &&
+    typeof pool.volumeUSD.id === 'string'
+  ) {
     // Format 1: "0x..._volumeUSD" (contains full address)
     const match1 = pool.volumeUSD.id.match(/^(0x[a-f0-9]{40})_/)
     if (match1) {
@@ -203,7 +276,12 @@ function extractAddressFromPool(pool: PoolDataInput): string | null {
   }
 
   // Try totalValueLockedUSD.id (format: "0x..._tvlUSD" or "pool_tvl_...")
-  if (pool.totalValueLockedUSD && typeof pool.totalValueLockedUSD === 'object' && 'id' in pool.totalValueLockedUSD && typeof pool.totalValueLockedUSD.id === 'string') {
+  if (
+    pool.totalValueLockedUSD &&
+    typeof pool.totalValueLockedUSD === 'object' &&
+    'id' in pool.totalValueLockedUSD &&
+    typeof pool.totalValueLockedUSD.id === 'string'
+  ) {
     // Format 1: "0x..._tvlUSD" (contains full address)
     const match2 = pool.totalValueLockedUSD.id.match(/^(0x[a-f0-9]{40})_/)
     if (match2) {
@@ -314,18 +392,47 @@ export type PoolDataInput = Partial<LocalPoolDataSource> & {
    * V4: 可选字段，如果存在则包含奖励活动信息
    * V2/V3: 不使用此字段
    */
-  rewardsCampaign?: {
-    id?: string | null | undefined
-    boostedApr?: number | null | undefined
-    startTimestamp?: number | null | undefined
-    endTimestamp?: number | null | undefined
-    totalRewardAllocation?: string | null | undefined
-    distributedRewards?: string | null | undefined
-  } | null | undefined
-  volumeUSD?: { id?: string; value?: string | number | { value: string | number; currency?: string } } | string | number | Amount | { value: string | number; currency?: string } | null | undefined
-  totalValueLockedUSD?: { id?: string; value?: string | number | { value: string | number; currency?: string } } | string | number | Amount | { value: string | number; currency?: string } | null | undefined
-  totalLiquidity?: string | number | Amount | { value: string | number; currency?: string } | null | undefined
-  reserveUSD?: string | number | Amount | { value: string | number; currency?: string } | null | undefined
+  rewardsCampaign?:
+    | {
+        id?: string | null | undefined
+        boostedApr?: number | null | undefined
+        startTimestamp?: number | null | undefined
+        endTimestamp?: number | null | undefined
+        totalRewardAllocation?: string | null | undefined
+        distributedRewards?: string | null | undefined
+      }
+    | null
+    | undefined
+  volumeUSD?:
+    | { id?: string; value?: string | number | { value: string | number; currency?: string } }
+    | string
+    | number
+    | Amount
+    | { value: string | number; currency?: string }
+    | null
+    | undefined
+  totalValueLockedUSD?:
+    | { id?: string; value?: string | number | { value: string | number; currency?: string } }
+    | string
+    | number
+    | Amount
+    | { value: string | number; currency?: string }
+    | null
+    | undefined
+  totalLiquidity?:
+    | string
+    | number
+    | Amount
+    | { value: string | number; currency?: string }
+    | null
+    | undefined
+  reserveUSD?:
+    | string
+    | number
+    | Amount
+    | { value: string | number; currency?: string }
+    | null
+    | undefined
   feesUSD?: string | number | null | undefined
   token0Price?: string | number | null | undefined
   token1Price?: string | number | null | undefined
@@ -353,7 +460,9 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
   try {
     // Determine protocol version for address/poolId validation
     const protocolVersion = pool.protocolVersion as 'V2' | 'V3' | 'V4' | undefined
-    const isV4 = protocolVersion === 'V4' || (typeof protocolVersion === 'string' && protocolVersion.toUpperCase() === 'V4')
+    const isV4 =
+      protocolVersion === 'V4' ||
+      (typeof protocolVersion === 'string' && protocolVersion.toUpperCase() === 'V4')
 
     // V4 pools use poolId (64-char hash) instead of address (42-char)
     if (isV4) {
@@ -387,12 +496,12 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
           pool: {
             id: pool.id,
             address: pool.address,
-            poolId: ('poolId' in pool ? pool.poolId : undefined),
+            poolId: 'poolId' in pool ? pool.poolId : undefined,
             chain: pool.chain,
             chainId: pool.chainId,
             protocolVersion: pool.protocolVersion,
           },
-          chain
+          chain,
         })
         return null
       }
@@ -414,224 +523,58 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
       }
 
       // Token data - preserve symbol, name, decimals
-    if (pool.token0) {
-      const token0Ref: TokenReferenceDataSource = {
-        id: (pool.token0 as LocalTokenDataSource).id || (pool.token0 as LocalTokenDataSource).address || '',
-        address: (pool.token0 as LocalTokenDataSource).address || '',
-        chain: (pool.token0 as LocalTokenDataSource).chain || chain,
-        symbol: (pool.token0 as LocalTokenDataSource).symbol ?? (pool.token0 as { symbol?: string }).symbol ?? undefined,
-        name: (pool.token0 as LocalTokenDataSource).name ?? (pool.token0 as { name?: string }).name ?? undefined,
-        decimals: (pool.token0 as LocalTokenDataSource).decimals ?? (pool.token0 as { decimals?: number }).decimals ?? undefined,
-        __typename: GraphQLTypename.Token,
-      }
-      cleaned.token0 = cleanTokenData(pool.token0 as LocalTokenDataSource, chain, token0Ref)
-    }
-    if (pool.token1) {
-      const token1Ref: TokenReferenceDataSource = {
-        id: (pool.token1 as LocalTokenDataSource).id || (pool.token1 as LocalTokenDataSource).address || '',
-        address: (pool.token1 as LocalTokenDataSource).address || '',
-        chain: (pool.token1 as LocalTokenDataSource).chain || chain,
-        symbol: (pool.token1 as LocalTokenDataSource).symbol ?? (pool.token1 as { symbol?: string }).symbol ?? undefined,
-        name: (pool.token1 as LocalTokenDataSource).name ?? (pool.token1 as { name?: string }).name ?? undefined,
-        decimals: (pool.token1 as LocalTokenDataSource).decimals ?? (pool.token1 as { decimals?: number }).decimals ?? undefined,
-        __typename: GraphQLTypename.Token,
-      }
-      cleaned.token1 = cleanTokenData(pool.token1 as LocalTokenDataSource, chain, token1Ref)
-    }
-
-    // Token supplies (for compatibility with LocalPoolDataSource)
-    if ('token0Supply' in pool && pool.token0Supply !== undefined) {
-      cleaned.token0Supply = cleanNumericString(pool.token0Supply)
-    }
-    if ('token1Supply' in pool && pool.token1Supply !== undefined) {
-      cleaned.token1Supply = cleanNumericString(pool.token1Supply)
-    }
-
-    // Liquidity data
-    if (pool.totalValueLockedToken0) {
-      cleaned.totalValueLockedToken0 = cleanNumericString(pool.totalValueLockedToken0)
-    }
-    if (pool.totalValueLockedToken1) {
-      cleaned.totalValueLockedToken1 = cleanNumericString(pool.totalValueLockedToken1)
-    }
-    if (pool.totalValueLockedUSD) {
-      // Handle both string format (from subgraph) and object format (from localPools.json)
-      if (typeof pool.totalValueLockedUSD === 'object' && pool.totalValueLockedUSD !== null && 'value' in pool.totalValueLockedUSD && pool.totalValueLockedUSD.value !== undefined) {
-        // Object format: { value: number, currency: string }
-        cleaned.totalValueLockedUSD = cleanNumericString(pool.totalValueLockedUSD.value)
-      } else {
-        // String format: "123.45" or Amount type
-        cleaned.totalValueLockedUSD = cleanNumericString(pool.totalValueLockedUSD)
-      }
-    }
-    // Also check totalLiquidity field (from localPools.json)
-    if (!cleaned.totalValueLockedUSD && pool.totalLiquidity) {
-      cleaned.totalValueLockedUSD = cleanNumericString(pool.totalLiquidity)
-    }
-    if (pool.totalValueLockedETH) {
-      cleaned.totalValueLockedETH = cleanNumericString(pool.totalValueLockedETH)
-    }
-
-    // V2-specific fields (reserveUSD, reserve0, reserve1)
-    if (pool.reserveUSD) {
-      // Handle both string format (from subgraph) and object format (from localPools.json)
-      if (typeof pool.reserveUSD === 'object' && pool.reserveUSD !== null && 'value' in pool.reserveUSD && pool.reserveUSD.value !== undefined) {
-        // Object format: { value: number, currency: string }
-        cleaned.reserveUSD = cleanNumericString(pool.reserveUSD.value)
-      } else {
-        // String format: "123.45" or Amount type
-        cleaned.reserveUSD = cleanNumericString(pool.reserveUSD)
-      }
-    }
-    // Also check totalLiquidity field for V2 pairs (from localPools.json)
-    if (!cleaned.reserveUSD && pool.totalLiquidity) {
-      cleaned.reserveUSD = cleanNumericString(pool.totalLiquidity)
-    }
-    if (pool.reserve0) {
-      cleaned.reserve0 = cleanNumericString(pool.reserve0)
-    }
-    if (pool.reserve1) {
-      cleaned.reserve1 = cleanNumericString(pool.reserve1)
-    }
-    if (pool.totalSupply) {
-      cleaned.totalSupply = cleanNumericString(pool.totalSupply)
-    }
-
-    // Volume and fees
-    if (pool.volumeUSD) {
-      // Handle both string format (from subgraph) and object format (from localPools.json)
-      if (typeof pool.volumeUSD === 'object' && pool.volumeUSD !== null && 'value' in pool.volumeUSD && pool.volumeUSD.value !== undefined) {
-        // Object format: { value: number, currency: string }
-        cleaned.volumeUSD = cleanNumericString(pool.volumeUSD.value)
-      } else {
-        // String format: "123.45" or Amount type
-        cleaned.volumeUSD = cleanNumericString(pool.volumeUSD)
-      }
-    }
-    if (pool.feesUSD) {
-      cleaned.feesUSD = cleanNumericString(pool.feesUSD)
-    }
-
-    // Price data
-    if (pool.token0Price) {
-      cleaned.token0Price = cleanNumericString(pool.token0Price)
-    }
-    if (pool.token1Price) {
-      cleaned.token1Price = cleanNumericString(pool.token1Price)
-    }
-
-    // V3-specific fields
-    if (pool.liquidity) {
-      cleaned.liquidity = cleanNumericString(pool.liquidity)
-    }
-    if (pool.sqrtPrice) {
-      cleaned.sqrtPrice = cleanNumericString(pool.sqrtPrice)
-    }
-    if (pool.tick !== null && pool.tick !== undefined) {
-      cleaned.tick = cleanInteger(pool.tick, 0)
-    }
-
-      // Validate required fields for V4 pools
-      if (!cleaned.id || !cleaned.poolId) {
-        getLogger().warn('V4 Pool data missing required poolId field', { pool, chain, cleaned })
-        return null
-      }
-
-      return cleaned
-    } else {
-      // V2/V3 pools use address (42-char) instead of poolId
-      // Try to get valid address from multiple sources
-      let poolAddress: string | null = null
-
-      // Priority 1: Use pool.address if valid
-      if (pool.address) {
-        poolAddress = AddressValidator.sanitizePool(pool.address, protocolVersion) ||
-                      AddressValidator.sanitize(pool.address) ||
-                      fixTruncatedAddress(pool.address)
-      }
-
-      // Priority 2: Use pool.id if valid
-      if (!poolAddress && pool.id) {
-        poolAddress = AddressValidator.sanitizePool(pool.id, protocolVersion) ||
-                      AddressValidator.sanitize(pool.id) ||
-                      fixTruncatedAddress(pool.id)
-      }
-
-      // Priority 3: Try to extract from related fields (volumeUSD.id, totalValueLockedUSD.id)
-      // Note: This only works for V2/V3 pools with 42-char addresses
-      if (!poolAddress) {
-        poolAddress = extractAddressFromPool(pool)
-      }
-
-      // Priority 4: Try to fix truncated pool.id
-      if (!poolAddress && pool.id) {
-        const fixed = fixTruncatedAddress(pool.id)
-        if (fixed && /^0x[a-f0-9]{40}$/.test(fixed)) {
-          poolAddress = fixed
-        }
-      }
-
-      // Priority 5: V2/V3 poolId→address 映射（数据源中仅有 64 字符 id 时，从映射解析 42 字符 address）
-      if (!poolAddress) {
-        const raw64 = pool.id || pool.address
-        if (raw64 && typeof raw64 === 'string' && is64CharPoolId(raw64)) {
-          const chainIdNum = getChainId(chain)
-          const mapped = getAddressFromPoolIdMapping(chainIdNum, raw64)
-          if (mapped) {poolAddress = mapped}
-        }
-      }
-
-      // If still no valid address, log warning and return null
-      if (!poolAddress) {
-        getLogger().warn('Pool data missing required address field', {
-          pool: {
-            id: pool.id,
-            address: pool.address,
-            chain: pool.chain,
-            chainId: pool.chainId,
-            protocolVersion: pool.protocolVersion,
-          },
-          chain
-        })
-        return null
-      }
-
-      // Get chainId from chain (required field)
-      const chainId = getChainId(chain)
-      const chainIdNumber = chainId !== null ? Number(chainId) : 1 // Default to 1 (Ethereum) if chainId is null
-
-      const cleaned: CleanedPoolData = {
-        id: poolAddress,
-        chain,
-        address: poolAddress,
-        chainId: chainIdNumber,
-        protocolVersion: protocolVersion || 'V3', // Default to V3 if not specified
-        createdAtTimestamp: cleanTimestamp(pool.createdAtTimestamp),
-        feeTier: cleanFeeTier(pool.feeTier),
-        txCount: cleanInteger(pool.txCount, 0),
-      }
-
-      // Token data - preserve symbol, name, decimals
       if (pool.token0) {
         const token0Ref: TokenReferenceDataSource = {
-          id: (pool.token0 as LocalTokenDataSource).id || (pool.token0 as LocalTokenDataSource).address || '',
+          id:
+            (pool.token0 as LocalTokenDataSource).id ||
+            (pool.token0 as LocalTokenDataSource).address ||
+            '',
           address: (pool.token0 as LocalTokenDataSource).address || '',
-          chain: (pool.token0 as LocalTokenDataSource).chain || chain,
-          symbol: (pool.token0 as LocalTokenDataSource).symbol ?? (pool.token0 as { symbol?: string }).symbol ?? undefined,
-          name: (pool.token0 as LocalTokenDataSource).name ?? (pool.token0 as { name?: string }).name ?? undefined,
-          decimals: (pool.token0 as LocalTokenDataSource).decimals ?? (pool.token0 as { decimals?: number }).decimals ?? undefined,
+          chain: tokenReferenceChain(
+            (pool.token0 as LocalTokenDataSource).chain,
+            (pool.token0 as LocalTokenDataSource).chainId,
+            chain,
+          ),
+          symbol:
+            (pool.token0 as LocalTokenDataSource).symbol ??
+            (pool.token0 as { symbol?: string }).symbol ??
+            undefined,
+          name:
+            (pool.token0 as LocalTokenDataSource).name ??
+            (pool.token0 as { name?: string }).name ??
+            undefined,
+          decimals:
+            (pool.token0 as LocalTokenDataSource).decimals ??
+            (pool.token0 as { decimals?: number }).decimals ??
+            undefined,
           __typename: GraphQLTypename.Token,
         }
         cleaned.token0 = cleanTokenData(pool.token0 as LocalTokenDataSource, chain, token0Ref)
       }
       if (pool.token1) {
         const token1Ref: TokenReferenceDataSource = {
-          id: (pool.token1 as LocalTokenDataSource).id || (pool.token1 as LocalTokenDataSource).address || '',
+          id:
+            (pool.token1 as LocalTokenDataSource).id ||
+            (pool.token1 as LocalTokenDataSource).address ||
+            '',
           address: (pool.token1 as LocalTokenDataSource).address || '',
-          chain: (pool.token1 as LocalTokenDataSource).chain || chain,
-          symbol: (pool.token1 as LocalTokenDataSource).symbol ?? (pool.token1 as { symbol?: string }).symbol ?? undefined,
-          name: (pool.token1 as LocalTokenDataSource).name ?? (pool.token1 as { name?: string }).name ?? undefined,
-          decimals: (pool.token1 as LocalTokenDataSource).decimals ?? (pool.token1 as { decimals?: number }).decimals ?? undefined,
+          chain: tokenReferenceChain(
+            (pool.token1 as LocalTokenDataSource).chain,
+            (pool.token1 as LocalTokenDataSource).chainId,
+            chain,
+          ),
+          symbol:
+            (pool.token1 as LocalTokenDataSource).symbol ??
+            (pool.token1 as { symbol?: string }).symbol ??
+            undefined,
+          name:
+            (pool.token1 as LocalTokenDataSource).name ??
+            (pool.token1 as { name?: string }).name ??
+            undefined,
+          decimals:
+            (pool.token1 as LocalTokenDataSource).decimals ??
+            (pool.token1 as { decimals?: number }).decimals ??
+            undefined,
           __typename: GraphQLTypename.Token,
         }
         cleaned.token1 = cleanTokenData(pool.token1 as LocalTokenDataSource, chain, token1Ref)
@@ -654,7 +597,12 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
       }
       if (pool.totalValueLockedUSD) {
         // Handle both string format (from subgraph) and object format (from localPools.json)
-        if (typeof pool.totalValueLockedUSD === 'object' && pool.totalValueLockedUSD !== null && 'value' in pool.totalValueLockedUSD && pool.totalValueLockedUSD.value !== undefined) {
+        if (
+          typeof pool.totalValueLockedUSD === 'object' &&
+          pool.totalValueLockedUSD !== null &&
+          'value' in pool.totalValueLockedUSD &&
+          pool.totalValueLockedUSD.value !== undefined
+        ) {
           // Object format: { value: number, currency: string }
           cleaned.totalValueLockedUSD = cleanNumericString(pool.totalValueLockedUSD.value)
         } else {
@@ -673,7 +621,12 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
       // V2-specific fields (reserveUSD, reserve0, reserve1)
       if (pool.reserveUSD) {
         // Handle both string format (from subgraph) and object format (from localPools.json)
-        if (typeof pool.reserveUSD === 'object' && pool.reserveUSD !== null && 'value' in pool.reserveUSD && pool.reserveUSD.value !== undefined) {
+        if (
+          typeof pool.reserveUSD === 'object' &&
+          pool.reserveUSD !== null &&
+          'value' in pool.reserveUSD &&
+          pool.reserveUSD.value !== undefined
+        ) {
           // Object format: { value: number, currency: string }
           cleaned.reserveUSD = cleanNumericString(pool.reserveUSD.value)
         } else {
@@ -698,7 +651,261 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
       // Volume and fees
       if (pool.volumeUSD) {
         // Handle both string format (from subgraph) and object format (from localPools.json)
-        if (typeof pool.volumeUSD === 'object' && pool.volumeUSD !== null && 'value' in pool.volumeUSD && pool.volumeUSD.value !== undefined) {
+        if (
+          typeof pool.volumeUSD === 'object' &&
+          pool.volumeUSD !== null &&
+          'value' in pool.volumeUSD &&
+          pool.volumeUSD.value !== undefined
+        ) {
+          // Object format: { value: number, currency: string }
+          cleaned.volumeUSD = cleanNumericString(pool.volumeUSD.value)
+        } else {
+          // String format: "123.45" or Amount type
+          cleaned.volumeUSD = cleanNumericString(pool.volumeUSD)
+        }
+      }
+      if (pool.feesUSD) {
+        cleaned.feesUSD = cleanNumericString(pool.feesUSD)
+      }
+
+      // Price data
+      if (pool.token0Price) {
+        cleaned.token0Price = cleanNumericString(pool.token0Price)
+      }
+      if (pool.token1Price) {
+        cleaned.token1Price = cleanNumericString(pool.token1Price)
+      }
+
+      // V3-specific fields
+      if (pool.liquidity) {
+        cleaned.liquidity = cleanNumericString(pool.liquidity)
+      }
+      if (pool.sqrtPrice) {
+        cleaned.sqrtPrice = cleanNumericString(pool.sqrtPrice)
+      }
+      if (pool.tick !== null && pool.tick !== undefined) {
+        cleaned.tick = cleanInteger(pool.tick, 0)
+      }
+
+      // Validate required fields for V4 pools
+      if (!cleaned.id || !cleaned.poolId) {
+        getLogger().warn('V4 Pool data missing required poolId field', { pool, chain, cleaned })
+        return null
+      }
+
+      return cleaned
+    } else {
+      // V2/V3 pools use address (42-char) instead of poolId
+      // Try to get valid address from multiple sources
+      let poolAddress: string | null = null
+
+      // Priority 1: Use pool.address if valid
+      if (pool.address) {
+        poolAddress =
+          AddressValidator.sanitizePool(pool.address, protocolVersion) ||
+          AddressValidator.sanitize(pool.address) ||
+          fixTruncatedAddress(pool.address)
+      }
+
+      // Priority 2: Use pool.id if valid
+      if (!poolAddress && pool.id) {
+        poolAddress =
+          AddressValidator.sanitizePool(pool.id, protocolVersion) ||
+          AddressValidator.sanitize(pool.id) ||
+          fixTruncatedAddress(pool.id)
+      }
+
+      // Priority 3: Try to extract from related fields (volumeUSD.id, totalValueLockedUSD.id)
+      // Note: This only works for V2/V3 pools with 42-char addresses
+      if (!poolAddress) {
+        poolAddress = extractAddressFromPool(pool)
+      }
+
+      // Priority 4: Try to fix truncated pool.id
+      if (!poolAddress && pool.id) {
+        const fixed = fixTruncatedAddress(pool.id)
+        if (fixed && /^0x[a-f0-9]{40}$/.test(fixed)) {
+          poolAddress = fixed
+        }
+      }
+
+      // Priority 5: V2/V3 poolId→address 映射（数据源中仅有 64 字符 id 时，从映射解析 42 字符 address）
+      if (!poolAddress) {
+        const raw64 = pool.id || pool.address
+        if (raw64 && typeof raw64 === 'string' && is64CharPoolId(raw64)) {
+          const chainIdNum = getChainId(chain)
+          const mapped = getAddressFromPoolIdMapping(chainIdNum, raw64)
+          if (mapped) {
+            poolAddress = mapped
+          }
+        }
+      }
+
+      // If still no valid address, log warning and return null
+      if (!poolAddress) {
+        getLogger().warn('Pool data missing required address field', {
+          pool: {
+            id: pool.id,
+            address: pool.address,
+            chain: pool.chain,
+            chainId: pool.chainId,
+            protocolVersion: pool.protocolVersion,
+          },
+          chain,
+        })
+        return null
+      }
+
+      // Get chainId from chain (required field)
+      const chainId = getChainId(chain)
+      const chainIdNumber = chainId !== null ? Number(chainId) : 1 // Default to 1 (Ethereum) if chainId is null
+
+      const cleaned: CleanedPoolData = {
+        id: poolAddress,
+        chain,
+        address: poolAddress,
+        chainId: chainIdNumber,
+        protocolVersion: protocolVersion || 'V3', // Default to V3 if not specified
+        createdAtTimestamp: cleanTimestamp(pool.createdAtTimestamp),
+        feeTier: cleanFeeTier(pool.feeTier),
+        txCount: cleanInteger(pool.txCount, 0),
+      }
+
+      // Token data - preserve symbol, name, decimals
+      if (pool.token0) {
+        const token0Ref: TokenReferenceDataSource = {
+          id:
+            (pool.token0 as LocalTokenDataSource).id ||
+            (pool.token0 as LocalTokenDataSource).address ||
+            '',
+          address: (pool.token0 as LocalTokenDataSource).address || '',
+          chain: tokenReferenceChain(
+            (pool.token0 as LocalTokenDataSource).chain,
+            (pool.token0 as LocalTokenDataSource).chainId,
+            chain,
+          ),
+          symbol:
+            (pool.token0 as LocalTokenDataSource).symbol ??
+            (pool.token0 as { symbol?: string }).symbol ??
+            undefined,
+          name:
+            (pool.token0 as LocalTokenDataSource).name ??
+            (pool.token0 as { name?: string }).name ??
+            undefined,
+          decimals:
+            (pool.token0 as LocalTokenDataSource).decimals ??
+            (pool.token0 as { decimals?: number }).decimals ??
+            undefined,
+          __typename: GraphQLTypename.Token,
+        }
+        cleaned.token0 = cleanTokenData(pool.token0 as LocalTokenDataSource, chain, token0Ref)
+      }
+      if (pool.token1) {
+        const token1Ref: TokenReferenceDataSource = {
+          id:
+            (pool.token1 as LocalTokenDataSource).id ||
+            (pool.token1 as LocalTokenDataSource).address ||
+            '',
+          address: (pool.token1 as LocalTokenDataSource).address || '',
+          chain: tokenReferenceChain(
+            (pool.token1 as LocalTokenDataSource).chain,
+            (pool.token1 as LocalTokenDataSource).chainId,
+            chain,
+          ),
+          symbol:
+            (pool.token1 as LocalTokenDataSource).symbol ??
+            (pool.token1 as { symbol?: string }).symbol ??
+            undefined,
+          name:
+            (pool.token1 as LocalTokenDataSource).name ??
+            (pool.token1 as { name?: string }).name ??
+            undefined,
+          decimals:
+            (pool.token1 as LocalTokenDataSource).decimals ??
+            (pool.token1 as { decimals?: number }).decimals ??
+            undefined,
+          __typename: GraphQLTypename.Token,
+        }
+        cleaned.token1 = cleanTokenData(pool.token1 as LocalTokenDataSource, chain, token1Ref)
+      }
+
+      // Token supplies (for compatibility with LocalPoolDataSource)
+      if ('token0Supply' in pool && pool.token0Supply !== undefined) {
+        cleaned.token0Supply = cleanNumericString(pool.token0Supply)
+      }
+      if ('token1Supply' in pool && pool.token1Supply !== undefined) {
+        cleaned.token1Supply = cleanNumericString(pool.token1Supply)
+      }
+
+      // Liquidity data
+      if (pool.totalValueLockedToken0) {
+        cleaned.totalValueLockedToken0 = cleanNumericString(pool.totalValueLockedToken0)
+      }
+      if (pool.totalValueLockedToken1) {
+        cleaned.totalValueLockedToken1 = cleanNumericString(pool.totalValueLockedToken1)
+      }
+      if (pool.totalValueLockedUSD) {
+        // Handle both string format (from subgraph) and object format (from localPools.json)
+        if (
+          typeof pool.totalValueLockedUSD === 'object' &&
+          pool.totalValueLockedUSD !== null &&
+          'value' in pool.totalValueLockedUSD &&
+          pool.totalValueLockedUSD.value !== undefined
+        ) {
+          // Object format: { value: number, currency: string }
+          cleaned.totalValueLockedUSD = cleanNumericString(pool.totalValueLockedUSD.value)
+        } else {
+          // String format: "123.45" or Amount type
+          cleaned.totalValueLockedUSD = cleanNumericString(pool.totalValueLockedUSD)
+        }
+      }
+      // Also check totalLiquidity field (from localPools.json)
+      if (!cleaned.totalValueLockedUSD && pool.totalLiquidity) {
+        cleaned.totalValueLockedUSD = cleanNumericString(pool.totalLiquidity)
+      }
+      if (pool.totalValueLockedETH) {
+        cleaned.totalValueLockedETH = cleanNumericString(pool.totalValueLockedETH)
+      }
+
+      // V2-specific fields (reserveUSD, reserve0, reserve1)
+      if (pool.reserveUSD) {
+        // Handle both string format (from subgraph) and object format (from localPools.json)
+        if (
+          typeof pool.reserveUSD === 'object' &&
+          pool.reserveUSD !== null &&
+          'value' in pool.reserveUSD &&
+          pool.reserveUSD.value !== undefined
+        ) {
+          // Object format: { value: number, currency: string }
+          cleaned.reserveUSD = cleanNumericString(pool.reserveUSD.value)
+        } else {
+          // String format: "123.45" or Amount type
+          cleaned.reserveUSD = cleanNumericString(pool.reserveUSD)
+        }
+      }
+      // Also check totalLiquidity field for V2 pairs (from localPools.json)
+      if (!cleaned.reserveUSD && pool.totalLiquidity) {
+        cleaned.reserveUSD = cleanNumericString(pool.totalLiquidity)
+      }
+      if (pool.reserve0) {
+        cleaned.reserve0 = cleanNumericString(pool.reserve0)
+      }
+      if (pool.reserve1) {
+        cleaned.reserve1 = cleanNumericString(pool.reserve1)
+      }
+      if (pool.totalSupply) {
+        cleaned.totalSupply = cleanNumericString(pool.totalSupply)
+      }
+
+      // Volume and fees
+      if (pool.volumeUSD) {
+        // Handle both string format (from subgraph) and object format (from localPools.json)
+        if (
+          typeof pool.volumeUSD === 'object' &&
+          pool.volumeUSD !== null &&
+          'value' in pool.volumeUSD &&
+          pool.volumeUSD.value !== undefined
+        ) {
           // Object format: { value: number, currency: string }
           cleaned.volumeUSD = cleanNumericString(pool.volumeUSD.value)
         } else {
@@ -783,31 +990,56 @@ export type TransactionDataInput = Partial<LocalTransactionDataSource> & {
   sender?: string | null | undefined
   protocolVersion?: 'V2' | 'V3' | 'V4' | string | null | undefined
   version?: 'V2' | 'V3' | 'V4' | string | null | undefined
-  type?: 'SWAP' | 'ADD' | 'REMOVE' | 'MINT' | 'BURN' | 'SEND' | 'TRANSFER' | string | null | undefined
+  type?:
+    | 'SWAP'
+    | 'ADD'
+    | 'REMOVE'
+    | 'MINT'
+    | 'BURN'
+    | 'SEND'
+    | 'TRANSFER'
+    | string
+    | null
+    | undefined
   timestamp?: number | string | null | undefined
-  transaction?: {
-    id?: string | null | undefined
-    timestamp?: number | string | null | undefined
-  } | null | undefined
-  usdValue?: {
-    value?: string | number | null | undefined
-    currency?: string | null | undefined
-  } | null | undefined
+  transaction?:
+    | {
+        id?: string | null | undefined
+        timestamp?: number | string | null | undefined
+      }
+    | null
+    | undefined
+  usdValue?:
+    | {
+        value?: string | number | null | undefined
+        currency?: string | null | undefined
+      }
+    | null
+    | undefined
   amountUSD?: string | number | null | undefined
-  amountInUSD?: {
-    value?: string | number | null | undefined
-  } | null | undefined
-  amountOutUSD?: {
-    value?: string | number | null | undefined
-  } | null | undefined
-  token0?: LocalTokenDataSource | null | undefined
-  token1?: LocalTokenDataSource | null | undefined
-  tokenIn?: LocalTokenDataSource | null | undefined
-  tokenOut?: LocalTokenDataSource | null | undefined
-  pool?: {
-    token0?: LocalTokenDataSource | null | undefined
-    token1?: LocalTokenDataSource | null | undefined
-  } | null | undefined
+  amountInUSD?:
+    | {
+        value?: string | number | null | undefined
+      }
+    | null
+    | undefined
+  amountOutUSD?:
+    | {
+        value?: string | number | null | undefined
+      }
+    | null
+    | undefined
+  token0?: LocalTokenDataSource | LocalTransactionDataSource['token0'] | null | undefined
+  token1?: LocalTokenDataSource | LocalTransactionDataSource['token1'] | null | undefined
+  tokenIn?: LocalTokenDataSource | LocalTransactionDataSource['tokenIn'] | null | undefined
+  tokenOut?: LocalTokenDataSource | LocalTransactionDataSource['tokenOut'] | null | undefined
+  pool?:
+    | {
+        token0?: LocalTokenDataSource | LocalTransactionDataSource['token0'] | null | undefined
+        token1?: LocalTokenDataSource | LocalTransactionDataSource['token1'] | null | undefined
+      }
+    | null
+    | undefined
   token0Quantity?: string | number | null | undefined
   token1Quantity?: string | number | null | undefined
   amount0?: string | number | null | undefined
@@ -819,7 +1051,10 @@ export type TransactionDataInput = Partial<LocalTransactionDataSource> & {
 /**
  * Clean transaction data
  */
-export function cleanTransactionData(transaction: TransactionDataInput, chain: Chain): CleanedTransactionData | null {
+export function cleanTransactionData(
+  transaction: TransactionDataInput,
+  chain: Chain,
+): CleanedTransactionData | null {
   if (!transaction || typeof transaction !== 'object') {
     return null
   }
@@ -854,12 +1089,20 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     const rawType = (transaction.type || '').toUpperCase()
 
     // Check if this is a pool transaction (has token0/token1 or tokenIn/tokenOut)
-    const hasPoolData = !!(transaction.token0 || transaction.token1 || transaction.tokenIn || transaction.tokenOut)
+    const hasPoolData = !!(
+      transaction.token0 ||
+      transaction.token1 ||
+      transaction.tokenIn ||
+      transaction.tokenOut
+    )
 
     // Only process transactions that have pool-related data
     if (!hasPoolData) {
       // Not a pool transaction, filter it out
-      getLogger().debug('Filtering out non-pool transaction (no pool data)', { type: rawType, id: transaction.id })
+      getLogger().debug('Filtering out non-pool transaction (no pool data)', {
+        type: rawType,
+        id: transaction.id,
+      })
       return null
     }
 
@@ -870,8 +1113,12 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     // - REMOVE: both quantities negative (removing liquidity)
     const inferTypeFromQuantities = (): PoolTransactionType | null => {
       // Get quantities from various possible field names
-      const qty0Str = String(transaction.token0Quantity || transaction.amount0 || transaction.amountIn || '0')
-      const qty1Str = String(transaction.token1Quantity || transaction.amount1 || transaction.amountOut || '0')
+      const qty0Str = String(
+        transaction.token0Quantity || transaction.amount0 || transaction.amountIn || '0',
+      )
+      const qty1Str = String(
+        transaction.token1Quantity || transaction.amount1 || transaction.amountOut || '0',
+      )
 
       const qty0 = parseFloat(qty0Str)
       const qty1 = parseFloat(qty1Str)
@@ -939,7 +1186,8 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
           inferredType,
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          token1Quantity:
+            transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
         })
       }
     } else if (rawType === 'ADD' || rawType === PoolTransactionType.Add) {
@@ -952,7 +1200,8 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
           inferredType,
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          token1Quantity:
+            transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
         })
       }
     } else if (rawType === 'REMOVE' || rawType === PoolTransactionType.Remove) {
@@ -965,7 +1214,8 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
           inferredType,
           id: transaction.id,
           token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          token1Quantity:
+            transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
         })
       }
     } else if (rawType === 'MINT') {
@@ -989,11 +1239,16 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        getLogger().warn('Cannot determine transaction type for SEND/TRANSFER (invalid quantities)', {
-          id: transaction.id,
-          token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
-        })
+        getLogger().warn(
+          'Cannot determine transaction type for SEND/TRANSFER (invalid quantities)',
+          {
+            id: transaction.id,
+            token0Quantity:
+              transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
+            token1Quantity:
+              transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          },
+        )
         return null
       }
     } else if (rawType === '') {
@@ -1007,11 +1262,16 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        getLogger().warn('Cannot determine transaction type (no type specified and invalid quantities)', {
-          id: transaction.id,
-          token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
-        })
+        getLogger().warn(
+          'Cannot determine transaction type (no type specified and invalid quantities)',
+          {
+            id: transaction.id,
+            token0Quantity:
+              transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
+            token1Quantity:
+              transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          },
+        )
         return null
       }
     } else {
@@ -1026,19 +1286,28 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
         })
       } else {
         // Cannot determine type from quantities - filter out invalid transaction
-        getLogger().warn('Cannot determine transaction type for unknown type (invalid quantities)', {
-          originalType: rawType,
-          id: transaction.id,
-          token0Quantity: transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
-          token1Quantity: transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
-        })
+        getLogger().warn(
+          'Cannot determine transaction type for unknown type (invalid quantities)',
+          {
+            originalType: rawType,
+            id: transaction.id,
+            token0Quantity:
+              transaction.token0Quantity || transaction.amount0 || transaction.amountIn,
+            token1Quantity:
+              transaction.token1Quantity || transaction.amount1 || transaction.amountOut,
+          },
+        )
         return null
       }
     }
 
     // Final validation: transactionType must be one of the valid enum values
     // This ensures we never return a transaction with an invalid type
-    if (transactionType !== PoolTransactionType.Swap && transactionType !== PoolTransactionType.Add && transactionType !== PoolTransactionType.Remove) {
+    if (
+      transactionType !== PoolTransactionType.Swap &&
+      transactionType !== PoolTransactionType.Add &&
+      transactionType !== PoolTransactionType.Remove
+    ) {
       getLogger().warn('Transaction type validation failed - invalid type', {
         id: transaction.id,
         transactionType,
@@ -1049,7 +1318,9 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
 
     // ✅ 构建符合 GraphQL schema 的 PoolTransaction 对象
     // Note: transactionType is validated above and will not be null at this point
-    const cleanedTimestamp = cleanTimestamp(transaction.timestamp || transaction.transaction?.timestamp)
+    const cleanedTimestamp = cleanTimestamp(
+      transaction.timestamp || transaction.transaction?.timestamp,
+    )
     if (cleanedTimestamp === null) {
       getLogger().warn('Transaction data missing required timestamp field', { transaction, chain })
       return null
@@ -1063,13 +1334,10 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
       hash: transaction.hash || transaction.transaction?.id || transaction.id || '',
       timestamp: cleanedTimestamp,
       // Account field: support multiple field names (account, from, origin, sender)
-      account: cleanString(
-        transaction.account ||
-        transaction.from ||
-        transaction.origin ||
-        transaction.sender ||
-        ''
-      ) || '',
+      account:
+        cleanString(
+          transaction.account || transaction.from || transaction.origin || transaction.sender || '',
+        ) || '',
     }
 
     // USD value - support multiple formats
@@ -1105,22 +1373,40 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
     // Convert token data to TokenReference format for cleanTokenData
     const token0Ref: TokenReferenceDataSource | null = token0Data
       ? {
-          id: (token0Data as LocalTokenDataSource).id || (token0Data as LocalTokenDataSource).address || '',
+          id:
+            (token0Data as LocalTokenDataSource).id ||
+            (token0Data as LocalTokenDataSource).address ||
+            '',
           address: (token0Data as LocalTokenDataSource).address || '',
-          chain: (token0Data as LocalTokenDataSource).chain || chain,
+          chain: tokenReferenceChain(
+            (token0Data as LocalTokenDataSource).chain,
+            (token0Data as LocalTokenDataSource).chainId,
+            chain,
+          ),
         }
       : null
 
     const token1Ref: TokenReferenceDataSource | null = token1Data
       ? {
-          id: (token1Data as LocalTokenDataSource).id || (token1Data as LocalTokenDataSource).address || '',
+          id:
+            (token1Data as LocalTokenDataSource).id ||
+            (token1Data as LocalTokenDataSource).address ||
+            '',
           address: (token1Data as LocalTokenDataSource).address || '',
-          chain: (token1Data as LocalTokenDataSource).chain || chain,
+          chain: tokenReferenceChain(
+            (token1Data as LocalTokenDataSource).chain,
+            (token1Data as LocalTokenDataSource).chainId,
+            chain,
+          ),
         }
       : null
 
-    const cleanedToken0 = token0Ref ? cleanTokenData(token0Data as LocalTokenDataSource, chain, token0Ref) : null
-    const cleanedToken1 = token1Ref ? cleanTokenData(token1Data as LocalTokenDataSource, chain, token1Ref) : null
+    const cleanedToken0 = token0Ref
+      ? cleanTokenData(token0Data as LocalTokenDataSource, chain, token0Ref)
+      : null
+    const cleanedToken1 = token1Ref
+      ? cleanTokenData(token1Data as LocalTokenDataSource, chain, token1Ref)
+      : null
 
     // Assign tokens (will be validated below for non-null)
     // GraphQL schema requires Token (non-nullable), so we use undefined instead of null
@@ -1129,16 +1415,27 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
 
     // Token quantities - support multiple formats
     // Priority: token0Quantity/token1Quantity > amount0/amount1 > amountIn/amountOut
-    cleaned.token0Quantity = cleanNumericString(
-      transaction.token0Quantity || transaction.amount0 || transaction.amountIn || '0'
-    ) ?? '0'
+    cleaned.token0Quantity =
+      cleanNumericString(
+        transaction.token0Quantity || transaction.amount0 || transaction.amountIn || '0',
+      ) ?? '0'
 
-    cleaned.token1Quantity = cleanNumericString(
-      transaction.token1Quantity || transaction.amount1 || transaction.amountOut || '0'
-    ) ?? '0'
+    cleaned.token1Quantity =
+      cleanNumericString(
+        transaction.token1Quantity || transaction.amount1 || transaction.amountOut || '0',
+      ) ?? '0'
 
     // Validate required fields - token0 and token1 are required (non-nullable in GraphQL schema)
-    if (!cleaned.id || !cleaned.hash || cleaned.timestamp === null || !cleaned.token0 || !cleaned.token1 || !cleaned.usdValue || !cleaned.token0Quantity || !cleaned.token1Quantity) {
+    if (
+      !cleaned.id ||
+      !cleaned.hash ||
+      cleaned.timestamp === null ||
+      !cleaned.token0 ||
+      !cleaned.token1 ||
+      !cleaned.usdValue ||
+      !cleaned.token0Quantity ||
+      !cleaned.token1Quantity
+    ) {
       getLogger().warn('Transaction data missing required fields', {
         transaction,
         chain,
@@ -1151,7 +1448,7 @@ export function cleanTransactionData(transaction: TransactionDataInput, chain: C
           usdValue: !cleaned.usdValue,
           token0Quantity: !cleaned.token0Quantity,
           token1Quantity: !cleaned.token1Quantity,
-        }
+        },
       })
       return null
     }
@@ -1211,7 +1508,16 @@ export function cleanString(value: Maybe<string>, maxLength = 1000): Nullable<st
 /**
  * Extract numeric value from Amount type or primitive
  */
-function extractNumericValue(value: string | number | bigint | Amount | { value?: string | number; currency?: string } | null | undefined): string | number | bigint | null | undefined {
+function extractNumericValue(
+  value:
+    | string
+    | number
+    | bigint
+    | Amount
+    | { value?: string | number; currency?: string }
+    | null
+    | undefined,
+): string | number | bigint | null | undefined {
   if (value === null || value === undefined) {
     return null
   }
@@ -1237,7 +1543,16 @@ function extractNumericValue(value: string | number | bigint | Amount | { value?
 /**
  * Clean numeric string (BigInt, number, string, or Amount to string)
  */
-export function cleanNumericString(value: string | number | bigint | Amount | { value?: string | number; currency?: string } | null | undefined): string | null {
+export function cleanNumericString(
+  value:
+    | string
+    | number
+    | bigint
+    | Amount
+    | { value?: string | number; currency?: string }
+    | null
+    | undefined,
+): string | null {
   const extractedValue = extractNumericValue(value)
   if (extractedValue === null || extractedValue === undefined) {
     return null
@@ -1274,7 +1589,10 @@ export function cleanNumericString(value: string | number | bigint | Amount | { 
 /**
  * Clean integer value
  */
-export function cleanInteger(value: string | number | bigint | null | undefined, defaultValue = 0): number {
+export function cleanInteger(
+  value: string | number | bigint | null | undefined,
+  defaultValue = 0,
+): number {
   if (value === null || value === undefined) {
     return defaultValue
   }
@@ -1367,7 +1685,10 @@ export function safeParseFloat(value: string | number | null | undefined): numbe
  * Safely parse a float value with a default fallback, ensuring the result is never NaN
  * This prevents GraphQL Float type errors for required Float fields
  */
-export function safeParseFloatWithDefault(value: string | number | null | undefined, defaultValue: number = 0): number {
+export function safeParseFloatWithDefault(
+  value: string | number | null | undefined,
+  defaultValue: number = 0,
+): number {
   const parsed = safeParseFloat(value)
   if (parsed === null) {
     // Ensure defaultValue is also valid
@@ -1441,12 +1762,15 @@ export function removeNullValues<T extends Record<string, unknown>>(obj: T): Par
 /**
  * Clean array of items, filtering out null/invalid values
  */
-export function cleanArray<T>(items: unknown[] | null | undefined, cleaner: (item: unknown) => T | null): T[] {
+export function cleanArray<TIn, TOut>(
+  items: TIn[] | null | undefined,
+  cleaner: (item: TIn) => TOut | null,
+): TOut[] {
   if (!Array.isArray(items)) {
     return []
   }
 
-  const cleaned: T[] = []
+  const cleaned: TOut[] = []
   for (const item of items) {
     try {
       const cleanedItem = cleaner(item)
@@ -1478,106 +1802,139 @@ export function cleanArray<T>(items: unknown[] | null | undefined, cleaner: (ite
  * - token1: Token! (with id, address, symbol, chain, decimals)
  * - token0Quantity, token1Quantity, usdValue, type
  */
-export function validateTransactionCache(tx: Partial<ResolversParentTypes['PoolTransaction']> & Record<string, unknown>): boolean {
+export function validateTransactionCache(tx: unknown): boolean {
   // Quick type check
   if (!tx || typeof tx !== 'object') {
     return false
   }
 
+  const row = tx as Partial<ResolversParentTypes['PoolTransaction']> & {
+    token0?: {
+      id?: string
+      address?: string
+      symbol?: string
+      chain?: string
+      decimals?: number
+    } | null
+    token1?: {
+      id?: string
+      address?: string
+      symbol?: string
+      chain?: string
+      decimals?: number
+    } | null
+  }
+
   // Check all non-nullable fields from PoolTransaction schema
-  if (!tx.id || typeof tx.id !== 'string') {
+  if (!row.id || typeof row.id !== 'string') {
     return false
   }
 
-  if (!tx.chain || typeof tx.chain !== 'string') {
+  if (!row.chain || typeof row.chain !== 'string') {
     return false
   }
 
-  if (!tx.protocolVersion || typeof tx.protocolVersion !== 'string') {
+  if (!row.protocolVersion || typeof row.protocolVersion !== 'string') {
     return false
   }
 
-  if (tx.timestamp === null || tx.timestamp === undefined || typeof tx.timestamp !== 'number') {
+  if (row.timestamp === null || row.timestamp === undefined || typeof row.timestamp !== 'number') {
     return false
   }
 
-  if (!tx.hash || typeof tx.hash !== 'string') {
+  if (!row.hash || typeof row.hash !== 'string') {
     return false
   }
 
-  if (!tx.account || typeof tx.account !== 'string') {
+  if (!row.account || typeof row.account !== 'string') {
     return false
   }
 
   // Check token0 and token1 (required non-nullable fields)
-  if (!('token0' in tx) || !tx.token0 || typeof tx.token0 !== 'object') {
+  if (!('token0' in row) || !row.token0 || typeof row.token0 !== 'object') {
     return false
   }
 
-  if (!('token1' in tx) || !tx.token1 || typeof tx.token1 !== 'object') {
+  if (!('token1' in row) || !row.token1 || typeof row.token1 !== 'object') {
     return false
   }
 
   // Validate token0 structure (matching TransactionToken fragment requirements)
   // Required: id, address, symbol, chain, decimals
-  if (!tx.token0.id && !tx.token0.address) {
+  if (!row.token0.id && !row.token0.address) {
     return false
   }
 
-  if (!tx.token0.symbol || typeof tx.token0.symbol !== 'string') {
+  if (!row.token0.symbol || typeof row.token0.symbol !== 'string') {
     return false
   }
 
-  if (!tx.token0.chain || typeof tx.token0.chain !== 'string') {
+  if (!row.token0.chain || typeof row.token0.chain !== 'string') {
     return false
   }
 
-  if (tx.token0.decimals === null || tx.token0.decimals === undefined || typeof tx.token0.decimals !== 'number') {
+  if (
+    row.token0.decimals === null ||
+    row.token0.decimals === undefined ||
+    typeof row.token0.decimals !== 'number'
+  ) {
     return false
   }
 
   // Validate token1 structure (matching TransactionToken fragment requirements)
-  if (!tx.token1.id && !tx.token1.address) {
+  if (!row.token1.id && !row.token1.address) {
     return false
   }
 
-  if (!tx.token1.symbol || typeof tx.token1.symbol !== 'string') {
+  if (!row.token1.symbol || typeof row.token1.symbol !== 'string') {
     return false
   }
 
-  if (!tx.token1.chain || typeof tx.token1.chain !== 'string') {
+  if (!row.token1.chain || typeof row.token1.chain !== 'string') {
     return false
   }
 
-  if (tx.token1.decimals === null || tx.token1.decimals === undefined || typeof tx.token1.decimals !== 'number') {
+  if (
+    row.token1.decimals === null ||
+    row.token1.decimals === undefined ||
+    typeof row.token1.decimals !== 'number'
+  ) {
     return false
   }
 
   // Check quantity fields (required by schema)
-  if (!tx.token0Quantity || typeof tx.token0Quantity !== 'string') {
+  if (!row.token0Quantity || typeof row.token0Quantity !== 'string') {
     return false
   }
 
-  if (!tx.token1Quantity || typeof tx.token1Quantity !== 'string') {
+  if (!row.token1Quantity || typeof row.token1Quantity !== 'string') {
     return false
   }
 
   // Check usdValue (required non-nullable Amount type)
-  if (!tx.usdValue || typeof tx.usdValue !== 'object') {
+  if (!row.usdValue || typeof row.usdValue !== 'object') {
     return false
   }
 
-  if (!tx.usdValue.value || (typeof tx.usdValue.value !== 'string' && typeof tx.usdValue.value !== 'number')) {
+  if (
+    !row.usdValue.value ||
+    (typeof row.usdValue.value !== 'string' && typeof row.usdValue.value !== 'number')
+  ) {
     return false
   }
 
   // Check type (required PoolTransactionType enum)
-  if (!tx.type || typeof tx.type !== 'string') {
+  if (!row.type || typeof row.type !== 'string') {
     return false
   }
 
   const validTypes = ['SWAP', 'ADD', 'REMOVE']
-  if (!validTypes.includes(tx.type)) {
+  if (!validTypes.includes(row.type)) {
+    return false
+  }
+
+  // Token.chain must be GraphQL Chain enum (reject chainId strings like "1")
+  if (!isGraphqlChainEnumValue(row.token0.chain) || !isGraphqlChainEnumValue(row.token1.chain)) {
     return false
   }
 
@@ -1665,14 +2022,17 @@ export async function convertLocalPoolToV4Pool(
     // If still no valid poolId, return null
     if (!poolId) {
       // ✅ 记录详细的错误信息，但使用 debug 级别（因为可能是数据源问题，不是代码错误）
-      getLogger().debug('convertLocalPoolToV4Pool: Missing or invalid poolId for V4 pool, skipping conversion', {
-        id: pool.id,
-        poolId: pool.poolId,
-        address: pool.address,
-        protocolVersion: pool.protocolVersion,
-        chain: pool.chain,
-        note: 'V4 pools require a valid 64-character poolId (0x + 62 hex). This pool will be skipped.',
-      })
+      getLogger().debug(
+        'convertLocalPoolToV4Pool: Missing or invalid poolId for V4 pool, skipping conversion',
+        {
+          id: pool.id,
+          poolId: pool.poolId,
+          address: pool.address,
+          protocolVersion: pool.protocolVersion,
+          chain: pool.chain,
+          note: 'V4 pools require a valid 64-character poolId (0x + 62 hex). This pool will be skipped.',
+        },
+      )
       return null
     }
 
@@ -1695,35 +2055,48 @@ export async function convertLocalPoolToV4Pool(
       let hookAddressRaw = pool.hook.address
 
       // ✅ 数据源兼容：若仅有 hook.id（格式 0x<62hex>:hook），从 id 推导 address（V4 中常用 poolId 作 hook 标识）
-      if (!hookAddressRaw || typeof hookAddressRaw !== 'string' || hookAddressRaw.trim().length === 0) {
+      if (
+        !hookAddressRaw ||
+        typeof hookAddressRaw !== 'string' ||
+        hookAddressRaw.trim().length === 0
+      ) {
         const idTrimmed = typeof hookId === 'string' ? hookId.trim() : ''
         const match = idTrimmed.match(/^(0x[a-f0-9]{62}):hook$/i)
         if (match) {
           hookAddressRaw = match[1]
           if (process.env.VERBOSE_LOGS === 'true') {
-            getLogger().debug('convertLocalPoolToV4Pool: derived hook.address from hook.id (data source had only id)', {
-              poolId,
-              hookId: idTrimmed,
-              derivedAddress: hookAddressRaw,
-            })
+            getLogger().debug(
+              'convertLocalPoolToV4Pool: derived hook.address from hook.id (data source had only id)',
+              {
+                poolId,
+                hookId: idTrimmed,
+                derivedAddress: hookAddressRaw,
+              },
+            )
           }
         }
       }
 
       // ✅ 验证 hook.id 和 hook.address（或推导的 address）都存在且有效
       if (!hookId || typeof hookId !== 'string' || hookId.trim().length === 0) {
-        getLogger().debug('convertLocalPoolToV4Pool: hook missing required id field, setting hook to null', {
-          poolId,
-          hook: pool.hook,
-          note: 'GraphQL schema allows hook to be null',
-        })
+        getLogger().debug(
+          'convertLocalPoolToV4Pool: hook missing required id field, setting hook to null',
+          {
+            poolId,
+            hook: pool.hook,
+            note: 'GraphQL schema allows hook to be null',
+          },
+        )
         hook = null
       } else if (!hookAddressRaw || hookAddressRaw.trim().length === 0) {
-        getLogger().debug('convertLocalPoolToV4Pool: hook missing required address field, setting hook to null', {
-          poolId,
-          hook: pool.hook,
-          note: 'GraphQL schema allows hook to be null',
-        })
+        getLogger().debug(
+          'convertLocalPoolToV4Pool: hook missing required address field, setting hook to null',
+          {
+            poolId,
+            hook: pool.hook,
+            note: 'GraphQL schema allows hook to be null',
+          },
+        )
         hook = null
       } else {
         // ✅ 验证 hook.address 是有效的地址（根据链类型）
@@ -1737,7 +2110,11 @@ export async function convertLocalPoolToV4Pool(
             if (!AddressValidator.isValid(trimmedAddress, chainForValidation)) {
               throw new Error(`Invalid Solana address format: ${trimmedAddress}`)
             }
-            normalizedAddress = await AddressValidator.validateForChain(trimmedAddress, chainForValidation, 'hook.address')
+            normalizedAddress = await AddressValidator.validateForChain(
+              trimmedAddress,
+              chainForValidation,
+              'hook.address',
+            )
           } else {
             // EVM：支持 42 字符（0x+40 hex）、62/64/66 字符（V4 pool ID：62 hex 无前缀 或 0x+62 hex）
             const addressLength = trimmedAddress.length
@@ -1745,11 +2122,14 @@ export async function convertLocalPoolToV4Pool(
             if (addressLength === 42) {
               const currencyHook = currencyFromChainAndAddress(chainForValidation, trimmedAddress)
               if (currencyHook !== null && isNativeCurrency(currencyHook)) {
-                getLogger().warn('convertLocalPoolToV4Pool: hook.address is a native token address (unexpected)', {
-                  poolId,
-                  hookAddress: trimmedAddress,
-                  chain: chainForValidation,
-                })
+                getLogger().warn(
+                  'convertLocalPoolToV4Pool: hook.address is a native token address (unexpected)',
+                  {
+                    poolId,
+                    hookAddress: trimmedAddress,
+                    chain: chainForValidation,
+                  },
+                )
               }
               normalizedAddress = AddressValidator.validate(trimmedAddress, 'hook.address')
             } else if (addressLength === 62 && /^[a-f0-9]{62}$/i.test(trimmedAddress)) {
@@ -1769,18 +2149,23 @@ export async function convertLocalPoolToV4Pool(
                 throw new Error(`Invalid V4 pool ID format for hook.address: ${trimmedAddress}`)
               }
               if (process.env.VERBOSE_LOGS === 'true') {
-                getLogger().debug('convertLocalPoolToV4Pool: hook.address is V4 pool ID format, accepting as valid', {
-                  poolId,
-                  hookAddress: trimmedAddress,
-                  normalizedAddress,
-                  chain: chainForValidation,
-                })
+                getLogger().debug(
+                  'convertLocalPoolToV4Pool: hook.address is V4 pool ID format, accepting as valid',
+                  {
+                    poolId,
+                    hookAddress: trimmedAddress,
+                    normalizedAddress,
+                    chain: chainForValidation,
+                  },
+                )
               }
             } else if (addressLength === 66 && /^0x[a-f0-9]{64}$/i.test(trimmedAddress)) {
               // 66 字符 = 0x+64 hex（完整 bytes32 / V4 poolId，数据源常见）
               normalizedAddress = trimmedAddress.toLowerCase()
             } else {
-              throw new Error(`Invalid hook.address length: ${addressLength} (expected 42, 62, 64, or 66 characters)`)
+              throw new Error(
+                `Invalid hook.address length: ${addressLength} (expected 42, 62, 64, or 66 characters)`,
+              )
             }
           }
 
@@ -1796,28 +2181,35 @@ export async function convertLocalPoolToV4Pool(
           // ✅ 仅在详细日志模式下输出，减少日志噪音（这是正常的数据清理行为）
           const errMsg = error instanceof Error ? error.message : String(error)
           if (process.env.VERBOSE_LOGS === 'true') {
-            getLogger().debug(`convertLocalPoolToV4Pool: hook.address is not a valid address, setting hook to null: ${errMsg}`, {
-              poolId,
-              hookAddress: hookAddressRaw,
-              hook: pool.hook,
-              chain: pool.chain,
-              error: errMsg,
-              note: pool.chain && AddressValidator.isSolana(pool.chain)
-                ? 'hook.address must be a valid Solana address (Base58, 32-44 chars). Setting hook to null.'
-                : 'hook.address must be a valid 42-char Ethereum address or 62/64/66-char V4 pool ID. Setting hook to null.',
-            })
+            getLogger().debug(
+              `convertLocalPoolToV4Pool: hook.address is not a valid address, setting hook to null: ${errMsg}`,
+              {
+                poolId,
+                hookAddress: hookAddressRaw,
+                hook: pool.hook,
+                chain: pool.chain,
+                error: errMsg,
+                note:
+                  pool.chain && AddressValidator.isSolana(pool.chain)
+                    ? 'hook.address must be a valid Solana address (Base58, 32-44 chars). Setting hook to null.'
+                    : 'hook.address must be a valid 42-char Ethereum address or 62/64/66-char V4 pool ID. Setting hook to null.',
+              },
+            )
           }
           hook = null
         }
       }
     } else {
       // 无效的 hook 格式
-      getLogger().error('convertLocalPoolToV4Pool: Invalid hook format (must be V4PoolHookDataSource object or null)', {
-        poolId,
-        hook: pool.hook,
-        hookType: typeof pool.hook,
-        note: 'hook must be an object with id and address fields (V4PoolHookDataSource) or null',
-      })
+      getLogger().error(
+        'convertLocalPoolToV4Pool: Invalid hook format (must be V4PoolHookDataSource object or null)',
+        {
+          poolId,
+          hook: pool.hook,
+          hookType: typeof pool.hook,
+          note: 'hook must be an object with id and address fields (V4PoolHookDataSource) or null',
+        },
+      )
       return null
     }
 
@@ -1831,11 +2223,18 @@ export async function convertLocalPoolToV4Pool(
         rewardsCampaign = null
       } else if (pool.rewardsCampaign && typeof pool.rewardsCampaign === 'object') {
         // 必须确保必需字段存在（id, boostedApr）
-        if (!pool.rewardsCampaign.id || pool.rewardsCampaign.boostedApr === undefined || pool.rewardsCampaign.boostedApr === null) {
-          getLogger().error('convertLocalPoolToV4Pool: rewardsCampaign missing required fields (id or boostedApr)', {
-            poolId,
-            rewardsCampaign: pool.rewardsCampaign,
-          })
+        if (
+          !pool.rewardsCampaign.id ||
+          pool.rewardsCampaign.boostedApr === undefined ||
+          pool.rewardsCampaign.boostedApr === null
+        ) {
+          getLogger().error(
+            'convertLocalPoolToV4Pool: rewardsCampaign missing required fields (id or boostedApr)',
+            {
+              poolId,
+              rewardsCampaign: pool.rewardsCampaign,
+            },
+          )
           return null
         }
         rewardsCampaign = {
@@ -1949,9 +2348,10 @@ export async function convertLocalPoolToV4Pool(
     if (pool.totalLiquidity) {
       if (typeof pool.totalLiquidity === 'object' && 'value' in pool.totalLiquidity) {
         // 已经是 Amount 格式
-        const value = typeof pool.totalLiquidity.value === 'number'
-          ? pool.totalLiquidity.value
-          : safeParseFloat(pool.totalLiquidity.value)
+        const value =
+          typeof pool.totalLiquidity.value === 'number'
+            ? pool.totalLiquidity.value
+            : safeParseFloat(pool.totalLiquidity.value)
         if (value === null) {
           getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidity.value format', {
             poolId,
@@ -1990,9 +2390,10 @@ export async function convertLocalPoolToV4Pool(
       }
     } else if (pool.totalLiquidityAmount) {
       // 使用 totalLiquidityAmount（如果存在）
-      const value = typeof pool.totalLiquidityAmount.value === 'number'
-        ? pool.totalLiquidityAmount.value
-        : safeParseFloat(pool.totalLiquidityAmount.value)
+      const value =
+        typeof pool.totalLiquidityAmount.value === 'number'
+          ? pool.totalLiquidityAmount.value
+          : safeParseFloat(pool.totalLiquidityAmount.value)
       if (value === null) {
         getLogger().error('convertLocalPoolToV4Pool: Invalid totalLiquidityAmount.value format', {
           poolId,
@@ -2104,7 +2505,7 @@ export async function convertLocalPoolToV4Pool(
  */
 export function normalizeReserveUSD(
   reserveUSD: Amount | string | number | null | undefined,
-  pairId: string
+  pairId: string,
 ): ResolversParentTypes['Amount'] | undefined {
   if (reserveUSD === null || reserveUSD === undefined) {
     return undefined
@@ -2145,12 +2546,17 @@ export function normalizeReserveUSD(
  * @param orderBy - PoolTransactionSortableField (optional, default: TIMESTAMP)
  * @param asc - Sort ascending (default: false = desc)
  */
-export function sortPoolTransactionsByField<T extends { usdValue?: { value?: unknown }; token0Quantity?: string | number; token1Quantity?: string | number; timestamp?: number }>(
-  txs: T[],
-  orderBy?: string | null,
-  asc?: boolean | null
-): T[] {
-  if (!txs.length || !orderBy) {return txs}
+export function sortPoolTransactionsByField<
+  T extends {
+    usdValue?: { value?: unknown }
+    token0Quantity?: string | number
+    token1Quantity?: string | number
+    timestamp?: number
+  },
+>(txs: T[], orderBy?: string | null, asc?: boolean | null): T[] {
+  if (!txs.length || !orderBy) {
+    return txs
+  }
   const mult = asc === true ? 1 : -1
   return [...txs].sort((a, b) => {
     let va: number
@@ -2178,4 +2584,3 @@ export function sortPoolTransactionsByField<T extends { usdValue?: { value?: unk
     return mult * (diff > 0 ? 1 : diff < 0 ? -1 : 0)
   })
 }
-

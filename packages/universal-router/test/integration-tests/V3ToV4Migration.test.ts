@@ -1,40 +1,48 @@
 import type { Contract } from '@ethersproject/contracts'
-import { expect } from './shared/expect'
+import { ADDRESS_ZERO, FeeAmount } from '@laotl5342/v3-sdk'
+import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber } from 'ethers'
-import { UniversalRouter, INonfungiblePositionManager, PositionManager } from '../../typechain'
-import { abi as TOKEN_ABI } from '../../artifacts/solmate/src/tokens/ERC20.sol/ERC20.json'
-import { resetFork, WETH, DAI, USDC, V3_NFT_POSITION_MANAGER } from './shared/mainnetForkHelpers'
-import { abi as POOL_MANAGER_ABI } from '../../artifacts/@uniswap/v4-core/src/PoolManager.sol/PoolManager.json'
+import hre, { ethers } from 'hardhat'
+import { INonfungiblePositionManager, PositionManager, UniversalRouter } from '../typechain'
+import { POOL_MANAGER_ABI } from './shared/abis'
 import {
-  ZERO_ADDRESS,
   ALICE_ADDRESS,
+  CONTRACT_BALANCE,
   MAX_UINT,
   MAX_UINT128,
   OPEN_DELTA,
   SOURCE_ROUTER,
-  CONTRACT_BALANCE,
+  V3_USDC_WETH_TEST_TICK_LOWER,
+  V3_USDC_WETH_TEST_TICK_UPPER,
+  ZERO_ADDRESS,
 } from './shared/constants'
-import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import deployUniversalRouter from './shared/deployUniversalRouter'
-import { RoutePlanner, CommandType } from './shared/planner'
-import { V4Planner, Actions } from './shared/v4Planner'
-import hre from 'hardhat'
-import getPermitNFTSignature from './shared/getPermitNFTSignature'
-import getPermitV4Signature from './shared/getPermitV4Signature'
-import { ADDRESS_ZERO, FeeAmount } from '@uniswap/v3-sdk'
 import {
-  encodeERC721Permit,
-  encodeDecreaseLiquidity,
-  encodeCollect,
   encodeBurn,
-  encodeModifyLiquidities,
+  encodeCollect,
+  encodeDecreaseLiquidity,
+  encodeERC721Permit,
   encodeERC721PermitV4,
+  encodeModifyLiquidities,
 } from './shared/encodeCall'
 import { executeRouter } from './shared/executeRouter'
-import { USDC_WETH, ETH_USDC } from './shared/v4Helpers'
+import { expect } from './shared/expect'
+import getPermitNFTSignature from './shared/getPermitNFTSignature'
+import getPermitV4Signature from './shared/getPermitV4Signature'
+import { expandTo18DecimalsBN, expandTo6DecimalsBN } from './shared/helpers'
+import {
+  DAI,
+  resetFork,
+  seedMainnetTestBalances,
+  TOKEN_ABI,
+  USDC,
+  V3_NFT_POSITION_MANAGER,
+  WETH,
+} from './shared/mainnetForkHelpers'
 import { parseEvents } from './shared/parseEvents'
-const { ethers } = hre
+import { CommandType, RoutePlanner } from './shared/planner'
+import { ETH_USDC, USDC_WETH } from './shared/v4Helpers'
+import { Actions, V4Planner } from './shared/v4Planner'
 
 const poolManagerInterface = new ethers.utils.Interface(POOL_MANAGER_ABI)
 
@@ -74,10 +82,11 @@ describe('V3 to V4 Migration Tests:', () => {
     planner = new RoutePlanner()
     v4Planner = new V4Planner()
 
-    // alice gives bob some tokens
-    await daiContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100000))
-    await wethContract.connect(alice).transfer(bob.address, expandTo18DecimalsBN(100))
-    await usdcContract.connect(alice).transfer(bob.address, expandTo6DecimalsBN(100000))
+    await seedMainnetTestBalances(bob, {
+      dai: expandTo18DecimalsBN(100000),
+      weth: expandTo18DecimalsBN(100),
+      usdc: expandTo6DecimalsBN(100000),
+    })
   })
 
   describe('V3 Commands', () => {
@@ -94,8 +103,8 @@ describe('V3 to V4 Migration Tests:', () => {
         token0: USDC.address,
         token1: WETH.address,
         fee: FeeAmount.LOW,
-        tickLower: 0,
-        tickUpper: 194980,
+        tickLower: V3_USDC_WETH_TEST_TICK_LOWER,
+        tickUpper: V3_USDC_WETH_TEST_TICK_UPPER,
         amount0Desired: expandTo6DecimalsBN(2500),
         amount1Desired: expandTo18DecimalsBN(1),
         amount0Min: 0,
@@ -1320,8 +1329,8 @@ describe('V3 to V4 Migration Tests:', () => {
         token0: USDC.address,
         token1: WETH.address,
         fee: FeeAmount.LOW,
-        tickLower: 0,
-        tickUpper: 194980,
+        tickLower: V3_USDC_WETH_TEST_TICK_LOWER,
+        tickUpper: V3_USDC_WETH_TEST_TICK_UPPER,
         amount0Desired: expandTo6DecimalsBN(2500),
         amount1Desired: expandTo18DecimalsBN(1),
         amount0Min: 0,
@@ -1442,8 +1451,8 @@ describe('V3 to V4 Migration Tests:', () => {
         token0: USDC.address,
         token1: WETH.address,
         fee: FeeAmount.LOW,
-        tickLower: 0,
-        tickUpper: 194980,
+        tickLower: V3_USDC_WETH_TEST_TICK_LOWER,
+        tickUpper: V3_USDC_WETH_TEST_TICK_UPPER,
         amount0Desired: expandTo6DecimalsBN(2500),
         amount1Desired: expandTo18DecimalsBN(1),
         amount0Min: 0,
@@ -1535,8 +1544,8 @@ describe('V3 to V4 Migration Tests:', () => {
         token0: USDC.address,
         token1: WETH.address,
         fee: FeeAmount.LOW,
-        tickLower: 0,
-        tickUpper: 194980,
+        tickLower: V3_USDC_WETH_TEST_TICK_LOWER,
+        tickUpper: V3_USDC_WETH_TEST_TICK_UPPER,
         amount0Desired: expandTo6DecimalsBN(2500),
         amount1Desired: expandTo18DecimalsBN(1),
         amount0Min: 0,

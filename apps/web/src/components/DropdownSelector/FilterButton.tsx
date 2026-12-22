@@ -1,25 +1,20 @@
-import { styled, Text } from 'ui/src'
+import { Flex, styled } from 'ui/src'
 
-const FilterButton = styled(Text, {
-  display: 'flex',
-  flexDirection: 'row',
+const FilterButton = styled(Flex, {
+  row: true,
   height: '100%',
-  color: '$neutral1',
   backgroundColor: '$surface1',
   m: 0,
   p: '$spacing2',
   pr: 6,
   pl: 14,
   borderRadius: '$rounded12',
-  fontSize: '$medium',
-  lineHeight: 24,
-  fontWeight: '$book',
   borderWidth: 1,
   borderStyle: 'solid',
   borderColor: '$surface3',
-  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+  userSelect: 'none',
   hoverStyle: {
-    cursor: 'pointer',
     backgroundColor: '$surface2',
   },
   focusStyle: {

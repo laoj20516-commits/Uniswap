@@ -142,20 +142,29 @@ function _PoolOptionItem({
   const poolName = `${leftSymbol}/${rightSymbol}`
   const tvlText =
     tvlUSD !== undefined
-      ? formatNumberOrString({ value: tvlUSD, type: NumberType.FiatTokenStats, currencyCode: 'USD' })
+      ? formatNumberOrString({
+          value: tvlUSD,
+          type: NumberType.FiatTokenStats,
+          currencyCode: 'USD',
+        })
       : null
   const volumeText =
     volume24hUSD !== undefined
-      ? formatNumberOrString({ value: volume24hUSD, type: NumberType.FiatTokenStats, currencyCode: 'USD' })
+      ? formatNumberOrString({
+          value: volume24hUSD,
+          type: NumberType.FiatTokenStats,
+          currencyCode: 'USD',
+        })
       : null
-  const change24hText = liquidityChange24hPercent !== undefined ? formatPercent(liquidityChange24hPercent / 100) : null
+  const change24hText =
+    liquidityChange24hPercent !== undefined ? formatPercent(liquidityChange24hPercent / 100) : null
   const aprText = apr24hPercent !== undefined ? formatPercent(apr24hPercent / 100) : null
   const change24hTone =
     liquidityChange24hPercent === undefined
       ? NEUTRAL_24H_TONE
       : liquidityChange24hPercent < 0
-        ? NEGATIVE_24H_TONE
-        : POSITIVE_24H_TONE
+      ? NEGATIVE_24H_TONE
+      : POSITIVE_24H_TONE
 
   const optionItem = (
     <OptionItem
@@ -203,7 +212,11 @@ function _PoolOptionItem({
     />
   )
 
-  return <PoolOptionItemContextMenu poolInfo={{ poolId, chain: chainId }}>{optionItem}</PoolOptionItemContextMenu>
+  return (
+    <PoolOptionItemContextMenu poolInfo={{ poolId, chain: chainId }}>
+      {optionItem}
+    </PoolOptionItemContextMenu>
+  )
 }
 
 export const PoolOptionItem = memo(_PoolOptionItem)

@@ -1,4 +1,3 @@
-import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { PropsWithChildren, ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +7,7 @@ import { Warning } from 'uniswap/src/components/modals/WarningModal/types'
 import { TransactionFailureReason } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ExpectedFailureBanner } from 'uniswap/src/features/transactions/TransactionDetails/ExpectedFailureBanner'
 import { FeeOnTransferFeeGroup } from 'uniswap/src/features/transactions/TransactionDetails/FeeOnTransferFee'
@@ -60,7 +60,7 @@ interface TransactionDetailsProps {
   amountUserWillReceive?: CurrencyAmount<Currency>
 }
 
-// eslint-disable-next-line complexity
+ 
 export function TransactionDetails({
   banner,
   children,
@@ -131,16 +131,28 @@ export function TransactionDetails({
         <Flex gap="$spacing8" px="$spacing8">
           {showChildren && priceUXEnabled ? (
             <AnimatePresence>
-              <Flex animation="fast" exitStyle={{ opacity: 0 }} enterStyle={{ opacity: 0 }} gap="$spacing8">
+              <Flex
+                animation="fast"
+                exitStyle={{ opacity: 0 }}
+                enterStyle={{ opacity: 0 }}
+                gap="$spacing8"
+              >
                 {children}
               </Flex>
             </AnimatePresence>
           ) : null}
           {RateInfo}
           {feeOnTransferProps && <FeeOnTransferFeeGroup {...feeOnTransferProps} />}
-          {isSwap && isBridgeTrade && <EstimatedTime visibleIfLong={true} timeMs={estimatedBridgingTime} />}
+          {isSwap && isBridgeTrade && (
+            <EstimatedTime visibleIfLong={true} timeMs={estimatedBridgingTime} />
+          )}
           {isSwap && outputCurrency && (
-            <SwapFee currency={outputCurrency} loading={indicative} swapFee={swapFee} swapFeeUsd={swapFeeUsd} />
+            <SwapFee
+              currency={outputCurrency}
+              loading={indicative}
+              swapFee={swapFee}
+              swapFeeUsd={swapFeeUsd}
+            />
           )}
           <NetworkFee
             chainId={chainId}
@@ -153,13 +165,21 @@ export function TransactionDetails({
           {AccountDetails}
           {showChildren && !priceUXEnabled ? (
             <AnimatePresence>
-              <Flex animation="fast" exitStyle={{ opacity: 0 }} enterStyle={{ opacity: 0 }} gap="$spacing8">
+              <Flex
+                animation="fast"
+                exitStyle={{ opacity: 0 }}
+                enterStyle={{ opacity: 0 }}
+                gap="$spacing8"
+              >
                 {children}
               </Flex>
             </AnimatePresence>
           ) : null}
           {amountUserWillReceive && outputCurrency && priceUXEnabled && (
-            <UserReceiveAmount amountUserWillReceive={amountUserWillReceive} outputCurrency={outputCurrency} />
+            <UserReceiveAmount
+              amountUserWillReceive={amountUserWillReceive}
+              outputCurrency={outputCurrency}
+            />
           )}
         </Flex>
         {setTokenWarningChecked && tokenWarningProps && (

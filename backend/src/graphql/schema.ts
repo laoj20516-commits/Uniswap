@@ -13,8 +13,8 @@
  * transforming subgraph data to match the frontend requirements.
  */
 
-import { gql } from 'graphql-tag'
 import type { DocumentNode } from 'graphql'
+import { gql } from 'graphql-tag'
 
 export const typeDefs: DocumentNode = gql`
   """This directive allows results to be deferred during execution"""
@@ -111,7 +111,7 @@ enum ActivityType {
     ASTROCHAIN_SEPOLIA
     WORLDCHAIN
     X_LAYER
-    MONAD_TESTNET
+    MONAD
     ARBITRUM_SEPOLIA
     BASE_SEPOLIA
     SOLANA

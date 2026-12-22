@@ -6,7 +6,7 @@ describe('createSwapTxGasExecutionConfig', () => {
     const input = {
       v4SwapEnabled: true,
       activeGasStrategy: DEFAULT_GAS_STRATEGY,
-      shadowGasStrategies: [] as typeof DEFAULT_GAS_STRATEGY[],
+      shadowGasStrategies: [] as (typeof DEFAULT_GAS_STRATEGY)[],
       getCanBatchTransactions: (): boolean => true,
     }
     const result = createSwapTxGasExecutionConfig(input)

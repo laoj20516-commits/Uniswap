@@ -6,7 +6,10 @@ import { RotatableChevron } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { PresetAmountButton } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
 import { CurrencyLogo } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
-import { TokenSelectorModal, TokenSelectorVariation } from 'uniswap/src/components/TokenSelector/TokenSelector'
+import {
+  TokenSelectorModal,
+  TokenSelectorVariation,
+} from 'uniswap/src/components/TokenSelector/TokenSelector'
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
@@ -96,7 +99,12 @@ export function TokenSelectorPanel({
                 onSetPresetValue={onSetMax}
               />
             )}
-            <RotatableChevron color="$neutral3" direction="down" height={iconSizes.icon20} width={iconSizes.icon20} />
+            <RotatableChevron
+              color="$neutral3"
+              direction="down"
+              height={iconSizes.icon20}
+              width={iconSizes.icon20}
+            />
           </Flex>
         </Flex>
       </TouchableArea>

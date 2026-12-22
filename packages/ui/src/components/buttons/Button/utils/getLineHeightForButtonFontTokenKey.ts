@@ -1,7 +1,9 @@
 import { getConfig } from 'tamagui'
 import { lineHeightFallbacks } from 'ui/src/components/buttons/Button/constants'
 
-export const getLineHeightForButtonFontTokenKey = (size: '$micro' | '$small' | '$medium' | '$large'): number => {
+export const getLineHeightForButtonFontTokenKey = (
+  size: '$micro' | '$small' | '$medium' | '$large',
+): number => {
   try {
     const { fontsParsed } = getConfig()
 
@@ -15,7 +17,9 @@ export const getLineHeightForButtonFontTokenKey = (size: '$micro' | '$small' | '
       return maybeTamaguiVariable.val
     }
 
-    throw new Error(`[getLineHeightForButtonFontTokenKey] Cannot get lineHeight for size: '${size}'`)
+    throw new Error(
+      `[getLineHeightForButtonFontTokenKey] Cannot get lineHeight for size: '${size}'`,
+    )
   } catch {
     return lineHeightFallbacks[size]
   }

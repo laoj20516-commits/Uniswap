@@ -10,7 +10,10 @@ async function removeDtsFiles(dir: string): Promise<void> {
 
       if (file.isDirectory()) {
         await removeDtsFiles(fullPath)
-      } else if (file.isFile() && (file.name.endsWith('.d.ts') || file.name.endsWith('.d.ts.map'))) {
+      } else if (
+        file.isFile() &&
+        (file.name.endsWith('.d.ts') || file.name.endsWith('.d.ts.map'))
+      ) {
         await fs.unlink(fullPath)
       }
     }
@@ -25,7 +28,9 @@ const targetDir = path.join(__dirname, '../', '../', '../', 'utilities/src')
 removeDtsFiles(targetDir)
   .then(() => {
     // eslint-disable-next-line no-console
-    console.log('All .d.ts and .d.ts.map files have been removed from `utilities` after building `ui`')
+    console.log(
+      'All .d.ts and .d.ts.map files have been removed from `utilities` after building `ui`',
+    )
   })
   .catch((error) => {
     // eslint-disable-next-line no-console

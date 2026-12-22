@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals'
+import type { TokenInRoute, TradingApiRoutePool } from '@uniswap/trading-api-route-types'
 import type { ClassicQuote } from '../../types/tradingApi.js'
 import { Routing } from '../../types/tradingApi.js'
 import {
   analyzeClassicQuoteInterfaceAlignment,
   narrowToClassicQuoteWithRoute,
-  type ClassicRouteHop,
 } from './quoteClassicInterfaceAlignment.js'
 import { INTERFACE_CANONICAL_TOKENS } from '../../config/interfaceTokenExpectations.js'
 
@@ -13,9 +13,17 @@ const USDC_E_OP = INTERFACE_CANONICAL_TOKENS.optimism.usdcBridgedLegacy
 
 type ClassicRouteGrid = NonNullable<ClassicQuote['route']>
 
-function singleHopRoute(tokenIn: ClassicRouteHop['tokenIn'], tokenOut: ClassicRouteHop['tokenOut']): ClassicRouteGrid {
-  // 最小 hop 结构；与 OpenAPI `V3PoolInRoute` 的 tokenIn/tokenOut 字段对齐即可参与对齐检测
-  return [[{ tokenIn, tokenOut }]] as ClassicRouteGrid
+function singleHopRoute(tokenIn: TokenInRoute, tokenOut: TokenInRoute): ClassicRouteGrid {
+  const hop: TradingApiRoutePool = {
+    type: 'v3-pool',
+    tokenIn,
+    tokenOut,
+    sqrtRatioX96: '0',
+    liquidity: '0',
+    tickCurrent: '0',
+    fee: '3000',
+  }
+  return [[hop]]
 }
 
 describe('analyzeClassicQuoteInterfaceAlignment', () => {
@@ -26,28 +34,27 @@ describe('analyzeClassicQuoteInterfaceAlignment', () => {
       tokenIn: '0x0000000000000000000000000000000000000000',
       tokenOut: USDC_OP,
       route: singleHopRoute(
-        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: 18, symbol: 'WETH' },
-        { address: USDC_OP, chainId: 10, decimals: 6, symbol: 'USDC' },
+        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: '18', symbol: 'WETH' },
+        { address: USDC_OP, chainId: 10, decimals: '6', symbol: 'USDC' },
       ),
     })
     expect(r.ok).toBe(true)
     expect(r.issues).toHaveLength(0)
   })
 
-  it('flags token_out_mismatch when route ends with different USDC deployment on Optimism', () => {
+  it('accepts Optimism USDC.e on route when request uses canonical USDC (validateTrade parity)', () => {
     const r = analyzeClassicQuoteInterfaceAlignment({
       tokenInChainId: 10,
       tokenOutChainId: 10,
       tokenIn: '0x0000000000000000000000000000000000000000',
       tokenOut: USDC_OP,
       route: singleHopRoute(
-        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: 18, symbol: 'WETH' },
-        { address: USDC_E_OP, chainId: 10, decimals: 6, symbol: 'USDC' },
+        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: '18', symbol: 'WETH' },
+        { address: USDC_E_OP, chainId: 10, decimals: '6', symbol: 'USDC' },
       ),
     })
-    expect(r.ok).toBe(false)
-    expect(r.issues.some((i) => i.kind === 'token_out_mismatch')).toBe(true)
-    expect(r.issues.some((i) => i.kind === 'optimism_usdc_alias_mismatch')).toBe(true)
+    expect(r.ok).toBe(true)
+    expect(r.issues).toHaveLength(0)
   })
 
   it('ignores tokenIn mismatch when request uses Trading API native placeholder', () => {
@@ -57,8 +64,8 @@ describe('analyzeClassicQuoteInterfaceAlignment', () => {
       tokenIn: '0x0000000000000000000000000000000000000000',
       tokenOut: USDC_OP,
       route: singleHopRoute(
-        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: 18, symbol: 'WETH' },
-        { address: USDC_OP, chainId: 10, decimals: 6, symbol: 'USDC' },
+        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: '18', symbol: 'WETH' },
+        { address: USDC_OP, chainId: 10, decimals: '6', symbol: 'USDC' },
       ),
     })
     expect(r.ok).toBe(true)
@@ -69,8 +76,8 @@ describe('narrowToClassicQuoteWithRoute', () => {
   it('returns null when routing is not CLASSIC', () => {
     const body = {
       route: singleHopRoute(
-        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: 18, symbol: 'WETH' },
-        { address: USDC_OP, chainId: 10, decimals: 6, symbol: 'USDC' },
+        { address: '0x4200000000000000000000000000000000000006', chainId: 10, decimals: '18', symbol: 'WETH' },
+        { address: USDC_OP, chainId: 10, decimals: '6', symbol: 'USDC' },
       ),
     } as ClassicQuote
     expect(narrowToClassicQuoteWithRoute(body, Routing.BRIDGE)).toBeNull()
@@ -78,8 +85,8 @@ describe('narrowToClassicQuoteWithRoute', () => {
   })
 
   it('returns null when CLASSIC-shaped body has no usable route array', () => {
-    expect(narrowToClassicQuoteWithRoute({} as ClassicQuote, Routing.CLASSIC)).toBeNull()
-    expect(narrowToClassicQuoteWithRoute({ route: undefined } as ClassicQuote, Routing.CLASSIC)).toBeNull()
-    expect(narrowToClassicQuoteWithRoute({ route: 'not-an-array' as unknown as ClassicQuote['route'] }, Routing.CLASSIC)).toBeNull()
+    expect(narrowToClassicQuoteWithRoute({}, Routing.CLASSIC)).toBeNull()
+    expect(narrowToClassicQuoteWithRoute({ route: undefined }, Routing.CLASSIC)).toBeNull()
+    expect(narrowToClassicQuoteWithRoute({ route: 'not-an-array' }, Routing.CLASSIC)).toBeNull()
   })
 })

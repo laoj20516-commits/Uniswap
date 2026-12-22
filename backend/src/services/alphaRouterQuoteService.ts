@@ -9,11 +9,12 @@
  */
 
 import { Percent } from '@laotl5342/sdk-core'
-import { AlphaRouter, type AlphaRouterConfig, type SwapRoute } from '@laotl5342/router-sdk'
+import { AlphaRouter, SwapType, type AlphaRouterConfig, type SwapRoute } from '@laotl5342/router-sdk'
 import { getCurrentBlockNumber, getGasPrice } from './quoteService.blockchain.js'
 import { estimateGasUsage } from './quoteService.blockchain.js'
 import { buildTradeFromClassicQuote } from './swapRouterEncodeService.js'
 import type { ClassicQuoteData } from './quoteService.types.js'
+import { resolveSwapRouter02Address } from '../routes/tradingApi/contracts/swapContractEncoding.js'
 import { getLogger } from '../utils/logger.js'
 
 /** 适配后端 getCurrentBlockNumber / getGasPrice 为 AlphaRouter 所需的 provider 形状 */
@@ -68,6 +69,7 @@ export async function getSwapRouteFromClassicQuote(
 
   try {
     const swapRoute = await router.routeWithTrade(trade, {
+      type: SwapType.SWAP_ROUTER_02,
       slippageTolerance: new Percent(slippageBips, 10000),
       recipient,
       deadline,
@@ -83,7 +85,7 @@ export async function getSwapRouteFromClassicQuote(
 }
 
 /** 与 packages/router-sdk AlphaRouter 一致；仅在极旧 SwapRoute 缺 to 时使用 */
-const SWAP_ROUTER_02_FALLBACK = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'
+const SWAP_ROUTER_02_FALLBACK = resolveSwapRouter02Address(1)
 
 /**
  * 从 SwapRoute 抽出后端 ClassicQuoteData 所需字段（block、gas、quoteGasAdjusted、methodParameters、gasUseEstimateQuote）。

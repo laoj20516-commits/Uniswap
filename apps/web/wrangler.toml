@@ -1,0 +1,21 @@
+# Cloudflare Pages — local Wrangler + production-aligned Functions runtime.
+# See: https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+#
+# Omit `pages_build_output_dir` so this file stays valid for `wrangler pages dev`
+# without accidentally applying local vars to a production dashboard deploy.
+# Pass the static dir on the CLI: `wrangler pages dev build` / `yarn start:cloud:test`.
+
+name = "uniswap-interface"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Official Binary module support if Functions ever import static bytes directly:
+# https://developers.cloudflare.com/pages/functions/module-support/#binary-modules
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.webp", "**/*.mp4"]
+fallthrough = true
+
+[vars]
+BACKEND_ORIGIN = "http://127.0.0.1:4000"
+REACT_APP_BACKEND_BASE_URL = "http://127.0.0.1:4000"

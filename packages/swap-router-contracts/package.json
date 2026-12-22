@@ -3,6 +3,8 @@
   "description": "Smart contracts for swapping on Uniswap V2 and V3",
   "version": "1.1.0",
   "dependencies": {
+    "@laotl5342/ethers-lib-utils": "workspace:*",
+    "@laotl5342/sdk-core": "workspace:*",
     "@laotl5342/v2-core": "workspace:*",
     "@laotl5342/v3-core": "workspace:*",
     "@laotl5342/v3-periphery": "workspace:*",
@@ -11,6 +13,7 @@
   },
   "devDependencies": {
     "@laotl5342/ethers-v6-lib-utils": "workspace:*",
+    "@laotl5342/snapshot-gas-cost": "workspace:*",
     "@nomicfoundation/hardhat-chai-matchers": "^2.0.0",
     "@nomicfoundation/hardhat-ethers": "^3.0.9",
     "@nomicfoundation/hardhat-ignition": "0.15.12",
@@ -24,8 +27,13 @@
     "@types/chai": "^4.2.6",
     "@types/mocha": "^5.2.7",
     "@types/node": "^18.0.0",
+    "@typescript-eslint/eslint-plugin": "^5.62.0",
+    "@typescript-eslint/parser": "^5.62.0",
+    "@uniswap/v3-hardhat-network": "workspace:*",
     "chai": "^4.2.0",
     "decimal.js": "^10.2.1",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
     "ethers": "6.13.4",
     "hardhat": "2.28.6",
     "hardhat-gas-reporter": "^2.3.0",
@@ -47,6 +55,23 @@
   "engines": {
     "node": ">=10"
   },
+  "exports": {
+    "./contractEncoding": {
+      "types": "./dist/contractEncoding.d.ts",
+      "import": "./dist/contractEncoding.mjs",
+      "require": "./dist/contractEncoding.js",
+      "default": "./dist/contractEncoding.js"
+    },
+    "./artifacts/*": "./artifacts/*"
+  },
+  "artifactsExports (for v3-sdk QuoterV2.json)": "SDK consumers import @laotl5342/swap-router-contracts/artifacts/contracts/lens/QuoterV2.sol/QuoterV2.json",
+  "typesVersions": {
+    "*": {
+      "contractEncoding": [
+        "dist/contractEncoding.d.ts"
+      ]
+    }
+  },
   "files": [
     "contracts/base",
     "contracts/interfaces",
@@ -54,7 +79,9 @@
     "artifacts/contracts/**/*.json",
     "!artifacts/contracts/**/*.dbg.json",
     "!artifacts/contracts/test/**/*",
-    "!artifacts/contracts/base/**/*"
+    "!artifacts/contracts/base/**/*",
+    "dist",
+    "src"
   ],
   "homepage": "https://uniswap.org",
   "keywords": [
@@ -66,10 +93,17 @@
   "private": true,
   "repository": "laotl5342/swap-router-contracts.git",
   "scripts": {
+    "prebuild": "yarn workspace @laotl5342/ethers-lib-utils run build",
     "build": "yarn compile && tsup",
     "compile": "hardhat compile",
+    "pretest": "yarn workspace @laotl5342/v2-core compile",
     "prepack": "echo 'Skipping prepack build for swap-router-contracts'",
     "test": "hardhat test",
+    "test:gas": "hardhat test ./test/SwapRouter.gas.spec.ts",
+    "generate-types": "typechain --target ethers-v6 --out-dir typechain --glob \"artifacts/contracts/**/!(*.dbg).json\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:hardhat": "yarn compile && yarn generate-types && yarn typecheck",
+    "lint": "eslint test --ext .ts",
     "watch": "tsup --watch"
   }
 }

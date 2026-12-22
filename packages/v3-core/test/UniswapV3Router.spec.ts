@@ -1,4 +1,4 @@
-import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+﻿import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { ethers } from 'hardhat'
 import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { TestERC20 } from '../typechain/test/TestERC20'
@@ -28,7 +28,7 @@ const tickSpacing = TICK_SPACINGS[feeAmount]
 type ThenArg<T> = T extends PromiseLike<infer U> ? U : T
 
 describe('UniswapV3Pool', () => {
-  let wallet: SignerWithAddress, other: SignerWithAddress
+  let wallet: SignerWithAddress
 
   let token0: TestERC20
   let token1: TestERC20
@@ -49,7 +49,7 @@ describe('UniswapV3Pool', () => {
   let createPool: ThenArg<ReturnType<typeof poolFixture>>['createPool']
 
   before('get signers', async () => {
-    ;[wallet, other] = await ethers.getSigners()
+    ;[wallet] = await ethers.getSigners()
   })
 
   beforeEach('deploy first fixture', async () => {

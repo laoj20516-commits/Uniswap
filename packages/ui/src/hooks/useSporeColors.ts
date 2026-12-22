@@ -1,5 +1,5 @@
-import { type ColorTokens, type ThemeKeys, type ThemeProps, useTheme } from 'tamagui'
 import { useMemo } from 'react'
+import { type ColorTokens, type ThemeKeys, type ThemeProps, useTheme } from 'tamagui'
 
 // copied from react-native (avoiding import for web)
 type OpaqueColorValue = symbol & { __TYPE__: 'Color' }

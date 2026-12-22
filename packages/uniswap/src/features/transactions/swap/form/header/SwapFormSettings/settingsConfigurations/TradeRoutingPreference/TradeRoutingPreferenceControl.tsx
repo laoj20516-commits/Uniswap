@@ -12,7 +12,9 @@ export function TradeRoutingPreferenceControl(): JSX.Element {
   const isV4HooksToggleFFEnabled = useFeatureFlag(FeatureFlags.SwapSettingsV4HooksToggle)
 
   const getTradeRouteOptionTitle = useMemo((): string => {
-    if (isDefaultTradeRouteOptions(selectedProtocols, isV4HookPoolsEnabled, isV4HooksToggleFFEnabled)) {
+    if (
+      isDefaultTradeRouteOptions(selectedProtocols, isV4HookPoolsEnabled, isV4HooksToggleFFEnabled)
+    ) {
       return t('common.default')
     }
 

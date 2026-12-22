@@ -1,23 +1,29 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`SplitLogo inline renders inline button 1`] = `
-<View
+<RNGestureHandlerButton
   cancelable={true}
-  disabled={false}
-  focusVisibleStyle={{}}
+  collapsable={false}
+  enabled={true}
   focusable={true}
+  hitSlop={
+    {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    }
+  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
   onLayout={[Function]}
   onMouseEnter={[Function]}
   onMouseLeave={[Function]}
-  onPress={[Function]}
-  onPressIn={[Function]}
-  onPressOut={[Function]}
-  role="button"
+  rippleColor={0}
   style={
     [
+      {},
       {
         "backgroundColor": "transparent",
         "borderBottomLeftRadius": 12,
@@ -25,13 +31,11 @@ exports[`SplitLogo inline renders inline button 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
+        "opacity": 1,
         "paddingBottom": 8,
         "paddingLeft": 8,
         "paddingRight": 8,
         "paddingTop": 8,
-      },
-      {
-        "opacity": 1,
         "transform": [
           {
             "scale": 1,
@@ -42,12 +46,9 @@ exports[`SplitLogo inline renders inline button 1`] = `
   }
 >
   <View
-    onBlur={[Function]}
-    onFocus={[Function]}
     style={
       {
         "alignItems": "center",
-        "color": "#FFFFFF",
         "flexDirection": "row",
         "gap": 4,
         "justifyContent": "center",
@@ -114,8 +115,6 @@ exports[`SplitLogo inline renders inline button 1`] = `
     <Text
       allowFontScaling={false}
       maxFontSizeMultiplier={1.2}
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "color": "rgba(255, 255, 255, 0.65)",
@@ -130,27 +129,33 @@ exports[`SplitLogo inline renders inline button 1`] = `
       Paste
     </Text>
   </View>
-</View>
+</RNGestureHandlerButton>
 `;
 
 exports[`SplitLogo renders without error 1`] = `
-<View
+<RNGestureHandlerButton
   cancelable={true}
-  disabled={false}
-  focusVisibleStyle={{}}
+  collapsable={false}
+  enabled={true}
   focusable={true}
+  hitSlop={
+    {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    }
+  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
   onLayout={[Function]}
   onMouseEnter={[Function]}
   onMouseLeave={[Function]}
-  onPress={[Function]}
-  onPressIn={[Function]}
-  onPressOut={[Function]}
-  role="button"
+  rippleColor={0}
   style={
     [
+      {},
       {
         "backgroundColor": "rgba(255, 55, 199, 0.08)",
         "borderBottomLeftRadius": 12,
@@ -158,13 +163,11 @@ exports[`SplitLogo renders without error 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
+        "opacity": 1,
         "paddingBottom": 8,
         "paddingLeft": 8,
         "paddingRight": 8,
         "paddingTop": 8,
-      },
-      {
-        "opacity": 1,
         "transform": [
           {
             "scale": 1,
@@ -175,12 +178,9 @@ exports[`SplitLogo renders without error 1`] = `
   }
 >
   <View
-    onBlur={[Function]}
-    onFocus={[Function]}
     style={
       {
         "alignItems": "center",
-        "color": "#FFFFFF",
         "flexDirection": "row",
         "gap": 4,
         "justifyContent": "center",
@@ -190,8 +190,6 @@ exports[`SplitLogo renders without error 1`] = `
     <Text
       allowFontScaling={false}
       maxFontSizeMultiplier={1.2}
-      onBlur={[Function]}
-      onFocus={[Function]}
       style={
         {
           "color": "#FF37C7",
@@ -267,5 +265,5 @@ exports[`SplitLogo renders without error 1`] = `
       </RNSVGGroup>
     </RNSVGSvgView>
   </View>
-</View>
+</RNGestureHandlerButton>
 `;

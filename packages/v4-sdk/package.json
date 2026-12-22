@@ -1,0 +1,58 @@
+{
+  "name": "@laotl5342/v4-sdk",
+  "version": "1.29.3",
+  "description": "Fork of @uniswap/v4-sdk aligned with UR V2.1.1+ (minHopPriceX36 / URVersion) for offline closed-loop.",
+  "repository": "https://github.com/Uniswap/sdks.git",
+  "keywords": [
+    "uniswap",
+    "ethereum",
+    "v4"
+  ],
+  "license": "MIT",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "module": "dist/v4-sdk.esm.js",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "build": "tsdx build --tsconfig tsconfig.build.json",
+    "build:seed-check": "node -e \"const fs=require('fs');['dist/index.js','dist/index.d.ts','dist/v4-sdk.esm.js'].forEach(f=>{if(!fs.existsSync(f)){console.error('missing',f);process.exit(1)}});console.log('v4-sdk dist ok')\"",
+    "lint": "eslint src --ext .ts --max-warnings=0",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "test": "jest --config jest.config.cjs",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.json"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@ethersproject/solidity": "^5.0.9",
+    "@laotl5342/sdk-core": "workspace:*",
+    "@laotl5342/v3-sdk": "workspace:*",
+    "tiny-invariant": "^1.1.0",
+    "tiny-warning": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/jest": "29.5.12",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "jest": "29.7.0",
+    "prettier": "^2.4.1",
+    "ts-jest": "29.1.1",
+    "tsdx": "^0.14.1",
+    "tslib": "^2.3.0",
+    "typescript": "5.9.3"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "semi": false,
+    "singleQuote": true
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

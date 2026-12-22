@@ -26,6 +26,7 @@ import { config } from 'uniswap/src/config'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { getStatsigEnvName } from 'uniswap/src/features/gating/getStatsigEnvName'
 import { StatsigOptions, getOverrideAdapter } from 'uniswap/src/features/gating/sdk/statsig'
+import { isDevEnv } from 'utilities/src/environment/env'
 
 /**
  * Dev-only: Statsig SDK default network timeout is 10s (`@statsig/client-core` NetworkCore). Local
@@ -40,12 +41,10 @@ export const STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS = STATSIG_DEV_NETWORK_TIMEOUT_M
 export const statsigBaseConfig: StatsigOptions = {
   networkConfig: {
     ...(uniswapUrls.statsigProxyUrl ? { api: uniswapUrls.statsigProxyUrl } : {}),
-    ...(process.env.NODE_ENV === 'development' && !config.statsigDisabled
+    ...(isDevEnv() && !config.statsigDisabled
       ? { networkTimeoutMs: STATSIG_DEV_NETWORK_TIMEOUT_MS }
       : {}),
-    ...(config.statsigDisabled
-      ? { preventAllNetworkTraffic: true, disableLogging: true }
-      : {}),
+    ...(config.statsigDisabled ? { preventAllNetworkTraffic: true, disableLogging: true } : {}),
   },
   environment: {
     tier: getStatsigEnvName(),

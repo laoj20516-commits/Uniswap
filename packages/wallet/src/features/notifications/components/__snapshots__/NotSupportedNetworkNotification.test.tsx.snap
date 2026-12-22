@@ -87,28 +87,24 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
           onPressOut={[Function]}
           role="button"
           style={
-            [
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderBottomLeftRadius": 999999,
-                "borderBottomRightRadius": 999999,
-                "borderTopLeftRadius": 999999,
-                "borderTopRightRadius": 999999,
-                "flexDirection": "column",
-                "paddingBottom": 12,
-                "paddingLeft": 12,
-                "paddingRight": 12,
-                "paddingTop": 12,
-              },
-              {
-                "opacity": 1,
-                "transform": [
-                  {
-                    "scale": 1,
-                  },
-                ],
-              },
-            ]
+            {
+              "backgroundColor": "#FFFFFF",
+              "borderBottomLeftRadius": 999999,
+              "borderBottomRightRadius": 999999,
+              "borderTopLeftRadius": 999999,
+              "borderTopRightRadius": 999999,
+              "flexDirection": "column",
+              "opacity": 1,
+              "paddingBottom": 12,
+              "paddingLeft": 12,
+              "paddingRight": 12,
+              "paddingTop": 12,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
+            }
           }
         >
           <View
@@ -117,7 +113,6 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
             style={
               {
                 "alignItems": "center",
-                "color": "#222222",
                 "flexDirection": "row",
                 "gap": 8,
                 "justifyContent": "flex-start",
@@ -196,27 +191,40 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
                 </RNSVGGroup>
               </RNSVGSvgView>
             </View>
-            <Text
-              adjustsFontSizeToFit={true}
-              allowFontScaling={false}
-              maxFontSizeMultiplier={1.4}
-              numberOfLines={1}
+            <View
               onBlur={[Function]}
               onFocus={[Function]}
               style={
                 {
-                  "color": "#131313",
-                  "fontFamily": "Basel Grotesk",
-                  "fontSize": 16,
-                  "fontWeight": "400",
-                  "lineHeight": 20.8,
+                  "alignItems": "flex-start",
+                  "flexDirection": "column",
+                  "flexShrink": 1,
+                  "gap": 2,
                 }
               }
-              suppressHighlighting={true}
-              testID="notification-toast-title"
             >
-              Unsupported network
-            </Text>
+              <Text
+                adjustsFontSizeToFit={true}
+                allowFontScaling={false}
+                maxFontSizeMultiplier={1.4}
+                numberOfLines={1}
+                onBlur={[Function]}
+                onFocus={[Function]}
+                style={
+                  {
+                    "color": "#131313",
+                    "fontFamily": "Basel Grotesk",
+                    "fontSize": 16,
+                    "fontWeight": "400",
+                    "lineHeight": 20.8,
+                  }
+                }
+                suppressHighlighting={true}
+                testID="notification-toast-title"
+              >
+                Unsupported network
+              </Text>
+            </View>
           </View>
         </View>
       </View>

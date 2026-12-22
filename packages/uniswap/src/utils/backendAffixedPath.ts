@@ -27,7 +27,9 @@ export function resolveBackendAffixedPath(
   }
   const trimmed = rawBackendBase.replace(/\/$/, '')
   const loopbackBackend = isLoopbackHttpOrigin(trimmed)
-  if (loopbackBackend && pageHostname) {
+  // Only strip to relative path on localhost pages (CRA setupProxy). Extension /
+  // other hosts must keep absolute loopback URLs or Challenge hits chrome-extension://…/api.
+  if (loopbackBackend && shouldPreferSameOriginBackendProxy(pageHostname)) {
     return path
   }
   return `${trimmed}${path}`

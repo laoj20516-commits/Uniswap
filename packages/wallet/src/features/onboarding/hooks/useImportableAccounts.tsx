@@ -80,7 +80,9 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
 
   const { gqlChains } = useEnabledChains()
 
-  const fetchBalanceAndUnitags = useCallback(async (): Promise<AddressTo<AddressWithBalanceAndName> | undefined> => {
+  const fetchBalanceAndUnitags = useCallback(async (): Promise<
+    AddressTo<AddressWithBalanceAndName> | undefined
+  > => {
     if (addressesArray.length === 0) {
       return undefined
     }
@@ -105,7 +107,8 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
     const balancesByAddress = (balancesResponse?.data?.portfolios ?? []).reduce(
       (balances: AddressTo<number | undefined>, portfolios): AddressTo<number | undefined> => {
         if (portfolios?.ownerAddress) {
-          balances[portfolios.ownerAddress as Address] = portfolios.tokensTotalDenominatedValue?.value
+          balances[portfolios.ownerAddress as Address] =
+            portfolios.tokensTotalDenominatedValue?.value
         }
         return balances
       },
@@ -156,7 +159,11 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
       addressInfoMap,
       // This function is loading if we don't have addresses or are waiting on data. The first two are data, the
       // last two cases occur when we are waiting for addresses
-      isLoading: balanceAndUnitagsLoading || ensLoading || isLoadingAddresses || addressInfoMap === undefined,
+      isLoading:
+        balanceAndUnitagsLoading ||
+        ensLoading ||
+        isLoadingAddresses ||
+        addressInfoMap === undefined,
       error: fetchingError && !Object.keys(balanceAndUnitags ?? {}).length,
       refetch,
     }),

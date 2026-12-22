@@ -654,13 +654,13 @@ export class QuoteHandler extends APIGLambdaHandler<
             ).poolId,
             tokenIn: {
               chainId: tokenIn.chainId,
-              decimals: tokenIn.decimals,
+              decimals: tokenIn.decimals.toString(),
               address: getAddress(tokenIn),
               symbol: tokenIn.symbol!,
             },
             tokenOut: {
               chainId: tokenOut.chainId,
-              decimals: tokenOut.decimals,
+              decimals: tokenOut.decimals.toString(),
               address: getAddress(tokenOut),
               symbol: tokenOut.symbol!,
             },
@@ -679,13 +679,13 @@ export class QuoteHandler extends APIGLambdaHandler<
             address: v3PoolProvider.getPoolAddress(nextPool.token0, nextPool.token1, nextPool.fee).poolAddress,
             tokenIn: {
               chainId: tokenIn.chainId,
-              decimals: tokenIn.decimals,
+              decimals: tokenIn.decimals.toString(),
               address: tokenIn.wrapped.address,
               symbol: tokenIn.symbol!,
             },
             tokenOut: {
               chainId: tokenOut.chainId,
-              decimals: tokenOut.decimals,
+              decimals: tokenOut.decimals.toString(),
               address: tokenOut.wrapped.address,
               symbol: tokenOut.symbol!,
             },
@@ -705,7 +705,7 @@ export class QuoteHandler extends APIGLambdaHandler<
             address: v2PoolProvider.getPoolAddress(nextPool.token0, nextPool.token1).poolAddress,
             tokenIn: {
               chainId: tokenIn.chainId,
-              decimals: tokenIn.decimals,
+              decimals: tokenIn.decimals.toString(),
               address: tokenIn.wrapped.address,
               symbol: tokenIn.symbol!,
               buyFeeBps: this.deriveBuyFeeBps(tokenIn, reserve0, reserve1, enableFeeOnTransferFeeFetching),
@@ -713,7 +713,7 @@ export class QuoteHandler extends APIGLambdaHandler<
             },
             tokenOut: {
               chainId: tokenOut.chainId,
-              decimals: tokenOut.decimals,
+              decimals: tokenOut.decimals.toString(),
               address: tokenOut.wrapped.address,
               symbol: tokenOut.symbol!,
               buyFeeBps: this.deriveBuyFeeBps(tokenOut, reserve0, reserve1, enableFeeOnTransferFeeFetching),
@@ -722,7 +722,7 @@ export class QuoteHandler extends APIGLambdaHandler<
             reserve0: {
               token: {
                 chainId: reserve0.currency.wrapped.chainId,
-                decimals: reserve0.currency.wrapped.decimals,
+                decimals: reserve0.currency.wrapped.decimals.toString(),
                 address: reserve0.currency.wrapped.address,
                 symbol: reserve0.currency.wrapped.symbol!,
                 buyFeeBps: this.deriveBuyFeeBps(
@@ -743,7 +743,7 @@ export class QuoteHandler extends APIGLambdaHandler<
             reserve1: {
               token: {
                 chainId: reserve1.currency.wrapped.chainId,
-                decimals: reserve1.currency.wrapped.decimals,
+                decimals: reserve1.currency.wrapped.decimals.toString(),
                 address: reserve1.currency.wrapped.address,
                 symbol: reserve1.currency.wrapped.symbol!,
                 buyFeeBps: this.deriveBuyFeeBps(

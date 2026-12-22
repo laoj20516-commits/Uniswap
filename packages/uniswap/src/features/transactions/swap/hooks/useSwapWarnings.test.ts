@@ -157,7 +157,12 @@ describe(getSwapWarnings, () => {
       },
     }
 
-    const warnings = getSwapWarnings(i18n.t, formatPercent, incompleteAndInsufficientBalanceState, false)
+    const warnings = getSwapWarnings(
+      i18n.t,
+      formatPercent,
+      incompleteAndInsufficientBalanceState,
+      false,
+    )
     expect(warnings.length).toBe(2)
   })
 
@@ -174,5 +179,22 @@ describe(getSwapWarnings, () => {
   it('does not return a network error when offline is false', () => {
     const warnings = getSwapWarnings(i18n.t, formatPercent, tradeErrorState, false)
     expect(warnings.find((warning) => warning.type === WarningLabel.NetworkError)).toBeFalsy()
+  })
+
+  it('should ignore trade quote errors when wrapping', () => {
+    const wrapTradeErrorState: DerivedSwapInfo = {
+      ...tradeErrorState,
+      wrapType: WrapType.Wrap,
+      currencies: {
+        [CurrencyField.INPUT]: ethCurrencyInfo(),
+        [CurrencyField.OUTPUT]: ethCurrencyInfo(),
+      },
+      currencyAmounts: {
+        [CurrencyField.INPUT]: CurrencyAmount.fromRawAmount(ETH, '10000'),
+        [CurrencyField.OUTPUT]: CurrencyAmount.fromRawAmount(ETH, '10000'),
+      },
+    }
+    const warnings = getSwapWarnings(i18n.t, formatPercent, wrapTradeErrorState, false)
+    expect(warnings.find((warning) => warning.type === WarningLabel.SwapRouterError)).toBeFalsy()
   })
 })

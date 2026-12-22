@@ -202,7 +202,7 @@ function inferNestedTypeName(
     // 从类型字符串中提取类型名称（去除 ! 和 []）
     const typeString = fieldInfo.type
     // 移除 ! 和 [] 标记，提取基础类型名
-    const baseType = typeString.replace(/[!\[\]]/g, '')
+    const baseType = typeString.replace(/[[!\]]/g, '')
     return baseType
   }
 
@@ -1759,7 +1759,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     }
 
     // 过滤出真正缺失的字段（覆盖率 < 100%）
-    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
+    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey]) => {
       const coverage = fieldCoverage.get(pathKey)
       if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total
@@ -2086,7 +2086,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     }
 
     // 过滤出真正缺失的字段（覆盖率 < 100%）
-    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
+    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey]) => {
       const coverage = fieldCoverage.get(pathKey)
       if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total
@@ -2425,7 +2425,7 @@ function validateDataSourceWithGraphQL(options: ValidationOptions = {}) {
     }
 
     // 过滤出真正缺失的字段（覆盖率 < 100%）
-    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey, info]) => {
+    const trulyMissingFields = Array.from(allMissingFields.entries()).filter(([pathKey]) => {
       const coverage = fieldCoverage.get(pathKey)
       if (!coverage || coverage.total === 0) {return false}
       const fieldCoveragePercent = coverage.found / coverage.total

@@ -102,7 +102,7 @@ describe('PasskeyGenerationModal', () => {
     const user = userEvent.setup()
     await renderPasskeyModal({ onClose })
 
-    await user.click(screen.getByTestId('get-the-app-close-button'))
+    await user.click(screen.getByTestId(TestID.GetTheAppCloseButton))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -125,8 +125,7 @@ describe('PasskeyGenerationModal', () => {
   it('exposes Create passkey as an enabled control wired to real useSignInWithPasskey (no stubbed hook)', async () => {
     await renderPasskeyModal({ unitag: 'myunitag' })
 
-    const create = screen.getByTestId(TestID.CreatePasskey)
+    const create = screen.getByRole('button', { name: 'Create your passkey' })
     expect(create).toBeEnabled()
-    expect(create).toHaveAccessibleName('Create your passkey')
   })
 })

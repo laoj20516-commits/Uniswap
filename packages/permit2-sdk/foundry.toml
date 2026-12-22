@@ -1,4 +1,8 @@
-[profile.default]
-solc = "0.8.28"
+﻿[profile.default]
+solc = "0.8.17"
 fs_permissions = [{ access = "read", path = "./permit2/out/Permit2.sol/Permit2.json"}, { access = "read", path = "./test/interop.json"}]
 via_ir = true
+# Required with current Foundry + nested permit2 @ 0ded3a98 (stack-too-deep without optimizer).
+# CREATE2 `{salt:0}` Permit2 address differs from upstream sdks (via_ir-only → 0xf0ff…); see writeInterop.cjs.
+optimizer = true
+

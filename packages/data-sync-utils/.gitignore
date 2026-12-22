@@ -38,3 +38,6 @@ gas-report.txt
 # 构建输出
 dist/
 build/
+# sync 运行结果
+results/
+

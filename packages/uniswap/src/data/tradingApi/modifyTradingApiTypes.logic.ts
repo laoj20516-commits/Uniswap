@@ -27,6 +27,9 @@ const ROUTE_HOP_MODEL_NAMES = [
 const ROUTE_HOP_REWRITE_BANNER =
   '/* Rewritten by modifyTradingApiTypes.logic.ts (run-add-local-types.cjs) — @uniswap/trading-api-route-types */\n'
 
+const CHAIN_ID_REWRITE_BANNER =
+  '/* Rewritten by modifyTradingApiTypes.logic.ts (run-add-local-types.cjs) — tradingApiChainId */\n'
+
 export function addImport(file: SourceFile, importName: string): void {
   if (!file.getImportDeclaration((imp) => imp.getModuleSpecifierValue() === '../../types')) {
     file.addImportDeclaration({
@@ -34,7 +37,9 @@ export function addImport(file: SourceFile, importName: string): void {
       moduleSpecifier: '../../types',
     })
   } else {
-    const existingImport = file.getImportDeclaration((imp) => imp.getModuleSpecifierValue() === '../../types')
+    const existingImport = file.getImportDeclaration(
+      (imp) => imp.getModuleSpecifierValue() === '../../types',
+    )
     if (
       existingImport &&
       !existingImport.getNamedImports().some((namedImport) => namedImport.getName() === importName)
@@ -76,6 +81,20 @@ export function modifyType(
   }
 }
 
+const SLIPPAGE_REWRITE_BANNER =
+  '/* Rewritten by modifyTradingApiTypes.logic.ts (run-add-local-types.cjs) — @uniswap/trading-api-route-types */\n'
+
+/**
+ * OpenAPI `AutoSlippage` enum — canonical definition in `@uniswap/trading-api-route-types`.
+ */
+export function rewriteCanonicalAutoSlippageModel(modelsDir: string): void {
+  writeFileSync(
+    join(modelsDir, 'AutoSlippage.ts'),
+    `${SLIPPAGE_REWRITE_BANNER}export { AutoSlippage } from '@uniswap/trading-api-route-types'\n`,
+  )
+  console.log('AutoSlippage model rewritten to @uniswap/trading-api-route-types')
+}
+
 /**
  * Route hop models: re-export from `@uniswap/trading-api-route-types` (aligned with routing-api `schema.ts`).
  */
@@ -94,6 +113,15 @@ export function rewriteCanonicalRouteHopModels(modelsDir: string): void {
     'Route hop models rewritten to @uniswap/trading-api-route-types:',
     [...ROUTE_HOP_MODEL_NAMES, 'V4PoolInRoute (FlatV4PoolInRoute)'].join(', '),
   )
+}
+
+/** OpenAPI codegen omits fork-only chain ids; re-export the canonical enum from `types/tradingApiChainId.ts`. */
+export function rewriteCanonicalChainIdModel(modelsDir: string): void {
+  writeFileSync(
+    join(modelsDir, 'ChainId.ts'),
+    `${CHAIN_ID_REWRITE_BANNER}export { ChainId } from '../../types/tradingApiChainId'\n`,
+  )
+  console.log('ChainId model rewritten to ../../types/tradingApiChainId')
 }
 
 export function getTradingApiGeneratedModelsDir(packageRoot: string): string {
@@ -137,6 +165,8 @@ export function runModifyTradingApiTypes(packageRoot: string): void {
   })
 
   rewriteCanonicalRouteHopModels(modelsPath)
+  rewriteCanonicalAutoSlippageModel(modelsPath)
+  rewriteCanonicalChainIdModel(modelsPath)
 
   console.log('Trading API types have been updated')
 }

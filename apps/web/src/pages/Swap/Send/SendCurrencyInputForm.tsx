@@ -18,6 +18,7 @@ import { useSendContext } from 'state/send/SendContext'
 import { SendInputError } from 'state/send/hooks'
 import { CurrencyState } from 'state/swap/types'
 import { ThemedText } from 'theme/components'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Button, Flex, Text, styled, type ButtonProps } from 'ui/src'
 import { ArrowUpDown } from 'ui/src/components/icons/ArrowUpDown'
@@ -84,7 +85,14 @@ const ErrorContainer = styled(Flex, {
 
 const MaxButton = ({ onPress }: { onPress: ButtonProps['onPress'] }) => {
   return (
-    <Button variant="branded" emphasis="secondary" size="xxsmall" onPress={onPress}>
+    <Button
+      variant="branded"
+      emphasis="secondary"
+      size="xxsmall"
+      testID={TestID.SetMaxInput}
+      data-testid={TestID.SetMaxInput}
+      onPress={onPress}
+    >
       <Trans i18nKey="common.max" />
     </Button>
   )
@@ -128,6 +136,8 @@ const AlternateCurrencyDisplay = ({
         alignItems="center"
         justifyContent="center"
         gap="$gap4"
+        testID={TestID.SendFiatToggle}
+        data-testid={TestID.SendFiatToggle}
         onPress={disabled ? undefined : onToggle}
         {...(!disabled ? ClickableTamaguiStyle : {})}
       >
@@ -215,7 +225,7 @@ export default function SendCurrencyInputForm({
 
   const handleSelectCurrency = useCallback(
     (currency: Currency) => {
-      onCurrencyChange?.({ inputCurrency: currency, outputCurrency: undefined })
+      onCurrencyChange?.({ inputCurrency: currency, outputCurrency: null })
 
       if (fiatCurrency.equals(currency)) {
         setSendState((prev) => {
@@ -287,6 +297,8 @@ export default function SendCurrencyInputForm({
             </NumericalInputSymbolContainer>
           )}
           <StyledNumericalInput
+            data-testid={TestID.SendAmountInput}
+            testId={TestID.SendAmountInput}
             value={displayValue}
             disabled={disabled}
             onUserInput={handleUserInput}

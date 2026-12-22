@@ -1,7 +1,13 @@
 import { CurrencyLogo } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
-import { ARBITRUM_DAI_CURRENCY_INFO, UNI_CURRENCY_INFO, arbitrumDaiCurrencyInfo } from 'uniswap/src/test/fixtures'
+import {
+  ARBITRUM_DAI_CURRENCY_INFO,
+  UNI_CURRENCY_INFO,
+  arbitrumDaiCurrencyInfo,
+} from 'uniswap/src/test/fixtures'
 import { renderWithProviders } from 'uniswap/src/test/render'
 import { render } from 'uniswap/src/test/test-utils'
+
+jest.mock('utilities/src/platform', () => jest.requireActual('utilities/src/platform/index.web.ts'))
 
 jest.mock('ui/src/components/UniversalImage/internal/PlainImage', () => ({
   ...jest.requireActual('ui/src/components/UniversalImage/internal/PlainImage.web'),
@@ -21,7 +27,9 @@ describe(CurrencyLogo, () => {
 
   describe('network logo', () => {
     it('is rendered by default', () => {
-      const { queryByTestId } = renderWithProviders(<CurrencyLogo currencyInfo={arbitrumDaiCurrencyInfo()} />)
+      const { queryByTestId } = renderWithProviders(
+        <CurrencyLogo currencyInfo={arbitrumDaiCurrencyInfo()} />,
+      )
 
       const networkLogo = queryByTestId('network-logo')
 
@@ -39,7 +47,9 @@ describe(CurrencyLogo, () => {
     })
 
     it('is not rendered if hideNetworkLogo is true', () => {
-      const { queryByTestId } = render(<CurrencyLogo hideNetworkLogo currencyInfo={arbitrumDaiCurrencyInfo()} />)
+      const { queryByTestId } = render(
+        <CurrencyLogo hideNetworkLogo currencyInfo={arbitrumDaiCurrencyInfo()} />,
+      )
 
       const networkLogo = queryByTestId('network-logo')
 

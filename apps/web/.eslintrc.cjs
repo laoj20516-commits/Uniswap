@@ -36,6 +36,7 @@ module.exports = {
         'src/state/index.ts',
         'src/state/explore/index.tsx',
         'src/components/**',
+        'src/features/**',
         'src/nft/**',
         'src/theme/**',
         'src/pages/**',
@@ -98,6 +99,12 @@ module.exports = {
         'src/__mocks__/**',
         'src/playwright/**',
         'src/test-utils/**',
+        'src/test-fixtures/**',
+        'src/**/testing/**',
+        '**/*TestFixtures.ts',
+        '**/*testFixtures.ts',
+        '**/*TestDoubles.ts',
+        'cypress/utils/**',
         '**/*.e2e.test.ts',
         'src/setupTests.ts',
         'src/setupTests.core.ts',
@@ -107,6 +114,20 @@ module.exports = {
       ],
       rules: {
         'import/no-unused-modules': ['error', { unusedExports: true }],
+      },
+    },
+    {
+      // Test fixtures and harness helpers are consumed by Jest/Playwright/Cypress, not production imports.
+      files: [
+        'src/**/testing/**/*',
+        'src/test-fixtures/**/*',
+        'src/state/swap/testFixtures.ts',
+        'src/state/send/sendContextTestFixtures.ts',
+        'src/components/Logo/queryTokenLogoTestFixtures.ts',
+        '**/*E2e.ts',
+      ],
+      rules: {
+        'import/no-unused-modules': 'off',
       },
     },
     {
@@ -243,9 +264,21 @@ module.exports = {
       parserOptions: { ecmaVersion: 2022, sourceType: 'module' },
     },
     {
-      files: ['scripts/**/*.mjs', 'playwright-global-*.mjs', 'playwright-exit-reporter.mjs'],
+      files: ['scripts/**/*.mjs', 'playwright-global-*.mjs', 'playwright-exit-reporter.mjs', 'playwright/**/*.mjs'],
       env: { node: true, browser: false },
+      globals: {
+        globalThis: 'readonly',
+        window: 'readonly',
+        document: 'readonly',
+      },
       parserOptions: { ecmaVersion: 2022, sourceType: 'module' },
+    },
+    {
+      // Upstream-synced migrate/horizontal chart surface — not wired in local create loop yet.
+      files: ['src/features/Liquidity/charts/D3HorizontalLiquidityChart/**'],
+      rules: {
+        'import/no-unused-modules': 'off',
+      },
     },
     {
       files: [

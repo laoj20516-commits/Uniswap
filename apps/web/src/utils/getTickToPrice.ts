@@ -1,5 +1,5 @@
 import { Currency, Price, Token } from '@uniswap/sdk-core'
-import { tickToPrice } from '@uniswap/v3-sdk'
+import { tickToPrice } from '@laotl5342/v3-sdk'
 import { tickToPrice as tickToPriceV4 } from '@uniswap/v4-sdk'
 
 export function getTickToPrice(

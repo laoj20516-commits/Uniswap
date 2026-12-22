@@ -1,9 +1,21 @@
-import { InterfaceEventName, NavBarSearchTypes } from 'uniswap/src/features/telemetry/events'
-import { OnchainItemSection, OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
-import { OnchainItemListOptionType, SearchModalOption } from 'uniswap/src/components/lists/items/types'
-import { SearchContext, SearchFilterContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
+import {
+  OnchainItemSection,
+  OnchainItemSectionName,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemListOptionType,
+  SearchModalOption,
+} from 'uniswap/src/components/lists/items/types'
+import {
+  SearchContext,
+  SearchFilterContext,
+} from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { SearchResultType, extractDomain } from 'uniswap/src/features/search/SearchResult'
-import { MobileEventName } from 'uniswap/src/features/telemetry/events'
+import {
+  InterfaceEventName,
+  MobileEventName,
+  NavBarSearchTypes,
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isMobileApp } from 'utilities/src/platform'
 
@@ -44,8 +56,8 @@ export function sendSearchOptionItemClickedAnalytics({
           suggestion_type: searchContext?.isHistory
             ? NavBarSearchTypes.RECENT_SEARCH
             : searchContext?.query && searchContext?.query.length > 0
-              ? NavBarSearchTypes.TOKEN_SUGGESTION
-              : NavBarSearchTypes.TOKEN_TRENDING,
+            ? NavBarSearchTypes.TOKEN_SUGGESTION
+            : NavBarSearchTypes.TOKEN_TRENDING,
           total_suggestions: searchContext?.suggestionCount,
           query_text: searchContext?.query ?? '',
           selected_search_result_name: currency.name ?? '',

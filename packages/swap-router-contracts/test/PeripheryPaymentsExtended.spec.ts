@@ -1,8 +1,8 @@
-import type { Contract } from 'ethers'
-import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+﻿import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { parseEther } from 'ethers'
 import { ethers } from 'hardhat'
-import { IWETH9, MockTimeSwapRouter02 } from '../typechain-types'
+import { MockTimeSwapRouter02 } from '../typechain'
+import type { IWETH9 } from './shared/externalContractTypes'
 import completeFixture from './shared/completeFixture'
 import { expect } from './shared/expect'
 

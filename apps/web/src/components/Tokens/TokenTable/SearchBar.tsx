@@ -11,6 +11,7 @@ import { Flex, IconButton, Input, useSporeColors } from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
 import { zIndexes } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export default function SearchBar({ tab }: { tab?: string }) {
   const { t } = useTranslation()
@@ -75,7 +76,7 @@ export default function SearchBar({ tab }: { tab?: string }) {
           pointerEvents="none"
         />
         <Input
-          data-testid="explore-tokens-search-input"
+          data-testid={TestID.ExploreTokensSearchInput}
           placeholder={placeholdersText[tab ?? ExploreTab.Tokens]}
           placeholderTextColor="$neutral3"
           id="searchBar"

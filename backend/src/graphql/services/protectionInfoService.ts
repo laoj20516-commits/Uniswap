@@ -11,35 +11,38 @@
  */
 
 import axios from 'axios'
-import { getLogger } from '../../utils/logger.js'
 import { getTokenProject, type TokenProject } from '../../utils/getTokenProject.js'
+import { getLogger } from '../../utils/logger.js'
 import { getChainId } from '../client.js'
 // Import types and enums from frontend generated types for consistency
-import type {
-  Chain,
-  ProtectionInfo,
-  BlockaidFees,
-  SafetyLevel,
-} from '../../types/graphql.js'
+import type { BlockaidFees, Chain, ProtectionInfo, SafetyLevel } from '../../types/graphql.js'
 // Import enums as values (not types) so they can be used at runtime
+import type { Maybe } from '../../constants/chainAddresses.js'
+import { mapNativePlaceholderToAddress } from '../../constants/chainAddresses.js'
+import { loadTrmConfig } from '../../routes/tradingApi/config/trmConfig.js'
 import {
-  ProtectionResult,
-  ProtectionAttackType,
+  analyzeOnChain,
+  getTokenInfoOnChain,
+  SuspiciousPattern,
+} from '../../routes/tradingApi/services/onChainAnalysis.js'
+import { getCurrentTimestamp, TIME_INTERVALS } from '../../services/time-helpers/index.js'
+import type { Chain as CoreChain } from '../../types/chain.js'
+import {
   Chain as ChainEnum,
+  ProtectionAttackType,
+  ProtectionResult,
   SafetyLevel as SafetyLevelEnum,
 } from '../../types/graphql.js'
-import type { Maybe } from '../../constants/chainAddresses.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getTTLByKeySync } from '../utils/CacheTTL.js'
-import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
-import { getTokenFeeData } from './feeDataService.js'
-import { analyzeOnChain, getTokenInfoOnChain, SuspiciousPattern } from '../../routes/tradingApi/services/onChainAnalysis.js'
-import { loadTrmConfig } from '../../routes/tradingApi/config/trmConfig.js'
-import { TIME_INTERVALS } from '../../services/time-helpers/index.js'
-import { isSolanaChain } from './chainService.js'
 import { isValidAddress } from '../utils/validation.js'
-import { mapNativePlaceholderToAddress } from '../../constants/chainAddresses.js'
-import type { Chain as CoreChain } from '../../types/chain.js'
+import { isSolanaChain } from './chainService.js'
+import { getTokenFeeData } from './feeDataService.js'
+import { getLocalProtectionInfo } from './localDataService.js'
+import {
+  buildProtectionInfoFromLocalSources,
+  isLocalProtectionClosedLoopEnabled,
+} from './protectionInfoLocalBuilder.js'
 // Cache configuration
 /** 当 getTokenProject 超时时，仍缓存 on-chain + fee 结果，使用较短 TTL 便于稍后重试拿到完整数据 */
 const PROTECTION_TIMEOUT_FALLBACK_TTL_MS = TIME_INTERVALS.MINUTE // 1 分钟
@@ -50,7 +53,10 @@ const protectionCache = new Map<
 
 // External API configuration for protection/security result
 const PROTECTION_EXTERNAL_API_ENABLED = process.env.PROTECTION_EXTERNAL_API_ENABLED !== 'false'
-const PROTECTION_EXTERNAL_API_TIMEOUT = parseInt(process.env.PROTECTION_EXTERNAL_API_TIMEOUT || '5000', 10)
+const PROTECTION_EXTERNAL_API_TIMEOUT = parseInt(
+  process.env.PROTECTION_EXTERNAL_API_TIMEOUT || '5000',
+  10,
+)
 
 /** Expected response shape from external protection API */
 interface ExternalProtectionApiResponse {
@@ -69,7 +75,7 @@ interface ExternalProtectionApiResponse {
  */
 async function fetchProtectionFromExternalAPI(
   chain: Chain,
-  tokenAddress: string
+  tokenAddress: string,
 ): Promise<{ result: ProtectionResult; attackTypes?: string[] } | null> {
   if (!PROTECTION_EXTERNAL_API_ENABLED) {
     return null
@@ -101,12 +107,11 @@ async function fetchProtectionFromExternalAPI(
     }
 
     const data = response.data as ExternalProtectionApiResponse
-    const rawResult =
-      (data.result ?? data.verdict ?? data.securityLevel ?? data.safetyLevel ?? data.riskLevel) as
-      | string
-      | number
-      | null
-      | undefined
+    const rawResult = (data.result ??
+      data.verdict ??
+      data.securityLevel ??
+      data.safetyLevel ??
+      data.riskLevel) as string | number | null | undefined
     const isSpam = data.isSpam === true
 
     const result = mapExternalResultToProtectionResult(rawResult, isSpam)
@@ -153,7 +158,10 @@ function convertSafetyLevel(safetyLevel: number | string | SafetyLevel | unknown
     }
   }
   // If already a string enum value, return as-is
-  if (typeof safetyLevel === 'string' && Object.values(SafetyLevelEnum).includes(safetyLevel as SafetyLevel)) {
+  if (
+    typeof safetyLevel === 'string' &&
+    Object.values(SafetyLevelEnum).includes(safetyLevel as SafetyLevel)
+  ) {
     return safetyLevel as SafetyLevel
   }
   // Default fallback
@@ -175,7 +183,7 @@ function convertSafetyLevel(safetyLevel: number | string | SafetyLevel | unknown
  */
 export function mapExternalResultToProtectionResult(
   raw: string | number | null | undefined,
-  isSpam?: boolean
+  isSpam?: boolean,
 ): ProtectionResult {
   if (isSpam === true) {
     return ProtectionResult.Spam
@@ -235,16 +243,16 @@ export function mapExternalResultToProtectionResult(
 }
 
 /** Valid ProtectionAttackType values (uppercase) */
-const VALID_ATTACK_TYPES = new Set(
-  Object.values(ProtectionAttackType) as string[]
-)
+const VALID_ATTACK_TYPES = new Set(Object.values(ProtectionAttackType) as string[])
 
 /**
  * Map external attack type strings to ProtectionAttackType[]
  * Filters and normalizes to valid enum values
  */
 function mapExternalAttackTypes(raw: string[] | null | undefined): ProtectionAttackType[] {
-  if (!Array.isArray(raw) || raw.length === 0) {return []}
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return []
+  }
   return raw
     .map((s) => String(s).trim().toUpperCase().replace(/-/g, '_'))
     .filter((s) => VALID_ATTACK_TYPES.has(s))
@@ -255,7 +263,9 @@ function mapExternalAttackTypes(raw: string[] | null | undefined): ProtectionAtt
  * Map on-chain SuspiciousPattern to ProtectionAttackType for ProtectionInfo
  */
 function mapSuspiciousPatternsToAttackTypes(suspiciousPatterns: string[]): ProtectionAttackType[] {
-  if (!Array.isArray(suspiciousPatterns) || suspiciousPatterns.length === 0) {return []}
+  if (!Array.isArray(suspiciousPatterns) || suspiciousPatterns.length === 0) {
+    return []
+  }
   const out: ProtectionAttackType[] = []
   for (const p of suspiciousPatterns) {
     const s = String(p).trim().toUpperCase()
@@ -280,8 +290,11 @@ function mapSuspiciousPatternsToAttackTypes(suspiciousPatterns: string[]): Prote
         out.push(ProtectionAttackType.DynamicAnalysis)
         break
       default:
-        if (VALID_ATTACK_TYPES.has(s)) {out.push(s as ProtectionAttackType)}
-        else {out.push(ProtectionAttackType.Unknown)}
+        if (VALID_ATTACK_TYPES.has(s)) {
+          out.push(s as ProtectionAttackType)
+        } else {
+          out.push(ProtectionAttackType.Unknown)
+        }
     }
   }
   return [...new Set(out)].slice(0, 10)
@@ -290,7 +303,10 @@ function mapSuspiciousPatternsToAttackTypes(suspiciousPatterns: string[]): Prote
 /**
  * Map SafetyLevel to ProtectionResult
  */
-function mapSafetyLevelToProtectionResult(safetyLevel: number | string | SafetyLevel | unknown, isSpam: boolean): ProtectionResult {
+function mapSafetyLevelToProtectionResult(
+  safetyLevel: number | string | SafetyLevel | unknown,
+  isSpam: boolean,
+): ProtectionResult {
   if (isSpam) {
     return ProtectionResult.Spam
   }
@@ -365,14 +381,18 @@ function isPotentialImpersonator(symbol?: string, name?: string): boolean {
         /^v\d+/, // Starts with version number
         /\(.*\)/, // Contains parentheses (e.g., "USDT (FAKE)")
       ]
-      if (suspiciousPatterns.some((pattern) => pattern.test(nameLower) || pattern.test(symbolLower))) {
+      if (
+        suspiciousPatterns.some((pattern) => pattern.test(nameLower) || pattern.test(symbolLower))
+      ) {
         return true
       }
 
       // Check for similar but not identical names (basic Levenshtein-like check)
       // If symbol matches but name is significantly different, flag as suspicious
       const exactMatches = Array.from(knownLegitimateNames).some((legitName) => {
-        return nameLower === legitName || nameLower.includes(legitName) || legitName.includes(nameLower)
+        return (
+          nameLower === legitName || nameLower.includes(legitName) || legitName.includes(nameLower)
+        )
       })
       if (!exactMatches && nameLower.length > 0) {
         // Additional check: if name contains the symbol but is clearly different
@@ -389,7 +409,9 @@ function isPotentialImpersonator(symbol?: string, name?: string): boolean {
 
   // Check for unicode lookalike characters (basic check)
   // This is a simplified check - real impersonator detection would be more sophisticated
-  const hasSuspiciousUnicode = /[\u200B-\u200D\uFEFF\u00A0\u202A-\u202E\u2060-\u206F]/.test(symbolSanitized + nameSanitized)
+  const hasSuspiciousUnicode = /[\u200B-\u200D\uFEFF\u00A0\u202A-\u202E\u2060-\u206F]/.test(
+    symbolSanitized + nameSanitized,
+  )
 
   // Check for homoglyph attacks (similar-looking characters)
   // Basic check for common homoglyphs
@@ -410,7 +432,7 @@ function inferAttackTypes(
     volumeUSD?: string
     symbol?: string
     name?: string
-  }
+  },
 ): ProtectionAttackType[] {
   const attackTypes: ProtectionAttackType[] = []
 
@@ -438,17 +460,26 @@ function inferAttackTypes(
     }
   }
 
-  if (convertedLevel === SafetyLevelEnum.StrongWarning || convertedLevel === SafetyLevelEnum.MediumWarning) {
+  if (
+    convertedLevel === SafetyLevelEnum.StrongWarning ||
+    convertedLevel === SafetyLevelEnum.MediumWarning
+  ) {
     // Check for suspicious patterns
-    const tvl = tokenMetadata?.totalValueLockedUSD ? parseFloat(tokenMetadata.totalValueLockedUSD) : 0
+    const tvl = tokenMetadata?.totalValueLockedUSD
+      ? parseFloat(tokenMetadata.totalValueLockedUSD)
+      : 0
     const volume = tokenMetadata?.volumeUSD ? parseFloat(tokenMetadata.volumeUSD) : 0
 
     // Validate numeric values are reasonable
     if (isNaN(tvl) || tvl < 0 || !isFinite(tvl)) {
-      getLogger().debug('ProtectionInfo: Invalid TVL value detected', { tvl: tokenMetadata?.totalValueLockedUSD })
+      getLogger().debug('ProtectionInfo: Invalid TVL value detected', {
+        tvl: tokenMetadata?.totalValueLockedUSD,
+      })
     }
     if (isNaN(volume) || volume < 0 || !isFinite(volume)) {
-      getLogger().debug('ProtectionInfo: Invalid volume value detected', { volume: tokenMetadata?.volumeUSD })
+      getLogger().debug('ProtectionInfo: Invalid volume value detected', {
+        volume: tokenMetadata?.volumeUSD,
+      })
     }
 
     const validTvl = isNaN(tvl) || tvl < 0 || !isFinite(tvl) ? 0 : tvl
@@ -490,7 +521,11 @@ function inferAttackTypes(
   }
 
   // If no specific attack types identified but has warning, add generic warning
-  if (attackTypes.length === 0 && (convertedLevel === SafetyLevelEnum.StrongWarning || convertedLevel === SafetyLevelEnum.MediumWarning)) {
+  if (
+    attackTypes.length === 0 &&
+    (convertedLevel === SafetyLevelEnum.StrongWarning ||
+      convertedLevel === SafetyLevelEnum.MediumWarning)
+  ) {
     attackTypes.push(ProtectionAttackType.Unknown)
   }
 
@@ -511,29 +546,38 @@ async function fetchBlockaidFees(
     volumeUSD?: string
     symbol?: string
     name?: string
-  }
+  },
 ): Promise<BlockaidFees | null> {
   try {
     const feeData = await getTokenFeeData(chain, tokenAddress)
     if (!feeData) {
-      getLogger().debug(`ProtectionInfo: No FeeData (local or external) for ${chain}:${tokenAddress}`, {
-        chain,
-        tokenAddress,
-        symbol: tokenMetadata?.symbol,
-      })
+      getLogger().debug(
+        `ProtectionInfo: No FeeData (local or external) for ${chain}:${tokenAddress}`,
+        {
+          chain,
+          tokenAddress,
+          symbol: tokenMetadata?.symbol,
+        },
+      )
       return null
     }
     const bpsToRatio = (bps: string | number | null | undefined): number | null => {
-      if (bps == null || bps === '') {return null}
+      if (bps == null || bps === '') {
+        return null
+      }
       const n = typeof bps === 'number' ? bps : parseFloat(String(bps))
-      if (!Number.isFinite(n) || n < 0) {return null}
+      if (!Number.isFinite(n) || n < 0) {
+        return null
+      }
       return n / 10000
     }
     const buy = bpsToRatio(feeData.buyFeeBps)
     const sell = bpsToRatio(feeData.sellFeeBps)
     const transfer =
       feeData.feeTakenOnTransfer === true ? 1 : feeData.feeTakenOnTransfer === false ? 0 : null
-    if (buy == null && sell == null && transfer == null) {return null}
+    if (buy == null && sell == null && transfer == null) {
+      return null
+    }
     const result: BlockaidFees = {
       ...(buy != null && { buy }),
       ...(sell != null && { sell }),
@@ -541,13 +585,16 @@ async function fetchBlockaidFees(
     }
     return Object.keys(result).length > 0 ? result : null
   } catch (error) {
-    getLogger().debug(`ProtectionInfo: Error fetching Blockaid fees for ${chain}:${tokenAddress}:`, {
-      error: error instanceof Error ? error.message : String(error),
-      chain,
-      tokenAddress,
-      symbol: tokenMetadata?.symbol,
-      name: tokenMetadata?.name,
-    })
+    getLogger().debug(
+      `ProtectionInfo: Error fetching Blockaid fees for ${chain}:${tokenAddress}:`,
+      {
+        error: error instanceof Error ? error.message : String(error),
+        chain,
+        tokenAddress,
+        symbol: tokenMetadata?.symbol,
+        name: tokenMetadata?.name,
+      },
+    )
     return null
   }
 }
@@ -563,7 +610,7 @@ export async function getTokenProtectionInfo(
     volumeUSD?: string
     symbol?: string
     name?: string
-  }
+  },
 ): Promise<ProtectionInfo | null> {
   if (tokenAddress == null || typeof tokenAddress !== 'string') {
     getLogger().warn('ProtectionInfo: Invalid tokenAddress provided', { tokenAddress, chain })
@@ -576,7 +623,10 @@ export async function getTokenProtectionInfo(
 
   // Validate address format (supports EVM 0x and Solana base58)
   if (!isValidAddress(addressForKey, chain as ChainEnum)) {
-    getLogger().warn('ProtectionInfo: Invalid token address format', { tokenAddress: addressForKey, chain })
+    getLogger().warn('ProtectionInfo: Invalid token address format', {
+      tokenAddress: addressForKey,
+      chain,
+    })
     return null
   }
 
@@ -587,11 +637,43 @@ export async function getTokenProtectionInfo(
   if (cached) {
     const ttlMs =
       cached.ttlMs ??
-      getTTLByKeySync(CacheKeys.protectionInfo({ chain: chain as ChainEnum, address: addressForKey }))
+      getTTLByKeySync(
+        CacheKeys.protectionInfo({ chain: chain as ChainEnum, address: addressForKey }),
+      )
     if (getCurrentTimestamp() - cached.timestamp <= ttlMs) {
       getLogger().debug(`ProtectionInfo: Cache HIT for ${cacheKey}`)
       return cached.data
     }
+  }
+
+  const cacheAndReturnLocal = (data: ProtectionInfo): ProtectionInfo => {
+    protectionCache.set(cacheKey, {
+      data,
+      timestamp: getCurrentTimestamp(),
+    })
+    getLogger().debug(`ProtectionInfo: Local closed-loop result for ${cacheKey}`)
+    return data
+  }
+
+  const storedLocal = getLocalProtectionInfo(chain, addressForKey)
+  if (storedLocal) {
+    const built = buildProtectionInfoFromLocalSources({
+      chain,
+      address: addressForKey,
+      localProtectionInfo: storedLocal,
+    })
+    if (built) {
+      return cacheAndReturnLocal(built as ProtectionInfo)
+    }
+  }
+
+  const referenceLocal = buildProtectionInfoFromLocalSources({
+    chain,
+    address: addressForKey,
+    localProtectionInfo: null,
+  })
+  if (referenceLocal && isLocalProtectionClosedLoopEnabled()) {
+    return cacheAndReturnLocal(referenceLocal as ProtectionInfo)
   }
 
   try {
@@ -619,74 +701,91 @@ export async function getTokenProtectionInfo(
           }
         }
       } catch (e) {
-        getLogger().debug('ProtectionInfo: getTokenInfoOnChain failed, using provided metadata only', {
-          chain,
-          tokenAddress: addressForKey,
-          error: e instanceof Error ? e.message : String(e),
-        })
+        getLogger().debug(
+          'ProtectionInfo: getTokenInfoOnChain failed, using provided metadata only',
+          {
+            chain,
+            tokenAddress: addressForKey,
+            error: e instanceof Error ? e.message : String(e),
+          },
+        )
       }
     }
-    if (!resolvedMetadata) {resolvedMetadata = tokenMetadata}
+    if (!resolvedMetadata) {
+      resolvedMetadata = tokenMetadata
+    }
 
     // 0. Try external protection API first (Blockaid, Token Sniffer, etc.)
-    const externalProtection = await fetchProtectionFromExternalAPI(chain, addressForKey)
-    if (externalProtection) {
-      const attackTypesFromExternal = mapExternalAttackTypes(externalProtection.attackTypes)
-      const protectionData: ProtectionInfo = {
-        result: externalProtection.result,
-        attackTypes: attackTypesFromExternal.length > 0 ? attackTypesFromExternal : undefined,
-        blockaidFees: undefined, // Fetched separately below
-      }
+    if (!isLocalProtectionClosedLoopEnabled()) {
+      const externalProtection = await fetchProtectionFromExternalAPI(chain, addressForKey)
+      if (externalProtection) {
+        const attackTypesFromExternal = mapExternalAttackTypes(externalProtection.attackTypes)
+        const protectionData: ProtectionInfo = {
+          result: externalProtection.result,
+          attackTypes: attackTypesFromExternal.length > 0 ? attackTypesFromExternal : undefined,
+          blockaidFees: undefined, // Fetched separately below
+        }
 
-      // Merge on-chain analysis as additional signal (external API + on-chain)
-      const trmConfig = loadTrmConfig()
-      try {
-        const onChainResult = await analyzeOnChain(addressForKey, chain, trmConfig.onChainAnalysis)
-        if (onChainResult && (onChainResult.block || onChainResult.riskScore >= 70)) {
-          if (onChainResult.block && protectionData.result !== ProtectionResult.Malicious && protectionData.result !== ProtectionResult.Spam) {
-            protectionData.result = ProtectionResult.Malicious
+        // Merge on-chain analysis as additional signal (external API + on-chain)
+        const trmConfig = loadTrmConfig()
+        try {
+          const onChainResult = await analyzeOnChain(
+            addressForKey,
+            chain,
+            trmConfig.onChainAnalysis,
+          )
+          if (onChainResult && (onChainResult.block || onChainResult.riskScore >= 70)) {
+            if (
+              onChainResult.block &&
+              protectionData.result !== ProtectionResult.Malicious &&
+              protectionData.result !== ProtectionResult.Spam
+            ) {
+              protectionData.result = ProtectionResult.Malicious
+            }
+            const onChainAttackTypes = mapSuspiciousPatternsToAttackTypes(
+              onChainResult.suspiciousPatterns,
+            )
+            if (onChainAttackTypes.length > 0) {
+              const combined = [...(protectionData.attackTypes ?? []), ...onChainAttackTypes]
+              protectionData.attackTypes = [...new Set(combined)].slice(0, 10)
+            }
+            getLogger().debug('ProtectionInfo: Merged on-chain analysis into external result', {
+              cacheKey,
+              block: onChainResult.block,
+              riskScore: onChainResult.riskScore,
+              suspiciousPatterns: onChainResult.suspiciousPatterns,
+            })
           }
-          const onChainAttackTypes = mapSuspiciousPatternsToAttackTypes(onChainResult.suspiciousPatterns)
-          if (onChainAttackTypes.length > 0) {
-            const combined = [...(protectionData.attackTypes ?? []), ...onChainAttackTypes]
-            protectionData.attackTypes = [...new Set(combined)].slice(0, 10)
-          }
-          getLogger().debug('ProtectionInfo: Merged on-chain analysis into external result', {
+        } catch (onChainErr) {
+          getLogger().debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
             cacheKey,
-            block: onChainResult.block,
-            riskScore: onChainResult.riskScore,
-            suspiciousPatterns: onChainResult.suspiciousPatterns,
+            error: onChainErr instanceof Error ? onChainErr.message : String(onChainErr),
           })
         }
-      } catch (onChainErr) {
-        getLogger().debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
-          cacheKey,
-          error: onChainErr instanceof Error ? onChainErr.message : String(onChainErr),
+
+        // Still fetch Blockaid fees (optional, non-blocking)
+        try {
+          const feeResult = await Promise.race([
+            fetchBlockaidFees(chain, addressForKey, {
+              totalValueLockedUSD: resolvedMetadata?.totalValueLockedUSD,
+              volumeUSD: resolvedMetadata?.volumeUSD,
+              symbol: sanitizeTokenString(resolvedMetadata?.symbol) || undefined,
+              name: sanitizeTokenString(resolvedMetadata?.name) || undefined,
+            }),
+            new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 5000)),
+          ])
+          protectionData.blockaidFees = feeResult ?? undefined
+        } catch {
+          // ignore
+        }
+
+        protectionCache.set(cacheKey, {
+          data: protectionData,
+          timestamp: getCurrentTimestamp(),
         })
+        getLogger().debug(`ProtectionInfo: Using external API result for ${cacheKey}`)
+        return protectionData
       }
-
-      // Still fetch Blockaid fees (optional, non-blocking)
-      try {
-        const feeResult = await Promise.race([
-          fetchBlockaidFees(chain, addressForKey, {
-            totalValueLockedUSD: resolvedMetadata?.totalValueLockedUSD,
-            volumeUSD: resolvedMetadata?.volumeUSD,
-            symbol: sanitizeTokenString(resolvedMetadata?.symbol) || undefined,
-            name: sanitizeTokenString(resolvedMetadata?.name) || undefined,
-          }),
-          new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 5000)),
-        ])
-        protectionData.blockaidFees = feeResult ?? undefined
-      } catch {
-        // ignore
-      }
-
-      protectionCache.set(cacheKey, {
-        data: protectionData,
-        timestamp: getCurrentTimestamp(),
-      })
-      getLogger().debug(`ProtectionInfo: Using external API result for ${cacheKey}`)
-      return protectionData
     }
 
     // 1. Get project from existing utility (includes safetyLevel, isSpam)
@@ -699,24 +798,33 @@ export async function getTokenProtectionInfo(
           volumeUSD: resolvedMetadata?.volumeUSD,
         }),
         new Promise<TokenProject>((_, reject) =>
-          setTimeout(() => reject(new Error('getTokenProject timeout after 10s')), 10000)
+          setTimeout(() => reject(new Error('getTokenProject timeout after 10s')), 10000),
         ),
       ])
     } catch (metadataError) {
       if (metadataError instanceof Error && metadataError.message.includes('timeout')) {
-        getLogger().debug(`ProtectionInfo: getTokenProject timeout for ${cacheKey}, using on-chain + fees fallback`, {
-          chain,
-          tokenAddress: addressForKey,
-        })
+        getLogger().debug(
+          `ProtectionInfo: getTokenProject timeout for ${cacheKey}, using on-chain + fees fallback`,
+          {
+            chain,
+            tokenAddress: addressForKey,
+          },
+        )
         // 继续获取：on-chain 分析 + Blockaid fees，再缓存短期结果
         let fallbackResult: ProtectionResult = ProtectionResult.Unknown
         let fallbackAttackTypes: ProtectionAttackType[] = []
         const trmConfigFallback = loadTrmConfig()
         try {
-          const onChainResult = await analyzeOnChain(addressForKey, chain, trmConfigFallback.onChainAnalysis)
+          const onChainResult = await analyzeOnChain(
+            addressForKey,
+            chain,
+            trmConfigFallback.onChainAnalysis,
+          )
           if (onChainResult && (onChainResult.block || onChainResult.riskScore >= 70)) {
             fallbackResult = ProtectionResult.Malicious
-            fallbackAttackTypes = mapSuspiciousPatternsToAttackTypes(onChainResult.suspiciousPatterns).slice(0, 10)
+            fallbackAttackTypes = mapSuspiciousPatternsToAttackTypes(
+              onChainResult.suspiciousPatterns,
+            ).slice(0, 10)
           }
         } catch (onChainErr) {
           getLogger().debug('ProtectionInfo: analyzeOnChain failed in timeout fallback', {
@@ -754,6 +862,18 @@ export async function getTokenProtectionInfo(
       throw metadataError
     }
 
+    if (isLocalProtectionClosedLoopEnabled()) {
+      const builtFromProject = buildProtectionInfoFromLocalSources({
+        chain,
+        address: addressForKey,
+        safetyLevel: project.safetyLevel,
+        isSpam: project.isSpam,
+      })
+      if (builtFromProject) {
+        return cacheAndReturnLocal(builtFromProject as ProtectionInfo)
+      }
+    }
+
     // 2. Map safety level to protection result
     const result = mapSafetyLevelToProtectionResult(project.safetyLevel, project.isSpam)
 
@@ -772,13 +892,23 @@ export async function getTokenProtectionInfo(
     let finalResultComputed = result
     const trmConfigProject = loadTrmConfig()
     try {
-      const onChainResult = await analyzeOnChain(addressForKey, chain, trmConfigProject.onChainAnalysis)
+      const onChainResult = await analyzeOnChain(
+        addressForKey,
+        chain,
+        trmConfigProject.onChainAnalysis,
+      )
       if (onChainResult && (onChainResult.block || onChainResult.riskScore >= 70)) {
-        const onChainAttackTypes = mapSuspiciousPatternsToAttackTypes(onChainResult.suspiciousPatterns)
+        const onChainAttackTypes = mapSuspiciousPatternsToAttackTypes(
+          onChainResult.suspiciousPatterns,
+        )
         if (onChainAttackTypes.length > 0) {
           attackTypes = [...new Set([...attackTypes, ...onChainAttackTypes])].slice(0, 10)
         }
-        if (onChainResult.block && result !== ProtectionResult.Malicious && result !== ProtectionResult.Spam) {
+        if (
+          onChainResult.block &&
+          result !== ProtectionResult.Malicious &&
+          result !== ProtectionResult.Spam
+        ) {
           finalResultComputed = ProtectionResult.Malicious
         }
         getLogger().debug('ProtectionInfo: Merged on-chain analysis into project result', {
@@ -834,7 +964,10 @@ export async function getTokenProtectionInfo(
     getLogger().debug(`ProtectionInfo: Fetched and cached data for ${cacheKey}`)
     return protectionData
   } catch (error) {
-    getLogger().error(`ProtectionInfo: Error fetching protection data for ${chain}:${addressForKey}:`, error)
+    getLogger().error(
+      `ProtectionInfo: Error fetching protection data for ${chain}:${addressForKey}:`,
+      error,
+    )
 
     // Return default unknown protection info on error
     return {
@@ -869,7 +1002,9 @@ export function cleanupProtectionCache(): void {
 let cleanupManagerInitialized = false
 export async function initializeProtectionCleanup(): Promise<void> {
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
-    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import('../utils/CacheCleanupManager.js')
+    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import(
+      '../utils/CacheCleanupManager.js'
+    )
 
     // 注册 Protection Info 清理策略
     // TTL: 1小时（PROTECTION_INFO），前端轮询: 很少直接轮询
@@ -921,10 +1056,15 @@ export function getProtectionCacheSizeForTests(): number {
   return protectionCache.size
 }
 
-// 延迟初始化（在模块加载后初始化）。Jest 下跳过：避免 worker 结束后仍触发动态 import，导致 “environment torn down”。
-if (process.env.JEST_WORKER_ID === undefined) {
+// 延迟初始化（在模块加载后初始化）。Jest / 一次性 CLI 下跳过，避免进程无法退出。
+const skipProtectionCleanupScheduler =
+  process.env.JEST_WORKER_ID !== undefined ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true' ||
+  process.env.BACKEND_CLI_QUIET_STARTUP === '1'
+
+if (!skipProtectionCleanupScheduler) {
   setTimeout(async () => {
     await initializeProtectionCleanup()
   }, 2000)
 }
-

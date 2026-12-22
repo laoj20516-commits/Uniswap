@@ -12,7 +12,10 @@ import { InfoRow } from 'wallet/src/features/transactions/SummaryCards/DetailsMo
 import { TransactionParticipantDisplay } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/TransactionParticipantDisplay'
 import { TransactionParticipantRowProps } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/types'
 
-export function TransactionParticipantRow({ address, isSend = false }: TransactionParticipantRowProps): JSX.Element {
+export function TransactionParticipantRow({
+  address,
+  isSend = false,
+}: TransactionParticipantRowProps): JSX.Element {
   const { t } = useTranslation()
   const dispatch = useDispatch()
 

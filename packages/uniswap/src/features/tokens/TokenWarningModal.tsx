@@ -60,7 +60,7 @@ export interface TokenWarningModalProps extends TokenWarningProps {
   onAcknowledge: () => void
 }
 
-// eslint-disable-next-line complexity
+ 
 function TokenWarningModalContent({
   currencyInfo0,
   currencyInfo1,
@@ -79,16 +79,20 @@ function TokenWarningModalContent({
 
   const tokenProtectionWarning =
     feeOnTransferOverride?.buyFeePercent || feeOnTransferOverride?.sellFeePercent
-      ? getFeeWarning(Math.max(feeOnTransferOverride.buyFeePercent ?? 0, feeOnTransferOverride.sellFeePercent ?? 0))
+      ? getFeeWarning(
+          Math.max(
+            feeOnTransferOverride.buyFeePercent ?? 0,
+            feeOnTransferOverride.sellFeePercent ?? 0,
+          ),
+        )
       : getTokenProtectionWarning(currencyInfo0)
   const severity = getSeverityFromTokenProtectionWarning(tokenProtectionWarning)
   const tokenSymbol = currencyInfo0.currency.symbol
 
   // If Blockaid marks the token as having high fees, but we don't have data on token fees, show Blockaid's fees data
   const isFeeRelatedWarning = getIsFeeRelatedWarning(tokenProtectionWarning)
-  const { buyFeePercent: currencyBuyFeePercent, sellFeePercent: currencySellFeePercent } = getCurrencyFeeOnTransfer(
-    currencyInfo0.currency,
-  )
+  const { buyFeePercent: currencyBuyFeePercent, sellFeePercent: currencySellFeePercent } =
+    getCurrencyFeeOnTransfer(currencyInfo0.currency)
   const { buyFeePercent, sellFeePercent } = getTokenProtectionFeeOnTransfer(currencyInfo0)
   const blockaidFeesData = currencyInfo0.safetyInfo?.blockaidFees
   const showBlockaidFeesData =
@@ -102,7 +106,9 @@ function TokenWarningModalContent({
   const displayedSellFeePercent = feeOnTransferOverride?.sellFeePercent ?? sellFeePercent
 
   const showBlockaidLogo =
-    (!isFeeRelatedWarning && severity !== WarningSeverity.Low && severity !== WarningSeverity.Blocked) ||
+    (!isFeeRelatedWarning &&
+      severity !== WarningSeverity.Low &&
+      severity !== WarningSeverity.Blocked) ||
     showBlockaidFeesData
 
   const titleText = useModalHeaderText({
@@ -191,7 +197,10 @@ function TokenWarningModalContent({
           onAcknowledge={onAcknowledge}
         >
           {tokenProtectionWarning !== TokenProtectionWarning.NonDefault && (
-            <TokenWarningFlagsTable currencyInfo={currencyInfo0} tokenProtectionWarning={tokenProtectionWarning} />
+            <TokenWarningFlagsTable
+              currencyInfo={currencyInfo0}
+              tokenProtectionWarning={tokenProtectionWarning}
+            />
           )}
 
           {showBlockaidLogo && (
@@ -199,7 +208,9 @@ function TokenWarningModalContent({
               <Text variant="body3" color="$neutral3">
                 <Trans
                   i18nKey="common.poweredBy"
-                  components={{ name: <BlockaidLogo minHeight={10} minWidth={50} color="$neutral3" /> }}
+                  components={{
+                    name: <BlockaidLogo minHeight={10} minWidth={50} color="$neutral3" />,
+                  }}
                 />
               </Text>
             </Flex>
@@ -239,12 +250,20 @@ function useWarningModalCurrenciesDismissed(
 } | null {
   const address0 = currencyIdToAddress(t0.currencyId)
   const address1 = t1 && currencyIdToAddress(t1.currencyId)
-  const { tokenWarningDismissed: tokenWarningDismissed0, onDismissTokenWarning: onDismissTokenWarning0 } =
-    useDismissedTokenWarnings(t0?.currency.isNative ? undefined : { chainId: t0.currency.chainId, address: address0 })
-  const { tokenWarningDismissed: tokenWarningDismissed1, onDismissTokenWarning: onDismissTokenWarning1 } =
-    useDismissedTokenWarnings(
-      !t1 || !address1 || t1?.currency.isNative ? undefined : { chainId: t1.currency.chainId, address: address1 },
-    )
+  const {
+    tokenWarningDismissed: tokenWarningDismissed0,
+    onDismissTokenWarning: onDismissTokenWarning0,
+  } = useDismissedTokenWarnings(
+    t0?.currency.isNative ? undefined : { chainId: t0.currency.chainId, address: address0 },
+  )
+  const {
+    tokenWarningDismissed: tokenWarningDismissed1,
+    onDismissTokenWarning: onDismissTokenWarning1,
+  } = useDismissedTokenWarnings(
+    !t1 || !address1 || t1?.currency.isNative
+      ? undefined
+      : { chainId: t1.currency.chainId, address: address1 },
+  )
   let currencyInfo0: CurrencyInfo | undefined = t0
   let currencyInfo1: CurrencyInfo | undefined = t1
   if (!isInfoOnlyWarning) {
@@ -289,14 +308,17 @@ export default function TokenWarningModal({
   if (!warningModalCurrencies) {
     return null
   }
-  const { currencyInfo0, currencyInfo1, onDismissTokenWarning0, onDismissTokenWarning1 } = warningModalCurrencies
+  const { currencyInfo0, currencyInfo1, onDismissTokenWarning0, onDismissTokenWarning1 } =
+    warningModalCurrencies
 
   // If BOTH tokens are blocked or BOTH are low-severity, they'll be combined into one plural modal
   const combinedPlural = getShouldHaveCombinedPluralTreatment(currencyInfo0, currencyInfo1)
   const isBlocked0 = getTokenWarningSeverity(currencyInfo0) === WarningSeverity.Blocked
   const isBlocked1 = getTokenWarningSeverity(currencyInfo1) === WarningSeverity.Blocked
 
-  const hasSecondWarning = Boolean(!combinedPlural && getTokenWarningSeverity(currencyInfo1) !== WarningSeverity.None)
+  const hasSecondWarning = Boolean(
+    !combinedPlural && getTokenWarningSeverity(currencyInfo1) !== WarningSeverity.None,
+  )
 
   return (
     <Modal
@@ -314,7 +336,10 @@ export default function TokenWarningModal({
           </Text>
         </Flex>
       )}
-      <AnimateTransition currentIndex={warningIndex} animationType={warningIndex === 0 ? 'forward' : 'backward'}>
+      <AnimateTransition
+        currentIndex={warningIndex}
+        animationType={warningIndex === 0 ? 'forward' : 'backward'}
+      >
         <TokenWarningModalContent
           currencyInfo0={currencyInfo0}
           currencyInfo1={currencyInfo1}

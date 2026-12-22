@@ -1,6 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-// eslint-disable-next-line import/no-unused-modules
 export interface PasswordLockoutState {
   passwordAttempts: number
   endTime?: number
@@ -29,6 +28,10 @@ const slice = createSlice({
   },
 })
 
-export const { incrementPasswordAttempts, resetPasswordAttempts, setLockoutEndTime, resetLockoutEndTime } =
-  slice.actions
+export const {
+  incrementPasswordAttempts,
+  resetPasswordAttempts,
+  setLockoutEndTime,
+  resetLockoutEndTime,
+} = slice.actions
 export const { reducer: passwordLockoutReducer } = slice

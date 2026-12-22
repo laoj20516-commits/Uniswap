@@ -22,7 +22,9 @@ const createLayoutChangeEvent = (width: number, height: number): LayoutChangeEve
 
 describe('useAutoDimensions', () => {
   it('should return initial undefined dimensions and onLayout handler when shouldConsiderMinimumDimensions is true', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     expect(result.current.width).toBeUndefined()
     expect(result.current.height).toBeUndefined()
@@ -33,7 +35,11 @@ describe('useAutoDimensions', () => {
     const widthParam = 100
     const heightParam = 200
     const { result } = renderHook(() =>
-      useAutoDimensions({ width: widthParam, height: heightParam, shouldConsiderMinimumDimensions: false }),
+      useAutoDimensions({
+        width: widthParam,
+        height: heightParam,
+        shouldConsiderMinimumDimensions: false,
+      }),
     )
 
     expect(result.current.width).toBe(widthParam)
@@ -44,7 +50,11 @@ describe('useAutoDimensions', () => {
     const widthParam = 100
     const heightParam = 200
     const { result } = renderHook(() =>
-      useAutoDimensions({ width: widthParam, height: heightParam, shouldConsiderMinimumDimensions: false }),
+      useAutoDimensions({
+        width: widthParam,
+        height: heightParam,
+        shouldConsiderMinimumDimensions: false,
+      }),
     )
 
     act(() => {
@@ -57,10 +67,14 @@ describe('useAutoDimensions', () => {
   })
 
   it('should not update dimensions when layout is above minimums and shouldConsiderMinimumDimensions is true', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10),
+      )
     })
 
     expect(result.current.width).toBeUndefined()
@@ -68,10 +82,14 @@ describe('useAutoDimensions', () => {
   })
 
   it('should update width to minimum when layout width is below minimum and shouldConsiderMinimumDimensions is true', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT + 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT + 10),
+      )
     })
 
     expect(result.current.width).toBe(DEFAULT_MIN_WIDTH)
@@ -79,10 +97,14 @@ describe('useAutoDimensions', () => {
   })
 
   it('should update height to minimum when layout height is below minimum and shouldConsiderMinimumDimensions is true', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     expect(result.current.width).toBeUndefined() // Width should remain undefined
@@ -90,10 +112,14 @@ describe('useAutoDimensions', () => {
   })
 
   it('should update both width and height to minimums when layout dimensions are below minimums and shouldConsiderMinimumDimensions is true', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     expect(result.current.width).toBe(DEFAULT_MIN_WIDTH)
@@ -116,11 +142,15 @@ describe('useAutoDimensions', () => {
   })
 
   it('should clear dimensions when component grows larger than minimums', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     // First make component small to set minimum dimensions
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     // Check that minimum dimensions are applied
@@ -129,7 +159,9 @@ describe('useAutoDimensions', () => {
 
     // Now make component larger than minimums
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10),
+      )
     })
 
     // Dimensions should be cleared
@@ -138,11 +170,15 @@ describe('useAutoDimensions', () => {
   })
 
   it('should clear only width when only width grows larger than minimum', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     // First make component small to set minimum dimensions
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     // Check that minimum dimensions are applied
@@ -151,7 +187,9 @@ describe('useAutoDimensions', () => {
 
     // Now make only width larger than minimum
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT - 5))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT - 5),
+      )
     })
 
     // Only width should be cleared
@@ -160,11 +198,15 @@ describe('useAutoDimensions', () => {
   })
 
   it('should clear only height when only height grows larger than minimum', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     // First make component small to set minimum dimensions
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     // Check that minimum dimensions are applied
@@ -173,7 +215,9 @@ describe('useAutoDimensions', () => {
 
     // Now make only height larger than minimum
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 5, DEFAULT_MIN_HEIGHT + 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 5, DEFAULT_MIN_HEIGHT + 10),
+      )
     })
 
     // Only height should be cleared
@@ -185,7 +229,11 @@ describe('useAutoDimensions', () => {
     const widthParam = 100
     const heightParam = 200
     const { result } = renderHook(() =>
-      useAutoDimensions({ width: widthParam, height: heightParam, shouldConsiderMinimumDimensions: true }),
+      useAutoDimensions({
+        width: widthParam,
+        height: heightParam,
+        shouldConsiderMinimumDimensions: true,
+      }),
     )
 
     // Initial dimensions are undefined
@@ -194,7 +242,9 @@ describe('useAutoDimensions', () => {
 
     // Trigger layout below minimums
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 10, DEFAULT_MIN_HEIGHT - 10),
+      )
     })
 
     // Dimensions should be updated to minimums, ignoring params
@@ -203,7 +253,9 @@ describe('useAutoDimensions', () => {
 
     // Trigger layout above minimums again
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 10, DEFAULT_MIN_HEIGHT + 10),
+      )
     })
 
     // Dimensions should now be cleared
@@ -213,13 +265,16 @@ describe('useAutoDimensions', () => {
 
   it('should handle layout event updates correctly', () => {
     const { result, rerender } = renderHook(
-      ({ shouldConsiderMinimumDimensions }) => useAutoDimensions({ shouldConsiderMinimumDimensions }),
+      ({ shouldConsiderMinimumDimensions }) =>
+        useAutoDimensions({ shouldConsiderMinimumDimensions }),
       { initialProps: { shouldConsiderMinimumDimensions: true } },
     )
 
     // Layout below minimums
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 5, DEFAULT_MIN_HEIGHT - 5))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 5, DEFAULT_MIN_HEIGHT - 5),
+      )
     })
     expect(result.current.width).toBe(DEFAULT_MIN_WIDTH)
     expect(result.current.height).toBe(DEFAULT_MIN_HEIGHT)
@@ -229,21 +284,27 @@ describe('useAutoDimensions', () => {
 
     // Layout above minimums - state should now be cleared
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 5, DEFAULT_MIN_HEIGHT + 5))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH + 5, DEFAULT_MIN_HEIGHT + 5),
+      )
     })
     expect(result.current.width).toBeUndefined()
     expect(result.current.height).toBeUndefined()
 
     // Layout below minimums again - state should be set to minimums again
     act(() => {
-      result.current.onLayout(createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 1, DEFAULT_MIN_HEIGHT - 1))
+      result.current.onLayout(
+        createLayoutChangeEvent(DEFAULT_MIN_WIDTH - 1, DEFAULT_MIN_HEIGHT - 1),
+      )
     })
     expect(result.current.width).toBe(DEFAULT_MIN_WIDTH)
     expect(result.current.height).toBe(DEFAULT_MIN_HEIGHT)
   })
 
   it('should handle edge case with zero dimensions correctly', () => {
-    const { result } = renderHook(() => useAutoDimensions({ shouldConsiderMinimumDimensions: true }))
+    const { result } = renderHook(() =>
+      useAutoDimensions({ shouldConsiderMinimumDimensions: true }),
+    )
 
     act(() => {
       result.current.onLayout(createLayoutChangeEvent(0, 0))

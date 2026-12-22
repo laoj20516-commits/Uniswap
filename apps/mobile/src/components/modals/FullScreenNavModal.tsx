@@ -33,7 +33,7 @@ export function FullScreenNavModal({
       hideKeyboardOnDismiss
       renderBehindBottomInset
       renderBehindTopInset
-      backgroundColor={colors.surface1!.val}
+      backgroundColor={colors.surface1.val}
       hideHandlebar={true}
       name={name}
       onClose={onClose}

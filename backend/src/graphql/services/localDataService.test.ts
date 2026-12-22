@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const describe: (name: string, fn: () => void) => void
 declare const it: (name: string, fn: () => void) => void
-declare const beforeEach: (fn: () => void) => void
 declare const expect: (value: any) => {
   toBe: (expected: any) => void
   toEqual: (expected: any) => void
@@ -11,61 +10,59 @@ declare const expect: (value: any) => {
 }
 
 import {
+  batchGetLocalLogoPaths,
+  bootstrapLocalDataSourceApi,
   clearCaches,
-  isTokenListDataSource,
-  isLocalTokenDataSourceArray,
-  getUnifiedDataSourceMetadata,
-  getVersionInfo,
-  getTokensFromTokenList,
-  preloadUnifiedDataForStartup,
-  getTokensFromLocalTokens,
-  getTokensByProjectId,
   clearLocalTokensCache,
-  getUnifiedDataSource,
+  createLocalDataSourceApi,
+  getChainIdNumber,
+  getHistoricalProtocolStats,
+  getHistoricalProtocolStatsByChain,
+  getLocalDataSourceApi,
+  getLocalFeeData,
+  getLocalFeeDataList,
+  getLocalHistoricalPrice,
+  getLocalHistoricalTVL,
+  getLocalHistoricalVolume,
+  getLocalLogoPath,
+  getLocalMarket,
+  getLocalNftCollection,
+  getLocalNftCollections,
+  getLocalNfts,
+  getLocalNftsByChain,
+  getLocalPool,
+  getLocalPoolDataForMeta,
+  getLocalPoolHistoricalPrice,
+  getLocalPoolHistoricalVolume,
+  getLocalPoolTicks,
+  getLocalPools,
+  getLocalPoolsByChainId,
+  getLocalPoolsForTokenPair,
+  getLocalPortfolio,
+  getLocalPortfolios,
+  getLocalPortfoliosByOwnerAddresses,
+  getLocalToken,
+  getLocalTokenDataForMeta,
+  getLocalTokenForLookup,
   getLocalTokens,
   getLocalTokensByChainId,
-  getLocalToken,
-  getLocalTokenForLookup,
-  getLocalMarket,
-  getChainIdNumber,
-  getLocalLogoPath,
-  batchGetLocalLogoPaths,
-  getLocalPools,
-  getPoolIdToAddressMap,
-  getLocalPoolsByChainId,
-  getLocalPool,
-  getLocalPoolTicks,
-  getLocalPoolsForTokenPair,
   getLocalTransactions,
   getLocalTransactionsByChain,
   getLocalTransactionsByChainAndVersion,
-  getLocalFeeData,
-  getLocalFeeDataList,
-  getLocalNfts,
-  getLocalNftsByChain,
-  getLocalNftCollections,
-  getLocalNftCollection,
-  getLocalHistoricalTVL,
-  getLocalHistoricalPrice,
-  getLocalHistoricalVolume,
-  getHistoricalProtocolStats,
-  getHistoricalProtocolStatsByChain,
-  getLocalPortfolios,
-  getLocalPortfolio,
-  getLocalPortfoliosByOwnerAddresses,
-  getLocalTokenDataForMeta,
-  getLocalPoolDataForMeta,
-  createLocalDataSourceApi,
-  getLocalDataSourceApi,
-  bootstrapLocalDataSourceApi,
+  getPoolIdToAddressMap,
+  getTokensByProjectId,
+  getTokensFromLocalTokens,
+  getTokensFromTokenList,
+  getUnifiedDataSource,
+  getUnifiedDataSourceMetadata,
+  getVersionInfo,
   isLocalDataAvailable,
+  isLocalTokenDataSourceArray,
+  isTokenListDataSource,
+  preloadUnifiedDataForStartup,
 } from './localDataService.js'
 
 describe('localDataService safe behavior', () => {
-  beforeEach(() => {
-    clearCaches()
-  })
-
   it('type guards behave correctly', () => {
     expect(isTokenListDataSource({ tokens: [] })).toBe(true)
     expect(isTokenListDataSource([])).toBe(false)
@@ -178,6 +175,15 @@ describe('localDataService safe behavior', () => {
     expect(badTicks).toBeNull()
   })
 
+  it('should reuse normalized local pools identity on hot path (no per-call TickMath)', () => {
+    const first = getLocalPools()
+    const second = getLocalPools()
+    expect(second).toBe(first)
+    const chainA = getLocalPoolsByChainId(1)
+    const chainB = getLocalPoolsByChainId(1)
+    expect(chainB).toBe(chainA)
+  })
+
   it('transaction and fee readers are null-safe', () => {
     const txAll = getLocalTransactions()
     const txs = getLocalTransactionsByChain('ETHEREUM' as any)
@@ -207,29 +213,64 @@ describe('localDataService safe behavior', () => {
   })
 
   it('historical readers are null-safe', () => {
-    const tvl = getLocalHistoricalTVL('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
-    const price = getLocalHistoricalPrice('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
+    const tvl = getLocalHistoricalTVL(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
+    const price = getLocalHistoricalPrice(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
     const priceByChainOnly = getLocalHistoricalPrice('ETHEREUM' as any)
-    const volume = getLocalHistoricalVolume('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
+    const volume = getLocalHistoricalVolume(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
+    const poolVolume = getLocalPoolHistoricalVolume(
+      'ETHEREUM' as any,
+      '0x4585fe77225b41b697c938b018e2ac67ac5a20c0',
+    )
+    const poolPrice = getLocalPoolHistoricalPrice(
+      'ETHEREUM' as any,
+      '0x4585fe77225b41b697c938b018e2ac67ac5a20c0',
+    )
     const protocolStats = getHistoricalProtocolStats()
     const protocolStatsByChain = getHistoricalProtocolStatsByChain('ETHEREUM' as any)
     const badTvl = getLocalHistoricalTVL('ETHEREUM' as any, undefined as unknown as string)
     const badPrice = getLocalHistoricalPrice('ETHEREUM' as any, { bad: true } as unknown as string)
-    const badVolume = getLocalHistoricalVolume('ETHEREUM' as any, { bad: true } as unknown as string)
+    const badVolume = getLocalHistoricalVolume(
+      'ETHEREUM' as any,
+      { bad: true } as unknown as string,
+    )
+    const badPoolVolume = getLocalPoolHistoricalVolume(
+      'ETHEREUM' as any,
+      { bad: true } as unknown as string,
+    )
+    const badPoolPrice = getLocalPoolHistoricalPrice(
+      'ETHEREUM' as any,
+      { bad: true } as unknown as string,
+    )
     expect(tvl === null || Array.isArray(tvl)).toBe(true)
     expect(price === null || Array.isArray(price)).toBe(true)
     expect(priceByChainOnly).toBeNull()
     expect(volume === null || Array.isArray(volume)).toBe(true)
+    expect(poolVolume === null || Array.isArray(poolVolume)).toBe(true)
+    expect(poolPrice === null || Array.isArray(poolPrice)).toBe(true)
     expect(protocolStats === null || typeof protocolStats === 'object').toBe(true)
     expect(protocolStatsByChain === null || Array.isArray(protocolStatsByChain)).toBe(true)
     expect(badTvl).toBeNull()
     expect(badPrice).toBeNull()
     expect(badVolume).toBeNull()
+    expect(badPoolVolume).toBeNull()
+    expect(badPoolPrice).toBeNull()
   })
 
   it('portfolio readers are null-safe', () => {
     const portfolios = getLocalPortfolios()
-    const portfolio = getLocalPortfolio('0x0000000000000000000000000000000000000001', 'ETHEREUM' as any)
+    const portfolio = getLocalPortfolio(
+      '0x0000000000000000000000000000000000000001',
+      'ETHEREUM' as any,
+    )
     const portfolioBatch = getLocalPortfoliosByOwnerAddresses(['0x1', '0x2'], ['ETHEREUM' as any])
     expect(Array.isArray(portfolios)).toBe(true)
     expect(portfolio === null || typeof portfolio === 'object').toBe(true)
@@ -238,15 +279,24 @@ describe('localDataService safe behavior', () => {
 
   it('portfolio readers tolerate invalid owner input types', () => {
     const badSingle = getLocalPortfolio(undefined as unknown as string, 'ETHEREUM' as any)
-    const badBatch = getLocalPortfoliosByOwnerAddresses([undefined as unknown as string, '' as unknown as string], ['ETHEREUM' as any])
+    const badBatch = getLocalPortfoliosByOwnerAddresses(
+      [undefined as unknown as string, '' as unknown as string],
+      ['ETHEREUM' as any],
+    )
     expect(badSingle).toBeNull()
     expect(Array.isArray(badBatch)).toBe(true)
     expect(badBatch).toHaveLength(0)
   })
 
   it('meta readers are null-safe', () => {
-    const tokenMeta = getLocalTokenDataForMeta('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
-    const poolMeta = getLocalPoolDataForMeta('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
+    const tokenMeta = getLocalTokenDataForMeta(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
+    const poolMeta = getLocalPoolDataForMeta(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
     expect(tokenMeta === null || typeof tokenMeta === 'object').toBe(true)
     expect(poolMeta === null || typeof poolMeta === 'object').toBe(true)
   })
@@ -265,7 +315,10 @@ describe('localDataService safe behavior', () => {
   it('api wrappers are consistent with direct readers', () => {
     const api = createLocalDataSourceApi({ preload: false })
 
-    const directToken = getLocalToken('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
+    const directToken = getLocalToken(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
     const apiToken = api.token('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
     expect((apiToken === null) === (directToken === null)).toBe(true)
 
@@ -279,8 +332,14 @@ describe('localDataService safe behavior', () => {
     expect(Array.isArray(apiV3Tx)).toBe(true)
     expect((apiV3Tx ?? []).length).toBe(directV3Tx.length)
 
-    const directTokenMeta = getLocalTokenDataForMeta('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
-    const apiTokenMeta = api.tokenDataForMeta('ETHEREUM' as any, '0x0000000000000000000000000000000000000001')
+    const directTokenMeta = getLocalTokenDataForMeta(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
+    const apiTokenMeta = api.tokenDataForMeta(
+      'ETHEREUM' as any,
+      '0x0000000000000000000000000000000000000001',
+    )
     expect((apiTokenMeta === null) === (directTokenMeta === null)).toBe(true)
   })
 

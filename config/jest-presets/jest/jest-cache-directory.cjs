@@ -2,72 +2,106 @@
 /**
  * Generic Jest `cacheDirectory` resolver for monorepo packages.
  *
- * Use this from any package’s `jest.config` / build config when you want:
- * - optional env override (same variable for all packages by default), and
- * - on **Windows**, a directory under `os.tmpdir()` instead of `node_modules/.cache`
- *   (AV + parallel workers + atomic cache renames → EPERM).
+ * Priority:
+ * 1. `JEST_CACHE_DIRECTORY` (or custom `envVar`) when non-empty
+ * 2. Durable package-local cache (all platforms):
+ *    - default: `<packageRoot>/.jest-cache/<cacheSubdir>`
+ *    - `bare: true`: `<packageRoot>/.jest-cache` (backend)
  *
- * App- or package-specific presets should wrap this with a fixed `windowsTempSubdir`
- * (see `web-jest-cache-directory.cjs`, `uniswap-jest-cache-directory.cjs`, `ui-jest-cache-directory.cjs`,
- * `wallet-jest-cache-directory.cjs`, `utilities-jest-cache-directory.cjs`, `extension-jest-cache-directory.cjs`,
- * `mobile-jest-cache-directory.cjs`, `backend-jest-cache-directory.cjs`).
+ * Why not `node_modules/.cache` or `%TEMP%`:
+ * - `node_modules/.cache` → Windows AV + parallel workers + atomic renames → EPERM
+ * - system `%TEMP%` → often on a full C: drive → ENOSPC mid-suite
  *
- * **Testing on Windows:** `process.platform` is non-configurable in many Node builds, so
- * `jest.replaceProperty(process, 'platform', …)` can throw on restore. The optional `runtime`
- * argument injects `platform` / `tmpdir` / `getEnv` instead of mutating globals — that is the
- * reliable fix; there is no supported way to make `process.platform` mockable everywhere.
+ * Root `.gitignore` already lists `.jest-cache/`.
+ * IDE: `.vscode/settings.json` excludes `.jest-cache` and maps it to plaintext so opening a
+ * transform-cache entry (hex digest on line 1) does not surface false TS1351 diagnostics.
+ *
+ * **Testing on Windows:** inject `platform` / `getEnv` via optional `runtime` — do not
+ * `jest.replaceProperty(process, 'platform', …)` (restore can throw on Windows).
  */
-const os = require('os')
 const path = require('path')
 
 /** Env var read before platform defaults; empty/whitespace is ignored. */
 const DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR = 'JEST_CACHE_DIRECTORY'
 
+/** Repo-local durable cache folder name. */
+const DURABLE_JEST_CACHE_DIRNAME = '.jest-cache'
+
+/**
+ * If `candidate` is under `node_modules/.cache` or is `.jest-cache`, return the package root.
+ * Otherwise treat `candidate` as the package/app root.
+ *
+ * @param {string} candidate
+ * @returns {string}
+ */
+function resolvePackageRootDir(candidate) {
+  const resolved = path.resolve(candidate)
+  const lower = resolved.toLowerCase()
+  const nmCacheMarker = `${path.sep}node_modules${path.sep}.cache`.toLowerCase()
+  const nmIdx = lower.indexOf(nmCacheMarker)
+  if (nmIdx !== -1) {
+    return resolved.slice(0, nmIdx)
+  }
+  if (path.basename(resolved) === DURABLE_JEST_CACHE_DIRNAME) {
+    return path.dirname(resolved)
+  }
+  return resolved
+}
+
 /**
  * @param {object} options
- * @param {string} options.fallbackCacheDirectory - e.g. `<pkg>/node_modules/.cache/jest/`
- * @param {string} options.windowsTempSubdir - single folder name under `os.tmpdir()` (no `..` / separators)
- * @param {string} [options.envVar=DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR] - override env key (advanced)
- * @param {object} [runtime] - optional overrides for **unit tests** only (`platform`, `tmpdir`, `getEnv`).
- *   Use this instead of mocking `process.platform` (read-only on Windows). Jest configs must omit this argument.
+ * @param {string} options.packageRootDir - package/app root (`__dirname` from jest.config), or a
+ *   legacy CRA/nm-cache path (package root is derived)
+ * @param {string} [options.cacheSubdir] - single folder name under `.jest-cache/` (required unless `bare`)
+ * @param {boolean} [options.bare=false] - use `<packageRoot>/.jest-cache` with no subdir (backend)
+ * @param {string} [options.envVar=DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR]
+ * @param {string} [options.fallbackCacheDirectory] - **deprecated** alias: treated as `packageRootDir`
+ * @param {string} [options.windowsTempSubdir] - **deprecated** alias for `cacheSubdir`
+ * @param {object} [runtime] - test-only `{ platform, getEnv }`
  * @returns {string}
  */
 function resolveJestCacheDirectory(options, runtime = {}) {
-  const {
-    fallbackCacheDirectory,
-    windowsTempSubdir,
-    envVar = DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR,
-  } = options || {}
+  const opts = options || {}
+  const envVar = opts.envVar || DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR
+  const bare = Boolean(opts.bare)
 
-  if (typeof fallbackCacheDirectory !== 'string' || fallbackCacheDirectory.trim() === '') {
-    throw new TypeError('resolveJestCacheDirectory: fallbackCacheDirectory must be a non-empty string')
+  const packageRootRaw =
+    typeof opts.packageRootDir === 'string' && opts.packageRootDir.trim() !== ''
+      ? opts.packageRootDir
+      : opts.fallbackCacheDirectory
+
+  if (typeof packageRootRaw !== 'string' || packageRootRaw.trim() === '') {
+    throw new TypeError(
+      'resolveJestCacheDirectory: packageRootDir (or deprecated fallbackCacheDirectory) must be a non-empty string',
+    )
   }
 
-  const sub = String(windowsTempSubdir || '').trim()
-  const safeSubdir = path.basename(sub)
-  if (safeSubdir === '' || safeSubdir === '.' || safeSubdir === '..') {
+  const cacheSubdirRaw = opts.cacheSubdir !== undefined ? opts.cacheSubdir : opts.windowsTempSubdir
+  const safeSubdir = path.basename(String(cacheSubdirRaw || '').trim())
+
+  if (!bare && (safeSubdir === '' || safeSubdir === '.' || safeSubdir === '..')) {
     throw new TypeError(
-      'resolveJestCacheDirectory: windowsTempSubdir must resolve to a single safe directory name',
+      'resolveJestCacheDirectory: cacheSubdir must resolve to a single safe directory name (unless bare: true)',
     )
   }
 
   const getEnv = typeof runtime.getEnv === 'function' ? runtime.getEnv : (k) => process.env[k]
-  const platform = runtime.platform !== undefined ? runtime.platform : process.platform
-  const tmpdirFn = typeof runtime.tmpdir === 'function' ? runtime.tmpdir : () => os.tmpdir()
 
   const raw = getEnv(envVar)
   if (raw !== undefined && String(raw).trim() !== '') {
     return path.resolve(String(raw).trim())
   }
 
-  if (platform === 'win32') {
-    return path.join(tmpdirFn(), safeSubdir)
+  const packageRootDir = resolvePackageRootDir(packageRootRaw)
+  if (bare) {
+    return path.join(packageRootDir, DURABLE_JEST_CACHE_DIRNAME)
   }
-
-  return fallbackCacheDirectory
+  return path.join(packageRootDir, DURABLE_JEST_CACHE_DIRNAME, safeSubdir)
 }
 
 module.exports = {
   DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR,
+  DURABLE_JEST_CACHE_DIRNAME,
+  resolvePackageRootDir,
   resolveJestCacheDirectory,
 }

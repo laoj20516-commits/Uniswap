@@ -89,7 +89,11 @@ export interface IKeyring {
    * from the mnemonic
    * @returns public addresses associated with the private keys generated from the mnemonic at the given derivation index range
    */
-  generateAddressesForMnemonic(mnemonic: string, startIndex: number, stopIndex: number): Promise<Array<string>>
+  generateAddressesForMnemonic(
+    mnemonic: string,
+    startIndex: number,
+    stopIndex: number,
+  ): Promise<Array<string>>
 
   /**
    * Derives public addresses from `mnemonicId` for a range of derivation indexes.
@@ -102,7 +106,11 @@ export interface IKeyring {
    * from the mnemonic
    * @returns public addresses associated with the private keys generated from the mnemonic at the given derivation index range
    */
-  generateAddressesForMnemonicId(mnemonicId: string, startIndex: number, stopIndex: number): Promise<Array<string>>
+  generateAddressesForMnemonicId(
+    mnemonicId: string,
+    startIndex: number,
+    stopIndex: number,
+  ): Promise<Array<string>>
 
   /**
    * Derives private key and public address from mnemonic associated with `mnemonicId` for given `derivationIndex`.
@@ -182,7 +190,11 @@ class NullKeyring implements IKeyring {
   }
 
   // returns the mnemonicId (derived address at index 0) of the imported mnemonic
-  importMnemonic(_mnemonic: string, _password?: string, _allowOverwrite?: boolean): Promise<string> {
+  importMnemonic(
+    _mnemonic: string,
+    _password?: string,
+    _allowOverwrite?: boolean,
+  ): Promise<string> {
     throw new PlatformSplitStubError('importMnemonic')
   }
 
@@ -217,7 +229,11 @@ class NullKeyring implements IKeyring {
     throw new PlatformSplitStubError('removePrivateKey')
   }
 
-  signTransactionHashForAddress(_address: string, _hash: string, _chainId: number): Promise<string> {
+  signTransactionHashForAddress(
+    _address: string,
+    _hash: string,
+    _chainId: number,
+  ): Promise<string> {
     throw new PlatformSplitStubError('signTransactionHashForAddress')
   }
 

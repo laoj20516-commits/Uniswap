@@ -13,6 +13,7 @@ import { Position } from './entities/position.js'
 import { ONE, ZERO } from './internalConstants.js'
 import { MethodParameters, toHex } from './utils/calldata.js'
 import { Interface } from '@ethersproject/abi'
+import { TypedDataDomain, TypedDataField } from '@ethersproject/abstract-signer'
 import INonfungiblePositionManager from '@laotl5342/v3-periphery/artifacts/contracts/NonfungiblePositionManager.sol/NonfungiblePositionManager.json'
 import { PermitOptions, SelfPermit } from './selfPermit.js'
 import { ADDRESS_ZERO } from './constants.js'
@@ -130,6 +131,28 @@ export interface NFTPermitOptions {
   s: string
   deadline: BigintIsh
   spender: string
+}
+
+const NFT_PERMIT_TYPES = {
+  Permit: [
+    { name: 'spender', type: 'address' },
+    { name: 'tokenId', type: 'uint256' },
+    { name: 'nonce', type: 'uint256' },
+    { name: 'deadline', type: 'uint256' },
+  ],
+}
+
+export interface NFTPermitValues {
+  spender: string
+  tokenId: BigintIsh
+  deadline: BigintIsh
+  nonce: BigintIsh
+}
+
+export interface NFTPermitData {
+  domain: TypedDataDomain
+  types: Record<string, TypedDataField[]>
+  values: NFTPermitValues
 }
 
 /**
@@ -433,6 +456,20 @@ export abstract class NonfungiblePositionManager {
     return {
       calldata: calldata,
       value: toHex(0)
+    }
+  }
+
+  /** Prepare the params for an EIP712 signTypedData request (ERC721Permit). */
+  public static getPermitData(permit: NFTPermitValues, positionManagerAddress: string, chainId: number): NFTPermitData {
+    return {
+      domain: {
+        name: 'Uniswap V3 Positions NFT-V1',
+        chainId,
+        version: '1',
+        verifyingContract: positionManagerAddress,
+      },
+      types: NFT_PERMIT_TYPES,
+      values: permit,
     }
   }
 }

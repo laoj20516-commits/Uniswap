@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useTradingApiSwapQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery'
+import { omitTradeSettingsDeadlineForQueryKey } from 'uniswap/src/data/apiClients/tradingApi/utils/getTradeSettingsDeadline'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
 import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
 import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
+import { useSwapDelegationAddress } from 'uniswap/src/features/smartWallet/delegation/hooks/useSwapDelegationAddress'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { usePermit2SignatureWithData } from 'uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature'
+import type { ApprovalTxInfo } from 'uniswap/src/features/transactions/swap/contexts/hooks/useTokenApprovalInfo'
 import { useWrapTransactionRequest } from 'uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest'
-import { useSwapTxGasExecutionConfigForChain } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/useSwapTxGasExecutionConfig'
 import {
   FALLBACK_SWAP_REQUEST_POLL_INTERVAL_MS,
   getWrapFallbackFeeWeiEstimate,
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/constants'
 import { processUniswapXResponse } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/uniswapx/utils'
+import { useSwapTxGasExecutionConfigForChain } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/useSwapTxGasExecutionConfig'
 import {
   TransactionRequestInfo,
   createLogSwapRequestErrors,
@@ -23,8 +26,13 @@ import {
   getShouldSkipSwapRequest,
   processWrapResponse,
 } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/utils'
+import { buildSwapAlreadyApprovedE2eContext } from 'uniswap/src/features/transactions/swap/services/swapApprovalDiagnostics'
+import { recordSwapE2eDiagnostic } from 'uniswap/src/features/transactions/swap/services/swapE2eDiagnostics'
+import { getQuotePermitSignature } from 'uniswap/src/features/transactions/swap/utils/quotePermitSignature'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
-import { ApprovalAction, TokenApprovalInfo } from 'uniswap/src/features/transactions/swap/types/trade'
+import { isKnownPermissionedTokenAddress } from 'uniswap/src/data/permissionedTokens/registry'
+import { getTokenAddressForApi } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import { ApprovalAction } from 'uniswap/src/features/transactions/swap/types/trade'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { isInterface } from 'utilities/src/platform'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
@@ -49,7 +57,10 @@ export function useWrapTransactionRequestInfo({
     wrapFallbackFeeWei,
   ) // Skip Gas Fee API call on transactions that don't need wrapping
 
-  const result = useMemo(() => processWrapResponse({ gasFeeResult, wrapTxRequest }), [gasFeeResult, wrapTxRequest])
+  const result = useMemo(
+    () => processWrapResponse({ gasFeeResult, wrapTxRequest }),
+    [gasFeeResult, wrapTxRequest],
+  )
 
   const cachedGasFeeResultRef = useRef(gasFeeResult)
   if (gasFeeResult.value) {
@@ -59,7 +70,8 @@ export function useWrapTransactionRequestInfo({
   // Wrap gas cost should not change significantly between trades, so we can use the last value if current is unavailable.
   const resultWithCaching = useMemo(() => {
     const value = result.gasFeeResult.value ?? cachedGasFeeResultRef.current.value
-    const displayValue = result.gasFeeResult.displayValue ?? cachedGasFeeResultRef.current.displayValue
+    const displayValue =
+      result.gasFeeResult.displayValue ?? cachedGasFeeResultRef.current.displayValue
 
     const gasFeeResultWithCaching = {
       ...result.gasFeeResult,
@@ -75,57 +87,142 @@ export function useWrapTransactionRequestInfo({
 
 export function useSwapTransactionRequestInfo({
   derivedSwapInfo,
-  tokenApprovalInfo,
+  approvalTxInfo,
 }: {
   derivedSwapInfo: DerivedSwapInfo
-  tokenApprovalInfo: TokenApprovalInfo | undefined
+  approvalTxInfo: ApprovalTxInfo
 }): TransactionRequestInfo {
   const trace = useTrace()
   const swapTxGasExecutionConfig = useSwapTxGasExecutionConfigForChain(derivedSwapInfo.chainId)
-  const { activeGasStrategy, shadowGasStrategies, v4SwapEnabled, getCanBatchTransactions } = swapTxGasExecutionConfig
+  const { activeGasStrategy, shadowGasStrategies, v4SwapEnabled, getCanBatchTransactions } =
+    swapTxGasExecutionConfig
   const transactionSettings = useTransactionSettingsContext()
 
-  const permitData = derivedSwapInfo.trade.trade?.quote?.permitData
-  // On interface, we do not fetch signature until after swap is clicked, as it requires user interaction.
-  const signatureInfo = usePermit2SignatureWithData({ permitData, skip: isInterface })
+  const { tokenApprovalInfo, noApprovalRequiredFromApi, approvalBatchedWithSwap } = approvalTxInfo
 
-  const swapQuoteResponse = getBridgeOrClassicQuoteResponse({ quote: derivedSwapInfo.trade.trade?.quote })
+  const permitData = derivedSwapInfo.trade.trade?.quote?.permitData
+  // On interface, we do not fetch signature until after swap is clicked, as it requires user interaction —
+  // unless `/v1/quote` already returned a connect-flow `permitSignature` for the same permitData.
+  const quotePermitSignature = getQuotePermitSignature(derivedSwapInfo.trade.trade?.quote)
+  const signatureInfo = usePermit2SignatureWithData({
+    permitData,
+    skip: isInterface && !quotePermitSignature,
+  })
+  const effectivePermitSignature = quotePermitSignature ?? signatureInfo.signature
+
+  const swapQuoteResponse = getBridgeOrClassicQuoteResponse({
+    quote: derivedSwapInfo.trade.trade?.quote,
+  })
   const swapQuote = swapQuoteResponse?.quote
 
+  const isPermissionedSwap = useMemo(() => {
+    const chainId = derivedSwapInfo.chainId
+    const inputAddress = getTokenAddressForApi(derivedSwapInfo.currencies.input?.currency)
+    const outputAddress = getTokenAddressForApi(derivedSwapInfo.currencies.output?.currency)
+    return (
+      isKnownPermissionedTokenAddress(chainId, inputAddress) ||
+      isKnownPermissionedTokenAddress(chainId, outputAddress)
+    )
+  }, [
+    derivedSwapInfo.chainId,
+    derivedSwapInfo.currencies.input?.currency,
+    derivedSwapInfo.currencies.output?.currency,
+  ])
+
   const prepareSwapRequestParams = useMemo(
-    () => createPrepareSwapRequestParams({ activeGasStrategy, shadowGasStrategies, v4SwapEnabled }),
-    [activeGasStrategy, shadowGasStrategies, v4SwapEnabled],
+    () =>
+      createPrepareSwapRequestParams({
+        activeGasStrategy,
+        shadowGasStrategies,
+        v4SwapEnabled,
+        isPermissionedToken: isPermissionedSwap,
+      }),
+    [activeGasStrategy, shadowGasStrategies, v4SwapEnabled, isPermissionedSwap],
   )
+
+  const alreadyApprovedForSwap = useMemo(() => {
+    if (!swapQuoteResponse) {
+      return false
+    }
+    return (
+      !swapQuoteResponse.permitTransaction &&
+      tokenApprovalInfo.action === ApprovalAction.None &&
+      (noApprovalRequiredFromApi || approvalBatchedWithSwap)
+    )
+  }, [
+    approvalBatchedWithSwap,
+    noApprovalRequiredFromApi,
+    swapQuoteResponse,
+    tokenApprovalInfo.action,
+  ])
 
   const swapRequestParams = useMemo(() => {
     if (!swapQuoteResponse) {
       return undefined
     }
 
-    const alreadyApproved = tokenApprovalInfo?.action === ApprovalAction.None && !swapQuoteResponse.permitTransaction
-
-    return prepareSwapRequestParams({
+    const prepared = prepareSwapRequestParams({
       swapQuoteResponse,
-      signature: signatureInfo.signature,
+      signature: effectivePermitSignature,
       transactionSettings,
-      alreadyApproved,
+      alreadyApproved: alreadyApprovedForSwap,
     })
+    // Absolute unix `deadline` is applied in useTradingApiSwapQuery queryFn from
+    // `deadlineMinutes`. Drop it here so rememos from Date.now() never thrash params.
+    return omitTradeSettingsDeadlineForQueryKey(prepared as Record<string, unknown>) as typeof prepared
   }, [
+    alreadyApprovedForSwap,
     prepareSwapRequestParams,
     swapQuoteResponse,
-    signatureInfo.signature,
+    effectivePermitSignature,
     transactionSettings,
-    tokenApprovalInfo?.action,
   ])
 
-  const canBatchTransactions = !!getCanBatchTransactions?.(derivedSwapInfo.chainId)
+  const lastAlreadyApprovedDiagKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!swapQuoteResponse || !approvalTxInfo.approvalCheckSettled) {
+      return
+    }
+    const diagKey = `${alreadyApprovedForSwap}:${tokenApprovalInfo.action}:${noApprovalRequiredFromApi}:${approvalBatchedWithSwap}`
+    if (lastAlreadyApprovedDiagKeyRef.current === diagKey) {
+      return
+    }
+    lastAlreadyApprovedDiagKeyRef.current = diagKey
+    recordSwapE2eDiagnostic(
+      'useTransactionRequestInfo.alreadyApproved',
+      buildSwapAlreadyApprovedE2eContext({
+        alreadyApproved: alreadyApprovedForSwap,
+        action: tokenApprovalInfo.action,
+        noApprovalRequiredFromApi,
+        approvalBatchedWithSwap,
+        approvalCheckSettled: approvalTxInfo.approvalCheckSettled,
+        hasPermitTransaction: Boolean(swapQuoteResponse.permitTransaction),
+        quoteRequestId: swapQuoteResponse.requestId,
+      }),
+    )
+  }, [
+    alreadyApprovedForSwap,
+    approvalBatchedWithSwap,
+    approvalTxInfo.approvalCheckSettled,
+    noApprovalRequiredFromApi,
+    swapQuoteResponse,
+    tokenApprovalInfo.action,
+  ])
+
+  const batchingCapability = getCanBatchTransactions?.(derivedSwapInfo.chainId)
+  const canBatchTransactions = batchingCapability === true
+  const isBatchingCapabilityPending = batchingCapability === undefined
   const permitsDontNeedSignature = canBatchTransactions
-  const shouldSkipSwapRequest = getShouldSkipSwapRequest({
-    derivedSwapInfo,
-    tokenApprovalInfo,
-    signature: signatureInfo.signature,
-    permitsDontNeedSignature,
-  })
+  const swapDelegationAddress = useSwapDelegationAddress()
+  const shouldSkipSwapRequest =
+    (isBatchingCapabilityPending && !swapDelegationAddress) ||
+    getShouldSkipSwapRequest({
+      derivedSwapInfo,
+      tokenApprovalInfo,
+      signature: effectivePermitSignature,
+      permitsDontNeedSignature,
+      approvalCheckSettled: approvalTxInfo.approvalCheckSettled,
+    })
 
   const tradingApiSwapRequestMs = useDynamicConfigValue(
     DynamicConfigs.Swap,
@@ -140,6 +237,7 @@ export function useSwapTransactionRequestInfo({
   } = useTradingApiSwapQuery(
     {
       params: shouldSkipSwapRequest ? undefined : swapRequestParams,
+      deadlineMinutes: transactionSettings.customDeadline,
       refetchInterval: tradingApiSwapRequestMs,
       staleTime: tradingApiSwapRequestMs,
       // We add a small buffer in case connection is too slow
@@ -148,7 +246,10 @@ export function useSwapTransactionRequestInfo({
     { canBatchTransactions },
   )
 
-  const processSwapResponse = useMemo(() => createProcessSwapResponse({ activeGasStrategy }), [activeGasStrategy])
+  const processSwapResponse = useMemo(
+    () => createProcessSwapResponse({ activeGasStrategy }),
+    [activeGasStrategy],
+  )
 
   const result = useMemo(
     () =>
@@ -161,6 +262,7 @@ export function useSwapTransactionRequestInfo({
         swapRequestParams,
         isRevokeNeeded: tokenApprovalInfo?.action === ApprovalAction.RevokeAndPermit2Approve,
         permitsDontNeedSignature,
+        atomicBatch: Boolean(canBatchTransactions && data),
       }),
     [
       data,
@@ -169,9 +271,10 @@ export function useSwapTransactionRequestInfo({
       permitData,
       swapQuote,
       swapRequestParams,
-      processSwapResponse,
       tokenApprovalInfo?.action,
       permitsDontNeedSignature,
+      processSwapResponse,
+      canBatchTransactions,
     ],
   )
 
@@ -214,11 +317,11 @@ function useUniswapXTransactionRequestInfo({
 
 export function useTransactionRequestInfo({
   derivedSwapInfo,
-  tokenApprovalInfo,
+  approvalTxInfo,
   account,
 }: {
   derivedSwapInfo: DerivedSwapInfo
-  tokenApprovalInfo: TokenApprovalInfo | undefined
+  approvalTxInfo: ApprovalTxInfo
   account?: AccountMeta
 }): TransactionRequestInfo {
   const wrapTransactionRequestInfo = useWrapTransactionRequestInfo({
@@ -232,7 +335,7 @@ export function useTransactionRequestInfo({
 
   const swapTransactionRequestInfo = useSwapTransactionRequestInfo({
     derivedSwapInfo,
-    tokenApprovalInfo,
+    approvalTxInfo,
   })
 
   if (derivedSwapInfo.trade.trade && isUniswapX(derivedSwapInfo.trade.trade)) {

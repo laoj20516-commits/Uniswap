@@ -18,7 +18,11 @@ import {
   generateNewSalt,
   getEncryptionKeyFromPassword,
 } from 'wallet/src/features/wallet/Keyring/crypto'
-import { ENCRYPTION_KEY_STORAGE_KEY, PersistedStorage, prefix } from 'wallet/src/utils/persistedStorage'
+import {
+  ENCRYPTION_KEY_STORAGE_KEY,
+  PersistedStorage,
+  prefix,
+} from 'wallet/src/utils/persistedStorage'
 
 const mnemonicPrefix = '.mnemonic.'
 const privateKeyPrefix = '.privateKey.'
@@ -80,7 +84,10 @@ export class WebKeyring implements IKeyring {
     return publicKeyBase64
   }
 
-  async decryptMnemonicForPasskey(encryptedMnemonic: string, publicKeyBase64: string): Promise<string> {
+  async decryptMnemonicForPasskey(
+    encryptedMnemonic: string,
+    publicKeyBase64: string,
+  ): Promise<string> {
     const keyPair = this.keysMap.get(publicKeyBase64)
     if (!keyPair) {
       throw new Error('No key pair found')
@@ -145,7 +152,9 @@ export class WebKeyring implements IKeyring {
       const firstMnemonicId = (await this.getMnemonicIds())[0]
 
       if (!firstMnemonicId) {
-        throw new Error(`${ErrorType.RetrieveMnemonicError}: Attempted to unlock wallet, but storage is empty.`)
+        throw new Error(
+          `${ErrorType.RetrieveMnemonicError}: Attempted to unlock wallet, but storage is empty.`,
+        )
       }
 
       const mnemonicKey = this.keyForMnemonicId(firstMnemonicId)
@@ -190,7 +199,10 @@ export class WebKeyring implements IKeyring {
       if (!secretPayload || !secretPayload.ciphertext) {
         return false
       }
-      const passwordPasswordEncryptionKey = await getEncryptionKeyFromPassword(password, secretPayload)
+      const passwordPasswordEncryptionKey = await getEncryptionKeyFromPassword(
+        password,
+        secretPayload,
+      )
       const passwordPasswordBase64String = await exportKey(passwordPasswordEncryptionKey)
       return currentPasswordBase64String === passwordPasswordBase64String
     } catch {
@@ -213,7 +225,9 @@ export class WebKeyring implements IKeyring {
       const firstMnemonicId = (await this.getMnemonicIds())[0]
 
       if (!firstMnemonicId) {
-        throw new Error(`${ErrorType.RetrieveMnemonicError}: Attempted to change password, but storage is empty.`)
+        throw new Error(
+          `${ErrorType.RetrieveMnemonicError}: Attempted to change password, but storage is empty.`,
+        )
       }
 
       const mnemonic = await this.retrieveMnemonicUnlocked(firstMnemonicId)
@@ -235,7 +249,11 @@ export class WebKeyring implements IKeyring {
 *                    Currently only used on web.
    * @returns public address from the mnemonic's first derived private key
    */
-  async importMnemonic(mnemonic: string, password: string, changingPassword = false): Promise<string> {
+  async importMnemonic(
+    mnemonic: string,
+    password: string,
+    changingPassword = false,
+  ): Promise<string> {
     const wallet = Wallet.fromMnemonic(mnemonic)
 
     const address = wallet.address
@@ -287,7 +305,11 @@ export class WebKeyring implements IKeyring {
     const mnemonicStorageValue = await this.storage.getItem(mnemonicKey)
 
     if (mnemonicStorageValue !== undefined && !forceOverwrite) {
-      getLogger().debug('Keyring.web', 'storeNewMnemonic', 'mnemonic already stored. Did you mean to reimport?')
+      getLogger().debug(
+        'Keyring.web',
+        'storeNewMnemonic',
+        'mnemonic already stored. Did you mean to reimport?',
+      )
 
       return address
     }
@@ -410,7 +432,11 @@ export class WebKeyring implements IKeyring {
    * from the mnemonic, non-inclusive
    * @returns public addresses associated with the private keys generated from the mnemonic at the given derivation index range
    */
-  async generateAddressesForMnemonic(mnemonic: string, startIndex: number, stopIndex: number): Promise<string[]> {
+  async generateAddressesForMnemonic(
+    mnemonic: string,
+    startIndex: number,
+    stopIndex: number,
+  ): Promise<string[]> {
     if (startIndex >= stopIndex) {
       throw new Error('End derivation index must be greater than start derivation index')
     }
@@ -447,7 +473,11 @@ export class WebKeyring implements IKeyring {
    * from the mnemonic
    * @returns public addresses associated with the private keys generated from the mnemonic at the given derivation index range
    */
-  async generateAddressesForMnemonicId(mnemonicId: string, startIndex: number, stopIndex: number): Promise<string[]> {
+  async generateAddressesForMnemonicId(
+    mnemonicId: string,
+    startIndex: number,
+    stopIndex: number,
+  ): Promise<string[]> {
     const mnemonic = await this.retrieveMnemonicUnlocked(mnemonicId)
     return await this.generateAddressesForMnemonic(mnemonic, startIndex, stopIndex)
   }
@@ -489,7 +519,11 @@ export class WebKeyring implements IKeyring {
     const checkStored = await this.retrievePrivateKey(address)
 
     if (checkStored !== undefined) {
-      getLogger().debug('Keyring.web', 'storeNewPrivateKey', 'privateKey already stored. Did you mean to reimport?')
+      getLogger().debug(
+        'Keyring.web',
+        'storeNewPrivateKey',
+        'privateKey already stored. Did you mean to reimport?',
+      )
 
       return address
     }
@@ -577,7 +611,11 @@ export class WebKeyring implements IKeyring {
   /**
    * @returns the Signature of the signed transaction in string form.
    **/
-  async signTransactionHashForAddress(address: string, hash: string, chainId: number): Promise<string> {
+  async signTransactionHashForAddress(
+    address: string,
+    hash: string,
+    chainId: number,
+  ): Promise<string> {
     // Ethers.js doesn't differentiate between signing a random hash and signing a transaction hash
     return this.signHashForAddress(address, hash, chainId)
   }

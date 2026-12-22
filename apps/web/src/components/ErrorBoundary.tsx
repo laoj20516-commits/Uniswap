@@ -1,7 +1,6 @@
-import { ErrorBoundary as DatadogErrorBoundary } from '@datadog/browser-rum-react'
 import { useIsMobile } from 'hooks/screenSize/useIsMobile'
 import styled from 'lib/styled-components'
-import { PropsWithChildren, useState } from 'react'
+import { Component, PropsWithChildren, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { CopyToClipboard } from 'theme/components/CopyHelper'
@@ -10,6 +9,40 @@ import { Button, Flex, TouchableArea } from 'ui/src'
 import { CopyAlt } from 'ui/src/components/icons/CopyAlt'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
+import {
+  getBrowserDatadogErrorBoundary,
+  shouldSkipBrowserDatadogSdkLoad,
+} from 'utilities/src/logger/datadog/browserDatadogSdkLazy'
+
+type ErrorBoundaryFallbackProps = {
+  error: Error
+  resetError: () => void
+}
+
+class ReactErrorBoundary extends Component<
+  PropsWithChildren & { fallback?: React.ComponentType<ErrorBoundaryFallbackProps> },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null }
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error }
+  }
+
+  resetError = (): void => {
+    this.setState({ error: null })
+  }
+
+  render(): JSX.Element {
+    const { error } = this.state
+    if (error) {
+      const FallbackComponent =
+        this.props.fallback ?? (({ error: err }) => <Fallback error={err} eventId={null} />)
+      return <FallbackComponent error={error} resetError={this.resetError} />
+    }
+    return <>{this.props.children}</>
+  }
+}
 
 const Code = styled.code`
   font-weight: 485;
@@ -149,16 +182,25 @@ export default function ErrorBoundary({
   children,
   fallback,
 }: PropsWithChildren & {
-  fallback?: React.ComponentType<{
-    error: Error
-    resetError: () => void
-  }>
+  fallback?: React.ComponentType<ErrorBoundaryFallbackProps>
 }): JSX.Element {
+  const resolvedFallback =
+    fallback ?? (({ error }) => <Fallback error={error} eventId={null} />)
+
+  if (shouldSkipBrowserDatadogSdkLoad()) {
+    return (
+      <ReactErrorBoundary fallback={resolvedFallback}>{children}</ReactErrorBoundary>
+    )
+  }
+
+  const DatadogErrorBoundary = getBrowserDatadogErrorBoundary()
+  if (!DatadogErrorBoundary) {
+    return (
+      <ReactErrorBoundary fallback={resolvedFallback}>{children}</ReactErrorBoundary>
+    )
+  }
+
   return (
-    <DatadogErrorBoundary
-      fallback={fallback ?? (({ error }) => <Fallback error={error} eventId={null} />)}
-    >
-      {children}
-    </DatadogErrorBoundary>
+    <DatadogErrorBoundary fallback={resolvedFallback}>{children}</DatadogErrorBoundary>
   )
 }

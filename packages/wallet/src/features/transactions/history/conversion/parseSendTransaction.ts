@@ -84,7 +84,9 @@ export default function parseSendTransaction(
 
     // Filter out send transactions with tokens that are either marked `isSpam` or with spam code 2 (token with URL name)
     // because send txs can be spoofed with spam tokens
-    const isSpam = Boolean(change.asset.project?.isSpam || change.asset.project?.spamCode === SpamCode.HIGH)
+    const isSpam = Boolean(
+      change.asset.project?.isSpam || change.asset.project?.spamCode === SpamCode.HIGH,
+    )
 
     if (!(recipient && tokenAddress)) {
       return undefined

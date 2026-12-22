@@ -1,13 +1,16 @@
 import { JsonRpcProvider } from '@ethersproject/providers'
 import { providerErrors, serializeError } from '@metamask/rpc-errors'
 import { dappStore } from 'src/app/features/dapp/store'
-import { ChangeChainResponse, ErrorResponse } from 'src/app/features/dappRequests/types/DappRequestTypes'
+import {
+  ChangeChainResponse,
+  ErrorResponse,
+} from 'src/app/features/dappRequests/types/DappRequestTypes'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { chainIdToHexadecimalString } from 'uniswap/src/features/chains/utils'
 import { DappResponseType } from 'uniswap/src/features/dappRequests/types'
 import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import type { Address } from 'viem'
+// Address is the repo-global `string` alias (index.d.ts), matching Account.address — not viem's `0x${string}`.
 
 export function changeChain({
   activeConnectedAddress,

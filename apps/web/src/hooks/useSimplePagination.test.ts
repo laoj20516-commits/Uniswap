@@ -1,15 +1,14 @@
 import useSimplePagination from 'hooks/useSimplePagination'
-import { act } from 'test-utils/render'
-import { renderHookAndFlush } from 'test-utils/renderAndFlush'
+import { act, renderHook } from 'test-utils/renderHookUnit'
 
 describe('useSimplePagination', () => {
-  it('should initialize with page 1', async () => {
-    const { result } = await renderHookAndFlush(() => useSimplePagination())
+  it('should initialize with page 1', () => {
+    const { result } = renderHook(() => useSimplePagination())
     expect(result.current.page).toBe(1)
   })
 
-  it('should increment page number', async () => {
-    const { result } = await renderHookAndFlush(() => useSimplePagination())
+  it('should increment page number', () => {
+    const { result } = renderHook(() => useSimplePagination())
 
     act(() => {
       result.current.loadMore({})
@@ -24,9 +23,9 @@ describe('useSimplePagination', () => {
     expect(result.current.page).toBe(3)
   })
 
-  it('should call onComplete callback after incrementing page', async () => {
+  it('should call onComplete callback after incrementing page', () => {
     const onComplete = jest.fn()
-    const { result } = await renderHookAndFlush(() => useSimplePagination())
+    const { result } = renderHook(() => useSimplePagination())
 
     act(() => {
       result.current.loadMore({ onComplete })

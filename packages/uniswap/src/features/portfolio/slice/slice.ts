@@ -21,16 +21,22 @@ const slice = createSlice({
   name: 'portfolio',
   initialState: initialPortfolioState,
   reducers: {
-    addTokensToBalanceOverride: (state, action: PayloadAction<{ ownerAddress: Address; currencyIds: string[] }>) => {
+    addTokensToBalanceOverride: (
+      state,
+      action: PayloadAction<{ ownerAddress: Address; currencyIds: string[] }>,
+    ) => {
       const { ownerAddress, currencyIds } = action.payload
 
       const accountId = getValidAddress(ownerAddress)
 
       if (!accountId) {
-        getLogger().error(new Error('Unexpected call to `addTokensToBalanceOverride` with an invalid address'), {
-          tags: { file: 'portfolio/slice/slice.ts', function: 'addTokensToBalanceOverride' },
-          extra: { ownerAddress, currencyIds },
-        })
+        getLogger().error(
+          new Error('Unexpected call to `addTokensToBalanceOverride` with an invalid address'),
+          {
+            tags: { file: 'portfolio/slice/slice.ts', function: 'addTokensToBalanceOverride' },
+            extra: { ownerAddress, currencyIds },
+          },
+        )
         return
       }
 
@@ -47,17 +53,24 @@ const slice = createSlice({
     },
     removeTokenFromBalanceOverride: (
       state,
-      action: PayloadAction<{ ownerAddress: Address; chainId: UniverseChainId; tokenAddress: Address }>,
+      action: PayloadAction<{
+        ownerAddress: Address
+        chainId: UniverseChainId
+        tokenAddress: Address
+      }>,
     ) => {
       const { ownerAddress, chainId, tokenAddress } = action.payload
 
       const accountId = getValidAddress(ownerAddress)
 
       if (!accountId) {
-        getLogger().error(new Error('Unexpected call to `removeTokenFromBalanceOverride` with an invalid address'), {
-          tags: { file: 'portfolio/slice/slice.ts', function: 'removeTokenFromBalanceOverride' },
-          extra: { ownerAddress, chainId, tokenAddress },
-        })
+        getLogger().error(
+          new Error('Unexpected call to `removeTokenFromBalanceOverride` with an invalid address'),
+          {
+            tags: { file: 'portfolio/slice/slice.ts', function: 'removeTokenFromBalanceOverride' },
+            extra: { ownerAddress, chainId, tokenAddress },
+          },
+        )
         return
       }
 
@@ -98,7 +111,10 @@ const slice = createSlice({
   },
 })
 
-export const { addTokensToBalanceOverride, removeTokenFromBalanceOverride, removeExpiredBalanceOverrides } =
-  slice.actions
+export const {
+  addTokensToBalanceOverride,
+  removeTokenFromBalanceOverride,
+  removeExpiredBalanceOverrides,
+} = slice.actions
 
 export const portfolioReducer = slice.reducer

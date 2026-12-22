@@ -1,10 +1,11 @@
+import { isBrowserDomAvailable, isDevEnv } from 'utilities/src/environment'
 import { getLogger } from 'utilities/src/logger/logger'
 
 type ConnectorTraceStep = 'connect' | 'isAuthorized' | 'getAccounts' | 'requestAccounts'
 type ConnectorTracePhase = 'start' | 'ok' | 'error' | 'recover'
 
 function shouldTraceConnectorFlow(): boolean {
-  return process.env.NODE_ENV === 'development' && typeof window !== 'undefined'
+  return isDevEnv() && isBrowserDomAvailable()
 }
 
 export function traceConnectorFlow(

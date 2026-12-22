@@ -1,5 +1,8 @@
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { TransactionDetails, WrapTransactionInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  WrapTransactionInfo,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildNativeCurrencyId, buildWrappedNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { SwapTransactionContent } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/SwapTransactionDetails'
 
@@ -13,7 +16,9 @@ export function WrapTransactionDetails({
   onClose: () => void
 }): JSX.Element {
   const nativeCurrency = useCurrencyInfo(buildNativeCurrencyId(transactionDetails.chainId))
-  const wrappedNativeCurrency = useCurrencyInfo(buildWrappedNativeCurrencyId(transactionDetails.chainId))
+  const wrappedNativeCurrency = useCurrencyInfo(
+    buildWrappedNativeCurrencyId(transactionDetails.chainId),
+  )
 
   const inputCurrency = typeInfo.unwrapped ? wrappedNativeCurrency : nativeCurrency
   const outputCurrency = typeInfo.unwrapped ? nativeCurrency : wrappedNativeCurrency

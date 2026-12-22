@@ -67,11 +67,14 @@ export function IconCloud<T extends ItemData>({
           blur: (1 / size) * 500 * ((x > leftThreshold && x < rightThreshold) || y < 100 ? 5 : 1), // make blur bigger for smaller icons
           size,
           color: item.color,
-          opacity: randomFloat(0.5, 1.0) * ((x > leftThreshold && x < rightThreshold) || y < 100 ? 0.75 : 1),
+          opacity:
+            randomFloat(0.5, 1.0) *
+            ((x > leftThreshold && x < rightThreshold) || y < 100 ? 0.75 : 1),
           rotation: randomInt(-20, 20),
           delay: Math.abs(x - w / 2) / 800,
           floatDuration: randomFloat(3, 6),
-          floatingElementPosition: (x < leftThreshold && x + 100 > leftThreshold) || x + 200 > w ? 'left' : 'right',
+          floatingElementPosition:
+            (x < leftThreshold && x + 100 > leftThreshold) || x + 200 > w ? 'left' : 'right',
           itemData: item,
         } satisfies ItemPoint<T>
       })

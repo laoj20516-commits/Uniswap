@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.24;
+
+import {DeployUniversalRouter} from '../DeployUniversalRouter.s.sol';
+import {RouterParameters} from 'contracts/types/RouterParameters.sol';
+
+/// @notice Generated from script/deployParameters/chains/{{CHAIN_KEY}}.chain.json via scripts/create-deploy-chain.mjs
+/// @dev Upstream-track RouterParameters (UR main): includes permissionsAdapterFactory + spokePool.
+contract Deploy{{PASCAL_NAME}} is DeployUniversalRouter {
+    function setUp() public override {
+        params = RouterParameters({
+            permit2: {{PERMIT2}},
+            weth9: {{WETH9}},
+            v2Factory: {{V2_FACTORY}},
+            v3Factory: {{V3_FACTORY}},
+            pairInitCodeHash: {{PAIR_INIT_CODE_HASH}},
+            poolInitCodeHash: {{POOL_INIT_CODE_HASH}},
+            v4PoolManager: {{V4_POOL_MANAGER}},
+            permissionsAdapterFactory: {{PERMISSIONS_ADAPTER_FACTORY}},
+            v3NFTPositionManager: {{V3_NFT_POSITION_MANAGER}},
+            v4PositionManager: {{V4_POSITION_MANAGER}},
+            spokePool: {{SPOKE_POOL}}
+        });
+
+        unsupported = {{UNSUPPORTED}};
+    }
+}

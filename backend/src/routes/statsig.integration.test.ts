@@ -9,8 +9,9 @@ import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
-import statsigRouter, { clearFeatureFlagCache } from './statsig.js'
+import statsigRouter, { buildLocalStatsigInitializeResponse, clearFeatureFlagCache } from './statsig.js'
 import { DynamicConfigs } from './gatingConfigs.js'
+import { SWAP_PAGE_LAYER_DEFAULTS, SWAP_PAGE_LAYER_NAME } from './statsigLocalLayerConfigs.js'
 
 function createTestApp(): Express {
   const app = express()
@@ -39,6 +40,47 @@ describe('Statsig local proxy (tier rules, real HTTP)', () => {
     clearFeatureFlagCache()
   })
 
+  it('POST /initialize — development tier enables embedded_wallet when FEATURE_FLAG not set', async () => {
+    const res = await request(app)
+      .post('/v1/statsig-proxy/initialize')
+      .send(statsigInitializeBody('development'))
+      .expect(200)
+
+    expect(res.body.feature_gates.embedded_wallet?.value).toBe(true)
+    expect(res.body.feature_gates['smart-wallet']?.value).toBe(true)
+  })
+
+  it('POST /initialize — includes swap-page layer configs for client bootstrap', async () => {
+    const res = await request(app)
+      .post('/v1/statsig-proxy/initialize')
+      .send(statsigInitializeBody('development'))
+      .expect(200)
+
+    expect(res.body.layer_configs[SWAP_PAGE_LAYER_NAME]?.value).toEqual(SWAP_PAGE_LAYER_DEFAULTS)
+  })
+
+  it('POST /get_layer — returns swap-page defaults', async () => {
+    const res = await request(app)
+      .post('/v1/statsig-proxy/get_layer')
+      .send({
+        layerName: SWAP_PAGE_LAYER_NAME,
+        user: { userID: 'integration-test-user', statsigEnvironment: { tier: 'development' } },
+      })
+      .expect(200)
+
+    expect(res.body.name).toBe(SWAP_PAGE_LAYER_NAME)
+    expect(res.body.value).toEqual(SWAP_PAGE_LAYER_DEFAULTS)
+  })
+
+  it('buildLocalStatsigInitializeResponse — layer_configs match HTTP initialize', async () => {
+    const body = statsigInitializeBody('development')
+    const direct = buildLocalStatsigInitializeResponse(body)
+    const http = await request(app).post('/v1/statsig-proxy/initialize').send(body).expect(200)
+
+    expect(direct.layer_configs[SWAP_PAGE_LAYER_NAME]?.value).toEqual(SWAP_PAGE_LAYER_DEFAULTS)
+    expect(http.body.layer_configs[SWAP_PAGE_LAYER_NAME]?.value).toEqual(SWAP_PAGE_LAYER_DEFAULTS)
+  })
+
   it('POST /initialize — staging vs production: dummy_flag_test and swap_config tradingApiSwapRequestMs', async () => {
     const resStaging = await request(app)
       .post('/v1/statsig-proxy/initialize')
@@ -55,6 +97,9 @@ describe('Statsig local proxy (tier rules, real HTTP)', () => {
 
     expect(resStaging.body.dynamic_configs[DynamicConfigs.Swap].value.tradingApiSwapRequestMs).toBe(45000)
     expect(resProd.body.dynamic_configs[DynamicConfigs.Swap].value.tradingApiSwapRequestMs).toBe(30000)
+    expect(resProd.body.dynamic_configs[DynamicConfigs.Permit2MismatchDelegates].value.delegateAddresses).toEqual(
+      [],
+    )
   })
 
   it('POST /check_gate — respects user.statsigEnvironment.tier', async () => {

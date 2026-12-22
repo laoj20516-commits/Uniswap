@@ -10,12 +10,29 @@ import { poolsUnaryFixtureBasename } from 'uniswap/src/data/rest/fixtures/connec
  * Wire JSON uses `SearchTokensRequest.fromJson(...).toJson()` so enum / field shapes match
  * `generate-connect-rest-fixtures` when POST bodies are mirrored into the manifest.
  */
+function normalizeSearchTokensFixtureQuery(
+  input: PartialMessage<SearchTokensRequest>,
+): string | null {
+  const raw = (input as { searchQuery?: string }).searchQuery
+  if (typeof raw !== 'string') {
+    return null
+  }
+  const trimmed = raw.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
 export function searchFixtureBasenameSearchTokens(
   input?: PartialMessage<SearchTokensRequest>,
 ): string | null {
   if (!input) {
     return null
   }
-  const wire = SearchTokensRequest.fromJson(input as unknown as JsonObject).toJson() as Record<string, unknown>
+  if (!normalizeSearchTokensFixtureQuery(input)) {
+    return null
+  }
+  const wire = SearchTokensRequest.fromJson(input as unknown as JsonObject).toJson() as Record<
+    string,
+    unknown
+  >
   return poolsUnaryFixtureBasename('SearchTokens', wire)
 }

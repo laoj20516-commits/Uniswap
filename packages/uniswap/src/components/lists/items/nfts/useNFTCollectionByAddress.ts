@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
-import { NFTCollectionOption, OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
+import {
+  NFTCollectionOption,
+  OnchainItemListOptionType,
+} from 'uniswap/src/components/lists/items/types'
 import {
   CollectionQuery,
   useCollectionQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { Address } from 'viem'
 
 type CollectionNode = NonNullable<
   NonNullable<NonNullable<CollectionQuery['nftCollections']>['edges']>[number]
@@ -43,9 +45,13 @@ export function useNFTCollectionByAddress(
     const edges = data?.nftCollections?.edges ?? []
     for (const { node } of edges) {
       const contract = node?.nftContracts?.find(
-        (c) => c?.address?.toLowerCase() === address.toLowerCase() && fromGraphQLChain(c.chain) === chainId,
+        (c) =>
+          c?.address?.toLowerCase() === address.toLowerCase() &&
+          fromGraphQLChain(c.chain) === chainId,
       )
-      if (contract) {return nodeToOption(node, chainId, address)}
+      if (contract) {
+        return nodeToOption(node, chainId, address)
+      }
     }
     return null
   }, [data, chainId, address])
@@ -69,9 +75,13 @@ export function useNFTCollectionsByAddresses(
     for (const { node } of edges) {
       const contracts = node?.nftContracts ?? []
       for (const contract of contracts) {
-        if (!contract?.address) {continue}
+        if (!contract?.address) {
+          continue
+        }
         const chainId = fromGraphQLChain(contract.chain)
-        if (chainId == null) {continue}
+        if (chainId == null) {
+          continue
+        }
         const key = `${chainId}:${contract.address.toLowerCase()}`
         if (!optionMap.has(key)) {
           optionMap.set(key, nodeToOption(node, chainId, contract.address as Address))

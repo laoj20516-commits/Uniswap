@@ -7,7 +7,11 @@ import { useButtonAnimationOnChange } from 'ui/src/components/buttons/Button/hoo
 import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'
 import type { ButtonProps } from 'ui/src/components/buttons/Button/types'
 import { getIsButtonDisabled } from 'ui/src/components/buttons/Button/utils/getIsButtonDisabled'
-import { resolveHostTestableButtonFrameProps } from 'ui/src/utils/resolveHostTestableFrameAnimation'
+import {
+  getButtonFrameAnimationProps,
+  HostTestableButtonShell,
+  resolveHostTestableButtonFrameProps,
+} from 'ui/src/utils/resolveHostTestableFrameAnimation'
 
 // Helper to omit keys from a type that have a certain string (lowercased) in the name
 type OmitIncludingToLowercase<T, Str extends string> = {
@@ -19,7 +23,10 @@ type OmitIncludingToLowercase<T, Str extends string> = {
 }
 
 // For example, this includes `minHeight` as well as `height` (as well as ~60 other props)
-type OmittedButtonProps = OmitIncludingToLowercase<ButtonProps, 'flex' | 'icon' | 'size' | 'height' | 'width'>
+type OmittedButtonProps = OmitIncludingToLowercase<
+  ButtonProps,
+  'flex' | 'icon' | 'size' | 'height' | 'width'
+>
 
 export type IconButtonProps = {
   icon: Required<ButtonProps['icon']>
@@ -64,6 +71,8 @@ export const IconButton = forwardRef<TamaguiElement, IconButtonProps>(function I
     variant = 'default',
     emphasis = 'primary',
     focusScaling = 'equal:smaller-button',
+    onPress,
+    onPressIn,
     ...props
   },
   ref,
@@ -73,7 +82,13 @@ export const IconButton = forwardRef<TamaguiElement, IconButtonProps>(function I
     loading,
   })
 
-  const buttonDisabled = getIsButtonDisabled({ disabled: propDisabled, isDisabled: legacyIsDisabled, loading })
+  const buttonDisabled = getIsButtonDisabled({
+    disabled: propDisabled,
+    isDisabled: legacyIsDisabled,
+    loading,
+  })
+  const handleOnPress = buttonDisabled && onPressIn ? onPressIn : onPress
+  const hostDisabled = Boolean(buttonDisabled && !props.onDisabledPress && !onPressIn)
 
   const labelStyle = useButtonTextLabelStyle({
     variant,
@@ -82,28 +97,38 @@ export const IconButton = forwardRef<TamaguiElement, IconButtonProps>(function I
     'custom-background-color': props.backgroundColor,
   })
 
-  const { frameProps, animationForFrame } = resolveHostTestableButtonFrameProps(props)
+  const { frameProps, hostTestId, animationForFrame } = resolveHostTestableButtonFrameProps({
+    ...props,
+    onPressIn,
+  })
   const framePropsForHost = frameProps as Omit<GetProps<typeof IconButtonFrame>, 'animation'>
 
   return (
-    <IconButtonFrame
-      ref={ref}
-      fill={false}
-      size={size}
-      variant={variant}
-      emphasis={emphasis}
-      focusScaling={focusScaling}
-      {...framePropsForHost}
-      {...(animationForFrame !== undefined ? { animation: animationForFrame } : {})}
-      disabled={buttonDisabled}
-    >
-      <ThemedIconFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="icon">
-        {loading ? undefined : icon}
-      </ThemedIconFromLabelStyle>
+    <HostTestableButtonShell hostTestId={hostTestId} fill={false} disabled={hostDisabled}>
+      <IconButtonFrame
+        ref={ref}
+        fill={false}
+        size={size}
+        variant={variant}
+        emphasis={emphasis}
+        focusScaling={focusScaling}
+        {...framePropsForHost}
+        {...getButtonFrameAnimationProps(animationForFrame)}
+        disabled={buttonDisabled}
+        onPress={handleOnPress}
+      >
+        <ThemedIconFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="icon">
+          {loading ? undefined : icon}
+        </ThemedIconFromLabelStyle>
 
-      {loading ? (
-        <ThemedSpinningLoaderFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="icon" />
-      ) : null}
-    </IconButtonFrame>
+        {loading ? (
+          <ThemedSpinningLoaderFromLabelStyle
+            labelStyle={labelStyle}
+            size={size}
+            typeOfButton="icon"
+          />
+        ) : null}
+      </IconButtonFrame>
+    </HostTestableButtonShell>
   )
 })

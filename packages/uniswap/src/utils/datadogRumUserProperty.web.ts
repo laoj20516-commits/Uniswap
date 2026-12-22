@@ -1,4 +1,4 @@
-import { datadogRum } from '@datadog/browser-rum'
+import { getBrowserDatadogRum } from 'utilities/src/logger/datadog/browserDatadogSdkLazy'
 
 /**
  * 与 Datadog Browser RUM 公开 API 一致：`setUserProperty(key, property)` 写入 `@usr.<key>`。
@@ -10,7 +10,8 @@ import { datadogRum } from '@datadog/browser-rum'
 const pendingUserProperties = new Map<string, unknown>()
 
 export function setDatadogRumUserProperty(key: string, property: unknown): void {
-  const impl = datadogRum.setUserProperty
+  const datadogRum = getBrowserDatadogRum()
+  const impl = datadogRum?.setUserProperty
   if (typeof impl === 'function') {
     impl.call(datadogRum, key, property)
     return
@@ -20,7 +21,8 @@ export function setDatadogRumUserProperty(key: string, property: unknown): void 
 
 /** 在 `datadogRum.init` 成功后调用，将队列中的属性交给官方 SDK。 */
 export function flushDatadogRumUserPropertyQueue(): void {
-  const impl = datadogRum.setUserProperty
+  const datadogRum = getBrowserDatadogRum()
+  const impl = datadogRum?.setUserProperty
   if (typeof impl !== 'function' || pendingUserProperties.size === 0) {
     return
   }

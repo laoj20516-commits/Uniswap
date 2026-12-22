@@ -1,7 +1,11 @@
 import { ReactNode, useState } from 'react'
 import { SwapReviewWarningStateContext } from 'uniswap/src/features/transactions/swap/review/contexts/SwapReviewWarningStateContext'
 
-export const SwapReviewWarningStateContextProvider = ({ children }: { children: ReactNode }): ReactNode => {
+export const SwapReviewWarningStateContextProvider = ({
+  children,
+}: {
+  children: ReactNode
+}): ReactNode => {
   const [showWarningModal, setShowWarningModal] = useState(false)
   const [warningAcknowledged, setWarningAcknowledged] = useState(false)
   const [shouldSubmitTx, setShouldSubmitTx] = useState(false)
@@ -18,6 +22,8 @@ export const SwapReviewWarningStateContextProvider = ({ children }: { children: 
     setTokenWarningChecked,
   }
   return (
-    <SwapReviewWarningStateContext.Provider value={swapWarningState}>{children}</SwapReviewWarningStateContext.Provider>
+    <SwapReviewWarningStateContext.Provider value={swapWarningState}>
+      {children}
+    </SwapReviewWarningStateContext.Provider>
   )
 }

@@ -5,7 +5,10 @@ import { dismissInAppBrowser } from 'src/utils/linking'
 import { call, put } from 'typed-redux-saga'
 import { AssetType, TradeableAsset } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { FiatOffRampMetaData, OffRampTransferDetailsResponse } from 'uniswap/src/features/fiatOnRamp/types'
+import {
+  FiatOffRampMetaData,
+  OffRampTransferDetailsResponse,
+} from 'uniswap/src/features/fiatOnRamp/types'
 import { FiatOffRampEventName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TransactionScreen } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModalContext'
@@ -15,19 +18,22 @@ import { CurrencyField } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
 import { getLogger } from 'utilities/src/logger/logger'
-import { Address } from 'viem'
 import { fetchOffRampTransferDetails } from 'wallet/src/features/fiatOnRamp/api'
 
 export function* handleOffRampReturnLink(url: URL) {
   try {
     yield* call(_handleOffRampReturnLink, url)
-  } catch (error) {
-    Alert.alert(i18n.t('fiatOffRamp.error.populateSend.title'), i18n.t('fiatOffRamp.error.populateSend.description'))
+  } catch {
+    Alert.alert(
+      i18n.t('fiatOffRamp.error.populateSend.title'),
+      i18n.t('fiatOffRamp.error.populateSend.description'),
+    )
   }
 }
 
 function* _handleOffRampReturnLink(url: URL) {
-  const sessionId = url.searchParams.get('externalTransactionId') ?? url.searchParams.get('sessionId')
+  const sessionId =
+    url.searchParams.get('externalTransactionId') ?? url.searchParams.get('sessionId')
   if (!sessionId) {
     throw new Error('Missing sessionId (externalTransactionId) in fiat offramp deep link')
   }
@@ -54,8 +60,15 @@ function* _handleOffRampReturnLink(url: URL) {
     throw new Error('Missing offRampTransferDetails in fiat offramp deep link')
   }
 
-  const { tokenAddress, baseCurrencyCode, baseCurrencyAmount, depositWalletAddress, logos, provider, chainId } =
-    offRampTransferDetails
+  const {
+    tokenAddress,
+    baseCurrencyCode,
+    baseCurrencyAmount,
+    depositWalletAddress,
+    logos,
+    provider,
+    chainId,
+  } = offRampTransferDetails
 
   const analyticsProperties = {
     cryptoCurrency: baseCurrencyCode,
@@ -77,7 +90,10 @@ function* _handleOffRampReturnLink(url: URL) {
     name: provider,
     logoUrl: logos.lightLogo,
     onSubmitCallback: (amountUSD?: number) => {
-      sendAnalyticsEvent(FiatOffRampEventName.FiatOffRampFundsSent, { ...analyticsProperties, amountUSD })
+      sendAnalyticsEvent(FiatOffRampEventName.FiatOffRampFundsSent, {
+        ...analyticsProperties,
+        amountUSD,
+      })
     },
     moonpayCurrencyCode: baseCurrencyCode,
     meldCurrencyCode: baseCurrencyCode,

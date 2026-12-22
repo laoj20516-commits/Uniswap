@@ -1,9 +1,11 @@
+// Mobile and extension use this file directly - import wallet i18n setup
+// Web app uses index.web-app.ts via bundler alias (which skips this import)
+// This import is side-effect-only (it initializes the shared i18next instance), so
+// `i18n-setup.tsx` must stay listed in this package's `sideEffects` (package.json) —
+// otherwise bundlers that tree-shake by sideEffects drop it entirely and i18n never
+// initializes, which makes react-i18next's useTranslation suspend forever and renders a blank app.
+import 'uniswap/src/i18n/i18n-setup'
 import i18n from 'i18next'
-
-// note: not using isInterface here for tree shaking
-if (!process.env.REACT_APP_IS_UNISWAP_INTERFACE) {
-  require('./i18n-setup')
-}
 
 export { changeLanguage } from './changeLanguage'
 

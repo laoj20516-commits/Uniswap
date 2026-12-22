@@ -33,6 +33,8 @@ These guidelines apply to **application and UI production code** (especially `ap
 ### Cross-cutting UI behaviors
 
 - **Overlays / scrims / modals**: prefer patterns already on the Tamagui stack (`AdaptiveWebModal`, `Dialog` overlay styling, `styled(Flex)` scrims with `$scrim`) instead of duplicating another layer of fixed `div` + manual z-index.
+- **Scroll lock / Chrome `aria-hidden`**: use `ui` `RemoveScroll` (CSS overflow); do not “fix” with bootstrap focus guards — see [remove-scroll-aria-hidden.mdc](mdc:.cursor/rules/remove-scroll-aria-hidden.mdc).
+- **Drawer vs top-level modal on web:** account drawer and modals may share `zIndexes.modal`; raise modal layer (`zIndexes.popover` or close drawer on open) — see [embedded-wallet-webauthn-e2e.mdc](mdc:.cursor/rules/embedded-wallet-webauthn-e2e.mdc) (RecoveryPhrase on landing).
 - **Portals and outside-click**: fix **lifecycle and geometry** (anchor ref timing, zero-size hit-testing) at the source; don’t rely only on document-level hacks when the stack provides a clear component boundary.
 
 ## What still counts as “root cause” (not “defensive-only”)
@@ -49,3 +51,5 @@ These guidelines apply to **application and UI production code** (especially `ap
 
 - **Backend / service normalization** and strict invalid-input handling: follow [runtime-hardening.mdc](mdc:.cursor/rules/runtime-hardening.mdc).
 - **Tests and mocks**: follow [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc).
+- **Embedded wallet passkey / recovery / landing TopLevelModals**: follow [embedded-wallet-webauthn-e2e.mdc](mdc:.cursor/rules/embedded-wallet-webauthn-e2e.mdc).
+- **Modal / sheet scroll lock vs aria-hidden**: follow [remove-scroll-aria-hidden.mdc](mdc:.cursor/rules/remove-scroll-aria-hidden.mdc).

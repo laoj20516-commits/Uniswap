@@ -5,30 +5,30 @@ import store from 'state'
 import {
   useHasPendingApproval,
   useHasPendingRevocation,
+  useTransaction,
   useTransactionAdder,
   useTransactionCanceller,
   useTransactionRemover,
 } from 'state/transactions/hooks'
-import { clearAllTransactions, finalizeTransaction } from 'state/transactions/reducer'
+import { addTransaction, clearAllTransactions, finalizeTransaction } from 'state/transactions/reducer'
 import { TransactionInfo, WebTransactionType } from 'state/transactions/types'
 import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import {
-  createMockAppAccountChainOnly,
-  createMockAppAccountConnected,
-} from 'test-utils/appAccountTestDoubles'
+import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { act, type TestRenderHookOptions } from 'test-utils/render'
 import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { getAddress } from 'viem'
 
+const ACCOUNT = getAddress('0x0000000000000000000000000000000000000123')
 const PERMIT2_ADDRESS_MAINNET = permit2Address(UniverseChainId.Mainnet)
 
 const pendingTransactionResponse = {
   hash: '0x123',
   timestamp: 1000,
-  from: '0x123',
+  from: ACCOUNT,
   wait: jest.fn(),
   nonce: 1,
   gasLimit: BigNumber.from(1000),
@@ -77,15 +77,16 @@ describe('Transactions hooks', () => {
   beforeEach(() => {
     mocked(useAccount).mockReturnValue(
       createMockAppAccountConnected({
-        address: '0x123',
+        address: ACCOUNT,
         chainId: UniverseChainId.Mainnet,
       }),
     )
 
     jest.useFakeTimers()
-    store.dispatch(
-      clearAllTransactions({ account: '0x123', chainId: UniverseChainId.Mainnet }),
-    )
+    // Clear every chain this suite may touch — leftover Base rows caused duplicate-hash throws.
+    for (const chainId of [UniverseChainId.Mainnet, UniverseChainId.Base]) {
+      store.dispatch(clearAllTransactions({ account: ACCOUNT, chainId }))
+    }
   })
 
   async function addPendingTransaction(txInfo: TransactionInfo) {
@@ -113,7 +114,7 @@ describe('Transactions hooks', () => {
   it('useTransactionAdder adds a transaction', async () => {
     await addPendingTransaction(mockApprovalTransactionInfo)
     expect(
-      store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
+      store.getState().localWebTransactions[ACCOUNT]?.[UniverseChainId.Mainnet]?.[
         pendingTransactionResponse.hash
       ],
     ).toEqual({
@@ -135,7 +136,7 @@ describe('Transactions hooks', () => {
       remover.current(pendingTransactionResponse.hash)
     })
     expect(
-      store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
+      store.getState().localWebTransactions[ACCOUNT]?.[UniverseChainId.Mainnet]?.[
         pendingTransactionResponse.hash
       ],
     ).toBeUndefined()
@@ -162,8 +163,14 @@ describe('Transactions hooks', () => {
     })
 
     it('returns false when there is a pending approval but it is not for the current chain', async () => {
-      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
+      // Production: add while on Mainnet, then switch wallet chain — pending hooks only read current chain.
       await addPendingTransaction(mockApprovalTransactionInfo)
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: ACCOUNT,
+          chainId: UniverseChainId.Base,
+        }),
+      )
       const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
@@ -215,8 +222,13 @@ describe('Transactions hooks', () => {
     })
 
     it('returns false when there is a pending revocation but it is not for the current chain', async () => {
-      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
       await addPendingTransaction(mockRevocationTransactionInfo)
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: ACCOUNT,
+          chainId: UniverseChainId.Base,
+        }),
+      )
       const { result } = await renderHookAndFlushWithRealTimers(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
       )
@@ -253,7 +265,7 @@ describe('Transactions hooks', () => {
       const { result: canceller } = await renderHookAndFlushWithRealTimers(() => useTransactionCanceller())
 
       const originalTransactionDetails =
-        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
+        store.getState().localWebTransactions[ACCOUNT]?.[UniverseChainId.Mainnet]?.[
           pendingTransactionResponse.hash
         ]
 
@@ -262,17 +274,62 @@ describe('Transactions hooks', () => {
       )
 
       expect(
-        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
+        store.getState().localWebTransactions[ACCOUNT]?.[UniverseChainId.Mainnet]?.[
           pendingTransactionResponse.hash
         ],
       ).toBeUndefined()
 
       expect(
-        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.['0x456'],
+        store.getState().localWebTransactions[ACCOUNT]?.[UniverseChainId.Mainnet]?.['0x456'],
       ).toEqual({
         ...originalTransactionDetails,
         hash: '0x456',
         cancelled: true,
+      })
+    })
+  })
+
+  describe('useTransaction account address casing', () => {
+    it('should resolve a Confirmed UniswapX fill when Redux account key casing differs from wagmi', async () => {
+      const checksummed = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
+      const lowercase = checksummed.toLowerCase()
+      const fillHash = '0x9f8382a94ee80ca119bc690908ab5f69c4c72f7497ee10f37e9ede0ded83cca6'
+
+      store.dispatch(
+        addTransaction({
+          hash: fillHash,
+          from: lowercase,
+          chainId: UniverseChainId.Mainnet,
+          info: mockApprovalTransactionInfo,
+        }),
+      )
+      store.dispatch(
+        finalizeTransaction({
+          account: lowercase,
+          chainId: UniverseChainId.Mainnet,
+          hash: fillHash,
+          status: TransactionStatus.Confirmed,
+        }),
+      )
+
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: checksummed,
+          chainId: UniverseChainId.Mainnet,
+        }),
+      )
+
+      const { result } = await renderHookAndFlushWithRealTimers(() =>
+        useTransaction(fillHash, UniverseChainId.Mainnet),
+      )
+
+      expect(result.current?.hash).toBe(fillHash)
+      expect(result.current?.status).toBe(TransactionStatus.Confirmed)
+
+      act(() => {
+        store.dispatch(
+          clearAllTransactions({ account: lowercase, chainId: UniverseChainId.Mainnet }),
+        )
       })
     })
   })

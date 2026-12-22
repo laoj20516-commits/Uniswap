@@ -1,6 +1,12 @@
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import { useCallback, useMemo, useRef } from 'react'
 import {
+  asApolloTransactionFetchMore,
+  protocolTransactionFetchMoreConfig,
+  runMultiProtocolTransactionFetchMore,
+} from 'graphql/data/transactionLoadMore'
+import { dedupePoolTransactions } from 'graphql/data/mergePoolTransactions'
+import {
   Chain,
   PoolTransactionSortableField,
   PoolTransactionType,
@@ -8,6 +14,9 @@ import {
   useV2TransactionsQuery,
   useV3TransactionsQuery,
   useV4TransactionsQuery,
+  type V2TransactionsQuery,
+  type V3TransactionsQuery,
+  type V4TransactionsQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { ApolloError } from '@apollo/client'
 
@@ -77,79 +86,68 @@ export function useAllTransactions(
       if (loadingMoreV4.current || loadingMoreV3.current || loadingMoreV2.current) {
         return
       }
-      loadingMoreV4.current = true
-      loadingMoreV3.current = true
-      loadingMoreV2.current = true
+      if (!isWindowVisible) {
+        onComplete?.()
+        return
+      }
       querySizeRef.current += ALL_TX_DEFAULT_QUERY_SIZE
 
-      fetchMoreV4({
-        variables: {
-          cursor: dataV4?.v4Transactions?.[dataV4.v4Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV4.current = false
-            return prev
-          }
-          if (!loadingMoreV3.current && !loadingMoreV2.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            v4Transactions: [
-              ...(prev.v4Transactions ?? []),
-              ...(fetchMoreResult.v4Transactions ?? []),
-            ],
-          }
-          loadingMoreV4.current = false
-          return mergedData
-        },
-      })
-
-      fetchMoreV3({
-        variables: {
-          cursor: dataV3?.v3Transactions?.[dataV3.v3Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV3.current = false
-            return prev
-          }
-          if (!loadingMoreV2.current && !loadingMoreV4.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            v3Transactions: [
-              ...(prev.v3Transactions ?? []),
-              ...(fetchMoreResult.v3Transactions ?? []),
-            ],
-          }
-          loadingMoreV3.current = false
-          return mergedData
-        },
-      })
-
-      fetchMoreV2({
-        variables: {
-          cursor: dataV2?.v2Transactions?.[dataV2.v2Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV2.current = false
-            return prev
-          }
-          if (!loadingMoreV3.current && !loadingMoreV4.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            v2Transactions: [
-              ...(prev.v2Transactions ?? []),
-              ...(fetchMoreResult.v2Transactions ?? []),
-            ],
-          }
-          loadingMoreV2.current = false
-          return mergedData
-        },
-      })
+      runMultiProtocolTransactionFetchMore(
+        [
+          protocolTransactionFetchMoreConfig<V4TransactionsQuery, V4TransactionsQuery>({
+            slot: loadingMoreV4,
+            transactions: dataV4?.v4Transactions,
+            fetchMore: asApolloTransactionFetchMore<V4TransactionsQuery, V4TransactionsQuery>(fetchMoreV4),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                v4Transactions: [
+                  ...(prev.v4Transactions ?? []),
+                  ...(fetchMoreResult.v4Transactions ?? []),
+                ],
+              }
+            },
+          }),
+          protocolTransactionFetchMoreConfig<V3TransactionsQuery, V3TransactionsQuery>({
+            slot: loadingMoreV3,
+            transactions: dataV3?.v3Transactions,
+            fetchMore: asApolloTransactionFetchMore<V3TransactionsQuery, V3TransactionsQuery>(fetchMoreV3),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                v3Transactions: [
+                  ...(prev.v3Transactions ?? []),
+                  ...(fetchMoreResult.v3Transactions ?? []),
+                ],
+              }
+            },
+          }),
+          protocolTransactionFetchMoreConfig<V2TransactionsQuery, V2TransactionsQuery>({
+            slot: loadingMoreV2,
+            transactions: dataV2?.v2Transactions,
+            fetchMore: asApolloTransactionFetchMore<V2TransactionsQuery, V2TransactionsQuery>(fetchMoreV2),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                v2Transactions: [
+                  ...(prev.v2Transactions ?? []),
+                  ...(fetchMoreResult.v2Transactions ?? []),
+                ],
+              }
+            },
+          }),
+        ],
+        onComplete,
+      )
     },
     [
       dataV2?.v2Transactions,
@@ -158,6 +156,7 @@ export function useAllTransactions(
       fetchMoreV2,
       fetchMoreV3,
       fetchMoreV4,
+      isWindowVisible,
     ],
   )
 
@@ -169,11 +168,13 @@ export function useAllTransactions(
   )
 
   const transactions: PoolTxFragment[] = useMemo(() => {
-    const merged = [
-      ...(dataV4?.v4Transactions ?? []),
-      ...(dataV3?.v3Transactions ?? []),
-      ...(dataV2?.v2Transactions ?? []),
-    ].filter(filterTransaction)
+    const merged = dedupePoolTransactions(
+      [
+        ...(dataV4?.v4Transactions ?? []),
+        ...(dataV3?.v3Transactions ?? []),
+        ...(dataV2?.v2Transactions ?? []),
+      ].filter(filterTransaction),
+    )
 
     // Server returns each list sorted; when merging we re-sort by the same field
     const sortField = orderBy ?? PoolTransactionSortableField.Timestamp
@@ -218,9 +219,9 @@ export function useAllTransactions(
     return {
       transactions,
       loading: loadingV2 || loadingV3 || loadingV4 || !isWindowVisible,
-      errorV2: errorV2 as unknown as ApolloError | undefined,
-      errorV3: errorV3 as unknown as ApolloError | undefined,
-      errorV4: errorV4 as unknown as ApolloError | undefined,
+      errorV2,
+      errorV3,
+      errorV4,
       loadMore,
     }
   }, [transactions, loadingV2, loadingV3, loadingV4, isWindowVisible, errorV2, errorV3, errorV4, loadMore])

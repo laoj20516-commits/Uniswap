@@ -1,4 +1,4 @@
-{
+﻿{
   "incrementalUpdate": true,
   "useTokenDataAsFallback": false,
   "fetchFromSubgraph": true,
@@ -82,7 +82,7 @@
       "enabled": false,
       "priority": 104
     },
-    "MONAD_TESTNET": {
+    "MONAD": {
       "enabled": false,
       "priority": 105
     },

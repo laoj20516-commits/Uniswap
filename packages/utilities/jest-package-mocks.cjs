@@ -111,3 +111,21 @@ jest.mock('@amplitude/analytics-browser', () => {
     Identify,
   }
 })
+
+// Native analytics (`analytics.native.ts`) imports this package; same no-network boundary as browser.
+jest.mock('@amplitude/analytics-react-native', () => {
+  const Identify = jest.fn().mockImplementation(() => ({
+    clearAll: jest.fn().mockReturnThis(),
+    postInsert: jest.fn().mockReturnThis(),
+    set: jest.fn().mockReturnThis(),
+  }))
+  return {
+    init: jest.fn(),
+    track: jest.fn(),
+    identify: jest.fn(),
+    setDeviceId: jest.fn(),
+    getUserId: jest.fn(() => undefined),
+    flush: jest.fn(),
+    Identify,
+  }
+})

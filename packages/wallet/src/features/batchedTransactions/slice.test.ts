@@ -1,5 +1,10 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
+  type BatchedTransactionsSelectorState,
+  selectBatchedTransactionById,
+  selectBatchedTransactionIds,
+} from 'wallet/src/features/batchedTransactions/selectors'
+import {
   addBatchedTransaction,
   batchedTransactionsReducer,
   clearBatchedTransactions,
@@ -7,11 +12,6 @@ import {
   removeBatchedTransaction,
   resolveBatchedTransactionAtomic,
 } from 'wallet/src/features/batchedTransactions/slice'
-import {
-  type BatchedTransactionsSelectorState,
-  selectBatchedTransactionById,
-  selectBatchedTransactionIds,
-} from 'wallet/src/features/batchedTransactions/selectors'
 
 describe(resolveBatchedTransactionAtomic.name, () => {
   it('uses stored atomic when set', () => {
@@ -53,17 +53,22 @@ describe(resolveBatchedTransactionAtomic.name, () => {
 
 describe('batchedTransactions reducer', () => {
   it('should return initial state', () => {
-    expect(batchedTransactionsReducer(undefined, { type: 'unknown' })).toEqual(initialBatchedTransactionsState)
+    expect(batchedTransactionsReducer(undefined, { type: 'unknown' })).toEqual(
+      initialBatchedTransactionsState,
+    )
   })
 
   it('should add a batched transaction', () => {
-    const state = batchedTransactionsReducer(undefined, addBatchedTransaction({
-      batchId: '0xabc',
-      txHashes: ['0xhash1'],
-      requestId: 'req1',
-      chainId: UniverseChainId.Mainnet,
-      atomic: true,
-    }))
+    const state = batchedTransactionsReducer(
+      undefined,
+      addBatchedTransaction({
+        batchId: '0xabc',
+        txHashes: ['0xhash1'],
+        requestId: 'req1',
+        chainId: UniverseChainId.Mainnet,
+        atomic: true,
+      }),
+    )
     expect(state['0xabc']).toEqual({
       txHashes: ['0xhash1'],
       requestId: 'req1',
@@ -99,33 +104,42 @@ describe('batchedTransactions reducer', () => {
   })
 
   it('should remove a batched transaction', () => {
-    let state = batchedTransactionsReducer(undefined, addBatchedTransaction({
-      batchId: '0xabc',
-      txHashes: ['0xhash1'],
-      requestId: 'req1',
-      chainId: UniverseChainId.Mainnet,
-      atomic: true,
-    }))
+    let state = batchedTransactionsReducer(
+      undefined,
+      addBatchedTransaction({
+        batchId: '0xabc',
+        txHashes: ['0xhash1'],
+        requestId: 'req1',
+        chainId: UniverseChainId.Mainnet,
+        atomic: true,
+      }),
+    )
     state = batchedTransactionsReducer(state, removeBatchedTransaction('0xabc'))
     expect(state['0xabc']).toBeUndefined()
     expect(Object.keys(state)).toHaveLength(0)
   })
 
   it('should clear all batched transactions', () => {
-    let state = batchedTransactionsReducer(undefined, addBatchedTransaction({
-      batchId: '0xaaa',
-      txHashes: ['0xh1'],
-      requestId: 'r1',
-      chainId: UniverseChainId.Mainnet,
-      atomic: true,
-    }))
-    state = batchedTransactionsReducer(state, addBatchedTransaction({
-      batchId: '0xbbb',
-      txHashes: ['0xh2'],
-      requestId: 'r2',
-      chainId: UniverseChainId.Mainnet,
-      atomic: true,
-    }))
+    let state = batchedTransactionsReducer(
+      undefined,
+      addBatchedTransaction({
+        batchId: '0xaaa',
+        txHashes: ['0xh1'],
+        requestId: 'r1',
+        chainId: UniverseChainId.Mainnet,
+        atomic: true,
+      }),
+    )
+    state = batchedTransactionsReducer(
+      state,
+      addBatchedTransaction({
+        batchId: '0xbbb',
+        txHashes: ['0xh2'],
+        requestId: 'r2',
+        chainId: UniverseChainId.Mainnet,
+        atomic: true,
+      }),
+    )
     state = batchedTransactionsReducer(state, clearBatchedTransactions())
     expect(state).toEqual(initialBatchedTransactionsState)
   })
@@ -134,8 +148,18 @@ describe('batchedTransactions reducer', () => {
 describe('batchedTransactions selectors', () => {
   const stateWithBatches: BatchedTransactionsSelectorState = {
     batchedTransactions: {
-      '0xid1': { txHashes: ['0xh1'], requestId: 'r1', chainId: UniverseChainId.Mainnet, atomic: true },
-      '0xid2': { txHashes: ['0xh2', '0xh3'], requestId: 'r2', chainId: UniverseChainId.Sepolia, atomic: false },
+      '0xid1': {
+        txHashes: ['0xh1'],
+        requestId: 'r1',
+        chainId: UniverseChainId.Mainnet,
+        atomic: true,
+      },
+      '0xid2': {
+        txHashes: ['0xh2', '0xh3'],
+        requestId: 'r2',
+        chainId: UniverseChainId.Sepolia,
+        atomic: false,
+      },
     },
   }
 

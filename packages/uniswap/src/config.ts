@@ -23,12 +23,21 @@ import {
   TRADING_API_KEY,
   TRADING_API_URL_OVERRIDE,
   UNISWAP_API_KEY,
+  UNISWAP_DELEGATION_ADDRESS,
   UNITAGS_API_URL_OVERRIDE,
   WALLETCONNECT_PROJECT_ID,
   WALLETCONNECT_PROJECT_ID_BETA,
   WALLETCONNECT_PROJECT_ID_DEV,
 } from 'react-native-dotenv'
+import { resolveStatsigApiKeyFromInputs } from 'uniswap/src/features/gating/statsigLocalResolution'
+import {
+  coerceLoopbackBackendUrlToSameOriginPath,
+  getDocumentHostname,
+  resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
+} from 'uniswap/src/utils/backendAffixedPath'
+import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
 import { isNonJestDev } from 'utilities/src/environment/constants'
+import { markLocalDatadogObservabilityFromApp } from 'utilities/src/logger/datadog/isLocalDatadog'
 
 /**
  * Hoist react-native-dotenv imports: Babel replaces these RHS identifiers with literals from
@@ -59,18 +68,11 @@ const dotenvStatsigProxyUrlOverride = STATSIG_PROXY_URL_OVERRIDE
 const dotenvTradingApiKey = TRADING_API_KEY
 const dotenvTradingApiUrlOverride = TRADING_API_URL_OVERRIDE
 const dotenvUniswapApiKey = UNISWAP_API_KEY
+const dotenvUniswapDelegationAddress = UNISWAP_DELEGATION_ADDRESS
 const dotenvUnitagsApiUrlOverride = UNITAGS_API_URL_OVERRIDE
 const dotenvWalletconnectProjectId = WALLETCONNECT_PROJECT_ID
 const dotenvWalletconnectProjectIdBeta = WALLETCONNECT_PROJECT_ID_BETA
 const dotenvWalletconnectProjectIdDev = WALLETCONNECT_PROJECT_ID_DEV
-import { resolveStatsigApiKeyFromInputs } from 'uniswap/src/features/gating/statsigLocalResolution'
-import {
-  coerceLoopbackBackendUrlToSameOriginPath,
-  getDocumentHostname,
-  resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
-} from 'uniswap/src/utils/backendAffixedPath'
-import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
-import { markLocalDatadogObservabilityFromApp } from 'utilities/src/logger/datadog/isLocalDatadog'
 
 /** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname。 */
 function resolveBackendAffixedPath(path: string): string {
@@ -89,8 +91,7 @@ function resolveBackendAffixedPath(path: string): string {
  */
 
 /** 为 true 时：不初始化真实 Statsig 客户端、不发起 Statsig 网络请求（见 statsigBaseConfig、urls.statsigProxyUrl）。 */
-const statsigExplicitlyDisabled =
-  process.env.REACT_APP_STATSIG_DISABLED?.toLowerCase() === 'true'
+const statsigExplicitlyDisabled = process.env.REACT_APP_STATSIG_DISABLED?.toLowerCase() === 'true'
 
 export interface Config {
   alchemyApiKey: string
@@ -152,19 +153,30 @@ const _config: Config = {
   })(),
   apiBaseUrlOverride: ((): string => {
     const explicit = process.env.API_BASE_URL_OVERRIDE || dotenvApiBaseUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/api')
   })(),
   apiBaseUrlV2Override: ((): string => {
     const explicit = process.env.API_BASE_URL_V2_OVERRIDE || dotenvApiBaseUrlV2Override
-    if (explicit) {return explicit}
-    return resolveBackendAffixedPath('/api/v2')
+    if (explicit) {
+      return explicit
+    }
+    // Official Connect base is `/v2` (gateway + setupProxy), not `/api/v2`.
+    // Same-origin `/v2` keeps Playwright route stubs and CRA proxy on one closed loop.
+    return resolveBackendAffixedPath('/v2')
   })(),
   appsflyerApiKey: process.env.APPSFLYER_API_KEY || dotenvAppsflyerApiKey,
   appsflyerAppId: process.env.APPSFLYER_APP_ID || dotenvAppsflyerAppId,
   datadogClientToken:
-    process.env.REACT_APP_DATADOG_CLIENT_TOKEN || process.env.DATADOG_CLIENT_TOKEN || dotenvDatadogClientToken,
-  datadogProjectId: process.env.REACT_APP_DATADOG_PROJECT_ID || process.env.DATADOG_PROJECT_ID || dotenvDatadogProjectId,
+    process.env.REACT_APP_DATADOG_CLIENT_TOKEN ||
+    process.env.DATADOG_CLIENT_TOKEN ||
+    dotenvDatadogClientToken,
+  datadogProjectId:
+    process.env.REACT_APP_DATADOG_PROJECT_ID ||
+    process.env.DATADOG_PROJECT_ID ||
+    dotenvDatadogProjectId,
   localDatadogObservability:
     process.env.REACT_APP_LOCAL_DATADOG?.toLowerCase() === 'true' ||
     process.env.LOCAL_DATADOG?.toLowerCase() === 'true' ||
@@ -174,13 +186,18 @@ const _config: Config = {
       process.env.REACT_APP_DATA_API_URL_OVERRIDE ||
       process.env.DATA_API_URL_OVERRIDE ||
       dotenvDataApiUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/v2/data.v1.DataApiService')
   })(),
-  isE2ETest: process.env.IS_E2E_TEST?.toLowerCase() === 'true' || dotenvIsE2eTest?.toLowerCase() === 'true',
+  isE2ETest:
+    process.env.IS_E2E_TEST?.toLowerCase() === 'true' || dotenvIsE2eTest?.toLowerCase() === 'true',
   forApiUrlOverride: ((): string => {
     const explicit = process.env.FOR_API_URL_OVERRIDE || dotenvForApiUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/api/for')
   })(),
   graphqlUrlOverride: ((): string => {
@@ -188,22 +205,25 @@ const _config: Config = {
       process.env.REACT_APP_GRAPHQL_URL_OVERRIDE ||
       process.env.GRAPHQL_URL_OVERRIDE ||
       dotenvGraphqlUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath(getGraphqlHttpMountPath())
   })(),
   requestOriginOverride:
-    process.env.REACT_APP_APP_ORIGIN_OVERRIDE ||
-    process.env.REACT_APP_FRONTEND_URL ||
-    '',
+    process.env.REACT_APP_APP_ORIGIN_OVERRIDE || process.env.REACT_APP_FRONTEND_URL || '',
   infuraKey: process.env.REACT_APP_INFURA_KEY || dotenvInfuraKey,
-  includePrototypeFeatures: process.env.INCLUDE_PROTOTYPE_FEATURES || dotenvIncludePrototypeFeatures,
+  includePrototypeFeatures:
+    process.env.INCLUDE_PROTOTYPE_FEATURES || dotenvIncludePrototypeFeatures,
   onesignalAppId: process.env.ONESIGNAL_APP_ID || dotenvOnesignalAppId,
   quicknodeEndpointName: ((): string => {
     const explicit =
       process.env.REACT_APP_QUICKNODE_ENDPOINT_NAME ||
       process.env.QUICKNODE_ENDPOINT_NAME ||
       dotenvQuicknodeEndpointName
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
     return base ? '' : dotenvQuicknodeEndpointName
   })(),
@@ -212,13 +232,17 @@ const _config: Config = {
       process.env.REACT_APP_QUICKNODE_ENDPOINT_TOKEN ||
       process.env.QUICKNODE_ENDPOINT_TOKEN ||
       dotenvQuicknodeEndpointToken
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
     return base ? '' : dotenvQuicknodeEndpointToken
   })(),
   scantasticApiUrlOverride: ((): string => {
     const explicit = process.env.SCANTASTIC_API_URL_OVERRIDE || dotenvScantasticApiUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/v2/scantastic')
   })(),
   statsigDisabled: statsigExplicitlyDisabled,
@@ -227,7 +251,10 @@ const _config: Config = {
       return ''
     }
     const explicit =
-      process.env.REACT_APP_STATSIG_API_KEY || process.env.STATSIG_API_KEY || dotenvStatsigApiKey || ''
+      process.env.REACT_APP_STATSIG_API_KEY ||
+      process.env.STATSIG_API_KEY ||
+      dotenvStatsigApiKey ||
+      ''
     return resolveStatsigApiKeyFromInputs({
       explicitApiKey: explicit,
       proxyOverride: process.env.STATSIG_PROXY_URL_OVERRIDE || dotenvStatsigProxyUrlOverride || '',
@@ -239,42 +266,59 @@ const _config: Config = {
       return ''
     }
     const explicit = process.env.STATSIG_PROXY_URL_OVERRIDE || dotenvStatsigProxyUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/v1/statsig-proxy')
   })(),
-  tradingApiKey: process.env.REACT_APP_TRADING_API_KEY || process.env.TRADING_API_KEY || dotenvTradingApiKey,
+  tradingApiKey:
+    process.env.REACT_APP_TRADING_API_KEY || process.env.TRADING_API_KEY || dotenvTradingApiKey,
   tradingApiUrlOverride: ((): string => {
     const explicit =
       process.env.REACT_APP_TRADING_API_URL_OVERRIDE ||
       process.env.TRADING_API_URL_OVERRIDE ||
       dotenvTradingApiUrlOverride
-    if (explicit) {return explicit}
+    if (explicit) {
+      return explicit
+    }
     return resolveBackendAffixedPath('/api/trading')
   })(),
   tradingApiWebTestEnv: process.env.REACT_APP_TRADING_API_TEST_ENV || '',
   uniswapApiKey: process.env.UNISWAP_API_KEY || dotenvUniswapApiKey,
-  // WALL-6592: Load from config/backend; override via REACT_APP_UNISWAP_DELEGATION_ADDRESS or UNISWAP_DELEGATION_ADDRESS
+  // WALL-6592 official Trading API latestDelegationAddress — from env / .env.defaults only (no TS hardcode)
   uniswapDelegationAddress:
     process.env.REACT_APP_UNISWAP_DELEGATION_ADDRESS ||
     process.env.UNISWAP_DELEGATION_ADDRESS ||
-    '0x227380efd3392EC33cf148Ade5e0a89D33121814',
+    dotenvUniswapDelegationAddress ||
+    '',
   unitagsApiUrlOverride: ((): string => {
-    const explicit = process.env.UNITAGS_API_URL_OVERRIDE || dotenvUnitagsApiUrlOverride
-    if (explicit) {return explicit}
+    const explicit =
+      process.env.REACT_APP_UNITAGS_API_URL_OVERRIDE ||
+      process.env.UNITAGS_API_URL_OVERRIDE ||
+      dotenvUnitagsApiUrlOverride
+    if (explicit) {
+      // Same-origin `/api/unitags` under local CRA — Helmet CSP default-src 'self'
+      // blocks Cloudflare / cross-port 127.0.0.1 (amplitude override uses the same coerce).
+      return coerceLoopbackBackendUrlToSameOriginPath(explicit)
+    }
     return resolveBackendAffixedPath('/api/unitags')
   })(),
   walletConnectProjectId: ((): string => {
     const explicit =
       process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID || process.env.WALLETCONNECT_PROJECT_ID
-    if (explicit) {return explicit}
-    const base =
-      process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    if (base) {return process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev}
+    if (explicit) {
+      return explicit
+    }
+    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
+    if (base) {
+      return process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev
+    }
     return dotenvWalletconnectProjectId
   })(),
   walletConnectProjectIdBeta:
     process.env.WALLETCONNECT_PROJECT_ID_BETA || dotenvWalletconnectProjectIdBeta,
-  walletConnectProjectIdDev: process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev,
+  walletConnectProjectIdDev:
+    process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev,
 }
 
 markLocalDatadogObservabilityFromApp(_config.localDatadogObservability)

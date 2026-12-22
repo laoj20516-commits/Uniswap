@@ -26,7 +26,7 @@ export function LimitPriceInputLabel({
   showCurrencyMessage,
   openCurrencySearchModal,
 }: {
-  currency?: Currency
+  currency?: Currency | null
   showCurrencyMessage: boolean
   openCurrencySearchModal: () => void
 }) {

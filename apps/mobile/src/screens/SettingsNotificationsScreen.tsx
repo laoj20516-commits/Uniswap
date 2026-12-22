@@ -18,7 +18,6 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { NotificationToggleLoggingType } from 'uniswap/src/features/telemetry/types'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { isIOS } from 'utilities/src/platform'
-import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { useAccountsList } from 'wallet/src/features/wallet/hooks'
 
@@ -64,14 +63,16 @@ function _SettingsNotificationsScreen(): JSX.Element {
     [],
   )
 
-  const { isEnabled: updatesNotifEnabled, toggle: toggleUpdatesNotif } = useSettingNotificationToggle({
-    type: NotifSettingType.GeneralUpdates,
-    onToggle: onGeneralUpdatesToggle,
-  })
-  const { isEnabled: priceAlertsNotifEnabled, toggle: togglePriceAlertsNotif } = useSettingNotificationToggle({
-    type: NotifSettingType.PriceAlerts,
-    onToggle: onPriceAlertsToggle,
-  })
+  const { isEnabled: updatesNotifEnabled, toggle: toggleUpdatesNotif } =
+    useSettingNotificationToggle({
+      type: NotifSettingType.GeneralUpdates,
+      onToggle: onGeneralUpdatesToggle,
+    })
+  const { isEnabled: priceAlertsNotifEnabled, toggle: togglePriceAlertsNotif } =
+    useSettingNotificationToggle({
+      type: NotifSettingType.PriceAlerts,
+      onToggle: onPriceAlertsToggle,
+    })
 
   const data: NotificationItem[] = useMemo(() => {
     const items: NotificationItem[] = [
@@ -137,7 +138,9 @@ function _SettingsNotificationsScreen(): JSX.Element {
   }, [insets])
 
   return (
-    <ScreenWithHeader centerElement={<Text variant="body1">{t('settings.setting.notifications.title')}</Text>}>
+    <ScreenWithHeader
+      centerElement={<Text variant="body1">{t('settings.setting.notifications.title')}</Text>}
+    >
       <FlashList
         data={data}
         renderItem={renderItem}
@@ -198,7 +201,9 @@ const NotificationSettingsRow = memo(function NotificationSettingsRow({
           {description}
         </Text>
       </Flex>
-      {onCheckedChange && <Switch variant="branded" checked={checked} onCheckedChange={onCheckedChange} />}
+      {onCheckedChange && (
+        <Switch variant="branded" checked={checked} onCheckedChange={onCheckedChange} />
+      )}
     </Flex>
   )
 })
@@ -260,14 +265,21 @@ function _AddressNotificationsSwitch({ address }: { address: Address }): JSX.Ele
       setShowDisabled(false)
     }
 
-    return () => {
+    return (): void => {
       if (timeoutId) {
         clearTimeout(timeoutId)
       }
     }
   }, [isPending])
 
-  return <Switch checked={isEnabled} disabled={showDisabled} variant="branded" onCheckedChange={toggle} />
+  return (
+    <Switch
+      checked={isEnabled}
+      disabled={showDisabled}
+      variant="branded"
+      onCheckedChange={toggle}
+    />
+  )
 }
 const AddressNotificationsSwitch = memo(_AddressNotificationsSwitch)
 

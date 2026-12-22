@@ -1,4 +1,4 @@
-import { readReactAppEnvVar, readReactAppEnvVarRequired } from 'utilities/src/environment/reactAppRuntimeEnv';
+import { readReactAppEnvVar, readReactAppEnvVarRequired, } from 'utilities/src/environment/reactAppRuntimeEnv';
 const UNISWAP_GATEWAY_DNS_KEY = 'REACT_APP_UNISWAP_GATEWAY_DNS';
 /**
  * Uniswap Gateway / Routing API 基地址。
@@ -16,7 +16,6 @@ export function getUniswapGatewayDnsUrl() {
  */
 export function isRoutingIntegration() {
     const url = readReactAppEnvVar(UNISWAP_GATEWAY_DNS_KEY);
-    return (typeof url === 'string' &&
-        (url.includes('localhost:4000') || url.includes('127.0.0.1:4000')));
+    return (typeof url === 'string' && (url.includes('localhost:4000') || url.includes('127.0.0.1:4000')));
 }
 //# sourceMappingURL=gateway.js.map

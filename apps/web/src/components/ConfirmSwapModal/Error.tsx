@@ -8,6 +8,7 @@ import { InterfaceTrade, TradeFillType } from 'state/routing/types'
 import { isLimitTrade, isUniswapXTrade } from 'state/routing/utils'
 import { ExternalLink } from 'theme/components/Links'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 
 export enum PendingModalError {
@@ -97,7 +98,7 @@ export default function Error({
   return (
     <DialogContent
       isVisible={true}
-      icon={<AlertTriangleFilled data-testid="pending-modal-failure-icon" size="24px" />}
+      icon={<AlertTriangleFilled data-testid={TestID.PendingModalFailureIcon} size="24px" />}
       title={title}
       description={message}
       body={

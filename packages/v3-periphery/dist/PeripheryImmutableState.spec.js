@@ -5,10 +5,13 @@ var import_hardhat2 = require("hardhat");
 var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
-var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
+(0, import_chai.use)(
+  (0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)({
+    updateSnapshot: process.env.UPDATE_SNAPSHOT === "1"
+  })
+);
 
 // ../v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json
 var abi = [

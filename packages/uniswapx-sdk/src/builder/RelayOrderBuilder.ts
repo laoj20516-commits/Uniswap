@@ -1,9 +1,9 @@
 import { BigNumber } from "ethers";
 import invariant from "tiny-invariant";
 
-import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants";
-import { MissingConfiguration } from "../errors";
-import { RelayFee, RelayInput, RelayOrder, RelayOrderInfo } from "../order";
+import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants.js";
+import { MissingConfiguration } from "../errors.js";
+import { RelayFee, RelayInput, RelayOrder, RelayOrderInfo } from "../order/index.js";
 
 /**
  * Helper builder for generating relay orders
@@ -29,7 +29,7 @@ export class RelayOrderBuilder {
   constructor(
     private chainId: number,
     reactorAddress?: string,
-    private permit2Address?: string
+    private permit2Address?: string,
   ) {
     const mappedReactorAddress = REACTOR_ADDRESS_MAPPING[chainId]
       ? REACTOR_ADDRESS_MAPPING[chainId][OrderType.Relay]
@@ -99,7 +99,7 @@ export class RelayOrderBuilder {
   fee(fee: RelayFee): RelayOrderBuilder {
     invariant(
       fee.startAmount.lte(fee.endAmount),
-      `startAmount must be less than or equal than endAmount: ${fee.startAmount.toString()}`
+      `startAmount must be less than or equal than endAmount: ${fee.startAmount.toString()}`,
     );
     this.info.fee = fee;
     return this;
@@ -109,25 +109,19 @@ export class RelayOrderBuilder {
     invariant(this.info.reactor !== undefined, "reactor not set");
     invariant(this.info.nonce !== undefined, "nonce not set");
     invariant(this.info.deadline !== undefined, "deadline not set");
-    invariant(
-      this.info.deadline > Date.now() / 1000,
-      `Deadline must be in the future: ${this.info.deadline}`
-    );
+    invariant(this.info.deadline > Date.now() / 1000, `Deadline must be in the future: ${this.info.deadline}`);
     invariant(this.info.swapper !== undefined, "swapper not set");
-    invariant(
-      this.info.universalRouterCalldata !== undefined,
-      "universalRouterCalldata not set"
-    );
+    invariant(this.info.universalRouterCalldata !== undefined, "universalRouterCalldata not set");
     invariant(this.info.input !== undefined, "input not set");
     invariant(this.info.fee !== undefined, "fee not set");
 
     invariant(
       !this.info.deadline || this.info.fee.startTime <= this.info.deadline,
-      `feeStartTime must be before or same as deadline: ${this.info.fee.startTime}`
+      `feeStartTime must be before or same as deadline: ${this.info.fee.startTime}`,
     );
     invariant(
       !this.info.deadline || this.info.fee.endTime <= this.info.deadline,
-      `feeEndTime must be before or same as deadline: ${this.info.fee.endTime}`
+      `feeEndTime must be before or same as deadline: ${this.info.fee.endTime}`,
     );
 
     return new RelayOrder(
@@ -141,7 +135,7 @@ export class RelayOrderBuilder {
         universalRouterCalldata: this.info.universalRouterCalldata,
       }),
       this.chainId,
-      this.permit2Address
+      this.permit2Address,
     );
   }
 }

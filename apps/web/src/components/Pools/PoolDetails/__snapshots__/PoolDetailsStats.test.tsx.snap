@@ -6,196 +6,215 @@ exports[`PoolDetailsStats pool balance chart not visible on mobile 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-dcJsrY sc-dhKdcB fRGjpH bitpIF"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-jXbUNg jfzVjp css-vurnku"
-      >
-        Stats
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+      <span
+        class=" _dsp_contents is_Theme"
       >
         <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          Pool balances
-        </div>
-        <div
-          class="_flexDirection-_xl_column _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
+          class="sc-dcJsrY sc-dhKdcB fRGjpH bitpIF"
+          data-testid="pool-details-stats"
         >
           <div
-            class="sc-dAlyuH gsnHMU"
+            class="sc-jXbUNg jfzVjp css-vurnku"
           >
-            <div
-              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
-            >
-              <div
-                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
-                data-testid="token-logo"
-              >
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
-                />
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                  data-testid="img-token-image"
-                >
-                  <img
-                    height="20"
-                    src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
-                    style="object-fit: contain; border-radius: 10px; z-index: 1;"
-                    width="20"
-                  />
-                </div>
-              </div>
-              90.9M
-              <a
-                class="sc-jlZhew hAEHbn"
-                href="/explore/tokens/ethereum/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-              >
-                USDC
-              </a>
-            </div>
+            Stats
           </div>
           <div
-            class="sc-dAlyuH gsnHMU"
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
           >
-            <div
-              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
-            >
-              <div
-                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
-                data-testid="token-logo"
-              >
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
-                />
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                  data-testid="img-token-image"
-                >
-                  <img
-                    height="20"
-                    src="eth-logo.png"
-                    style="object-fit: contain; border-radius: 10px; z-index: 1;"
-                    width="20"
-                  />
-                </div>
-              </div>
-              82.5K
-              <a
-                class="sc-jlZhew hAEHbn"
-                href="/explore/tokens/ethereum/NATIVE"
-              >
-                ETH
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          TVL
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
-          <div
-            class="sc-eDPEul Huyhm css-vurnku"
-          >
-            $223.2M
-          </div>
-          <div
-            class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
-          >
-            <svg
-              aria-label="down"
-              class="sc-eqUAAy iBhWMg"
-              fill="none"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
-                fill="currentColor"
-              />
-            </svg>
             <div
               class="sc-kAyceB hbMBEL css-1urox24"
             >
-              0.37%
+              Pool balances
+            </div>
+            <div
+              class="_flexDirection-_xl_column _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
+            >
+              <div
+                class="sc-dAlyuH gsnHMU"
+              >
+                <div
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
+                >
+                  <div
+                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                    data-testid="token-logo"
+                  >
+                    <div
+                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                    />
+                    <div
+                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                      data-testid="img-token-image"
+                    >
+                      <img
+                        height="20"
+                        src="/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                        width="20"
+                      />
+                    </div>
+                  </div>
+                  <span
+                    class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-inherit _lineHeight-inherit _fontWeight-inherit"
+                    data-disable-theme="true"
+                  >
+                    90.9M
+                  </span>
+                  <a
+                    class="sc-jlZhew hAEHbn"
+                    href="/explore/tokens/ethereum/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+                  >
+                    USDC
+                  </a>
+                </div>
+              </div>
+              <div
+                class="sc-dAlyuH gsnHMU"
+              >
+                <div
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
+                >
+                  <div
+                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                    data-testid="token-logo"
+                  >
+                    <div
+                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                    />
+                    <div
+                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                      data-testid="img-token-image"
+                    >
+                      <img
+                        height="20"
+                        src="eth-logo.png"
+                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                        width="20"
+                      />
+                    </div>
+                  </div>
+                  <span
+                    class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-inherit _lineHeight-inherit _fontWeight-inherit"
+                    data-disable-theme="true"
+                  >
+                    82.5K
+                  </span>
+                  <a
+                    class="sc-jlZhew hAEHbn"
+                    href="/explore/tokens/ethereum/NATIVE"
+                  >
+                    ETH
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          24H volume
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
           <div
-            class="sc-eDPEul Huyhm css-vurnku"
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
           >
-            $194.3M
-          </div>
-          <div
-            class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
-          >
-            <svg
-              aria-label="down"
-              class="sc-eqUAAy iBhWMg"
-              fill="none"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
-                fill="currentColor"
-              />
-            </svg>
             <div
               class="sc-kAyceB hbMBEL css-1urox24"
             >
-              17.75%
+              TVL
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $223.2M
+              </div>
+              <div
+                class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
+              >
+                <svg
+                  aria-label="down"
+                  class="sc-eqUAAy iBhWMg"
+                  fill="none"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <div
+                  class="sc-kAyceB hbMBEL css-1urox24"
+                >
+                  0.37%
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+          >
+            <div
+              class="sc-kAyceB hbMBEL css-1urox24"
+            >
+              24H volume
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $194.3M
+              </div>
+              <div
+                class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
+              >
+                <svg
+                  aria-label="down"
+                  class="sc-eqUAAy iBhWMg"
+                  fill="none"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <div
+                  class="sc-kAyceB hbMBEL css-1urox24"
+                >
+                  17.75%
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+          >
+            <div
+              class="sc-kAyceB hbMBEL css-1urox24"
+            >
+              24H fees
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $97.1K
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          24H fees
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
-          <div
-            class="sc-eDPEul Huyhm css-vurnku"
-          >
-            $97.1K
-          </div>
-        </div>
-      </div>
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />
@@ -209,169 +228,188 @@ exports[`PoolDetailsStats renders stats text correctly 1`] = `
     class=""
     style="display: contents;"
   >
-    <div
-      class="sc-dcJsrY sc-dhKdcB fRGjpH bitpIF"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="sc-jXbUNg jfzVjp css-vurnku"
-      >
-        Stats
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+      <span
+        class=" _dsp_contents is_Theme"
       >
         <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          Pool balances
-        </div>
-        <div
-          class="_flexDirection-_xl_column _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
+          class="sc-dcJsrY sc-dhKdcB fRGjpH bitpIF"
+          data-testid="pool-details-stats"
         >
           <div
-            class="sc-dAlyuH gsnHMU"
+            class="sc-jXbUNg jfzVjp css-vurnku"
           >
-            <div
-              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
-            >
-              90.9M
-              <a
-                class="sc-jlZhew hAEHbn"
-                href="/explore/tokens/ethereum/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-              >
-                USDC
-              </a>
-            </div>
+            Stats
           </div>
           <div
-            class="sc-dAlyuH gsnHMU"
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
           >
-            <div
-              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
-            >
-              82.5K
-              <a
-                class="sc-jlZhew hAEHbn"
-                href="/explore/tokens/ethereum/NATIVE"
-              >
-                ETH
-              </a>
-            </div>
-          </div>
-        </div>
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
-          data-testid="pool-balance-chart"
-        >
-          <div
-            class="sc-cwHptR kKPgmY"
-          />
-          <div
-            class="sc-cwHptR dEtkpw"
-          />
-        </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          TVL
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
-          <div
-            class="sc-eDPEul Huyhm css-vurnku"
-          >
-            $223.2M
-          </div>
-          <div
-            class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
-          >
-            <svg
-              aria-label="down"
-              class="sc-eqUAAy iBhWMg"
-              fill="none"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
-                fill="currentColor"
-              />
-            </svg>
             <div
               class="sc-kAyceB hbMBEL css-1urox24"
             >
-              0.37%
+              Pool balances
+            </div>
+            <div
+              class="_flexDirection-_xl_column _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
+            >
+              <div
+                class="sc-dAlyuH gsnHMU"
+              >
+                <div
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
+                >
+                  <span
+                    class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-inherit _lineHeight-inherit _fontWeight-inherit"
+                    data-disable-theme="true"
+                  >
+                    90.9M
+                  </span>
+                  <a
+                    class="sc-jlZhew hAEHbn"
+                    href="/explore/tokens/ethereum/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+                  >
+                    USDC
+                  </a>
+                </div>
+              </div>
+              <div
+                class="sc-dAlyuH gsnHMU"
+              >
+                <div
+                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"
+                >
+                  <span
+                    class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-inherit _lineHeight-inherit _fontWeight-inherit"
+                    data-disable-theme="true"
+                  >
+                    82.5K
+                  </span>
+                  <a
+                    class="sc-jlZhew hAEHbn"
+                    href="/explore/tokens/ethereum/NATIVE"
+                  >
+                    ETH
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
+              data-testid="pool-balance-chart"
+            >
+              <div
+                class="sc-cwHptR kKPgmY"
+              />
+              <div
+                class="sc-cwHptR dEtkpw"
+              />
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          24H volume
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
           <div
-            class="sc-eDPEul Huyhm css-vurnku"
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
           >
-            $194.3M
-          </div>
-          <div
-            class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
-          >
-            <svg
-              aria-label="down"
-              class="sc-eqUAAy iBhWMg"
-              fill="none"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
-                fill="currentColor"
-              />
-            </svg>
             <div
               class="sc-kAyceB hbMBEL css-1urox24"
             >
-              17.75%
+              TVL
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $223.2M
+              </div>
+              <div
+                class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
+              >
+                <svg
+                  aria-label="down"
+                  class="sc-eqUAAy iBhWMg"
+                  fill="none"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <div
+                  class="sc-kAyceB hbMBEL css-1urox24"
+                >
+                  0.37%
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+          >
+            <div
+              class="sc-kAyceB hbMBEL css-1urox24"
+            >
+              24H volume
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $194.3M
+              </div>
+              <div
+                class="_pt-_lg_0px _pb-_lg_0px _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-max-content _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
+              >
+                <svg
+                  aria-label="down"
+                  class="sc-eqUAAy iBhWMg"
+                  fill="none"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10.6979 16.2453L6.31787 9.75247C5.58184 8.66118 6.2058 7 7.35185 7L16.6482 7C17.7942 7 18.4182 8.66243 17.6821 9.75247L13.3021 16.2453C12.623 17.2516 11.377 17.2516 10.6979 16.2453Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <div
+                  class="sc-kAyceB hbMBEL css-1urox24"
+                >
+                  17.75%
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
+          >
+            <div
+              class="sc-kAyceB hbMBEL css-1urox24"
+            >
+              24H fees
+            </div>
+            <div
+              class="sc-dLMFU cyczWk"
+            >
+              <div
+                class="sc-eDPEul Huyhm css-vurnku"
+              >
+                $97.1K
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div
-        class="sc-dcJsrY sc-kpDqfm fRGjpH csGZwr"
-      >
-        <div
-          class="sc-kAyceB hbMBEL css-1urox24"
-        >
-          24H fees
-        </div>
-        <div
-          class="sc-dLMFU cyczWk"
-        >
-          <div
-            class="sc-eDPEul Huyhm css-vurnku"
-          >
-            $97.1K
-          </div>
-        </div>
-      </div>
-    </div>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />

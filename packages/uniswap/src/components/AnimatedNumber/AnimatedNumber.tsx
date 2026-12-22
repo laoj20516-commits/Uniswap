@@ -1,6 +1,6 @@
 import { SCREEN_WIDTH } from '@gorhom/bottom-sheet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { LayoutChangeEvent, TextStyle, ViewStyle } from 'react-native'
+import type { LayoutChangeEvent } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -13,27 +13,39 @@ import { Flex } from 'ui/src/components/layout/Flex'
 import { Text, TextLoaderWrapper } from 'ui/src/components/text/Text'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { fonts } from 'ui/src/theme'
+import {
+  ADDITIONAL_WIDTH_FOR_ANIMATIONS,
+  DIGIT_HEIGHT,
+  DIGIT_MAX_WIDTH,
+  FALLBACK_DIGIT_WIDTHS,
+  longestCommonPrefix,
+  MAX_DEVICE_WIDTH,
+  NUMBER_ARRAY,
+  SCREEN_WIDTH_BUFFER,
+  SPACE_SIZE,
+} from 'uniswap/src/components/AnimatedNumber/AnimatedNumber.constants'
+import {
+  AnimatedCharStyles,
+  AnimatedFontStyles,
+} from 'uniswap/src/components/AnimatedNumber/AnimatedNumber.styles'
 import { TopAndBottomGradient } from 'uniswap/src/components/AnimatedNumber/TopAndBottomGradient'
 import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
 import { FiatCurrencyInfo } from 'uniswap/src/features/fiatOnRamp/types'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isWeb } from 'utilities/src/platform'
 import { usePrevious } from 'utilities/src/react/hooks'
-import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
-// This ensures the color changes quicker after animating on web platforms. This could be
-// safe for mobile to be the same but was kept the same as this animation is fragile
-export const BALANCE_CHANGE_INDICATION_DURATION = isWeb ? ONE_SECOND_MS / 2 : ONE_SECOND_MS * 2
-
-export const NUMBER_ARRAY = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-const SPACE_SIZE = isWeb ? 0 : 2
-export const DIGIT_HEIGHT = 40 // matches heading2 lineHeight
-export const DIGIT_MAX_WIDTH = 29
-export const ADDITIONAL_WIDTH_FOR_ANIMATIONS = 8
-
-const scaleFactor = fonts.heading2.fontSize / fonts.heading1.fontSize
-/** Fallback when runtime measurement not ready; single width for all digits. */
-const FALLBACK_DIGIT_WIDTHS: number[] = NUMBER_ARRAY.map(() => DIGIT_MAX_WIDTH * scaleFactor)
+export {
+  ADDITIONAL_WIDTH_FOR_ANIMATIONS,
+  BALANCE_CHANGE_INDICATION_DURATION,
+  DIGIT_HEIGHT,
+  DIGIT_MAX_WIDTH,
+  NUMBER_ARRAY,
+} from 'uniswap/src/components/AnimatedNumber/AnimatedNumber.constants'
+export {
+  AnimatedCharStyles,
+  AnimatedFontStyles,
+} from 'uniswap/src/components/AnimatedNumber/AnimatedNumber.styles'
 
 const RollNumber = ({
   digit,
@@ -60,9 +72,16 @@ const RollNumber = ({
   const lastChars = useRef([''])
   const decimalSeparatorIndex = chars.indexOf(currency.decimalSeparator) - 1
   const initialColor =
-    nextColor ?? (shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val) ?? ''
+    nextColor ??
+    (shouldFadeDecimals && index > decimalSeparatorIndex
+      ? colors.neutral3?.val
+      : colors.neutral1?.val) ??
+    ''
   const fontColor = useSharedValue<string | number>(initialColor)
-  const currentColor = shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val
+  const currentColor =
+    shouldFadeDecimals && index > decimalSeparatorIndex
+      ? colors.neutral3?.val
+      : colors.neutral1?.val
   const yOffset = useSharedValue(digit && Number(digit) >= 0 ? DIGIT_HEIGHT * -digit : 0)
 
   const margin = {
@@ -73,7 +92,9 @@ const RollNumber = ({
 
   useEffect(() => {
     const finishColor =
-      (shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val) ?? ''
+      (shouldFadeDecimals && index > decimalSeparatorIndex
+        ? colors.neutral3?.val
+        : colors.neutral1?.val) ?? ''
     if (nextColor && index > commonPrefixLength - 1 && chars !== lastChars.current) {
       fontColor.value = withSequence(
         withTiming(nextColor, { duration: 250 }),
@@ -110,7 +131,10 @@ const RollNumber = ({
         key={idx}
         allowFontScaling={false}
         fontFamily="$heading"
-        style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: nextColor ?? currentColor }]}
+        style={[
+          AnimatedFontStyles.fontStyle,
+          { height: DIGIT_HEIGHT, color: nextColor ?? currentColor },
+        ]}
       >
         {char}
       </Text>
@@ -239,19 +263,6 @@ const Char = ({
   )
 }
 
-function longestCommonPrefix(a: string, b: string): string {
-  let i = 0
-  while (a[i] && b[i] && a[i] === b[i]) {
-    i++
-  }
-  return a.substr(0, i)
-}
-
-const SCREEN_WIDTH_BUFFER = 50
-
-// Used for initial layout larger than all screen sizes
-const MAX_DEVICE_WIDTH = isWeb ? undefined : 1000
-
 type AnimatedNumberProps = {
   loadingPlaceholderText: string
   loading: boolean | 'no-shimmer'
@@ -325,7 +336,11 @@ const ReanimatedNumber = ({
 
   const scaleWrapper = useAnimatedStyle(() => {
     return {
-      transform: [{ translateX: -SCREEN_WIDTH / 2 }, { scale: scale.value }, { translateX: SCREEN_WIDTH / 2 }],
+      transform: [
+        { translateX: -SCREEN_WIDTH / 2 },
+        { scale: scale.value },
+        { translateX: SCREEN_WIDTH / 2 },
+      ],
     }
   }, [scale])
 
@@ -356,7 +371,15 @@ const ReanimatedNumber = ({
         setNextColor(undefined)
       }, colorIndicationDuration)
     }
-  }, [colorIndicationDuration, colors.neutral2, colors.statusSuccess?.val, prevBalance, balance, prevValue, value])
+  }, [
+    colorIndicationDuration,
+    colors.neutral2,
+    colors.statusSuccess?.val,
+    prevBalance,
+    balance,
+    prevValue,
+    value,
+  ])
 
   const chars = useMemo(() => (value ? value.split('') : []), [value])
 
@@ -399,7 +422,10 @@ const ReanimatedNumber = ({
         <Flex borderRadius="$rounded4" flexDirection="row">
           <Text
             allowFontScaling={false}
-            style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, fontFamily: fonts.buttonLabel1.family }]}
+            style={[
+              AnimatedFontStyles.fontStyle,
+              { height: DIGIT_HEIGHT, fontFamily: fonts.buttonLabel1.family },
+            ]}
             opacity={0}
           >
             {loadingPlaceholderText}
@@ -412,31 +438,38 @@ const ReanimatedNumber = ({
   return (
     <Animated.View style={scaleWrapper} testID={TestID.PortfolioBalance}>
       {/* Measure digit widths at runtime (same font as RollNumber) so we don't rely on a manual width array */}
-      <Flex
-        row
-        position="absolute"
-        left={-9999}
-        opacity={0}
-        pointerEvents="none"
-      >
+      <Flex row position="absolute" left={-9999} opacity={0} pointerEvents="none">
         {NUMBER_ARRAY.map((digit, i) => (
           <Text
             key={digit}
             allowFontScaling={false}
-            style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, fontFamily: fonts.buttonLabel1.family }]}
+            style={[
+              AnimatedFontStyles.fontStyle,
+              { height: DIGIT_HEIGHT, fontFamily: fonts.buttonLabel1.family },
+            ]}
             onLayout={(e) => onDigitLayout(i, e.nativeEvent.layout.width)}
           >
             {digit}
           </Text>
         ))}
       </Flex>
-      <Flex row alignItems="flex-start" backgroundColor="$surface1" borderRadius="$rounded4" width={MAX_DEVICE_WIDTH}>
+      <Flex
+        row
+        alignItems="flex-start"
+        backgroundColor="$surface1"
+        borderRadius="$rounded4"
+        width={MAX_DEVICE_WIDTH}
+      >
         <TopAndBottomGradient />
         <Shine disabled={!warmLoading}>
           <Flex row animation="fast" width={MAX_DEVICE_WIDTH}>
             {chars.map((_, index) => (
               <Char
-                key={index === 0 ? `$_sign_${colors.neutral1?.val}` : `$_number_${chars.length - index}`}
+                key={
+                  index === 0
+                    ? `$_sign_${colors.neutral1?.val}`
+                    : `$_number_${chars.length - index}`
+                }
                 chars={chars}
                 charsSizes={charsSizes}
                 currency={currency}
@@ -463,32 +496,3 @@ const ReanimatedNumber = ({
 }
 
 export default AnimatedNumber
-
-interface AnimatedFontStylesType {
-  fontStyle: TextStyle
-  invisible: TextStyle
-}
-
-interface AnimatedCharStylesType {
-  wrapperStyle: ViewStyle
-}
-
-export const AnimatedCharStyles: AnimatedCharStylesType = {
-  wrapperStyle: {
-    overflow: 'hidden',
-  },
-}
-
-export const AnimatedFontStyles: AnimatedFontStylesType = {
-  fontStyle: {
-    fontSize: fonts.heading2.fontSize,
-    // special case for the home screen balance, instead of using the heading2 font weight
-    fontWeight: '500',
-    lineHeight: fonts.heading2.lineHeight,
-    top: 1,
-  },
-  invisible: {
-    opacity: 0,
-    position: 'absolute',
-  },
-}

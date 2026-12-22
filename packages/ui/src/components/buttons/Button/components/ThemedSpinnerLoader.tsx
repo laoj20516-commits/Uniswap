@@ -9,7 +9,10 @@ import { useIconSizes } from 'ui/src/components/buttons/Button/hooks/useIconSize
 import type { ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
 import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
 
-type ThemedSpinningLoaderProps = Pick<ButtonVariantProps, 'size' | 'variant' | 'emphasis' | 'disabled'> & {
+type ThemedSpinningLoaderProps = Pick<
+  ButtonVariantProps,
+  'size' | 'variant' | 'emphasis' | 'disabled'
+> & {
   typeOfButton: TypeOfButton
 }
 
@@ -55,6 +58,10 @@ export const ThemedSpinningLoader = ({
   })
 
   return (
-    <ThemedSpinningLoaderFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton={typeOfButton} />
+    <ThemedSpinningLoaderFromLabelStyle
+      labelStyle={labelStyle}
+      size={size}
+      typeOfButton={typeOfButton}
+    />
   )
 }

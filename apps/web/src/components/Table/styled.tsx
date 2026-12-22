@@ -139,7 +139,7 @@ export const HeaderRow = styled(TableRow, {
 
 export const CellContainer = styled(Flex, {
   grow: true,
-  className: 'first-child-flex-grow-0 last-child-justify-end',
+  className: 'first-child-flex-grow-0 last-child-flex-end',
 })
 
 export const StyledExternalLink = styled(Anchor, {

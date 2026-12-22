@@ -56,6 +56,16 @@ function toKey(chainId: number, address: string): string {
 }
 
 /**
+ * Eager-load tokenInfoFromRpc.json before serving traffic.
+ * First-request sync `readFileSync` + `JSON.parse` (~1MB / 8k tokens) blocks the Node
+ * event loop and stalls concurrent GraphQL (TokenProjects / PortfolioBalances wall times).
+ */
+export function warmupTokenInfoFromRpcFile(): { tokenCount: number } {
+  const map = loadMap()
+  return { tokenCount: Object.keys(map).length }
+}
+
+/**
  * 从脚本生成的 tokenInfoFromRpc.json 中读取代币信息；无文件或未命中则返回 null。
  */
 export function getTokenInfoFromRpcFile(

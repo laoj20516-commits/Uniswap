@@ -6,15 +6,22 @@ import { OnchainItemListOptionType, TokenOption } from 'uniswap/src/components/l
 import { GqlResult } from 'uniswap/src/data/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { sortPortfolioBalances, useTokenBalancesGroupedByVisibility } from 'uniswap/src/features/dataApi/balances'
-import { Address } from 'viem'
+import {
+  sortPortfolioBalances,
+  useTokenBalancesGroupedByVisibility,
+} from 'uniswap/src/features/dataApi/balances'
 
 export function usePortfolioTokenOptions(
   address: Address | undefined,
   chainFilter: UniverseChainId | null,
   searchFilter?: string,
 ): GqlResult<TokenOption[] | undefined> {
-  const { data: portfolioBalancesById, error, refetch, loading } = usePortfolioBalancesForAddressById(address)
+  const {
+    data: portfolioBalancesById,
+    error,
+    refetch,
+    loading,
+  } = usePortfolioBalancesForAddressById(address)
   const { isTestnetModeEnabled } = useEnabledChains()
 
   const { shownTokens } = useTokenBalancesGroupedByVisibility({
@@ -40,7 +47,9 @@ export function usePortfolioTokenOptions(
   const wrappedRefetch = useMemo(
     () =>
       refetch
-        ? async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+        ? async (
+            _variables?: Partial<OperationVariables>,
+          ): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
             await refetch()
             return {
               data: filteredPortfolioBalances,

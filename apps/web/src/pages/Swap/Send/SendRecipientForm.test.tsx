@@ -6,6 +6,7 @@ import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
 
 jest.mock('hooks/useGroupedRecentTransfers', () => ({
@@ -41,7 +42,7 @@ const mockMultichainContextValue = {
 const mockSwapAndLimitContextValue = {
   currencyState: {
     inputCurrency: DAI,
-    outputCurrency: undefined,
+    outputCurrency: null,
   },
   setCurrencyState: jest.fn(),
   currentTab: SwapTab.Limit,
@@ -127,6 +128,7 @@ describe('SendCurrencyInputform', () => {
       </MultichainContext.Provider>,
     )
     expect(screen.getByPlaceholderText('Wallet address or ENS name')).toBeVisible()
+    expect(screen.getByTestId(TestID.SelectRecipient)).toBeVisible()
     expect(container.firstChild).toMatchSnapshot()
   })
 

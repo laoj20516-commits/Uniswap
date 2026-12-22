@@ -4,7 +4,10 @@ import { easeInEaseOutLayoutAnimation } from 'ui/src/animations/layout/layoutAni
 import { AlertTriangle } from 'ui/src/components/icons/AlertTriangle'
 import { Ellipsis } from 'ui/src/components/icons/Ellipsis'
 import { iconSizes } from 'ui/src/theme'
-import { NetworkLogo, SQUIRCLE_BORDER_RADIUS_RATIO } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
+import {
+  NetworkLogo,
+  SQUIRCLE_BORDER_RADIUS_RATIO,
+} from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import {
   ActionSheetDropdown,
   ActionSheetDropdownStyleProps,
@@ -128,7 +131,10 @@ export function NetworkFilter({
       {showUnsupportedConnectedChainWarning ? (
         <AlertTriangle color="$neutral2" size={20} />
       ) : (
-        <NetworkLogo chainId={selectedChain ?? (includeAllNetworks ? null : defaultChainId)} size={NETWORK_ICON_SIZE} />
+        <NetworkLogo
+          chainId={selectedChain ?? (includeAllNetworks ? null : defaultChainId)}
+          size={NETWORK_ICON_SIZE}
+        />
       )}
     </ActionSheetDropdown>
   )

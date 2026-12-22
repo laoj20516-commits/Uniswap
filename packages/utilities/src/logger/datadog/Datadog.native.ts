@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { DdLogs, DdRum, DdSdkReactNative, ErrorSource, RumActionType } from '@datadog/mobile-react-native'
+import {
+  DdLogs,
+  DdRum,
+  DdSdkReactNative,
+  ErrorSource,
+  RumActionType,
+} from '@datadog/mobile-react-native'
 import dayjs from 'dayjs'
 import { Action, AnyAction, PreloadedState, Reducer, StoreEnhancerStoreCreator } from 'redux'
 import { isTestEnv } from 'utilities/src/environment/env'
@@ -19,7 +25,10 @@ export function createDatadogReduxEnhancer({
 }: ReduxEnhancerConfig): (next: StoreEnhancerStoreCreator) => StoreEnhancerStoreCreator {
   if (isLocalDatadogObservabilityMode()) {
     return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
-      <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
+      <S = any, A extends Action = AnyAction>(
+        reducer: Reducer<S, A>,
+        initialState?: PreloadedState<S>,
+      ) => {
         const enhancedReducer: Reducer<S, A> = (state, action): S => {
           const newState = reducer(state, action)
 
@@ -50,7 +59,10 @@ export function createDatadogReduxEnhancer({
   }
 
   return (next: StoreEnhancerStoreCreator): StoreEnhancerStoreCreator =>
-    <S = any, A extends Action = AnyAction>(reducer: Reducer<S, A>, initialState?: PreloadedState<S>) => {
+    <S = any, A extends Action = AnyAction>(
+      reducer: Reducer<S, A>,
+      initialState?: PreloadedState<S>,
+    ) => {
       const enhancedReducer: Reducer<S, A> = (state, action): S => {
         const newState = reducer(state, action)
 
@@ -66,9 +78,12 @@ export function createDatadogReduxEnhancer({
 
         /* Log action to Datadog */
         if (isAction) {
-          DdRum.addAction(RumActionType.CUSTOM, `Redux Action: ${action.type}`, action, dayjs().valueOf()).catch(
-            () => undefined,
-          )
+          DdRum.addAction(
+            RumActionType.CUSTOM,
+            `Redux Action: ${action.type}`,
+            action,
+            dayjs().valueOf(),
+          ).catch(() => undefined)
         }
 
         return newState
@@ -96,9 +111,13 @@ export function logErrorToDatadog(error: Error, context: LoggerErrorContext): vo
   if (isTestEnv()) {
     return
   }
-  DdRum.addError(error.message, ErrorSource.SOURCE, error.stack ?? '', { ...context, reduxState }, Date.now()).catch(
-    () => {},
-  )
+  DdRum.addError(
+    error.message,
+    ErrorSource.SOURCE,
+    error.stack ?? '',
+    { ...context, reduxState },
+    Date.now(),
+  ).catch(() => {})
 }
 
 export function logWarningToDatadog(
@@ -214,7 +233,9 @@ export function attachUnhandledRejectionHandler(): void {
   })
 }
 
-export async function setAttributesToDatadog(attributes: { [key: string]: unknown }): Promise<void> {
+export async function setAttributesToDatadog(attributes: {
+  [key: string]: unknown
+}): Promise<void> {
   if (isLocalDatadogObservabilityMode()) {
     pushLocalDatadog({ type: 'attributes', ts: Date.now(), attributes: { ...attributes } })
     return

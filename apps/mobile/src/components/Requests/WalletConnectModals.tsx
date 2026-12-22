@@ -20,10 +20,13 @@ import { WarningModal } from 'uniswap/src/components/modals/WarningModal/Warning
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { Address } from 'viem'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 import { AccountDetails } from 'wallet/src/components/accounts/AccountDetails'
-import { useActiveAccount, useActiveAccountAddressWithThrow, useSignerAccounts } from 'wallet/src/features/wallet/hooks'
+import {
+  useActiveAccount,
+  useActiveAccountAddressWithThrow,
+  useSignerAccounts,
+} from 'wallet/src/features/wallet/hooks'
 
 const WalletConnectModalName = {
   Scan: ModalName.WalletConnectScan,
@@ -76,7 +79,10 @@ export function WalletConnectModals(): JSX.Element {
           name={WalletConnectModalName.Scan}
           onError={() => dispatch(closeModal({ name: ModalName.WalletConnectScan }))}
         >
-          <WalletConnectModal initialScreenState={modalState.initialState} onClose={onCloseWCModal} />
+          <WalletConnectModal
+            initialScreenState={modalState.initialState}
+            onClose={onCloseWCModal}
+          />
         </ErrorBoundary>
       )}
       {pendingSession ? (
@@ -86,7 +92,10 @@ export function WalletConnectModals(): JSX.Element {
           name={WalletConnectModalName.PendingSession}
           onError={onClosePendingConnection}
         >
-          <PendingConnectionModal pendingSession={pendingSession} onClose={onClosePendingConnection} />
+          <PendingConnectionModal
+            pendingSession={pendingSession}
+            onClose={onClosePendingConnection}
+          />
         </ErrorBoundary>
       ) : null}
       {currRequest ? (
@@ -95,7 +104,12 @@ export function WalletConnectModals(): JSX.Element {
           fallback={null}
           name={WalletConnectModalName.Request}
           onError={() =>
-            dispatch(removeRequest({ requestInternalId: currRequest.internalId, account: currRequest.account }))
+            dispatch(
+              removeRequest({
+                requestInternalId: currRequest.internalId,
+                account: currRequest.account,
+              }),
+            )
           }
         >
           <RequestModal currRequest={currRequest} />
@@ -117,7 +131,9 @@ function RequestModal({ currRequest }: RequestModalProps): JSX.Element {
 
   // TODO: Move returnToPreviousApp() call to onClose but ensure it is not called twice
   const onClose = (): void => {
-    dispatch(removeRequest({ requestInternalId: currRequest.internalId, account: activeAccountAddress }))
+    dispatch(
+      removeRequest({ requestInternalId: currRequest.internalId, account: activeAccountAddress }),
+    )
   }
 
   const isRequestFromSignerAccount = signerAccounts.some((account) =>
@@ -137,7 +153,12 @@ function RequestModal({ currRequest }: RequestModalProps): JSX.Element {
         onReject={onClose}
         onClose={onClose}
       >
-        <Flex alignSelf="stretch" backgroundColor="$surface2" borderRadius="$rounded16" p="$spacing16">
+        <Flex
+          alignSelf="stretch"
+          backgroundColor="$surface2"
+          borderRadius="$rounded16"
+          p="$spacing16"
+        >
           <AccountDetails address={currRequest.account} iconSize={iconSizes.icon24} />
         </Flex>
       </WarningModal>

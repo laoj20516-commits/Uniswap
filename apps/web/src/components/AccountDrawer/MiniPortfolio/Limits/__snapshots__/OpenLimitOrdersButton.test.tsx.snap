@@ -6,69 +6,77 @@ exports[`OpenLimitOrdersButton should render if there are open limit orders 1`] 
     class=""
     style="display: contents;"
   >
-    <button
-      class="sc-iGgWBj fRlLaP"
+    <span
+      class="_dsp_contents"
     >
-      <div
-        class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
+      <span
+        class=" _dsp_contents is_Theme"
       >
-        <div
-          class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap1569"
+        <button
+          class="sc-iGgWBj fRlLaP"
         >
-          <svg
-            fill="rgba(19, 19, 19, 0.63)"
-            height="20px"
-            stroke="#F9F9F9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="20px"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle
-              cx="12"
-              cy="12"
-              r="10"
-            />
-            <polyline
-              points="12 6 12 12 16 14"
-            />
-          </svg>
           <div
-            class="sc-aXZVg gUxYAY"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241"
           >
-            <span
-              class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-20px _fontWeight-f-weight-[tamagui-f-token]"
-              data-disable-theme="true"
+            <div
+              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-gap1569"
             >
-              1 open limit
-            </span>
+              <svg
+                fill="rgba(19, 19, 19, 0.63)"
+                height="20px"
+                stroke="#F9F9F9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="20px"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="10"
+                />
+                <polyline
+                  points="12 6 12 12 16 14"
+                />
+              </svg>
+              <div
+                class="sc-aXZVg gUxYAY"
+              >
+                <span
+                  class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-20px _fontWeight-f-weight-[tamagui-f-token]"
+                  data-disable-theme="true"
+                >
+                  1 open limit
+                </span>
+              </div>
+            </div>
+            <svg
+              fill="none"
+              height="20px"
+              stroke="rgba(19, 19, 19, 0.63)"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20px"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <line
+                x1="5"
+                x2="19"
+                y1="12"
+                y2="12"
+              />
+              <polyline
+                points="12 5 19 12 12 19"
+              />
+            </svg>
           </div>
-        </div>
-        <svg
-          fill="none"
-          height="20px"
-          stroke="rgba(19, 19, 19, 0.63)"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          width="20px"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line
-            x1="5"
-            x2="19"
-            y1="12"
-            y2="12"
-          />
-          <polyline
-            points="12 5 19 12 12 19"
-          />
-        </svg>
-      </div>
-    </button>
+        </button>
+      </span>
+    </span>
     <div
       style="display: contents;"
     />

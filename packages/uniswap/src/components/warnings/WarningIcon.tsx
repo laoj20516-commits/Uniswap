@@ -27,10 +27,16 @@ export default function WarningIcon({
   ...rest
 }: Props & IconProps): JSX.Element | null {
   const severityToUse = severity ?? safetyLevelToWarningSeverity(safetyLevel)
-  const { color: defaultIconColor, backgroundColor, inModalColor } = getWarningIconColors(severityToUse)
+  const {
+    color: defaultIconColor,
+    backgroundColor,
+    inModalColor,
+  } = getWarningIconColors(severityToUse)
   const color = strokeColorOverride ?? defaultIconColor
   const Icon = getWarningIcon(severityToUse)
-  const icon = Icon ? <Icon color={inModal && inModalColor ? inModalColor : color} {...rest} /> : null
+  const icon = Icon ? (
+    <Icon color={inModal && inModalColor ? inModalColor : color} {...rest} />
+  ) : null
   return heroIcon ? (
     <Flex borderRadius="$rounded12" p="$spacing12" backgroundColor={backgroundColor}>
       {icon}

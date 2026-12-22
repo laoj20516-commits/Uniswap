@@ -23,13 +23,21 @@ export const PERMIT2_TYPE_CONSTANTS = {
     1, // Ethereum Mainnet
     10, // Optimism
     56, // BSC
+    130, // Unichain
     137, // Polygon
+    143, // Monad
+    324, // zkSync
+    480, // World Chain
+    1868, // Soneium
     42161, // Arbitrum
     8453, // Base
     43114, // Avalanche
     42220, // Celo
+    81457, // Blast
+    7777777, // Zora
     5, // Goerli
     11155111, // Sepolia
+    1301, // Unichain Sepolia
   ] as const,
 }
 
@@ -289,8 +297,11 @@ export interface PermitSubmissionRequest {
   /** 签名数据 */
   signature: Hash
 
-  /** 授权数据 */
-  permitData: EnhancedPermitSingle
+  /**
+   * Wire-format permit (stringified bigint fields). Must match backend
+   * `Permit2SerializedPermitSchema` / production `submitPermit2` payload.
+   */
+  permitData: SerializablePermitSingle
 
   /** 发送者地址 */
   from: Address

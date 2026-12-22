@@ -9,7 +9,7 @@ export declare function logWarningToDatadog(message: string, { level: _level, ..
     fileName: string;
     functionName: string;
 }): void;
-export declare function logToDatadog(message: string, { level: _level, ...options }: {
+export declare function logToDatadog(message: string, { level, ...options }: {
     level: LogLevel;
     args: unknown[];
     fileName: string;

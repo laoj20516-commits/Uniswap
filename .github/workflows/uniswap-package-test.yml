@@ -1,0 +1,99 @@
+# packages/uniswap default Jest suite (no Anvil auto-start). Anvil portfolio integration is opt-in.
+# @see packages/uniswap/TESTING.md
+
+name: Uniswap package tests
+
+on:
+  push:
+    paths:
+      - 'packages/uniswap/**'
+      - 'packages/utilities/**'
+      - 'packages/ui/**'
+      - 'packages/v3-sdk/**'
+      - 'packages/swap-router-contracts/**'
+      - 'config/jest-presets/**'
+      - '.github/workflows/uniswap-package-test.yml'
+  pull_request:
+    paths:
+      - 'packages/uniswap/**'
+      - 'packages/utilities/**'
+      - 'packages/ui/**'
+      - 'packages/v3-sdk/**'
+      - 'packages/swap-router-contracts/**'
+      - 'config/jest-presets/**'
+      - '.github/workflows/uniswap-package-test.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: uniswap-package-test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  uniswap-jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUTO_ANVIL: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Compile Solidity artifacts for v3-sdk source imports (Jest maps v3-sdk → src)
+        run: |
+          yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/v3-staker compile
+          yarn workspace @laotl5342/swap-router-contracts compile
+
+      - name: Generate Trading API OpenAPI clients (initOpenAPI)
+        run: |
+          yarn turbo run uniswap#tradingapi:generate
+          yarn workspace uniswap tradingapi:restore-hand
+          test -f packages/uniswap/src/data/tradingApi/__generated__/initOpenAPI.ts
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Uniswap package unit tests (no Anvil)
+        run: yarn workspace uniswap test
+
+  v3-sdk-build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
+        run: |
+          yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/v3-core compile
+          yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/v3-staker compile
+          yarn workspace @laotl5342/swap-router-contracts compile
+
+      - name: Build v3-sdk dist (QuoterV2 artifact exports + src parity)
+        run: yarn workspace @laotl5342/v3-sdk build
+
+      - name: Verify v3-sdk dist outputs
+        run: yarn workspace @laotl5342/v3-sdk check:dist
+
+      - name: v3-sdk unit tests
+        run: yarn workspace @laotl5342/v3-sdk test

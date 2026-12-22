@@ -3,15 +3,14 @@ import { useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import ms from 'ms'
 import { useCallback, useEffect, useMemo } from 'react'
-import { Moon, Sun } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
-import { Flex, SegmentedControl, Text, styled, useSporeColors } from 'ui/src'
+import { Flex, SegmentedControl, Text, styled } from 'ui/src'
 import { Moon as MoonFilled } from 'ui/src/components/icons/Moon'
 import { Sun as SunFilled } from 'ui/src/components/icons/Sun'
 import { addMediaQueryListener, removeMediaQueryListener } from 'utils/matchMedia'
 
 const THEME_UPDATE_DELAY = ms(`0.1s`)
-const DARKMODE_MEDIA_QUERY = window.matchMedia('(prefers-color-scheme: dark)')
+const PREFERS_DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 export enum ThemeMode {
   LIGHT = 'Light',
@@ -34,10 +33,12 @@ const CompactOptionPill = styled(Flex, {
   alignItems: 'center',
 })
 
+function readSystemThemePreference(): ThemeMode.LIGHT | ThemeMode.DARK {
+  return window.matchMedia(PREFERS_DARK_MEDIA_QUERY).matches ? ThemeMode.DARK : ThemeMode.LIGHT
+}
+
 // Tracks the device theme
-const systemThemeAtom = atom<ThemeMode.LIGHT | ThemeMode.DARK>(
-  DARKMODE_MEDIA_QUERY.matches ? ThemeMode.DARK : ThemeMode.LIGHT,
-)
+const systemThemeAtom = atom<ThemeMode.LIGHT | ThemeMode.DARK>(readSystemThemePreference())
 
 // Tracks the user's selected theme mode
 const themeModeAtom = atomWithStorage<ThemeMode>('interface_color_theme', ThemeMode.AUTO)
@@ -53,8 +54,10 @@ export function SystemThemeUpdater() {
   )
 
   useEffect(() => {
-    addMediaQueryListener(DARKMODE_MEDIA_QUERY, listener)
-    return () => removeMediaQueryListener(DARKMODE_MEDIA_QUERY, listener)
+    const mediaQuery = window.matchMedia(PREFERS_DARK_MEDIA_QUERY)
+    setSystemTheme(mediaQuery.matches ? ThemeMode.DARK : ThemeMode.LIGHT)
+    addMediaQueryListener(mediaQuery, listener)
+    return () => removeMediaQueryListener(mediaQuery, listener)
   }, [setSystemTheme, listener])
 
   return null
@@ -64,6 +67,11 @@ export function ThemeColorMetaUpdater() {
   const isDark = useIsDarkMode()
 
   useEffect(() => {
+    // Keep `html` Tamagui root class in sync when jotai theme mode changes (`themeClassNameOnRoot`).
+    const root = document.documentElement
+    root.classList.remove('t_light', 't_dark')
+    root.classList.add(isDark ? 't_dark' : 't_light')
+
     const meta = document.querySelector('meta[name=theme-color]')
     if (!meta) {
       return
@@ -80,11 +88,18 @@ export function ThemeColorMetaUpdater() {
   return null
 }
 
+export function resolveIsDarkMode(
+  mode: ThemeMode,
+  systemTheme: ThemeMode.LIGHT | ThemeMode.DARK,
+): boolean {
+  return (mode === ThemeMode.AUTO ? systemTheme : mode) === ThemeMode.DARK
+}
+
 export function useIsDarkMode(): boolean {
   const mode = useAtomValue(themeModeAtom)
   const systemTheme = useAtomValue(systemThemeAtom)
 
-  return (mode === ThemeMode.AUTO ? systemTheme : mode) === ThemeMode.DARK
+  return resolveIsDarkMode(mode, systemTheme)
 }
 
 export function useDarkModeManager(): [boolean, (mode: ThemeMode) => void] {
@@ -106,7 +121,6 @@ export function ThemeSelector({
   fullWidth?: boolean
 }) {
   const { t } = useTranslation()
-  const colors = useSporeColors()
   const [mode, setMode] = useAtom(themeModeAtom)
   const switchMode = useCallback(
     (mode: string | number) => {
@@ -156,7 +170,7 @@ export function ThemeSelector({
       value: ThemeMode.LIGHT,
       display: (
         <OptionPill data-testid="theme-light">
-          <Sun size="20" color={colors.neutral1.val} />
+          <SunFilled size="$icon.20" color="$neutral1" />
         </OptionPill>
       ),
     },
@@ -164,7 +178,7 @@ export function ThemeSelector({
       value: ThemeMode.DARK,
       display: (
         <OptionPill data-testid="theme-dark">
-          <Moon size="20" color={colors.neutral1.val} />
+          <MoonFilled size="$icon.20" color="$neutral1" />
         </OptionPill>
       ),
     },

@@ -1,10 +1,13 @@
 import QueryTokenLogo from 'components/Logo/QueryTokenLogo'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
-import type { GqlSearchToken } from 'graphql/data/SearchTokens'
 import type { TokenStat } from 'state/explore/types'
+import {
+  createUsdcArbitrumGqlSearchToken,
+  createUsdcMainnetGqlSearchToken,
+} from 'test-utils/gqlSearchTokenFixtures'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
-import { TokenStandard } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 /** 1×1 PNG data URL — 不发起网络请求，避免 Jest 中 img onError 噪声 */
 const ONE_PX_PNG_DATA_URI =
@@ -12,7 +15,6 @@ const ONE_PX_PNG_DATA_URI =
 
 /** viem / sdk-core 校验通过的 checksummed 地址（小写会触发 gqlToCurrency 抛错） */
 const USDC_MAINNET_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
-const USDC_ARBITRUM_ONE_ADDRESS = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831'
 
 function createTokenStat(overrides: Partial<TokenStat> = {}): TokenStat {
   const base = {
@@ -95,28 +97,7 @@ describe('QueryTokenLogo', () => {
   })
 
   it('should render GqlSearchToken with real gqlToCurrency and providers (smoke)', async () => {
-    const gqlToken = {
-      __typename: 'Token' as const,
-      id: `ethereum_${USDC_MAINNET_ADDRESS.toLowerCase()}`,
-      chain: 'ETHEREUM',
-      address: USDC_MAINNET_ADDRESS,
-      decimals: 6,
-      symbol: 'USDC',
-      name: 'USD Coin',
-      standard: TokenStandard.Erc20,
-      project: {
-        __typename: 'TokenProject' as const,
-        id: 'usdc-project',
-        name: 'USD Coin',
-        logo: {
-          __typename: 'Image' as const,
-          id: 'logo-id',
-          url: ONE_PX_PNG_DATA_URI,
-        },
-      },
-    } as unknown as GqlSearchToken
-
-    await renderAndFlush(<QueryTokenLogo token={gqlToken} />)
+    await renderAndFlush(<QueryTokenLogo token={createUsdcMainnetGqlSearchToken(ONE_PX_PNG_DATA_URI)} />)
 
     expect(screen.getByTestId('token-logo')).toBeInTheDocument()
   })
@@ -127,7 +108,7 @@ describe('QueryTokenLogo', () => {
         token={
           createTokenStat({
             address: USDC_MAINNET_ADDRESS,
-            chain: '' as unknown as string,
+            chain: '',
             symbol: 'USDC',
             logo: ONE_PX_PNG_DATA_URI,
           })
@@ -152,28 +133,12 @@ describe('QueryTokenLogo', () => {
 
     const logo = screen.getByTestId('token-logo')
     expect(logo).toBeInTheDocument()
-    expect(screen.getByTestId('network-logo')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.NetworkLogo)).toBeInTheDocument()
   })
 
   it('should map graphql chain id when using GqlSearchToken on Arbitrum', async () => {
-    const gqlArbUsdc = {
-      __typename: 'Token' as const,
-      id: `arbitrum_${USDC_ARBITRUM_ONE_ADDRESS.toLowerCase()}`,
-      chain: 'ARBITRUM',
-      address: USDC_ARBITRUM_ONE_ADDRESS,
-      decimals: 6,
-      symbol: 'USDC',
-      standard: TokenStandard.Erc20,
-      project: {
-        __typename: 'TokenProject' as const,
-        id: 'p',
-        logo: { __typename: 'Image' as const, id: 'l', url: ONE_PX_PNG_DATA_URI },
-      },
-    } as unknown as GqlSearchToken
+    await renderAndFlush(<QueryTokenLogo token={createUsdcArbitrumGqlSearchToken(ONE_PX_PNG_DATA_URI)} />)
 
-    await renderAndFlush(<QueryTokenLogo token={gqlArbUsdc} />)
-
-    expect(screen.getByTestId('network-logo')).toBeInTheDocument()
+    expect(screen.getByTestId(TestID.NetworkLogo)).toBeInTheDocument()
   })
-
 })

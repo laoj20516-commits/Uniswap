@@ -25,7 +25,8 @@ describe('TransactionRepositoryImplRedux', () => {
     reducer: {
       transactions: transactionReducer,
     },
-    middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }).concat(sagaMiddleware),
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({ serializableCheck: false }).concat(sagaMiddleware),
   })
 
   // Create our own runSagaEffect function specific to this test

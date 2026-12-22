@@ -114,7 +114,8 @@ export const TokenKey = {
 
   // Testnets
   USDC_SEPOLIA: 'USDC_SEPOLIA',
-  USDT_MONAD_TESTNET: 'USDT_MONAD_TESTNET',
+  USDC_MONAD: 'USDC_MONAD',
+  AUSD_MONAD: 'AUSD_MONAD',
   USDC_UNICHAIN_SEPOLIA: 'USDC_UNICHAIN_SEPOLIA',
 } as const
 
@@ -155,7 +156,8 @@ export const STABLECOIN_KEYS = new Set<string>([
   TokenKey.USDC_SOLANA,
   TokenKey.USDB_BLAST,
   TokenKey.USDC_SEPOLIA,
-  TokenKey.USDT_MONAD_TESTNET,
+  TokenKey.USDC_MONAD,
+  TokenKey.AUSD_MONAD,
   TokenKey.USDC_UNICHAIN_SEPOLIA,
 ])
 
@@ -194,7 +196,8 @@ export const STABLECOIN_DECIMALS_BY_KEY: Readonly<Record<string, number>> = {
   [TokenKey.USDC_SOLANA]: 6,
   [TokenKey.USDB_BLAST]: 18,
   [TokenKey.USDC_SEPOLIA]: 6,
-  [TokenKey.USDT_MONAD_TESTNET]: 6,
+  [TokenKey.USDC_MONAD]: 6,
+  [TokenKey.AUSD_MONAD]: 6,
   [TokenKey.USDC_UNICHAIN_SEPOLIA]: 6,
 } as const
 

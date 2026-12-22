@@ -32,6 +32,10 @@ export const GET_TOP_V2_PAIRS_QUERY: DocumentNode = gql`
       reserveUSD
       volumeUSD
       txCount
+      pairHourData(first: 24, orderBy: hourStartUnix, orderDirection: desc) {
+        hourStartUnix
+        hourlyVolumeUSD
+      }
     }
   }
 `
@@ -64,6 +68,10 @@ export const GET_TOP_V2_PAIRS_SIMPLE_QUERY: DocumentNode = gql`
       reserveUSD
       volumeUSD
       txCount
+      pairHourData(first: 24, orderBy: hourStartUnix, orderDirection: desc) {
+        hourStartUnix
+        hourlyVolumeUSD
+      }
     }
   }
 `

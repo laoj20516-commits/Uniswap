@@ -3,6 +3,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import SparklineChart from 'components/Charts/SparklineChart'
 import QueryTokenLogo from 'components/Logo/QueryTokenLogo'
+import { normalizeTokenLogoUrl } from 'components/Logo/normalizeTokenLogoUrl'
 import { Table } from 'components/Table'
 import { Cell } from 'components/Table/Cell'
 import {
@@ -32,13 +33,15 @@ import { Trans } from 'react-i18next'
 import { TABLE_PAGE_SIZE, giveExploreStatDefaultValue } from 'state/explore'
 import { useTopTokens as useRestTopTokens } from 'state/explore/topTokens'
 import { TokenStat } from 'state/explore/types'
-import { Flex, Text, View, styled, useMedia } from 'ui/src'
+import { Flex, Text, View, styled } from 'ui/src'
+import { useMedia } from 'ui/src/tamagui/useMedia'
 import { exploreMaxContentWidth, exploreMaxContentWidthPx } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { getChainIdFromChainUrlParam } from 'utils/chainParams'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const TableWrapper = styled(Flex, {
@@ -60,11 +63,19 @@ interface TokenTableValue {
   linkState: { preloadedLogoSrc?: string }
 }
 
+function resolveTokenPreloadedLogoSrc(token: TokenStat): string | undefined {
+  const rawLogo = token.project?.logo?.url ?? token.logo
+  if (!rawLogo) {
+    return undefined
+  }
+  return normalizeTokenLogoUrl(rawLogo) ?? rawLogo
+}
+
 function TokenDescription({ token }: { token: TokenStat }) {
   return (
     <Flex row gap="$gap8" alignItems="center" justifyContent="flex-start">
       <View pr="$spacing4">
-        <QueryTokenLogo token={token} size={24} />
+        <QueryTokenLogo token={token} size={24} showChainBadge />
       </View>
       <EllipsisText data-testid="token-name">{token.name ?? token.project?.name}</EllipsisText>
       <TableText
@@ -84,7 +95,7 @@ export const TopTokensTable = memo(function TopTokensTable() {
   const { page, loadMore } = useSimplePagination()
 
   return (
-    <TableWrapper data-testid="top-tokens-explore-table">
+    <TableWrapper data-testid={TestID.ExploreTokensTable}>
       <TokenTable
         tokens={topTokens?.slice(0, page * TABLE_PAGE_SIZE)}
         tokenSortRank={tokenSortRank}
@@ -143,7 +154,7 @@ function TokenTableHeader({
   )
 }
 
-function TokenTable({
+export function TokenTable({
   tokens,
   tokenSortRank,
   sparklines,
@@ -224,7 +235,7 @@ function TokenTable({
               search_token_address_input: filterString,
             },
           },
-          linkState: { preloadedLogoSrc: token.logo },
+          linkState: { preloadedLogoSrc: resolveTokenPreloadedLogoSrc(token) },
         }
       }) ?? [],
     [defaultChainId, filterString, formatDelta, sparklines, timePeriod, tokenSortRank, tokens],

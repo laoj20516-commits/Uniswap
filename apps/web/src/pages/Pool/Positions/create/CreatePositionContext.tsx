@@ -35,6 +35,10 @@ export const CreatePositionContext = React.createContext<CreatePositionContextTy
   setDynamicFeeTierSpeedbumpData: () => undefined,
   currentTransactionStep: undefined,
   setCurrentTransactionStep: () => undefined,
+  hookSearchModalOpen: false,
+  setHookSearchModalOpen: () => undefined,
+  selectedHookEntry: undefined,
+  setSelectedHookEntry: () => undefined,
 })
 
 export const useCreatePositionContext = () => {
@@ -46,6 +50,9 @@ export const DEFAULT_PRICE_RANGE_STATE: PriceRangeState = {
   fullRange: true,
   minPrice: '',
   maxPrice: '',
+  minTick: undefined,
+  maxTick: undefined,
+  inputMode: undefined,
   initialPrice: '',
 }
 

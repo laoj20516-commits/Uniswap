@@ -1,5 +1,3 @@
-import type { GasStrategy, GasEstimate } from 'uniswap/src/data/tradingApi/types'
-import type { TradingApiClassicQuote } from 'uniswap/src/data/tradingApi/types/tradingApiClassicQuote'
 import {
   BridgeQuote,
   DutchQuoteV2,
@@ -8,6 +6,8 @@ import {
   QuoteResponse,
   Routing,
 } from 'uniswap/src/data/tradingApi/__generated__'
+import type { GasEstimate, GasStrategy } from 'uniswap/src/data/tradingApi/types'
+import type { TradingApiClassicQuote } from 'uniswap/src/data/tradingApi/types/tradingApiClassicQuote'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 
@@ -38,6 +38,13 @@ export type ClassicQuoteResponse = QuoteResponse & {
   routing: Routing.CLASSIC
 }
 
+/** CLASSIC envelope without `quote` body (useTrade `hasTradingApiQuoteBody` guard). */
+export type ClassicQuoteEnvelopeMissingBody = {
+  requestId: string
+  routing: Routing.CLASSIC
+  permitData: null
+}
+
 export type BridgeQuoteResponse = QuoteResponse & {
   quote: BridgeQuote
   routing: Routing.BRIDGE
@@ -47,8 +54,13 @@ export type WithV4Flag<T> = T & {
   v4Enabled: boolean
   gasStrategies?: GasStrategy[]
   gasEstimates?: GasEstimate[]
+  /** Pre-resolved for swap when quote embeds adapter addresses only. */
+  isPermissionedToken?: boolean
+  /** Quote path: underlying ERC-20 addresses checked against `/permissions` cache. */
+  permissionCheckTokenAddresses?: (string | undefined)[]
+  /** Chain id for permission cache lookup (defaults from tokenInChainId on quote). */
+  permissionCheckChainId?: number
 }
-
 
 export const getFeatureFlaggedHeaders = (): Record<string, string> => {
   const uniquoteEnabled = getFeatureFlag(FeatureFlags.UniquoteEnabled)

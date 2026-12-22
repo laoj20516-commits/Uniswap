@@ -1,6 +1,7 @@
 import { Interface } from '@ethersproject/abi'
+import invariant from 'tiny-invariant'
+import IApproveAndCall from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IApproveAndCall.sol/IApproveAndCall.json'
 import { Currency, Percent, Token } from '@laotl5342/sdk-core'
-import IApproveAndCallArtifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IApproveAndCall.sol/IApproveAndCall.json'
 import {
   MintSpecificOptions,
   IncreaseSpecificOptions,
@@ -9,9 +10,6 @@ import {
   toHex,
 } from '@laotl5342/v3-sdk'
 import JSBI from 'jsbi'
-import { invariant } from './utils/invariant.js'
-
-const { abi } = IApproveAndCallArtifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 // condensed version of v3-sdk AddLiquidityOptions containing only necessary swap + add attributes
 export type CondensedAddLiquidityOptions = Omit<MintSpecificOptions, 'createPool'> | IncreaseSpecificOptions
@@ -30,7 +28,7 @@ export function isMint(options: CondensedAddLiquidityOptions): options is Omit<M
 }
 
 export abstract class ApproveAndCall {
-  public static INTERFACE: Interface = new Interface(abi)
+  public static INTERFACE: Interface = new Interface(IApproveAndCall.abi)
 
   /**
    * Cannot be constructed.
@@ -56,7 +54,7 @@ export abstract class ApproveAndCall {
   public static encodeCallPositionManager(calldatas: string[]): string {
     invariant(calldatas.length > 0, 'NULL_CALLDATA')
 
-    if (calldatas.length == 1) {
+    if (calldatas.length === 1) {
       return ApproveAndCall.INTERFACE.encodeFunctionData('callPositionManager', calldatas)
     } else {
       const encodedMulticall = NonfungiblePositionManager.INTERFACE.encodeFunctionData('multicall', [calldatas])
@@ -115,18 +113,17 @@ export abstract class ApproveAndCall {
   }
 
   public static encodeApprove(token: Currency, approvalType: ApprovalTypes): string {
-    const tokenForApproval = token.wrapped
     switch (approvalType) {
       case ApprovalTypes.MAX:
-        return ApproveAndCall.encodeApproveMax(tokenForApproval)
+        return ApproveAndCall.encodeApproveMax(token.wrapped)
       case ApprovalTypes.MAX_MINUS_ONE:
-        return ApproveAndCall.encodeApproveMaxMinusOne(tokenForApproval)
+        return ApproveAndCall.encodeApproveMaxMinusOne(token.wrapped)
       case ApprovalTypes.ZERO_THEN_MAX:
-        return ApproveAndCall.encodeApproveZeroThenMax(tokenForApproval)
+        return ApproveAndCall.encodeApproveZeroThenMax(token.wrapped)
       case ApprovalTypes.ZERO_THEN_MAX_MINUS_ONE:
-        return ApproveAndCall.encodeApproveZeroThenMaxMinusOne(tokenForApproval)
+        return ApproveAndCall.encodeApproveZeroThenMaxMinusOne(token.wrapped)
       default:
-        throw 'Error: invalid ApprovalType'
+        throw new Error('Error: invalid ApprovalType')
     }
   }
 }

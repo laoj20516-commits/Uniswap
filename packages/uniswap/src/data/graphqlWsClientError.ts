@@ -84,7 +84,10 @@ function buildMessageFromObjectFields(
     : `Non-Error failure (${objectTag})`
 }
 
-function nonErrorObjectToInfo(raw: Record<string, unknown>, objectTag: string): GraphqlWsClientErrorInfo {
+function nonErrorObjectToInfo(
+  raw: Record<string, unknown>,
+  objectTag: string,
+): GraphqlWsClientErrorInfo {
   const codeRaw = 'code' in raw ? raw.code : undefined
   const wsCloseCode = readOptionalNumber(codeRaw)
 
@@ -97,9 +100,22 @@ function nonErrorObjectToInfo(raw: Record<string, unknown>, objectTag: string): 
   const typeRaw = 'type' in raw ? raw.type : undefined
   const typeStr = readOptionalString(typeRaw)
 
-  const message = buildMessageFromObjectFields(objectTag, msgFromMessage, reason, wsCloseCode, typeStr)
+  const message = buildMessageFromObjectFields(
+    objectTag,
+    msgFromMessage,
+    reason,
+    wsCloseCode,
+    typeStr,
+  )
   const httpStatus = parseHttpStatusFromMessage(message)
-  const kind = classifyNonErrorObjectKind(objectTag, raw, wsCloseCode, reason, msgFromMessage, typeStr)
+  const kind = classifyNonErrorObjectKind(
+    objectTag,
+    raw,
+    wsCloseCode,
+    reason,
+    msgFromMessage,
+    typeStr,
+  )
 
   return {
     kind,

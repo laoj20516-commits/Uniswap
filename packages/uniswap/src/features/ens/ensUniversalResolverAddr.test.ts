@@ -2,9 +2,9 @@ jest.mock('viem/ens', () => ({
   getEnsAddress: jest.fn(),
 }))
 
+import { getEnsAddrDecodedHex } from 'uniswap/src/features/ens/ensUniversalResolverAddr'
 import type { Hex } from 'viem'
 import { getEnsAddress } from 'viem/ens'
-import { getEnsAddrDecodedHex } from 'uniswap/src/features/ens/ensUniversalResolverAddr'
 
 function h(hex: string): Hex {
   return hex as Hex
@@ -24,7 +24,9 @@ describe('getEnsAddrDecodedHex', () => {
   })
 
   it('should widen default addr to Hex (20-byte EVM)', async () => {
-    jest.mocked(getEnsAddress).mockResolvedValue('0x0000000000000000000000000000000000000001' as never)
+    jest
+      .mocked(getEnsAddress)
+      .mockResolvedValue('0x0000000000000000000000000000000000000001' as never)
 
     await expect(getEnsAddrDecodedHex(client, { name: 'a.eth' })).resolves.toBe(
       '0x0000000000000000000000000000000000000001',

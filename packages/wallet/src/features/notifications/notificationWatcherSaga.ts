@@ -5,7 +5,10 @@ import { makeSelectAddressNotifications } from 'uniswap/src/features/notificatio
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotification, AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { finalizeTransaction } from 'uniswap/src/features/transactions/slice'
-import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { UniswapState } from 'uniswap/src/state/uniswapReducer'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
 import { buildReceiveNotification } from 'wallet/src/features/notifications/buildReceiveNotification'
@@ -161,6 +164,7 @@ export function shouldSuppressNotification({
 
   // If a wrap or approve tx is submitted with a swap, then suppress the notification.
   const chainedTransaction =
-    (tx.typeInfo.type === TransactionType.Approve || tx.typeInfo.type === TransactionType.Wrap) && tx.typeInfo.swapTxId
+    (tx.typeInfo.type === TransactionType.Approve || tx.typeInfo.type === TransactionType.Wrap) &&
+    tx.typeInfo.swapTxId
   return chainedTransaction || staleTransaction
 }

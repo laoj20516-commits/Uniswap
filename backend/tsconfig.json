@@ -8,13 +8,15 @@
     "disableSizeLimit": true,
     "paths": {
       "@/*": ["backend/src/*"],
-      "uniswap/*": ["packages/uniswap/src/*"]
+      "uniswap/*": ["packages/uniswap/src/*"],
+      "utilities/src/*": ["packages/utilities/src/*"]
     }
   },
-  "include": ["src/**/*.ts", "public/**/*.json"],
+  "include": ["src/**/*.ts", "public/**/*.json", "../index.d.ts"],
   "exclude": ["node_modules", "dist"],
   "references": [
     { "path": "../packages/trading-api-route-types" },
-    { "path": "../packages/uniswap" }
+    { "path": "../packages/uniswap" },
+    { "path": "../packages/utilities" }
   ]
 }

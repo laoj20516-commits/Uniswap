@@ -10,6 +10,7 @@ import {
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { fireEvent, screen, waitFor } from 'test-utils/render'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { routePreferenceToggleTestId } from 'uniswap/src/test/fixtures/testIDs'
 import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 
 jest.mock('hooks/useAccount', () => ({
@@ -28,10 +29,10 @@ describe('Multiple routing options', () => {
       </Provider>,
     )
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toBeInTheDocument()
-    expect(screen.queryByTestId('route-preference-toggle-v3')).toBeFalsy()
-    expect(screen.queryByTestId('route-preference-toggle-v2')).toBeFalsy()
-    expect(screen.queryByTestId('route-preference-toggle-UniswapX')).toBeFalsy()
+    expect(screen.getByTestId(routePreferenceToggleTestId('Optimal'))).toBeInTheDocument()
+    expect(screen.queryByTestId(routePreferenceToggleTestId('v3'))).toBeFalsy()
+    expect(screen.queryByTestId(routePreferenceToggleTestId('v2'))).toBeFalsy()
+    expect(screen.queryByTestId(routePreferenceToggleTestId('UniswapX'))).toBeFalsy()
   })
 
   it('when optimal routing is toggled other toggles are enabled', async () => {
@@ -41,28 +42,28 @@ describe('Multiple routing options', () => {
       </Provider>,
     )
 
-    const optimalToggle = screen.getByTestId('route-preference-toggle-Optimal')
+    const optimalToggle = screen.getByTestId(routePreferenceToggleTestId('Optimal'))
     fireEvent.click(optimalToggle)
 
     await waitFor(() => {
-      expect(screen.getByTestId('route-preference-toggle-v3')).toBeInTheDocument()
-      expect(screen.getByTestId('route-preference-toggle-v2')).toBeInTheDocument()
-      expect(screen.getByTestId('route-preference-toggle-UniswapX')).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('v3'))).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('UniswapX'))).toBeInTheDocument()
     })
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('Optimal'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v3'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('UniswapX'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -75,59 +76,59 @@ describe('Multiple routing options', () => {
       </Provider>,
     )
 
-    const optimalToggle = screen.getByTestId('route-preference-toggle-Optimal')
+    const optimalToggle = screen.getByTestId(routePreferenceToggleTestId('Optimal'))
     fireEvent.click(optimalToggle)
 
     await waitFor(() => {
-      expect(screen.getByTestId('route-preference-toggle-v3')).toBeInTheDocument()
-      expect(screen.getByTestId('route-preference-toggle-v2')).toBeInTheDocument()
-      expect(screen.getByTestId('route-preference-toggle-UniswapX')).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('v3'))).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('UniswapX'))).toBeInTheDocument()
     })
 
-    const v3Toggle = screen.getByTestId('route-preference-toggle-v3')
+    const v3Toggle = screen.getByTestId(routePreferenceToggleTestId('v3'))
     fireEvent.click(v3Toggle)
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('Optimal'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v3'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('UniswapX'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toHaveAttribute(
       'aria-disabled',
       'true',
     )
 
-    const uniswapXToggle = screen.getByTestId('route-preference-toggle-UniswapX')
+    const uniswapXToggle = screen.getByTestId(routePreferenceToggleTestId('UniswapX'))
     fireEvent.click(uniswapXToggle)
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('Optimal'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v3'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('UniswapX'))).toHaveAttribute(
       'aria-selected',
       'false',
     )
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+    expect(screen.getByTestId(routePreferenceToggleTestId('v2'))).toHaveAttribute(
       'aria-disabled',
       'true',
     )
@@ -140,7 +141,7 @@ describe('Multiple routing options', () => {
       </Provider>,
     )
 
-    expect(screen.queryByTestId('route-preference-toggle-UniswapX')).toBeFalsy()
+    expect(screen.queryByTestId(routePreferenceToggleTestId('UniswapX'))).toBeFalsy()
   })
 
   describe('Statsig event logging pipeline (nock)', () => {
@@ -165,7 +166,7 @@ describe('Multiple routing options', () => {
           </Provider>
         </StatsigTestProvider>,
       )
-      expect(screen.getByTestId('route-preference-toggle-Optimal')).toBeInTheDocument()
+      expect(screen.getByTestId(routePreferenceToggleTestId('Optimal'))).toBeInTheDocument()
       unmount()
     })
   })

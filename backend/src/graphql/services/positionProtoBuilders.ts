@@ -1,7 +1,9 @@
 import {
+  Hook,
   PairPosition,
   PoolPosition,
   Position,
+  PositionStatus,
   ProtocolVersion,
   Token,
   V4Position,
@@ -65,12 +67,39 @@ type V3PositionBuildInput = {
   collectedFeesToken1?: string | null
 }
 
+type V4TokenBuildInput = {
+  id: string
+  symbol?: string | null
+  name?: string | null
+  decimals?: string | number | null
+  isNative?: boolean
+}
+
 type V4PositionBuildInput = {
   chainId: number
   owner: string
   tokenId: string
   origin?: string | null
   createdAtTimestamp?: string | number | null
+  /** Full PoolPosition fields — required for `parseRestPosition` (Create→list→detail). */
+  tickLower?: string
+  tickUpper?: string
+  liquidity?: string | null
+  feeTier?: string | number | null
+  tickSpacing?: string | number | null
+  poolId?: string
+  currentTick?: string | number | null
+  currentPrice?: string | null
+  currentLiquidity?: string | null
+  amount0?: string | null
+  amount1?: string | null
+  token0UncollectedFees?: string | null
+  token1UncollectedFees?: string | null
+  totalLiquidityUsd?: string | null
+  token0?: V4TokenBuildInput
+  token1?: V4TokenBuildInput
+  hooksAddress?: string | null
+  status?: PositionStatus
 }
 
 function parseTokenDecimals(decimals: string | number | null | undefined): number {
@@ -78,9 +107,13 @@ function parseTokenDecimals(decimals: string | number | null | undefined): numbe
 }
 
 export function normalizeFeeTier(feeTier: string | number | null | undefined): string | undefined {
-  if (!feeTier) {return undefined}
+  if (!feeTier) {
+    return undefined
+  }
   const value = typeof feeTier === 'number' ? feeTier : parseFloat(String(feeTier))
-  if (isNaN(value)) {return undefined}
+  if (isNaN(value)) {
+    return undefined
+  }
   if (value < 1) {
     const result = value * 10000
     return isNaN(result) ? undefined : String(Math.round(result))
@@ -148,19 +181,90 @@ export function buildV3PositionProto(input: V3PositionBuildInput): Position {
   })
 }
 
+function resolveV4PositionStatus(
+  status: PositionStatus | undefined,
+  currentTick: string | number | null | undefined,
+  tickLower: string | undefined,
+  tickUpper: string | undefined,
+  liquidity: string | null | undefined,
+): PositionStatus {
+  if (status != null && status !== PositionStatus.UNSPECIFIED) {
+    return status
+  }
+  if (!liquidity || liquidity === '0') {
+    return PositionStatus.CLOSED
+  }
+  if (currentTick == null || tickLower == null || tickUpper == null) {
+    return PositionStatus.UNSPECIFIED
+  }
+  const tick = Number(currentTick)
+  const lower = Number(tickLower)
+  const upper = Number(tickUpper)
+  if (!Number.isFinite(tick) || !Number.isFinite(lower) || !Number.isFinite(upper)) {
+    return PositionStatus.UNSPECIFIED
+  }
+  return tick >= lower && tick < upper ? PositionStatus.IN_RANGE : PositionStatus.OUT_OF_RANGE
+}
+
 export function buildV4PositionProto(input: V4PositionBuildInput): Position {
+  const feeTier =
+    normalizeFeeTier(input.feeTier) ?? (input.feeTier != null ? String(input.feeTier) : '')
+  const tickSpacing =
+    input.tickSpacing != null && String(input.tickSpacing).length > 0
+      ? String(input.tickSpacing)
+      : ''
   const poolPosition = new PoolPosition({
     tokenId: input.tokenId,
     owner: input.owner,
+    tickLower: input.tickLower ?? '',
+    tickUpper: input.tickUpper ?? '',
+    liquidity: input.liquidity || '0',
+    feeTier,
+    tickSpacing,
+    currentTick: input.currentTick != null ? String(input.currentTick) : '',
+    currentPrice: input.currentPrice || '0',
+    currentLiquidity: input.currentLiquidity || '0',
+    amount0: input.amount0 || '0',
+    amount1: input.amount1 || '0',
+    token0UncollectedFees: input.token0UncollectedFees || '0',
+    token1UncollectedFees: input.token1UncollectedFees || '0',
+    totalLiquidityUsd: input.totalLiquidityUsd || '0',
+    poolId: input.poolId || '',
+    ...(input.token0
+      ? {
+          token0: (() => {
+            const t = buildToken(input.chainId, input.token0)
+            t.isNative = Boolean(input.token0.isNative)
+            return t
+          })(),
+        }
+      : {}),
+    ...(input.token1
+      ? {
+          token1: (() => {
+            const t = buildToken(input.chainId, input.token1)
+            t.isNative = Boolean(input.token1.isNative)
+            return t
+          })(),
+        }
+      : {}),
   })
+  const hooksAddress = (input.hooksAddress || '').trim().toLowerCase()
   const v4 = new V4Position({
     poolPosition,
-    hooks: [],
+    hooks: hooksAddress ? [new Hook({ address: hooksAddress })] : [],
   })
 
   return new Position({
     chainId: input.chainId,
     protocolVersion: ProtocolVersion.V4,
+    status: resolveV4PositionStatus(
+      input.status,
+      input.currentTick,
+      input.tickLower,
+      input.tickUpper,
+      input.liquidity,
+    ),
     position: { case: 'v4Position', value: v4 },
   })
 }

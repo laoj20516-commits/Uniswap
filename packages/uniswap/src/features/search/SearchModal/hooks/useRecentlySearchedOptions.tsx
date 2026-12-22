@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useSelector } from 'react-redux'
-import { Address } from 'viem'
 import { MAX_RECENT_SEARCH_RESULTS } from 'uniswap/src/components/TokenSelector/constants'
 import { useCurrencyInfosToTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/useCurrencyInfosToTokenOptions'
 import { useNFTCollectionsByAddresses } from 'uniswap/src/components/lists/items/nfts/useNFTCollectionByAddress'
@@ -14,14 +13,17 @@ import {
   WalletOption,
 } from 'uniswap/src/components/lists/items/types'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
+import { getCommonBase } from 'uniswap/src/constants/routing'
+import { useUnitagsAddressesQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsAddressQuery'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useENSNames } from 'uniswap/src/features/ens/api'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import {
-  StoredSearchResult,
   SearchResultType,
+  StoredSearchResult,
   StoredWalletSearchResult,
+  TokenSearchResult,
   isEtherscanSearchResult,
   isNFTCollectionSearchResult,
   isPoolSearchResult,
@@ -31,8 +33,12 @@ import {
 import { selectSearchHistory } from 'uniswap/src/features/search/selectSearchHistory'
 import { walletSearchResultsToWalletOptions } from 'uniswap/src/features/search/walletSearchHistoryAdapter'
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { useUnitagsAddressesQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsAddressQuery'
-import { buildCurrencyId, buildNativeCurrencyId, currencyId } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  currencyId,
+  isNativeCurrencyAddress,
+} from 'uniswap/src/utils/currencyId'
 import { isMobileApp } from 'utilities/src/platform'
 
 function walletOptionMapKey(type: SearchResultType, address: string): string {
@@ -59,6 +65,50 @@ type HydratedRecentOptionMap = {
   poolByChainPoolKey: Record<string, PoolOption>
   walletByTypeAddressKey: Record<string, WalletOption>
   nftByChainAddressKey: Record<string, NFTCollectionOption>
+}
+
+/** WEB-6283: Show recent token rows from stored ids immediately; GQL refresh overlays when ready. */
+function storedTokenResultsToFallbackOptions(
+  tokenSearchResults: TokenSearchResult[],
+): TokenOption[] {
+  return tokenSearchResults
+    .map((asset): TokenOption | undefined => {
+      const address = asset.address ?? getNativeAddress(asset.chainId)
+      const id = asset.address
+        ? buildCurrencyId(asset.chainId, asset.address)
+        : buildNativeCurrencyId(asset.chainId)
+      const commonBase = getCommonBase(
+        asset.chainId,
+        isNativeCurrencyAddress(asset.chainId, address),
+        address,
+      )
+      if (!commonBase) {
+        return undefined
+      }
+      return {
+        type: OnchainItemListOptionType.Token,
+        currencyInfo: { ...commonBase, currencyId: id },
+        quantity: null,
+        balanceUSD: null,
+      }
+    })
+    .filter((option): option is TokenOption => option != null)
+}
+
+function mergeTokenOptions(
+  hydrated: TokenOption[] | undefined,
+  fallback: TokenOption[],
+): TokenOption[] {
+  if (!hydrated?.length) {
+    return fallback
+  }
+  const hydratedIds = new Set(
+    hydrated.map((option) => currencyId(option.currencyInfo.currency).toLowerCase()),
+  )
+  const extras = fallback.filter(
+    (option) => !hydratedIds.has(currencyId(option.currencyInfo.currency).toLowerCase()),
+  )
+  return [...hydrated, ...extras]
 }
 
 export function useRecentlySearchedOptions({
@@ -111,6 +161,14 @@ export function useRecentlySearchedOptions({
   const tokenOptions = useCurrencyInfosToTokenOptions({
     currencyInfos: tokenCurrencyInfos.filter((info): info is CurrencyInfo => info !== undefined),
   })
+  const fallbackTokenOptions = useMemo(
+    () => storedTokenResultsToFallbackOptions(recentHistory.filter(isTokenSearchResult)),
+    [recentHistory],
+  )
+  const resolvedTokenOptions = useMemo(
+    () => mergeTokenOptions(tokenOptions, fallbackTokenOptions),
+    [fallbackTokenOptions, tokenOptions],
+  )
 
   // Get pool options
   const poolOptions = usePoolSearchResultsToPoolOptions(recentHistory.filter(isPoolSearchResult))
@@ -120,13 +178,17 @@ export function useRecentlySearchedOptions({
     () => recentHistory.filter((r): r is StoredWalletSearchResult => isWalletSearchResult(r)),
     [recentHistory],
   )
-  const walletAddresses = useMemo(() => walletSearchResults.map((r) => r.address as Address), [walletSearchResults])
+  const walletAddresses = useMemo(
+    () => walletSearchResults.map((r) => r.address as Address),
+    [walletSearchResults],
+  )
   const { data: ensNamesByAddress } = useENSNames(walletAddresses)
   const { data: unitagsResponse } = useUnitagsAddressesQuery({
     params: walletAddresses.length > 0 ? { addresses: walletAddresses } : undefined,
   })
   const hydratedWalletViewModels = useMemo((): HydratedWalletViewModel[] => {
-    const ensMap = (ensNamesByAddress as Record<string, string | null | undefined> | undefined) ?? {}
+    const ensMap =
+      (ensNamesByAddress as Record<string, string | null | undefined> | undefined) ?? {}
     const unitagMap = unitagsResponse?.usernames ?? {}
     return walletSearchResults.map((stored) => {
       const key = stored.address.toLowerCase()
@@ -161,7 +223,7 @@ export function useRecentlySearchedOptions({
   return useMemo(() => {
     /** If we only have 1 asset type, we can return the Options directly */
     if (recentHistory.every(isTokenSearchResult)) {
-      return tokenOptions ?? []
+      return resolvedTokenOptions
     } else if (recentHistory.every(isPoolSearchResult)) {
       return poolOptions
     } else if (recentHistory.every(isWalletSearchResult)) {
@@ -177,7 +239,7 @@ export function useRecentlySearchedOptions({
       walletByTypeAddressKey: {},
       nftByChainAddressKey: {},
     }
-    tokenOptions?.forEach((option) => {
+    resolvedTokenOptions.forEach((option) => {
       optionMap.tokenByCurrencyId[currencyId(option.currencyInfo.currency).toLowerCase()] = option
     })
     poolOptions.forEach((option) => {
@@ -195,21 +257,29 @@ export function useRecentlySearchedOptions({
       if (isTokenSearchResult(asset)) {
         const option =
           optionMap.tokenByCurrencyId[
-            buildCurrencyId(asset.chainId, asset.address ?? getNativeAddress(asset.chainId)).toLowerCase()
+            buildCurrencyId(
+              asset.chainId,
+              asset.address ?? getNativeAddress(asset.chainId),
+            ).toLowerCase()
           ]
         option && data.push(option)
       } else if (isPoolSearchResult(asset)) {
-        const option = optionMap.poolByChainPoolKey[`${asset.chainId}-${asset.poolId.toLowerCase()}`]
+        const option =
+          optionMap.poolByChainPoolKey[`${asset.chainId}-${asset.poolId.toLowerCase()}`]
         option && data.push(option)
       } else if (isWalletSearchResult(asset)) {
-        const option = optionMap.walletByTypeAddressKey[walletOptionMapKey(asset.type, asset.address.toLowerCase())]
+        const option =
+          optionMap.walletByTypeAddressKey[
+            walletOptionMapKey(asset.type, asset.address.toLowerCase())
+          ]
         option && data.push(option)
       } else if (isNFTCollectionSearchResult(asset)) {
-        const option = optionMap.nftByChainAddressKey[`${asset.chainId}:${asset.address.toLowerCase()}`]
+        const option =
+          optionMap.nftByChainAddressKey[`${asset.chainId}:${asset.address.toLowerCase()}`]
         option && data.push(option)
       }
     })
 
     return data
-  }, [recentHistory, tokenOptions, poolOptions, walletOptions, nftOptions])
+  }, [recentHistory, resolvedTokenOptions, poolOptions, walletOptions, nftOptions])
 }

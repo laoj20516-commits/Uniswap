@@ -6,7 +6,10 @@ import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningI
 import { Warning } from 'uniswap/src/components/modals/WarningModal/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 
-export function TradeWarning({ children, warning }: PropsWithChildren<{ warning: Warning }>): JSX.Element {
+export function TradeWarning({
+  children,
+  warning,
+}: PropsWithChildren<{ warning: Warning }>): JSX.Element {
   const { t } = useTranslation()
 
   const caption = warning.message

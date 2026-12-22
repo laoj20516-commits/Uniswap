@@ -17,6 +17,7 @@ import { ClickableTamaguiStyle, EllipsisTamaguiStyle } from 'theme/components/st
 import { Flex, Paragraph, Text, styled } from 'ui/src'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { shortenAddress } from 'utilities/src/addresses'
 import { useFormatter } from 'utils/formatNumbers'
 
@@ -38,10 +39,8 @@ const TokenButtonRow = styled(TokenNameRow, {
   flexWrap: 'wrap',
 })
 
-const TokenInfoButton = styled(Text, {
-  variant: 'buttonLabel3',
-  display: 'flex',
-  flexDirection: 'row',
+const TokenInfoButton = styled(Flex, {
+  row: true,
   alignItems: 'center',
   gap: '$gap4',
   py: '$padding8',
@@ -50,7 +49,6 @@ const TokenInfoButton = styled(Text, {
   backgroundColor: '$surface2',
   width: 'max-content',
   ...ClickableTamaguiStyle,
-  color: '$neutral1',
 })
 
 const TokenDescriptionContainer = styled(Text, {
@@ -113,11 +111,11 @@ export function TokenDescription() {
   const sameFee = sellFeeString === buyFeeString
 
   return (
-    <TokenInfoSection data-testid="token-details-info-section">
+    <TokenInfoSection data-testid={TestID.TokenDetailsInfoSection}>
       <Text variant="heading3">
         <Trans i18nKey="common.info.label" />
       </Text>
-      <TokenButtonRow data-testid="token-details-info-links">
+      <TokenButtonRow data-testid={TestID.TokenDetailsInfoLinks}>
         {!currency.isNative && (
           <MouseoverTooltip
             disabled
@@ -128,25 +126,31 @@ export function TokenDescription() {
           >
             <TokenInfoButton onPress={copy}>
               <Copy width="18px" height="18px" color={neutral1} />
-              {shortenAddress(currency.address)}
+              <Text variant="buttonLabel3" color="$neutral1">
+                {shortenAddress(currency.address)}
+              </Text>
             </TokenInfoButton>
           </MouseoverTooltip>
         )}
         <ExternalLink href={explorerUrl}>
           <TokenInfoButton>
             <EtherscanLogo width="18px" height="18px" fill={neutral1} />
-            {currency.chainId === UniverseChainId.Mainnet ? (
-              <Trans i18nKey="common.etherscan" />
-            ) : (
-              <Trans i18nKey="common.explorer" />
-            )}
+            <Text variant="buttonLabel3" color="$neutral1">
+              {currency.chainId === UniverseChainId.Mainnet ? (
+                <Trans i18nKey="common.etherscan" />
+              ) : (
+                <Trans i18nKey="common.explorer" />
+              )}
+            </Text>
           </TokenInfoButton>
         </ExternalLink>
         {homepageUrl && (
           <ExternalLink href={homepageUrl}>
             <TokenInfoButton>
               <Globe width="18px" height="18px" fill={neutral1} />
-              <Trans i18nKey="common.website" />
+              <Text variant="buttonLabel3" color="$neutral1">
+                <Trans i18nKey="common.website" />
+              </Text>
             </TokenInfoButton>
           </ExternalLink>
         )}
@@ -154,7 +158,9 @@ export function TokenDescription() {
           <ExternalLink href={`https://x.com/${twitterName}`}>
             <TokenInfoButton>
               <TwitterXLogo width="18px" height="18px" fill={neutral1} />
-              <Trans i18nKey="common.twitter" />
+              <Text variant="buttonLabel3" color="$neutral1">
+                <Trans i18nKey="common.twitter" />
+              </Text>
             </TokenInfoButton>
           </ExternalLink>
         )}

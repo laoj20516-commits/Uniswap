@@ -10,12 +10,13 @@ import { PermitAfterConnectControlProvider } from 'hooks/permitAfterConnectContr
 import type { PropsWithChildren } from 'react'
 import { HelmetProvider } from 'react-helmet-async/lib/index'
 import { Provider } from 'react-redux'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter } from 'react-router-dom'
 import store from 'state'
 import { ThemeProvider } from 'theme'
 import { TamaguiProvider } from 'theme/tamaguiProvider'
 import { webTestQueryClient } from 'test-utils/webTestQueryClient'
 import { ReactRouterUrlProvider } from 'uniswap/src/contexts/UrlContext'
+import { SwapFormContextProvider } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import {
   ActivityWebDocument,
   OnAssetActivityDocument,
@@ -155,7 +156,9 @@ function MockedMismatchProvider({ children }: Readonly<PropsWithChildren>) {
     <MismatchContextProvider
       address={undefined}
       chainId={undefined}
-      mismatchCallback={() => Promise.resolve(false)}
+      mismatchCallback={({ chainIds }) =>
+        Promise.resolve(Object.fromEntries(chainIds.map((chainId) => [String(chainId), false])))
+      }
       onHasAnyMismatch={() => {}}
       chains={[1]}
       defaultChainId={1}
@@ -178,6 +181,15 @@ export type AppTestProvidersProps = PropsWithChildren<{
    * Prepended to {@link defaultApolloMocks} so specific operations match first (`MockedProvider` order).
    */
   apolloMocks?: MockedResponse[]
+  /** When set, uses `MemoryRouter` instead of `BrowserRouter`. */
+  memoryRouterInitialEntries?: string[]
+  /** Wraps the tree in `SwapFormContextProvider` (swap delegation / form hooks). */
+  withSwapFormProvider?: boolean
+  /**
+   * Permit2 auto-start after connect. Defaults to true (production parity).
+   * Set false only when a test must isolate Permit side effects; prefer boundary mocks.
+   */
+  autoStartPermitFlow?: boolean
 }>
 
 /**
@@ -187,8 +199,23 @@ export type AppTestProvidersProps = PropsWithChildren<{
  *
  * Same ordering as production `index.tsx` where it matters for wagmi + Connection.
  */
-export function AppTestProviders({ children, web3Updater, statsigGateValues, apolloMocks }: AppTestProvidersProps) {
+export function AppTestProviders({
+  children,
+  web3Updater,
+  statsigGateValues,
+  apolloMocks,
+  memoryRouterInitialEntries,
+  withSwapFormProvider = false,
+  autoStartPermitFlow = true,
+}: AppTestProvidersProps) {
   const mergedApolloMocks = [...(apolloMocks ?? []), ...defaultApolloMocks]
+  const RouterComponent = memoryRouterInitialEntries ? MemoryRouter : BrowserRouter
+  const routerProps = memoryRouterInitialEntries ? { initialEntries: memoryRouterInitialEntries } : {}
+  const content = withSwapFormProvider ? (
+    <SwapFormContextProvider>{children}</SwapFormContextProvider>
+  ) : (
+    children
+  )
   return (
     <HelmetProvider>
       {/*
@@ -199,7 +226,7 @@ export function AppTestProviders({ children, web3Updater, statsigGateValues, apo
       <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
         <Provider store={store}>
           <QueryClientProvider client={webTestQueryClient}>
-            <BrowserRouter>
+            <RouterComponent {...routerProps}>
               <Web3Provider>
                 <MockedProvider mocks={mergedApolloMocks} showWarnings={false}>
                   <AssetActivityProvider>
@@ -207,11 +234,11 @@ export function AppTestProviders({ children, web3Updater, statsigGateValues, apo
                       <ReactRouterUrlProvider>
                         <ThemeProvider>
                           <TamaguiProvider>
-                            <PermitAfterConnectControlProvider autoStartPermitFlow={!isTestEnv()}>
+                            <PermitAfterConnectControlProvider autoStartPermitFlow={autoStartPermitFlow}>
                               <Permit2Provider>
                                 <ConnectionProvider>
                                   {web3Updater ? <Web3ProviderUpdater /> : null}
-                                  <MockedMismatchProvider>{children}</MockedMismatchProvider>
+                                  <MockedMismatchProvider>{content}</MockedMismatchProvider>
                                 </ConnectionProvider>
                               </Permit2Provider>
                             </PermitAfterConnectControlProvider>
@@ -222,7 +249,7 @@ export function AppTestProviders({ children, web3Updater, statsigGateValues, apo
                   </AssetActivityProvider>
                 </MockedProvider>
               </Web3Provider>
-            </BrowserRouter>
+            </RouterComponent>
           </QueryClientProvider>
         </Provider>
       </StatsigTestProvider>

@@ -55,7 +55,9 @@ export function ExpandableRows({ isBridge }: { isBridge?: boolean }): JSX.Elemen
           outputCurrency={trade.trade.outputAmount.currency}
           transactionUSDValue={derivedSwapInfo.currencyAmountsUSDValue[CurrencyField.OUTPUT]}
           uniswapXGasBreakdown={uniswapXGasBreakdown}
-          RoutingInfo={isBridge ? <AcrossRoutingInfo /> : <RoutingInfo gasFee={gasFee} chainId={chainId} />}
+          RoutingInfo={
+            isBridge ? <AcrossRoutingInfo /> : <RoutingInfo gasFee={gasFee} chainId={chainId} />
+          }
           RateInfo={
             showPriceImpactWarning && trade.trade ? (
               <Flex row alignItems="center" justifyContent="space-between">

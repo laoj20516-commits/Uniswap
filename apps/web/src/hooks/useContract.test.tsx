@@ -17,6 +17,10 @@ import { getContract } from 'utilities/src/contracts/getContract'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersProvider } from 'hooks/useEthersProvider'
+import {
+  createMockAppAccountConnected,
+  createMockAppAccountDisconnected,
+} from 'test-utils/appAccountTestDoubles'
 
 jest.mock('hooks/useAccount', () => ({
   useAccount: jest.fn(),
@@ -48,11 +52,12 @@ describe('useContract hooks', () => {
   const fakeContract = { address: '0x1111111111111111111111111111111111111111' } as any
 
   beforeEach(() => {
-    mockedUseAccount.mockReturnValue({
-      address: '0x2222222222222222222222222222222222222222',
-      chainId: UniverseChainId.Mainnet,
-      isConnected: true,
-    } as any)
+    mockedUseAccount.mockReturnValue(
+      createMockAppAccountConnected({
+        address: '0x2222222222222222222222222222222222222222',
+        chainId: UniverseChainId.Mainnet,
+      }),
+    )
     mockedUseEthersProvider.mockReturnValue(provider)
     mockedGetContract.mockReturnValue(fakeContract)
     mockedGetContract.mockClear()
@@ -86,7 +91,7 @@ describe('useContract hooks', () => {
   })
 
   it('logs warning and returns null when getContract throws', async () => {
-    mockedGetContract.mockImplementationOnce(() => {
+    mockedGetContract.mockImplementation(() => {
       throw new Error('boom')
     })
     const { result } = await renderHookAndFlush(() =>
@@ -152,11 +157,7 @@ describe('useContract hooks', () => {
   })
 
   it('does not send analytics when account is disconnected', async () => {
-    mockedUseAccount.mockReturnValue({
-      address: undefined,
-      chainId: UniverseChainId.Mainnet,
-      isConnected: false,
-    } as any)
+    mockedUseAccount.mockReturnValue(createMockAppAccountDisconnected())
 
     await renderHookAndFlush(() => useV3NFTPositionManagerContract(true, UniverseChainId.Mainnet))
     await renderHookAndFlush(() => useV4NFTPositionManagerContract(true, UniverseChainId.Mainnet))

@@ -1,10 +1,19 @@
-import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  TransactionDetails,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyId } from 'uniswap/src/types/currency'
-import { buildCurrencyId, buildNativeCurrencyId, buildWrappedNativeCurrencyId } from 'uniswap/src/utils/currencyId'
+import {
+  buildCurrencyId,
+  buildNativeCurrencyId,
+  buildWrappedNativeCurrencyId,
+} from 'uniswap/src/utils/currencyId'
 import { getLogger } from 'utilities/src/logger/logger'
 
 // based on transaction data, determine which currencies we expect to see a balance update on
-export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails): Set<CurrencyId> | undefined {
+export function getCurrenciesWithExpectedUpdates(
+  transaction: TransactionDetails,
+): Set<CurrencyId> | undefined {
   const currenciesWithBalToUpdate: Set<CurrencyId> = new Set()
   const txChainId = transaction.chainId
 
@@ -19,7 +28,9 @@ export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails
       currenciesWithBalToUpdate.add(transaction.typeInfo.outputCurrencyId.toLowerCase())
       break
     case TransactionType.Send:
-      currenciesWithBalToUpdate.add(buildCurrencyId(txChainId, transaction.typeInfo.tokenAddress).toLowerCase())
+      currenciesWithBalToUpdate.add(
+        buildCurrencyId(txChainId, transaction.typeInfo.tokenAddress).toLowerCase(),
+      )
       break
     case TransactionType.Wrap:
       currenciesWithBalToUpdate.add(buildWrappedNativeCurrencyId(txChainId))

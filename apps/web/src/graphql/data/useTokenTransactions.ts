@@ -1,4 +1,12 @@
+import { ApolloError } from '@apollo/client'
+import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import { useCallback, useMemo, useRef } from 'react'
+import {
+  asApolloTransactionFetchMore,
+  protocolTransactionFetchMoreConfig,
+  runMultiProtocolTransactionFetchMore,
+} from 'graphql/data/transactionLoadMore'
+import { dedupePoolTransactions } from 'graphql/data/mergePoolTransactions'
 import {
   Chain,
   PoolTransaction,
@@ -7,11 +15,13 @@ import {
   useV2TokenTransactionsQuery,
   useV3TokenTransactionsQuery,
   useV4TokenTransactionsQuery,
+  type V2TokenTransactionsQuery,
+  type V3TokenTransactionsQuery,
+  type V4TokenTransactionsQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { ApolloError } from '@apollo/client'
 
 export enum TokenTransactionType {
   BUY = 'Buy',
@@ -33,6 +43,7 @@ export function useTokenTransactions(
   loadMore: (options: { onComplete?: () => void }) => void
 } {
   const { defaultChainId } = useEnabledChains()
+  const isWindowVisible = useIsWindowVisible()
   const {
     data: dataV4,
     loading: loadingV4,
@@ -44,6 +55,7 @@ export function useTokenTransactions(
       chain: toGraphQLChain(chainId ?? defaultChainId),
       first: TokenTransactionDefaultQuerySize,
     },
+    skip: !isWindowVisible,
   })
   const {
     data: dataV3,
@@ -56,6 +68,7 @@ export function useTokenTransactions(
       chain: toGraphQLChain(chainId ?? defaultChainId),
       first: TokenTransactionDefaultQuerySize,
     },
+    skip: !isWindowVisible,
   })
   const {
     data: dataV2,
@@ -68,6 +81,7 @@ export function useTokenTransactions(
       first: TokenTransactionDefaultQuerySize,
       chain: toGraphQLChain(chainId),
     },
+    skip: !isWindowVisible,
   })
   const loadingMoreV4 = useRef(false)
   const loadingMoreV3 = useRef(false)
@@ -78,94 +92,89 @@ export function useTokenTransactions(
       if (loadingMoreV4.current || loadingMoreV3.current || loadingMoreV2.current) {
         return
       }
-      loadingMoreV4.current = true
-      loadingMoreV3.current = true
-      loadingMoreV2.current = true
       querySizeRef.current += TokenTransactionDefaultQuerySize
-      fetchMoreV4({
-        variables: {
-          cursor:
-            dataV4?.token?.v4Transactions?.[dataV4.token?.v4Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV4.current = false
-            return prev
-          }
-          if (!loadingMoreV3.current && !loadingMoreV2.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            token: {
-              ...prev.token,
-              id: prev?.token?.id ?? '',
-              chain: prev?.token?.chain ?? Chain.Ethereum,
-              v4Transactions: [
-                ...(prev.token?.v4Transactions ?? []),
-                ...(fetchMoreResult.token?.v4Transactions ?? []),
-              ],
+      if (!isWindowVisible) {
+        onComplete?.()
+        return
+      }
+
+      runMultiProtocolTransactionFetchMore(
+        [
+          protocolTransactionFetchMoreConfig<V4TokenTransactionsQuery, V4TokenTransactionsQuery>({
+            slot: loadingMoreV4,
+            transactions: dataV4?.token?.v4Transactions,
+            fetchMore: asApolloTransactionFetchMore<V4TokenTransactionsQuery, V4TokenTransactionsQuery>(
+              fetchMoreV4,
+            ),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                token: {
+                  ...prev.token,
+                  id: prev?.token?.id ?? '',
+                  chain: prev?.token?.chain ?? Chain.Ethereum,
+                  v4Transactions: [
+                    ...(prev.token?.v4Transactions ?? []),
+                    ...(fetchMoreResult.token?.v4Transactions ?? []),
+                  ],
+                },
+              }
             },
-          }
-          loadingMoreV4.current = false
-          return mergedData
-        },
-      })
-      fetchMoreV3({
-        variables: {
-          cursor:
-            dataV3?.token?.v3Transactions?.[dataV3.token?.v3Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV3.current = false
-            return prev
-          }
-          if (!loadingMoreV2.current && !loadingMoreV4.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            token: {
-              ...prev.token,
-              id: prev?.token?.id ?? '',
-              chain: prev?.token?.chain ?? Chain.Ethereum,
-              v3Transactions: [
-                ...(prev.token?.v3Transactions ?? []),
-                ...(fetchMoreResult.token?.v3Transactions ?? []),
-              ],
+          }),
+          protocolTransactionFetchMoreConfig<V3TokenTransactionsQuery, V3TokenTransactionsQuery>({
+            slot: loadingMoreV3,
+            transactions: dataV3?.token?.v3Transactions,
+            fetchMore: asApolloTransactionFetchMore<V3TokenTransactionsQuery, V3TokenTransactionsQuery>(
+              fetchMoreV3,
+            ),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                token: {
+                  ...prev.token,
+                  id: prev?.token?.id ?? '',
+                  chain: prev?.token?.chain ?? Chain.Ethereum,
+                  v3Transactions: [
+                    ...(prev.token?.v3Transactions ?? []),
+                    ...(fetchMoreResult.token?.v3Transactions ?? []),
+                  ],
+                },
+              }
             },
-          }
-          loadingMoreV3.current = false
-          return mergedData
-        },
-      })
-      fetchMoreV2({
-        variables: {
-          cursor:
-            dataV2?.token?.v2Transactions?.[dataV2.token?.v2Transactions.length - 1]?.timestamp,
-        },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          if (!fetchMoreResult) {
-            loadingMoreV2.current = false
-            return prev
-          }
-          if (!loadingMoreV3.current && !loadingMoreV4.current) {
-            onComplete?.()
-          }
-          const mergedData = {
-            token: {
-              ...prev.token,
-              id: prev?.token?.id ?? '',
-              chain: prev?.token?.chain ?? Chain.Ethereum,
-              v2Transactions: [
-                ...(prev.token?.v2Transactions ?? []),
-                ...(fetchMoreResult.token?.v2Transactions ?? []),
-              ],
+          }),
+          protocolTransactionFetchMoreConfig<V2TokenTransactionsQuery, V2TokenTransactionsQuery>({
+            slot: loadingMoreV2,
+            transactions: dataV2?.token?.v2Transactions,
+            fetchMore: asApolloTransactionFetchMore<V2TokenTransactionsQuery, V2TokenTransactionsQuery>(
+              fetchMoreV2,
+            ),
+            buildVariables: (cursor) => ({ cursor }),
+            updateQuery: (prev, { fetchMoreResult }) => {
+              if (!fetchMoreResult) {
+                return prev
+              }
+              return {
+                token: {
+                  ...prev.token,
+                  id: prev?.token?.id ?? '',
+                  chain: prev?.token?.chain ?? Chain.Ethereum,
+                  v2Transactions: [
+                    ...(prev.token?.v2Transactions ?? []),
+                    ...(fetchMoreResult.token?.v2Transactions ?? []),
+                  ],
+                },
+              }
             },
-          }
-          loadingMoreV2.current = false
-          return mergedData
-        },
-      })
+          }),
+        ],
+        onComplete,
+      )
     },
     [
       dataV2?.token?.v2Transactions,
@@ -174,11 +183,12 @@ export function useTokenTransactions(
       fetchMoreV2,
       fetchMoreV3,
       fetchMoreV4,
+      isWindowVisible,
     ],
   )
 
   const filterTransaction = useCallback(
-    (tx: PoolTxFragment | undefined) => {
+    (tx: PoolTxFragment | undefined): tx is PoolTxFragment => {
       if (!tx) {
         return false
       }
@@ -194,12 +204,13 @@ export function useTokenTransactions(
 
   const transactions = useMemo(
     () =>
-      [
-        ...(dataV4?.token?.v4Transactions ?? []),
-        ...(dataV3?.token?.v3Transactions ?? []),
-        ...(dataV2?.token?.v2Transactions ?? []),
-      ]
-        .filter(filterTransaction)
+      dedupePoolTransactions(
+        [
+          ...(dataV4?.token?.v4Transactions ?? []),
+          ...(dataV3?.token?.v3Transactions ?? []),
+          ...(dataV2?.token?.v2Transactions ?? []),
+        ].filter(filterTransaction),
+      )
         .sort((a, b): number =>
           a?.timestamp && b?.timestamp ? b.timestamp - a.timestamp : a?.timestamp === null ? -1 : 1,
         )
@@ -222,11 +233,21 @@ export function useTokenTransactions(
   }>(() => {
     return {
       transactions: transactions.filter((tx): tx is PoolTransaction => tx !== undefined),
-      loading: loadingV4 || loadingV3 || loadingV2,
-      errorV2: errorV2 as unknown as ApolloError | undefined,
-      errorV3: errorV3 as unknown as ApolloError | undefined,
-      errorV4: errorV4 as unknown as ApolloError | undefined,
+      loading: loadingV4 || loadingV3 || loadingV2 || !isWindowVisible,
+      errorV2,
+      errorV3,
+      errorV4,
       loadMore,
     }
-  }, [transactions, loadingV4, loadingV3, loadingV2, loadMore, errorV2, errorV3, errorV4])
+  }, [
+    transactions,
+    loadingV4,
+    loadingV3,
+    loadingV2,
+    isWindowVisible,
+    loadMore,
+    errorV2,
+    errorV3,
+    errorV4,
+  ])
 }

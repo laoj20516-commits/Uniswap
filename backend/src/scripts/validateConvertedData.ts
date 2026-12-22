@@ -74,7 +74,7 @@ function compareAddresses(a: string, b: string): number {
 /**
  * Validate a single transaction
  */
-function validateTransaction(tx: ConvertedTransaction, index: number): {
+function validateTransaction(tx: ConvertedTransaction, _index: number): {
   valid: boolean
   errors: string[]
   warnings: string[]

@@ -41,19 +41,29 @@ export function resolveDevelopmentFinalBaseUrlForClient(
       const finalBaseURL = getGatewayDevProxyApiBasePath(baseUrl)
       if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
         const parsed = new URL(baseUrl)
-        getLogger().info('createApiClient', 'resolveDevelopmentFinalBaseUrlForClient', 'Gateway → local /api/{service}', {
-          originalBaseUrl: baseUrl,
-          hostname: parsed.hostname,
-          finalBaseURL,
-        })
+        getLogger().info(
+          'createApiClient',
+          'resolveDevelopmentFinalBaseUrlForClient',
+          'Gateway → local /api/{service}',
+          {
+            originalBaseUrl: baseUrl,
+            hostname: parsed.hostname,
+            finalBaseURL,
+          },
+        )
       }
       return finalBaseURL
     } catch (error) {
       if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
-        getLogger().warn('createApiClient', 'resolveDevelopmentFinalBaseUrlForClient', 'Failed to parse URL for conversion', {
-          baseUrl,
-          error,
-        })
+        getLogger().warn(
+          'createApiClient',
+          'resolveDevelopmentFinalBaseUrlForClient',
+          'Failed to parse URL for conversion',
+          {
+            baseUrl,
+            error,
+          },
+        )
       }
       return baseUrl
     }
@@ -81,36 +91,54 @@ export function applyDevelopmentTradingProxyBaseUrl(
   ) {
     const oldBaseURL = config.baseURL
     config.baseURL = '/api/trading'
-    getLogger().warn('createApiClient', 'applyDevelopmentTradingProxyBaseUrl', '生产环境 URL 已强制转换为本地代理', {
-      oldBaseURL,
-      newBaseURL: config.baseURL,
-      originalUrl: config.url,
-    })
+    getLogger().warn(
+      'createApiClient',
+      'applyDevelopmentTradingProxyBaseUrl',
+      '生产环境 URL 已强制转换为本地代理',
+      {
+        oldBaseURL,
+        newBaseURL: config.baseURL,
+        originalUrl: config.url,
+      },
+    )
   } else if (config.baseURL === '/trading' || config.baseURL.startsWith('/trading/')) {
     const oldBaseURL = config.baseURL
     config.baseURL = config.baseURL.replace(/^\/trading/, '/api/trading')
-    getLogger().warn('createApiClient', 'applyDevelopmentTradingProxyBaseUrl', 'baseURL 缺少 /api 前缀，已自动修正', {
-      oldBaseURL,
-      newBaseURL: config.baseURL,
-      originalUrl: config.url,
-    })
+    getLogger().warn(
+      'createApiClient',
+      'applyDevelopmentTradingProxyBaseUrl',
+      'baseURL 缺少 /api 前缀，已自动修正',
+      {
+        oldBaseURL,
+        newBaseURL: config.baseURL,
+        originalUrl: config.url,
+      },
+    )
   } else if (!config.baseURL.includes('/api/trading') && !config.baseURL.startsWith('http')) {
     const oldBaseURL = config.baseURL
     config.baseURL = '/api/trading'
-    getLogger().warn('createApiClient', 'applyDevelopmentTradingProxyBaseUrl', 'baseURL 已强制修正为 /api/trading', {
-      oldBaseURL,
-      newBaseURL: config.baseURL,
-      originalUrl: config.url,
-    })
+    getLogger().warn(
+      'createApiClient',
+      'applyDevelopmentTradingProxyBaseUrl',
+      'baseURL 已强制修正为 /api/trading',
+      {
+        oldBaseURL,
+        newBaseURL: config.baseURL,
+        originalUrl: config.url,
+      },
+    )
   }
 
   if (config.baseURL !== '/api/trading' && !config.baseURL.startsWith('http')) {
     const oldBaseURL = config.baseURL
     config.baseURL = '/api/trading'
-    getLogger().error(new Error('createApiClient: trading baseURL still incorrect after normalization'), {
-      tags: { file: 'createApiClient.helpers', function: 'applyDevelopmentTradingProxyBaseUrl' },
-      extra: { oldBaseURL, newBaseURL: config.baseURL, originalUrl: config.url },
-    })
+    getLogger().error(
+      new Error('createApiClient: trading baseURL still incorrect after normalization'),
+      {
+        tags: { file: 'createApiClient.helpers', function: 'applyDevelopmentTradingProxyBaseUrl' },
+        extra: { oldBaseURL, newBaseURL: config.baseURL, originalUrl: config.url },
+      },
+    )
   }
 }
 
@@ -130,8 +158,8 @@ export function logDevelopmentCreateApiClientUrlConfig(
   const logName = flags.isTradingApiUrl
     ? '[createApiClient] Trading API URL configuration'
     : flags.isUniswapApi && !flags.isTradingApiUrl
-      ? '[createApiClient] Uniswap API URL configuration (unitags/scantastic/etc)'
-      : '[createApiClient] API URL configuration'
+    ? '[createApiClient] Uniswap API URL configuration (unitags/scantastic/etc)'
+    : '[createApiClient] API URL configuration'
 
   getLogger().info('createApiClient', 'logDevelopmentCreateApiClientUrlConfig', logName, {
     originalBaseUrl: baseUrl,

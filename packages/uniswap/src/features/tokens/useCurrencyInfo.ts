@@ -1,9 +1,16 @@
 import { useMemo } from 'react'
 import { getCommonBase } from 'uniswap/src/constants/routing'
-import { useTokenQuery, useTokensQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  useTokenQuery,
+  useTokensQuery,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { currencyIdToContractInput, gqlTokenToCurrencyInfo } from 'uniswap/src/features/dataApi/utils'
+import {
+  currencyIdToContractInput,
+  gqlTokenToCurrencyInfo,
+} from 'uniswap/src/features/dataApi/utils'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 import {
   buildNativeCurrencyId,
   buildWrappedNativeCurrencyId,
@@ -41,9 +48,9 @@ export function useCurrencyInfo(
       if (commonBase) {
         // Creating new object to avoid error "Cannot assign to read only property"
         const copyCommonBase = { ...commonBase }
-        const logoUrl =
-          data?.token?.project?.logo?.url ?? copyCommonBase.logoUrl ?? null
-        copyCommonBase.logoUrl = logoUrl ?? undefined
+        const apiLogoUrl = normalizeTokenLogoUrl(data?.token?.project?.logo?.url)
+        const baseLogoUrl = normalizeTokenLogoUrl(copyCommonBase.logoUrl)
+        copyCommonBase.logoUrl = apiLogoUrl ?? baseLogoUrl ?? undefined
         copyCommonBase.currencyId = _currencyId
         return copyCommonBase
       }
@@ -57,7 +64,7 @@ export function useCurrencyInfos(
   _currencyIds: string[],
   options?: { refetch?: boolean; skip?: boolean },
 ): Maybe<CurrencyInfo>[] {
-  const { data } = useTokensQuery({
+  const { data, loading } = useTokensQuery({
     variables: {
       contracts: _currencyIds.map(currencyIdToContractInput),
     },
@@ -66,8 +73,24 @@ export function useCurrencyInfos(
   })
 
   return useMemo(() => {
-    return data?.tokens?.map((token) => token && gqlTokenToCurrencyInfo(token)) ?? []
-  }, [data])
+    if (options?.skip || !_currencyIds.length) {
+      return []
+    }
+
+    if (loading || !data?.tokens) {
+      return _currencyIds.map(() => undefined)
+    }
+
+    const currencyInfoById = new Map<string, CurrencyInfo>()
+    for (const token of data.tokens) {
+      const currencyInfo = token && gqlTokenToCurrencyInfo(token)
+      if (currencyInfo) {
+        currencyInfoById.set(currencyInfo.currencyId.toLowerCase(), currencyInfo)
+      }
+    }
+
+    return _currencyIds.map((currencyId) => currencyInfoById.get(currencyId.toLowerCase()))
+  }, [_currencyIds, data?.tokens, loading, options?.skip])
 }
 
 export function useNativeCurrencyInfo(chainId: UniverseChainId): Maybe<CurrencyInfo> {

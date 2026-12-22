@@ -17,6 +17,7 @@
  */
 
 const { spawn } = require('child_process')
+const { resolveBareNodeCommand } = require('./resolve-node-package-script.cjs')
 
 const argv = process.argv.slice(2)
 const sep = argv.indexOf('--')
@@ -33,14 +34,29 @@ function mergeNodeOptions(extra) {
   return `${existing} ${add}`.trim()
 }
 
-if (sep === -1) {
-  if (argv.length === 0) {
-    process.stderr.write(
-      'run-with-merged-node-options: missing command.\nUsage: node scripts/run-with-merged-node-options.cjs "<extra NODE_OPTIONS>" -- <command> [args...]\n',
-    )
-    process.exit(1)
+/**
+ * Windows: bare `craco` / `jest` in PATH often fails under spawn; resolve to `node script.js`.
+ * @param {string[]} cmd
+ * @returns {{ command: string, args: string[], useShell: boolean }}
+ */
+function prepareSpawnCommand(cmd) {
+  if (cmd.length === 0) {
+    return { command: '', args: [], useShell: true }
   }
-  const child = spawn(argv[0], argv.slice(1), { stdio: 'inherit', shell: true, env: process.env })
+  const resolved = resolveBareNodeCommand(cmd[0], process.cwd())
+  if (resolved.resolved) {
+    return {
+      command: resolved.command,
+      args: [...resolved.args, ...cmd.slice(1)],
+      useShell: false,
+    }
+  }
+  return { command: cmd[0], args: cmd.slice(1), useShell: true }
+}
+
+function spawnPrepared(cmd, env) {
+  const { command, args, useShell } = prepareSpawnCommand(cmd)
+  const child = spawn(command, args, { stdio: 'inherit', shell: useShell, env })
   child.on('exit', (code, signal) => {
     if (signal) {
       process.exit(1)
@@ -51,6 +67,18 @@ if (sep === -1) {
     process.stderr.write(`${err.message}\n`)
     process.exit(1)
   })
+  return child
+}
+
+if (sep === -1) {
+  if (argv.length === 0) {
+    process.stderr.write(
+      'run-with-merged-node-options: missing command.\nUsage: node scripts/run-with-merged-node-options.cjs "<extra NODE_OPTIONS>" -- <command> [args...]\n',
+    )
+    process.exit(1)
+  }
+  const child = spawnPrepared(argv, process.env)
+  void child
 } else {
   const mergeParts = argv.slice(0, sep)
   const cmd = argv.slice(sep + 1)
@@ -67,15 +95,6 @@ if (sep === -1) {
   } else {
     delete env.NODE_OPTIONS
   }
-  const child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', shell: true, env })
-  child.on('exit', (code, signal) => {
-    if (signal) {
-      process.exit(1)
-    }
-    process.exit(code === null || code === undefined ? 0 : code)
-  })
-  child.on('error', (err) => {
-    process.stderr.write(`${err.message}\n`)
-    process.exit(1)
-  })
+  const child = spawnPrepared(cmd, env)
+  void child
 }

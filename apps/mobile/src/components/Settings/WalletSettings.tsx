@@ -6,7 +6,6 @@ import { RotatableChevron } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
-import { Address } from 'viem'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { ExpandoRow } from 'wallet/src/components/ExpandoRow/ExpandoRow'
 import { useAccountsList, useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
@@ -55,7 +54,12 @@ export function WalletSettings(): JSX.Element {
             size={iconSizes.icon40}
             variant="body1"
           />
-          <RotatableChevron color="$neutral3" direction="end" height={iconSizes.icon24} width={iconSizes.icon24} />
+          <RotatableChevron
+            color="$neutral3"
+            direction="end"
+            height={iconSizes.icon24}
+            width={iconSizes.icon24}
+          />
         </Flex>
       </TouchableArea>
     )
@@ -69,7 +73,9 @@ export function WalletSettings(): JSX.Element {
 
           <ExpandoRow
             isExpanded={showAll}
-            label={t('settings.section.wallet.hidden.row.title', { numHidden: allAccounts.length - 1 })}
+            label={t('settings.section.wallet.hidden.row.title', {
+              numHidden: allAccounts.length - 1,
+            })}
             mx="$spacing16"
             onPress={(): void => toggleViewAll()}
           />

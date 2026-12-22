@@ -87,7 +87,13 @@ export function DeleteUnitagModal({
   return (
     <Modal isDismissible name={ModalName.UnitagsDelete} onClose={onClose}>
       {isExtension && <ModalBackButton onBack={onClose} />}
-      <Flex centered gap="$spacing12" pb="$spacing12" pt={isExtension ? '$spacing24' : '$spacing12'} px="$spacing24">
+      <Flex
+        centered
+        gap="$spacing12"
+        pb="$spacing12"
+        pt={isExtension ? '$spacing24' : '$spacing12'}
+        px="$spacing24"
+      >
         <Flex
           centered
           backgroundColor="$statusCritical2"

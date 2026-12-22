@@ -16,9 +16,9 @@ export function usePostTextElementPositionProps(): {
   postTextElementPositionProps?: ElementPositionProps
   onTextLayout: (event: NativeSyntheticEvent<TextLayoutEventData>) => void
 } {
-  const [postTextElementPositionProps, setPostTextElementPositionProps] = useState<ElementPositionProps | undefined>(
-    undefined,
-  )
+  const [postTextElementPositionProps, setPostTextElementPositionProps] = useState<
+    ElementPositionProps | undefined
+  >(undefined)
 
   const onTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>): void => {
     const { lines } = event.nativeEvent

@@ -10,14 +10,22 @@ import {
 import { BlurView } from 'expo-blur'
 import React, { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackHandler, StyleProp, StyleSheet, ViewStyle } from 'react-native'
-import Animated, { Extrapolate, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import Animated, {
+  Extrapolate,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated'
 import { Flex, useIsDarkMode, useMedia, useSporeColors } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { borderRadii, spacing, zIndexes } from 'ui/src/theme'
 import { BottomSheetContextProvider } from 'uniswap/src/components/modals/BottomSheetContext'
 import { HandleBar } from 'uniswap/src/components/modals/HandleBar'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
-import { BSM_ANIMATION_CONFIGS, IS_SHEET_READY_DELAY } from 'uniswap/src/components/modals/modalConstants'
+import {
+  BSM_ANIMATION_CONFIGS,
+  IS_SHEET_READY_DELAY,
+} from 'uniswap/src/components/modals/modalConstants'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { useKeyboardLayout } from 'uniswap/src/utils/useKeyboardLayout'
@@ -133,13 +141,18 @@ function BottomSheetModalContents({
 
   const animatedPosition = providedAnimatedPosition ?? internalAnimatedPosition
 
-  const backgroundColorValue = blurredBackground ? colors.transparent?.val : backgroundColor ?? colors.surface1?.val
+  const backgroundColorValue = blurredBackground
+    ? colors.transparent?.val
+    : backgroundColor ?? colors.surface1?.val
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
         {...props}
-        style={[props.style, { zIndex: fullScreen ? undefined : zIndex ? zIndex - 1 : zIndexes.modalBackdrop }]}
+        style={[
+          props.style,
+          { zIndex: fullScreen ? undefined : zIndex ? zIndex - 1 : zIndexes.modalBackdrop },
+        ]}
         appearsOnIndex={BACKDROP_APPEARS_ON_INDEX}
         disappearsOnIndex={DISAPPEARS_ON_INDEX}
         opacity={hideScrim ? 0 : blurredBackground ? 0.2 : 0.4}
@@ -186,7 +199,11 @@ function BottomSheetModalContents({
     () => (
       <Animated.View style={[blurViewStyle.base, animatedBorderRadius]}>
         {isIOS ? (
-          <BlurView intensity={90} style={blurViewStyle.base} tint={isDarkMode ? 'dark' : 'light'} />
+          <BlurView
+            intensity={90}
+            style={blurViewStyle.base}
+            tint={isDarkMode ? 'dark' : 'light'}
+          />
         ) : (
           <Flex fill backgroundColor="$surface2" />
         )}
@@ -237,7 +254,9 @@ function BottomSheetModalContents({
 
   const bottomSheetViewStyles: StyleProp<ViewStyle> = [{ backgroundColor: backgroundColorValue }]
 
-  const handleBarHeight = hideHandlebar ? 0 : spacing.spacing12 + spacing.spacing16 + spacing.spacing4
+  const handleBarHeight = hideHandlebar
+    ? 0
+    : spacing.spacing12 + spacing.spacing16 + spacing.spacing4
   let fullContentHeight = dimensions.fullHeight - insets.top - handleBarHeight
 
   if (renderBehindTopInset) {
@@ -354,7 +373,9 @@ export function BottomSheetDetachedModal({
       onDismiss={onClose}
     >
       <Trace logImpression modal={name} properties={analyticsProperties}>
-        <BottomSheetView style={fullScreen ? { height: fullContentHeight } : undefined}>{children}</BottomSheetView>
+        <BottomSheetView style={fullScreen ? { height: fullContentHeight } : undefined}>
+          {children}
+        </BottomSheetView>
       </Trace>
     </BaseModal>
   )
@@ -380,6 +401,8 @@ const blurViewStyle = StyleSheet.create({
   },
 })
 
-export function BottomSheetTextInput(props: ComponentProps<typeof GorhomBottomSheetTextInput>): JSX.Element {
+export function BottomSheetTextInput(
+  props: ComponentProps<typeof GorhomBottomSheetTextInput>,
+): JSX.Element {
   return <GorhomBottomSheetTextInput {...props} />
 }

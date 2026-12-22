@@ -32,9 +32,8 @@ const DEST_REL = [
   'packages/permit2-sdk/permit2/lib/forge-std',
   'packages/v4-periphery/lib/permit2/lib/forge-std',
   'packages/v4-periphery/lib/v4-core/lib/forge-std',
-  'packages/permit2/lib/forge-gas-snapshot/lib/forge-std',
-  'packages/permit2-sdk/permit2/lib/forge-gas-snapshot/lib/forge-std',
-  'packages/v4-periphery/lib/permit2/lib/forge-gas-snapshot/lib/forge-std',
+  // Nested under forge-gas-snapshot duplicates root forge-std and breaks forge build
+  // (StdCheats diamond / Identifier already declared). Use remapping to root instead.
   'packages/universal-router/lib/forge-std',
 ]
 

@@ -353,7 +353,9 @@ describe(parseReceiveTransaction, () => {
     })
   })
   it('Receive: parse spam ERC20 receive', () => {
-    expect(parseReceiveTransaction({ ...MOCK_ERC20_RECEIVE_SPAM } as TransactionListQueryResponse)!).toEqual({
+    expect(
+      parseReceiveTransaction({ ...MOCK_ERC20_RECEIVE_SPAM } as TransactionListQueryResponse)!,
+    ).toEqual({
       type: TransactionType.Receive,
       assetType: 'currency',
       tokenAddress: ERC20_ASSET_ADDRESS,

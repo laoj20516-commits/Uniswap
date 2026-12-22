@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { normalizeChainIdForRest } from '../constants/enabledChains.js'
 
 const GENERATED_FIXTURE_RELATIVE_PATH = path.join(
@@ -26,21 +27,40 @@ const APPS_WEB_PUBLIC_FIXTURE_RELATIVE_PATH = path.join(
 
 let fixtureDirCache: string | null = null
 let fixtureIndexCache: Set<string> | null = null
+let fixtureIndexCacheDir: string | null = null
+/** Parsed fixture JSON by basename — ExploreStats.chain1.json is ~24MB; re-parse dominated diary latency. */
+const parsedFixtureByBasename = new Map<string, unknown>()
+/** Ready-to-send JSON strings (ExploreStats with official topTokens stripped). */
+const wireJsonByCacheKey = new Map<string, string>()
+/** Pre-gzipped wire bodies — ExploreStats ~24MB JSON compresses ~10× for localhost first hit. */
+const wireGzipByCacheKey = new Map<string, Buffer>()
 
-function resolveFixtureDir(): string | null {
-  if (fixtureDirCache) {
-    return fixtureDirCache
+/** Test-only: clear module caches when CONNECT_RPC_FIXTURE_DIR changes between cases. */
+export function resetConnectRpcFixtureCachesForTests(): void {
+  fixtureDirCache = null
+  fixtureIndexCache = null
+  fixtureIndexCacheDir = null
+  parsedFixtureByBasename.clear()
+  wireJsonByCacheKey.clear()
+  wireGzipByCacheKey.clear()
+}
+
+function fixtureDirIndexCount(fixtureDir: string): number {
+  const indexPath = path.join(fixtureDir, '_fixture-index.json')
+  if (!fs.existsSync(indexPath)) {
+    return 0
   }
-  const explicitDir = (process.env.CONNECT_RPC_FIXTURE_DIR || '').trim()
-  if (explicitDir) {
-    const explicitCandidate = path.resolve(process.cwd(), explicitDir)
-    if (fs.existsSync(explicitCandidate)) {
-      fixtureDirCache = explicitCandidate
-      return explicitCandidate
-    }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as { files?: string[] }
+    return Array.isArray(parsed.files) ? parsed.files.length : 0
+  } catch {
+    return 0
   }
-  const candidates = [
-    // 1) Backend static fixture mirror (requested path): backend/public/web/connect-rest-fixtures
+}
+
+function resolveFixtureDirCandidates(): string[] {
+  return [
+    // 1) Backend static fixture mirror: backend/public/web/connect-rest-fixtures
     path.resolve(process.cwd(), BACKEND_PUBLIC_FIXTURE_RELATIVE_PATH),
     path.resolve(process.cwd(), '..', BACKEND_PUBLIC_FIXTURE_RELATIVE_PATH),
     // 2) Frontend static fixture mirror: apps/web/public/connect-rest-fixtures
@@ -50,27 +70,52 @@ function resolveFixtureDir(): string | null {
     path.resolve(process.cwd(), GENERATED_FIXTURE_RELATIVE_PATH),
     path.resolve(process.cwd(), '..', GENERATED_FIXTURE_RELATIVE_PATH),
   ]
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      fixtureDirCache = candidate
-      return candidate
+}
+
+function resolveFixtureDir(): string | null {
+  const explicitDir = (process.env.CONNECT_RPC_FIXTURE_DIR || '').trim()
+  if (explicitDir) {
+    const explicitCandidate = path.isAbsolute(explicitDir)
+      ? explicitDir
+      : path.resolve(process.cwd(), explicitDir)
+    if (fs.existsSync(explicitCandidate)) {
+      fixtureDirCache = explicitCandidate
+      return explicitCandidate
     }
   }
-  return null
+  if (fixtureDirCache) {
+    return fixtureDirCache
+  }
+  let bestCandidate: string | null = null
+  let bestIndexCount = -1
+  for (const candidate of resolveFixtureDirCandidates()) {
+    if (!fs.existsSync(candidate)) {
+      continue
+    }
+    const indexCount = fixtureDirIndexCount(candidate)
+    if (indexCount > bestIndexCount) {
+      bestIndexCount = indexCount
+      bestCandidate = candidate
+    }
+  }
+  fixtureDirCache = bestCandidate
+  return bestCandidate
 }
 
 function loadFixtureIndex(): Set<string> {
-  if (fixtureIndexCache) {
+  const fixtureDir = resolveFixtureDir()
+  if (fixtureIndexCache && fixtureIndexCacheDir === fixtureDir) {
     return fixtureIndexCache
   }
-  const fixtureDir = resolveFixtureDir()
   if (!fixtureDir) {
     fixtureIndexCache = new Set()
+    fixtureIndexCacheDir = null
     return fixtureIndexCache
   }
   const indexPath = path.join(fixtureDir, '_fixture-index.json')
   if (!fs.existsSync(indexPath)) {
     fixtureIndexCache = new Set()
+    fixtureIndexCacheDir = fixtureDir
     return fixtureIndexCache
   }
   try {
@@ -79,10 +124,15 @@ function loadFixtureIndex(): Set<string> {
   } catch {
     fixtureIndexCache = new Set()
   }
+  fixtureIndexCacheDir = fixtureDir
   return fixtureIndexCache
 }
 
 function readFixtureJsonByBasename<T>(basename: string): T | null {
+  const cached = parsedFixtureByBasename.get(basename)
+  if (cached !== undefined) {
+    return cached as T
+  }
   const fixtureDir = resolveFixtureDir()
   if (!fixtureDir) {
     return null
@@ -96,7 +146,89 @@ function readFixtureJsonByBasename<T>(basename: string): T | null {
     return null
   }
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as T
+    parsedFixtureByBasename.set(basename, parsed)
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function unwrapFixtureData(fixture: unknown): unknown {
+  if (fixture && typeof fixture === 'object' && 'data' in (fixture as Record<string, unknown>)) {
+    const data = (fixture as Record<string, unknown>).data
+    if (data !== undefined) {
+      return data
+    }
+  }
+  return fixture
+}
+
+/**
+ * Wire JSON for ConnectRPC HTTP responses. Cached after first build so ExploreStats
+ * (~24MB) is not re-parsed / re-stringified on every Playwright leaderboard load.
+ */
+export function readChainScopedFixtureWireJson(
+  method: 'ExploreStats' | 'ProtocolStats' | 'TokenRankings',
+  chainId: unknown,
+): string | null {
+  if (!canUseFixtureMethod(method)) {
+    return null
+  }
+  const basename = `${method}.${chainIdToFixtureKey(chainId)}.json`
+  const cacheKey = basename
+  const cached = wireJsonByCacheKey.get(cacheKey)
+  if (cached !== undefined) {
+    return cached
+  }
+  const fixture = readFixtureJsonByBasename<unknown>(basename)
+  if (fixture == null) {
+    return null
+  }
+  const data = unwrapFixtureData(fixture)
+  let payload: unknown = data
+  if (method === 'ExploreStats' && data && typeof data === 'object' && !Array.isArray(data)) {
+    const root = data as Record<string, unknown>
+    const stats = root.stats
+    if (stats && typeof stats === 'object' && !Array.isArray(stats)) {
+      // Official ExploreStats route does not expose topTokens — strip once for the wire cache.
+      const { topTokens: _topTokens, ...statsRest } = stats as Record<string, unknown>
+      payload = { ...root, stats: statsRest }
+    }
+  }
+  try {
+    const wire = JSON.stringify(payload)
+    wireJsonByCacheKey.set(cacheKey, wire)
+    return wire
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Pre-gzipped wire for ConnectRPC HTTP when the client sends Accept-Encoding: gzip.
+ * Built once at warmup / first read so ExploreStats first-hit is not CPU+transfer bound on ~24MB.
+ */
+export function readChainScopedFixtureWireGzip(
+  method: 'ExploreStats' | 'ProtocolStats' | 'TokenRankings',
+  chainId: unknown,
+): Buffer | null {
+  if (!canUseFixtureMethod(method)) {
+    return null
+  }
+  const cacheKey = `${method}.${chainIdToFixtureKey(chainId)}.json`
+  const cached = wireGzipByCacheKey.get(cacheKey)
+  if (cached) {
+    return cached
+  }
+  const wire = readChainScopedFixtureWireJson(method, chainId)
+  if (!wire) {
+    return null
+  }
+  try {
+    const gzipped = gzipSync(Buffer.from(wire, 'utf8'), { level: 6 })
+    wireGzipByCacheKey.set(cacheKey, gzipped)
+    return gzipped
   } catch {
     return null
   }
@@ -121,6 +253,21 @@ export function canUseGeneratedConnectRpcFixtures(): boolean {
   )
 }
 
+export function canUseGeneratedExploreConnectRpcFixtures(): boolean {
+  return (
+    canUseGeneratedConnectRpcFixtures() ||
+    process.env.CONNECT_RPC_USE_GENERATED_FIXTURES_EXPLORE === '1' ||
+    process.env.CONNECT_RPC_USE_GENERATED_FIXTURES_EXPLORE === 'true'
+  )
+}
+
+function canUseFixtureMethod(method: 'ExploreStats' | 'ProtocolStats' | 'TokenRankings'): boolean {
+  if (method === 'ExploreStats') {
+    return canUseGeneratedExploreConnectRpcFixtures()
+  }
+  return canUseGeneratedConnectRpcFixtures()
+}
+
 export function getConnectRpcFixtureRuntimeInfo(): {
   enabled: boolean
   fixtureDir: string | null
@@ -139,7 +286,7 @@ export function readChainScopedFixture<T>(
   method: 'ExploreStats' | 'ProtocolStats' | 'TokenRankings',
   chainId: unknown
 ): T | null {
-  if (!canUseGeneratedConnectRpcFixtures()) {
+  if (!canUseFixtureMethod(method)) {
     return null
   }
   const basename = `${method}.${chainIdToFixtureKey(chainId)}.json`

@@ -1,4 +1,4 @@
-import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
+﻿import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import JSBI from 'jsbi'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/configs'
@@ -81,7 +81,7 @@ function useGetMinAmount(chainId?: UniverseChainId, txType?: TransactionType): J
       return MIN_AVALANCHE_FOR_GAS
     case UniverseChainId.Celo:
       return MIN_CELO_FOR_GAS
-    case UniverseChainId.MonadTestnet:
+    case UniverseChainId.Monad:
       return MIN_MON_FOR_GAS
     case UniverseChainId.ArbitrumOne:
     case UniverseChainId.Optimism:
@@ -122,7 +122,9 @@ export function useMinPolygonForGas(txType?: TransactionType): JSBI {
 
 export function useMinAvalancheForGas(txType?: TransactionType): JSBI {
   return useCalculateMinForGas(
-    isSend(txType) ? SwapConfigKey.AvalancheSendMinGasAmount : SwapConfigKey.AvalancheSwapMinGasAmount,
+    isSend(txType)
+      ? SwapConfigKey.AvalancheSendMinGasAmount
+      : SwapConfigKey.AvalancheSwapMinGasAmount,
     isSend(txType) ? 200 : 25, // .02 and .0025 AVAX
   )
 }
@@ -142,13 +144,19 @@ export function useMinMonForGas(txType?: TransactionType): JSBI {
 }
 export function useMinGenericL2ForGas(txType?: TransactionType): JSBI {
   return useCalculateMinForGas(
-    isSend(txType) ? SwapConfigKey.GenericL2SendMinGasAmount : SwapConfigKey.GenericL2SwapMinGasAmount,
+    isSend(txType)
+      ? SwapConfigKey.GenericL2SendMinGasAmount
+      : SwapConfigKey.GenericL2SwapMinGasAmount,
     isSend(txType) ? 8 : 1, // .0008 and .0001 ETH
   )
 }
 
 export function useLowBalanceWarningGasPercentage(): number {
-  return useDynamicConfigValue(DynamicConfigs.Swap, SwapConfigKey.LowBalanceWarningGasPercentage, 100)
+  return useDynamicConfigValue(
+    DynamicConfigs.Swap,
+    SwapConfigKey.LowBalanceWarningGasPercentage,
+    100,
+  )
 }
 
 export function useCalculateMinForGas(amount: SwapConfigKey, defaultAmount: number): JSBI {

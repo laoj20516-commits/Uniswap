@@ -13,6 +13,7 @@ import { iconSizes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { FORCountry } from 'uniswap/src/features/fiatOnRamp/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { bubbleToTop } from 'utilities/src/primitives/array'
 
 const ROW_ITEM_SIZE = 56
@@ -92,8 +93,8 @@ export function CountryListModal({
             />
             <SearchInput
               type="text"
-              id="for-country-search-input"
-              data-testid="for-country-search-input"
+              id={TestID.ForCountrySearchInput}
+              data-testid={TestID.ForCountrySearchInput}
               placeholder={t`swap.buy.countryModal.placeholder`}
               autoComplete="off"
               value={searchQuery}
@@ -104,7 +105,7 @@ export function CountryListModal({
         <Flex grow>
           <AutoSizer disableWidth>
             {({ height }: { height: number }) => (
-              <Flex data-testid="country-list-wrapper">
+              <Flex data-testid={TestID.CountryListWrapper}>
                 <FixedSizeList
                   height={height}
                   ref={fixedList as any}

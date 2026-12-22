@@ -3,7 +3,7 @@ import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { Pair } from '@laotl5342/v2-sdk'
 import { ReactComponent as DropDown } from 'assets/images/dropdown.svg'
 import { FiatValue } from 'components/CurrencyInputPanel/FiatValue'
-import { formatCurrencySymbol } from 'components/CurrencyInputPanel/utils'
+import { currencySelectorTestId, formatCurrencySymbol } from 'components/CurrencyInputPanel/utils'
 import { LoadingOpacityContainer } from 'components/Loader/styled'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
 import { DoubleCurrencyLogo } from 'components/Logo/DoubleLogo'
@@ -15,7 +15,7 @@ import { PrefetchBalancesWrapper } from 'graphql/data/apollo/AdaptiveTokenBalanc
 import { useAccount } from 'hooks/useAccount'
 import styled, { useTheme } from 'lib/styled-components'
 import ms from 'ms'
-import { ReactNode, forwardRef, useCallback, useEffect, useState } from 'react'
+import { ReactNode, forwardRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Lock } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { useCurrencyBalance } from 'state/connection/hooks'
@@ -206,6 +206,8 @@ interface SwapCurrencyInputPanelProps {
   fiatValue?: { data?: number; isLoading: boolean }
   priceImpact?: Percent
   id: string
+  sectionId?: string
+  currencyAmount?: CurrencyAmount<Currency>
   renderBalance?: (amount: CurrencyAmount<Currency>) => ReactNode
   locked?: boolean
   loading?: boolean
@@ -229,6 +231,8 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
       currency,
       otherCurrency,
       id,
+      sectionId,
+      currencyAmount,
       renderBalance,
       fiatValue,
       priceImpact,
@@ -248,9 +252,11 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
   ) => {
     const [modalOpen, setModalOpen] = useState(false)
     const account = useAccount()
+    const isWalletConnected = Boolean(account.isConnected && account.address)
     const { chainId, isUserSelectedToken } = useMultichainContext()
     const chainAllowed = useIsSupportedChainId(chainId)
-    const selectedCurrencyBalance = useCurrencyBalance(account.address, currency ?? undefined)
+    const balanceCurrency = pair ? pair.liquidityToken : currency ?? undefined
+    const selectedCurrencyBalance = useCurrencyBalance(account.address, balanceCurrency)
     const theme = useTheme()
     const { formatCurrencyAmount } = useFormatter()
     const { t } = useTranslation()
@@ -260,16 +266,35 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
     }, [setModalOpen])
 
     const [tooltipVisible, setTooltipVisible] = useState(false)
+    const tooltipHideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    const clearTooltipHideTimeout = useCallback(() => {
+      if (tooltipHideTimeoutRef.current != null) {
+        clearTimeout(tooltipHideTimeoutRef.current)
+        tooltipHideTimeoutRef.current = null
+      }
+    }, [])
+
+    useEffect(() => () => clearTooltipHideTimeout(), [clearTooltipHideTimeout])
+
     const handleDisabledNumericalInputClick = useCallback(() => {
       if (numericalInputSettings?.disabled && !tooltipVisible) {
         setTooltipVisible(true)
-        setTimeout(() => setTooltipVisible(false), ms('4s')) // reset shake animation state after 4s
+        clearTooltipHideTimeout()
+        // Hide after 4s; must clear on unmount / currency change so teardown never runs setState.
+        tooltipHideTimeoutRef.current = setTimeout(() => {
+          tooltipHideTimeoutRef.current = null
+          setTooltipVisible(false)
+        }, ms('4s'))
         numericalInputSettings.onDisabledClick?.()
       }
-    }, [tooltipVisible, numericalInputSettings])
+    }, [tooltipVisible, numericalInputSettings, clearTooltipHideTimeout])
 
     // reset tooltip state when currency changes
-    useEffect(() => setTooltipVisible(false), [currency])
+    useEffect(() => {
+      clearTooltipHideTimeout()
+      setTooltipVisible(false)
+    }, [currency, clearTooltipHideTimeout])
 
     const showCurrencyLoadingSpinner =
       initialCurrencyLoading &&
@@ -279,8 +304,15 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
 
     const isInputDisabled = Boolean(!chainAllowed || disabled || numericalInputSettings?.disabled)
 
+    const showFiatRow = Boolean(
+      !hideInput &&
+        !hideBalance &&
+        (fiatValue !== undefined ||
+          (currencyAmount !== undefined && currencyAmount.greaterThan(0))),
+    )
+
     return (
-      <InputPanel id={id} hideInput={hideInput} {...rest}>
+      <InputPanel data-testid={sectionId ?? id} hideInput={hideInput} {...rest}>
         {locked && (
           <FixedContainer>
             <AutoColumn gap="sm" justify="center">
@@ -306,6 +338,8 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                   disabled={isInputDisabled}
                   $loading={loading}
                   id={id}
+                  name={id}
+                  testId={id}
                   ref={ref}
                   maxDecimals={currency?.decimals}
                   style={{ width: '100%' }}
@@ -325,7 +359,7 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                   visible={currency !== undefined}
                   selected={!!currency}
                   hideInput={hideInput}
-                  data-testid={`currency-${currency?.chainId}-${currency?.symbol}`}
+                  data-testid={currencySelectorTestId(pair, currency)}
                   className="open-currency-select-button"
                   onClick={() => {
                     if (onCurrencySelect) {
@@ -384,19 +418,18 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
               </MouseoverTooltip>
             </PrefetchBalancesWrapper>
           </InputRow>
-          {Boolean(!hideInput && !hideBalance) && (
+          {showFiatRow && (
             <FiatRow>
               <Flex row width="100%" alignItems="center" justifyContent="space-between">
                 <LoadingOpacityContainer $loading={loading}>
-                  {fiatValue && (
-                    <FiatValue
-                      fiatValue={fiatValue}
-                      priceImpact={priceImpact}
-                      testId={`fiat-value-${id}`}
-                    />
-                  )}
+                  <FiatValue
+                    fiatValue={fiatValue ?? { data: undefined, isLoading: false }}
+                    priceImpact={priceImpact}
+                    currencyAmount={currencyAmount}
+                    testId={`fiat-value-${id}`}
+                  />
                 </LoadingOpacityContainer>
-                {account && !initialCurrencyLoading ? (
+                {isWalletConnected && !initialCurrencyLoading ? (
                   <Flex row position="relative" width="fit-content" alignItems="center" height={16}>
                     <ThemedText.DeprecatedBody
                       data-testid="balance-text"

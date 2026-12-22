@@ -10,7 +10,12 @@ export const ENSElement = (): JSX.Element => {
       p="$spacing12"
       transform={[{ rotateZ: '8deg' }]}
     >
-      <Image height={imageSizes.image24} resizeMode="contain" source={ENS_LOGO} width={imageSizes.image24} />
+      <Image
+        height={imageSizes.image24}
+        resizeMode="contain"
+        source={ENS_LOGO}
+        width={imageSizes.image24}
+      />
     </Flex>
   )
 }

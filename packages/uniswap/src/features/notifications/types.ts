@@ -2,10 +2,12 @@ import { TradeType } from '@uniswap/sdk-core'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { FinalizedTransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  FinalizedTransactionStatus,
+  TransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
-import type { Address as ViemAddress } from 'viem'
 
 type Maybe<T> = T | null | undefined
 
@@ -34,7 +36,7 @@ export enum AppNotificationType {
 
 export interface AppNotificationBase {
   type: AppNotificationType
-  address?: ViemAddress
+  address?: Address
   hideDelay?: number
   shown?: boolean
 }
@@ -105,7 +107,7 @@ export interface TransferCurrencyTxNotificationBase extends TransactionNotificat
 
 export interface SendCurrencyTxNotification extends TransferCurrencyTxNotificationBase {
   txType: TransactionType.Send
-  recipient: ViemAddress
+  recipient: Address
 }
 
 export interface ReceiveCurrencyTxNotification extends TransferCurrencyTxNotificationBase {
@@ -122,19 +124,21 @@ export interface TransferNFTNotificationBase extends TransactionNotificationBase
 
 export interface SendNFTNotification extends TransferNFTNotificationBase {
   txType: TransactionType.Send
-  recipient: ViemAddress
+  recipient: Address
 }
 
 export interface ReceiveNFTNotification extends TransferNFTNotificationBase {
   txType: TransactionType.Receive
-  sender: ViemAddress
+  sender: Address
 }
 
 export interface UnknownTxNotification extends TransactionNotificationBase {
   txType: TransactionType.Unknown
 }
 
-export type TransferCurrencyTxNotification = SendCurrencyTxNotification | ReceiveCurrencyTxNotification
+export type TransferCurrencyTxNotification =
+  | SendCurrencyTxNotification
+  | ReceiveCurrencyTxNotification
 
 export type TransferNFTTxNotification = SendNFTNotification | ReceiveNFTNotification
 

@@ -5,7 +5,11 @@ import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/conte
 import { getRateToDisplay } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { isHoverable } from 'utilities/src/platform'
 
-export function TokenRate({ initialInverse = false }: { initialInverse?: boolean }): JSX.Element | null {
+export function TokenRate({
+  initialInverse = false,
+}: {
+  initialInverse?: boolean
+}): JSX.Element | null {
   const [showInverseRate, setShowInverseRate] = useState(initialInverse)
   const formatter = useLocalizationContext()
 

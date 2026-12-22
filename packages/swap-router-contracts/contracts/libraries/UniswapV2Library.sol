@@ -28,7 +28,7 @@ library UniswapV2Library {
                         hex'ff',
                         factory,
                         keccak256(abi.encodePacked(token0, token1)),
-                        hex'c0524a23f3e5be588e6507a8131c3635d36358ac16980e14cafaf72cd98202de' // @laotl5342/v2-core UniswapV2Pair creationCode hash
+                        hex'9a324c204254f01867b5dca15ec56db4e3bb9850e467b8d00ae47c6b88be0d76' // @laotl5342/v2-core UniswapV2Pair creationCode hash (solc 0.5.16)
                     )
                 )
             )

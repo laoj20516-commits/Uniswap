@@ -48,8 +48,7 @@ type IconGraphic = {
 
 export type ImageGraphic = {
   type: IntroCardGraphicType.Image
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  image: any
+  image: string
 }
 
 type IntroCardGraphic = IconGraphic | ImageGraphic
@@ -226,7 +225,13 @@ export function IntroCard({
             </Flex>
             <Text
               color="$neutral2"
-              variant={isExtension ? 'body4' : description.length > DESCRIPTION_LENGTH_THRESHOLD ? 'body3' : 'body2'}
+              variant={
+                isExtension
+                  ? 'body4'
+                  : description.length > DESCRIPTION_LENGTH_THRESHOLD
+                  ? 'body3'
+                  : 'body2'
+              }
             >
               {description}
             </Text>

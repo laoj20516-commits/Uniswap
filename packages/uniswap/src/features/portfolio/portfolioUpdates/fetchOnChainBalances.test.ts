@@ -19,7 +19,9 @@ jest.mock('uniswap/src/features/portfolio/api', () => ({
   getOnChainBalancesFetch: jest.fn(),
 }))
 
-const mockGetOnChainBalancesFetch = getOnChainBalancesFetch as jest.MockedFunction<typeof getOnChainBalancesFetch>
+const mockGetOnChainBalancesFetch = getOnChainBalancesFetch as jest.MockedFunction<
+  typeof getOnChainBalancesFetch
+>
 
 const TEST_ACCOUNT = '0x1234567890123456789012345678901234567890'
 const TEST_TOKEN_ADDRESS = '0xabcdef0123456789abcdef0123456789abcdef01'
@@ -176,9 +178,11 @@ describe(fetchOnChainBalances, () => {
     mockGetOnChainBalancesFetch
       .mockResolvedValueOnce({ balance: '1000000000000000000' })
       .mockResolvedValueOnce({ balance: '2000000000000000000' })
-    ;(mockApolloCache.readQuery as jest.Mock).mockReturnValueOnce({ token: mockToken }).mockReturnValueOnce({
-      token: { ...mockToken, address: '0x2222222222222222222222222222222222222222' },
-    })
+    ;(mockApolloCache.readQuery as jest.Mock)
+      .mockReturnValueOnce({ token: mockToken })
+      .mockReturnValueOnce({
+        token: { ...mockToken, address: '0x2222222222222222222222222222222222222222' },
+      })
 
     const result = await fetchOnChainBalances({
       apolloCache: mockApolloCache,

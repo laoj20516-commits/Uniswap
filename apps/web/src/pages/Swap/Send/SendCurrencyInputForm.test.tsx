@@ -26,7 +26,7 @@ const mockMultichainContextValue = {
 const mockSwapAndLimitContextValue = {
   currencyState: {
     inputCurrency: DAI,
-    outputCurrency: undefined,
+    outputCurrency: null,
   },
   setCurrencyState: jest.fn(),
   currentTab: SwapTab.Limit,
@@ -109,6 +109,7 @@ describe('SendCurrencyInputform', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('1000')).toBeVisible()
     })
+    expect(screen.getByTestId('send-amount-input')).toBeVisible()
     expect(screen.getByText('100.00 DAI')).toBeVisible()
     expect(screen.getByText('DAI')).toBeVisible()
     expect(container.firstChild).toMatchSnapshot()
@@ -127,6 +128,7 @@ describe('SendCurrencyInputform', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('1')).toBeVisible()
     })
+    expect(screen.getByTestId('send-amount-input')).toBeVisible()
     expect(screen.getByText('$100.00 USD')).toBeVisible()
     expect(screen.getByText('DAI')).toBeVisible()
     expect(container.firstChild).toMatchSnapshot()

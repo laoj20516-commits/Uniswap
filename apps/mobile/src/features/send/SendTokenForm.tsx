@@ -1,4 +1,3 @@
-/* eslint-disable complexity */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
@@ -6,7 +5,10 @@ import { Flex, Text, TouchableArea } from 'ui/src'
 import { AlertCircle } from 'ui/src/components/icons'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { iconSizes, spacing } from 'ui/src/theme'
-import { CurrencyInputPanel, CurrencyInputPanelRef } from 'uniswap/src/components/CurrencyInputPanel/CurrencyInputPanel'
+import {
+  CurrencyInputPanel,
+  CurrencyInputPanelRef,
+} from 'uniswap/src/components/CurrencyInputPanel/CurrencyInputPanel'
 import { TextInputProps } from 'uniswap/src/components/input/TextInput'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { getAlertColor } from 'uniswap/src/components/modals/WarningModal/getAlertColor'
@@ -96,7 +98,9 @@ export function SendTokenForm(): JSX.Element {
     dismissNativeKeyboard()
     setShowWarningModal(true)
   }
-  const transferWarning = warnings.warnings.find((warning) => warning.severity >= WarningSeverity.Low)
+  const transferWarning = warnings.warnings.find(
+    (warning) => warning.severity >= WarningSeverity.Low,
+  )
   const isInsufficientGasFundsWarning = transferWarning?.type === WarningLabel.InsufficientGasFunds
   const transferWarningColor = getAlertColor(transferWarning?.severity)
   const SendWarningIcon = transferWarning?.icon ?? AlertCircle
@@ -154,7 +158,12 @@ export function SendTokenForm(): JSX.Element {
   const onSetMax = useCallback(
     (amount: string) => {
       exactAmountTokenRef.current = amount
-      updateSendForm({ exactAmountToken: amount, isMax: true, isFiatInput: false, focusOnCurrencyField: null })
+      updateSendForm({
+        exactAmountToken: amount,
+        isMax: true,
+        isFiatInput: false,
+        focusOnCurrencyField: null,
+      })
 
       // We want this update to happen on the next tick, after the input value is updated.
       setTimeout(() => {
@@ -258,7 +267,12 @@ export function SendTokenForm(): JSX.Element {
           {nftIn ? (
             <NFTTransfer asset={nftIn} nftSize={fullHeight / 4} />
           ) : (
-            <Flex borderColor="$surface3" borderRadius="$rounded20" borderWidth="$spacing1" justifyContent="center">
+            <Flex
+              borderColor="$surface3"
+              borderRadius="$rounded20"
+              borderWidth="$spacing1"
+              justifyContent="center"
+            >
               <CurrencyInputPanel
                 ref={currencyInputPanelRef}
                 showMaxButtonOnly
@@ -293,7 +307,11 @@ export function SendTokenForm(): JSX.Element {
               }
               style={StyleSheet.absoluteFill}
             >
-              <Flex alignItems="center" bottom={TRANSFER_DIRECTION_BUTTON_SIZE / 2} position="absolute">
+              <Flex
+                alignItems="center"
+                bottom={TRANSFER_DIRECTION_BUTTON_SIZE / 2}
+                position="absolute"
+              >
                 <SwapArrowButton disabled backgroundColor="$surface1" />
               </Flex>
             </Flex>
@@ -311,7 +329,10 @@ export function SendTokenForm(): JSX.Element {
               justifyContent="center"
             >
               {recipient && (
-                <RecipientInputPanel recipientAddress={recipient} onShowRecipientSelector={onShowRecipientSelector} />
+                <RecipientInputPanel
+                  recipientAddress={recipient}
+                  onShowRecipientSelector={onShowRecipientSelector}
+                />
               )}
               {isBlocked ? (
                 <BlockedAddressWarning
@@ -350,14 +371,22 @@ export function SendTokenForm(): JSX.Element {
                   px="$spacing16"
                   py="$spacing12"
                 >
-                  <SendWarningIcon color={transferWarningColor.text} size="$icon.16" strokeWidth={1.5} />
+                  <SendWarningIcon
+                    color={transferWarningColor.text}
+                    size="$icon.16"
+                    strokeWidth={1.5}
+                  />
                   <Text adjustsFontSizeToFit color={transferWarningColor.text} variant="body3">
                     {transferWarning.title}
                   </Text>
                 </Flex>
               </TouchableArea>
             ) : null}
-            <InsufficientNativeTokenWarning flow="send" gasFee={stableGasFee} warnings={stableWarnings} />
+            <InsufficientNativeTokenWarning
+              flow="send"
+              gasFee={stableGasFee}
+              warnings={stableWarnings}
+            />
           </Flex>
         </Flex>
 

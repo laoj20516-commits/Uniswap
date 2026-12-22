@@ -3,12 +3,10 @@ pragma solidity =0.7.6;
 pragma abicoder v2;
 
 import '../libraries/NFTDescriptor.sol';
-import '../libraries/NFTSVG.sol';
-import '../libraries/HexStrings.sol';
 
+/// @dev Thin harness: all NFTDescriptor / NFTSVG entrypoints are public library calls
+///      (linked, not inlined) so this contract stays within EIP-170.
 contract NFTDescriptorTest {
-    using HexStrings for uint256;
-
     function constructTokenURI(NFTDescriptor.ConstructTokenURIParams calldata params)
         public
         pure
@@ -66,10 +64,10 @@ contract NFTDescriptorTest {
     }
 
     function rangeLocation(int24 tickLower, int24 tickUpper) public pure returns (string memory, string memory) {
-        return NFTSVG.rangeLocation(tickLower, tickUpper);
+        return NFTDescriptor.rangeLocation(tickLower, tickUpper);
     }
 
     function isRare(uint256 tokenId, address poolAddress) public pure returns (bool) {
-        return NFTSVG.isRare(tokenId, poolAddress);
+        return NFTDescriptor.isRare(tokenId, poolAddress);
     }
 }

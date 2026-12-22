@@ -1,3 +1,16 @@
+/** Trim; return `undefined` for null, empty, or whitespace-only (runtime-hardening entry boundary). */
+export function trimmedNonEmptyOrUndefined(value) {
+    if (value == null) {
+        return undefined;
+    }
+    const trimmed = value.trim();
+    return trimmed === '' ? undefined : trimmed;
+}
+/** Remove trailing slashes; empty result becomes `/`. */
+export function trimTrailingSlash(path) {
+    const trimmed = path.replace(/\/+$/, '');
+    return trimmed === '' ? '/' : trimmed;
+}
 export function trimToLength(value, maxLength) {
     if (!value) {
         return '';

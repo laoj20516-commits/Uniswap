@@ -4,6 +4,8 @@
  */
 'use strict'
 
+const path = require('path')
+
 /**
  * Parse KEY=value lines from a `.env.defaults`-style string (skips blanks and # comments).
  * @param {string} content
@@ -73,8 +75,77 @@ function resolveCraOneOfContainer(webpackConfig) {
   return null
 }
 
+/**
+ * CRA copies tsconfig `compilerOptions.baseUrl` into webpack `resolve.modules`.
+ * `apps/web` keeps `baseUrl: "."` (app root) so monorepo `paths` resolve; short imports
+ * (`entryRedirects`, `utils/serviceWorker`) still live under `src/` — same contract as
+ * Jest `modulePaths: [src]`.
+ *
+ * Use concrete dirs (not webpack `"..."`): when both top-level and `byDependency.esm` use
+ * `[src, '...']`, cleverMerge + removeOperations can leave only `[src, src]` and the overlay
+ * still lists node_modules-only if an older process never picked up the prepend.
+ *
+ * Always write `byDependency.esm` / `commonjs` modules: ESM `import` in `.tsx` resolves via
+ * `byDependency.esm`, which otherwise searches only `node_modules` (the overlay error list).
+ *
+ * @param {{ resolve?: { modules?: string[], byDependency?: Record<string, { modules?: string[] } & Record<string, unknown>> } }} webpackConfig
+ * @param {string} appRoot absolute `apps/web` directory
+ * @returns {string[]}
+ */
+function prependAppSrcToWebpackResolveModules(webpackConfig, appRoot) {
+  const srcDir = path.resolve(appRoot, 'src')
+  const appNodeModules = path.resolve(appRoot, 'node_modules')
+  // Absolute src first; keep app + bare node_modules (CRA / yarn layout).
+  const modules = [srcDir, appNodeModules, 'node_modules']
+  if (!webpackConfig.resolve) {
+    webpackConfig.resolve = {}
+  }
+  webpackConfig.resolve.modules = modules
+  if (!webpackConfig.resolve.byDependency || typeof webpackConfig.resolve.byDependency !== 'object') {
+    webpackConfig.resolve.byDependency = {}
+  }
+  const byDep = webpackConfig.resolve.byDependency
+  for (const key of ['esm', 'commonjs']) {
+    const entry = byDep[key]
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      entry.modules = modules.slice()
+    } else {
+      byDep[key] = { ...(entry && typeof entry === 'object' ? entry : {}), modules: modules.slice() }
+    }
+  }
+  for (const key of Object.keys(byDep)) {
+    if (key === 'esm' || key === 'commonjs') {
+      continue
+    }
+    const entry = byDep[key]
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      entry.modules = modules.slice()
+    }
+  }
+  return webpackConfig.resolve.modules
+}
+
+/**
+ * RN-Babel loader exclude for `packages/uniswap/src` (must use SWC for ESM-heavy deps).
+ * Paths are slash-normalized so Windows `data\links.ts` matches `data/links` (same as include).
+ * @param {string} absPath
+ * @returns {boolean}
+ */
+function shouldExcludeUniswapSrcFromRnBabel(absPath) {
+  const n = String(absPath || '').replace(/\\/g, '/')
+  return [
+    'chains', // viem chains
+    'transactions/swap/types', // uniswap sdks
+    'data/rest', // connectrpc
+    'data/links', // graphql-ws ESM named exports
+    'i18n', // i18next
+  ].some((p) => n.includes(p))
+}
+
 module.exports = {
   parseEnvDefaultsContent,
   getProductionWebpackPublicPathFromPublicUrl,
   resolveCraOneOfContainer,
+  prependAppSrcToWebpackResolveModules,
+  shouldExcludeUniswapSrcFromRnBabel,
 }

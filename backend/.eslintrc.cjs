@@ -1,13 +1,22 @@
 /**
  * 阻断向上解析到盘符根目录的 ESLint 配置；与 `packages/eslint-config/node`（CLI / Node）对齐。
- * `src` 与 `scripts` 分属不同 `tsconfig`，需在 `parserOptions.project` 中拆开。
+ * `src`、`scripts`、`infra` 分属不同 `tsconfig`，需在 `parserOptions.project` 中拆开（typed rules 如 local-rules/prevent-this-method-destructure）。
  */
 require('@uniswap/eslint-config/load')
 
 module.exports = {
   root: true,
   extends: ['@uniswap/eslint-config/node'],
-  ignorePatterns: ['node_modules', 'dist', '.turbo', '.eslintrc.cjs'],
+  ignorePatterns: [
+    'node_modules',
+    'dist',
+    '.turbo',
+    '.eslintrc.cjs',
+    // Build tooling only — not in src/scripts/infra tsconfig programs (typed rules need project)
+    'tsup.config.ts',
+    'infra/cdk.out.*/**',
+    'infra/cdk.out/**',
+  ],
   overrides: [
     {
       files: ['src/**/*.ts'],
@@ -17,16 +26,46 @@ module.exports = {
       },
     },
     {
+      // AWS CDK app — own program (`infra/tsconfig.json`); typed rules need parserOptions.project
+      files: ['infra/**/*.ts'],
+      parserOptions: {
+        project: './infra/tsconfig.json',
+        tsconfigRootDir: __dirname,
+      },
+      rules: {
+        // CDK entry / construct factories: console & index filenames are conventional
+        'no-console': 'off',
+        'check-file/no-index': 'off',
+      },
+    },
+    {
       files: ['scripts/**/*.ts'],
       parserOptions: {
         project: './tsconfig.scripts.json',
         tsconfigRootDir: __dirname,
       },
       rules: {
-        // CLI 工具输出；与 packages/eslint-config/base 中全局 `**/backend/scripts/**` 对齐，此处再写一层避免解析顺序问题
+        // CLI 工具输出；与 packages/eslint-config/base 中全局 `**/backend/scripts/**` 对齐
         'no-console': 'off',
         'react/forbid-elements': 'off',
         'local-rules/prevent-this-method-destructure': 'off',
+        'guard-for-in': 'off',
+      },
+    },
+    {
+      files: [
+        'src/scripts/**/*.ts',
+        'src/worker/**/*.ts',
+        'src/services/playwrightExploreWarmup/generateLocalFixtures.ts',
+        'src/services/playwrightExploreWarmup/runWorkerEntry.ts',
+      ],
+      parserOptions: {
+        project: './tsconfig.json',
+        tsconfigRootDir: __dirname,
+      },
+      rules: {
+        'no-console': 'off',
+        'guard-for-in': 'off',
       },
     },
     {
@@ -50,6 +89,7 @@ module.exports = {
         'src/routes/**/*.test.ts',
         'src/services/**/*.test.ts',
         'src/utils/**/*.test.ts',
+        'src/test/**/*.test.ts',
       ],
       rules: {
         'jest/no-export': 'off',

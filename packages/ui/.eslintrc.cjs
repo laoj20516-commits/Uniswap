@@ -33,7 +33,8 @@ module.exports = {
           ...nativePaths,
           {
             name: 'ui/src',
-            message: 'Avoid importing directly from ui/src from within the ui package which causes circular imports.',
+            message:
+              'Avoid importing directly from ui/src from within the ui package which causes circular imports.',
           },
         ],
         patterns: nativePatterns,
@@ -55,5 +56,6 @@ module.exports = {
       },
     },
     ...require('@uniswap/eslint-config/overrides/tamaguiConfigEntry'),
+    ...require('@uniswap/eslint-config/overrides/outOfProjectJs'),
   ],
 }

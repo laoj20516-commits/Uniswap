@@ -21,3 +21,24 @@ export function getJestErc20SymbolReadFixture(chainId: number, tokenAddress: str
 export function clearJestErc20SymbolReadFixtures(): void {
   symbolFixtures.clear()
 }
+
+export function listJestErc20SymbolReadFixturesInCalldata(
+  chainId: number,
+  calldata: string,
+): { address: string; symbol: string }[] {
+  const lowerCalldata = calldata.toLowerCase()
+  const matches: { address: string; symbol: string }[] = []
+
+  for (const [key, symbol] of symbolFixtures.entries()) {
+    const [fixtureChainId, address] = key.split(':')
+    if (Number(fixtureChainId) !== chainId) {
+      continue
+    }
+    const addressBody = address.startsWith('0x') ? address.slice(2) : address
+    if (lowerCalldata.includes(addressBody) || lowerCalldata.includes(address)) {
+      matches.push({ address, symbol })
+    }
+  }
+
+  return matches
+}

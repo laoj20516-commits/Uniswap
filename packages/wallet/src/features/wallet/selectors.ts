@@ -1,7 +1,11 @@
 import { createSelector, Selector } from '@reduxjs/toolkit'
 import { RankingType } from 'uniswap/src/data/types'
 import { AccountType } from 'uniswap/src/features/accounts/types'
-import { Account, ReadOnlyAccount, SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
+import {
+  Account,
+  ReadOnlyAccount,
+  SignerMnemonicAccount,
+} from 'wallet/src/features/wallet/accounts/types'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
 import { ExploreOrderBy } from 'wallet/src/features/wallet/types'
 import { WalletState } from 'wallet/src/state/walletReducer'
@@ -11,16 +15,24 @@ const DEFAULT_TOKENS_ORDER_BY = RankingType.Volume
 export const selectAccounts = (state: WalletState): Record<string, Account> => state.wallet.accounts
 
 export const selectSignerMnemonicAccounts = createSelector(selectAccounts, (accounts) =>
-  Object.values(accounts).filter((a): a is SignerMnemonicAccount => a.type === AccountType.SignerMnemonic),
+  Object.values(accounts).filter(
+    (a): a is SignerMnemonicAccount => a.type === AccountType.SignerMnemonic,
+  ),
 )
 
-export const selectSortedSignerMnemonicAccounts = createSelector(selectSignerMnemonicAccounts, (accounts) =>
-  accounts.sort((a, b) => (a as SignerMnemonicAccount).derivationIndex - (b as SignerMnemonicAccount).derivationIndex),
+export const selectSortedSignerMnemonicAccounts = createSelector(
+  selectSignerMnemonicAccounts,
+  (accounts) =>
+    accounts.sort(
+      (a, b) =>
+        (a as SignerMnemonicAccount).derivationIndex - (b as SignerMnemonicAccount).derivationIndex,
+    ),
 )
 
 export const selectSignerMnemonicAccountExists = createSelector(
   selectAccounts,
-  (accounts) => Object.values(accounts).findIndex((value) => value.type === AccountType.SignerMnemonic) >= 0,
+  (accounts) =>
+    Object.values(accounts).findIndex((value) => value.type === AccountType.SignerMnemonic) >= 0,
 )
 
 export const selectViewOnlyAccounts = createSelector(selectAccounts, (accounts) =>
@@ -40,14 +52,17 @@ export const selectAllAccountsSorted = createSelector(
   },
 )
 
-export const selectActiveAccountAddress = (state: WalletState): string | null => state.wallet.activeAccountAddress
+export const selectActiveAccountAddress = (state: WalletState): string | null =>
+  state.wallet.activeAccountAddress
 export const selectActiveAccount = createSelector(
   selectAccounts,
   selectActiveAccountAddress,
-  (accounts, activeAccountAddress) => (activeAccountAddress ? accounts[activeAccountAddress] : null) ?? null,
+  (accounts, activeAccountAddress) =>
+    (activeAccountAddress ? accounts[activeAccountAddress] : null) ?? null,
 )
 
-export const selectFinishedOnboarding = (state: WalletState): boolean | undefined => state.wallet.finishedOnboarding
+export const selectFinishedOnboarding = (state: WalletState): boolean | undefined =>
+  state.wallet.finishedOnboarding
 
 export const selectTokensOrderBy = (state: WalletState): ExploreOrderBy =>
   state.wallet.settings.tokensOrderBy ?? DEFAULT_TOKENS_ORDER_BY
@@ -55,7 +70,8 @@ export const selectTokensOrderBy = (state: WalletState): ExploreOrderBy =>
 export const selectInactiveAccounts = createSelector(
   selectActiveAccountAddress,
   selectAccounts,
-  (activeAddress, accounts) => Object.values(accounts).filter((account) => account.address !== activeAddress),
+  (activeAddress, accounts) =>
+    Object.values(accounts).filter((account) => account.address !== activeAddress),
 )
 
 export const makeSelectAccountNotificationSetting = (): Selector<WalletState, boolean, [Address]> =>
@@ -72,13 +88,17 @@ export const selectAnyAddressHasNotificationsEnabled = createSelector(selectAcco
 export const selectWalletSwapProtectionSetting = (state: WalletState): SwapProtectionSetting =>
   state.wallet.settings.swapProtection
 
-export const appRatingProvidedMsSelector = (state: WalletState): number | undefined => state.wallet.appRatingProvidedMs
-export const appRatingPromptedMsSelector = (state: WalletState): number | undefined => state.wallet.appRatingPromptedMs
+export const appRatingProvidedMsSelector = (state: WalletState): number | undefined =>
+  state.wallet.appRatingProvidedMs
+export const appRatingPromptedMsSelector = (state: WalletState): number | undefined =>
+  state.wallet.appRatingPromptedMs
 export const appRatingFeedbackProvidedMsSelector = (state: WalletState): number | undefined =>
   state.wallet.appRatingFeedbackProvidedMs
 
-export const selectHasBalanceOrActivityForAddress = (state: WalletState, address: Address): boolean | undefined =>
-  state.wallet.accounts[address]?.hasBalanceOrActivity
+export const selectHasBalanceOrActivityForAddress = (
+  state: WalletState,
+  address: Address,
+): boolean | undefined => state.wallet.accounts[address]?.hasBalanceOrActivity
 
 export const selectHasSmartWalletConsent = createSelector(
   selectAccounts,

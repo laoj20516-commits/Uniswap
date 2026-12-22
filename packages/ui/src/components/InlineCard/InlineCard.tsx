@@ -57,7 +57,13 @@ export function InlineCard({
     )
 
   return (
-    <Flex row backgroundColor={backgroundColor} borderRadius="$rounded16" gap="$spacing12" p="$spacing12">
+    <Flex
+      row
+      backgroundColor={backgroundColor}
+      borderRadius="$rounded16"
+      gap="$spacing12"
+      p="$spacing12"
+    >
       <Flex>{iconElement}</Flex>
       <Flex fill grow row gap="$spacing4" justifyContent="space-between">
         <Flex fill grow gap="$spacing2">

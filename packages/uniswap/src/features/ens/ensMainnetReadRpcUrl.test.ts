@@ -1,6 +1,10 @@
 import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
+import {
+  getEnsMainnetRpcTypeForReads,
+  resolveMainnetEnsReadHttpUrl,
+  resolveMainnetEnsReadHttpUrls,
+} from 'uniswap/src/features/ens/ensMainnetReadRpcUrl'
 import { createEthersProvider } from 'uniswap/src/features/providers/createEthersProvider'
-import { getEnsMainnetRpcTypeForReads, resolveMainnetEnsReadHttpUrl } from 'uniswap/src/features/ens/ensMainnetReadRpcUrl'
 
 describe('ensMainnetReadRpcUrl', () => {
   describe('getEnsMainnetRpcTypeForReads', () => {
@@ -20,6 +24,17 @@ describe('ensMainnetReadRpcUrl', () => {
           ? fromFactory!.connection
           : (fromFactory!.connection as { url: string }).url
       expect(fromResolver).toBe(factoryUrl)
+    })
+  })
+
+  describe('resolveMainnetEnsReadHttpUrls', () => {
+    it('should include the primary URL and at least one public fallback when proxy is off', () => {
+      const primary = resolveMainnetEnsReadHttpUrl()
+      const urls = resolveMainnetEnsReadHttpUrls()
+      expect(urls.length).toBeGreaterThan(0)
+      if (primary) {
+        expect(urls).toContain(primary)
+      }
     })
   })
 })
