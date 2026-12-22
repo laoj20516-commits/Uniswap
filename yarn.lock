@@ -33451,8 +33451,8 @@ __metadata:
 
 "const@file:packages/constants::locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs":
   version: 1.0.0
-  resolution: "const@file:packages/constants#packages/constants::hash=e881b9&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
-  checksum: 10/dbcbd008f875ece29f0d5cb3504ef349a8b7869a7172f17ad37c99e2213f3b674fb92214f150f319b56ecc256148ae19e49865430c79eb5545589a4973e44daa
+  resolution: "const@file:packages/constants#packages/constants::hash=c2a1cb&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
+  checksum: 10/27deeaae1879c6869990538055651b43cd7b321ad23da660b8f385de672c7cf4475ec6a02d98a737ba1ece6d81058ed0bdf866b463fa7d53d39168e8b5221c24
   languageName: node
   linkType: hard
 
@@ -34656,8 +34656,8 @@ __metadata:
 
 "curve-volume@file:subgraphs/volume::locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs":
   version: 1.0.0
-  resolution: "curve-volume@file:subgraphs/volume#subgraphs/volume::hash=17344a&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
-  checksum: 10/c6536f0a91720f4bfa25af821a913334741e19eaf7b016be8330b844d203d85d7b447ba9d4a193e06e7b6bfa456af4bcf49a6533fb9152259bce4eb80aa6475e
+  resolution: "curve-volume@file:subgraphs/volume#subgraphs/volume::hash=f6bb6b&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
+  checksum: 10/7cf64041480b9d43005b71df541acdc0220b9582c5138e90b0d30d275219e697a9e11c49112d64474e75e620ac10b8ae246d57ff5be0352f9cf914894e23b5df
   languageName: node
   linkType: hard
 
@@ -69097,8 +69097,8 @@ __metadata:
 
 "utils@file:packages/utils::locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs":
   version: 1.0.0
-  resolution: "utils@file:packages/utils#packages/utils::hash=27b563&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
-  checksum: 10/8a869cdcf76b6a071e680d5f52ff0cbd1f9ebfbc89cd0d6d648d957f70e82acd83959f7ff26f60cba6d228f3fe91fda710513387b6600c55e9d21067b634b157
+  resolution: "utils@file:packages/utils#packages/utils::hash=c1568a&locator=volume-subgraphs%40workspace%3Apackages%2Fvolume-subgraphs"
+  checksum: 10/2b1f8d3d733d3ab18212f6934fd78694b9203066bc1696500d043a846dd76f1e4831a9d11295a04e0cbfd140919557a8924a4f70fbfd4a2a8e6146b5c0b699fc
   languageName: node
   linkType: hard
 
