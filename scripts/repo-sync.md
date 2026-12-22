@@ -118,7 +118,7 @@ Windows 上安装每 30 分钟同步一次:
 .\scripts\repo-sync.ps1 schedule --every 60 --task backup --install
 ```
 
-备份文件在 `backups/repo-sync/`，默认保留最近 7 份。运行日志在 `logs/repo-sync.log`。这两个目录不会提交进 Git。
+备份文件在 `backups/repo-sync/`，默认保留最近 7 份。运行日志在 `logs/repo-sync.log`。这两个目录不会提交进 Git。备份会跳过任意层级的 `node_modules`、`.git`、`dist`、`build`、`.cache` 等大目录。遇到无法访问的符号链接时会跳过，并写入日志。
 
 ## 安全限制
 

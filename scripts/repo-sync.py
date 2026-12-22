@@ -213,17 +213,37 @@ def do_backup(repo: Path, keep: int, log: Logger) -> Path:
     archive = backup_dir / f"repo-{file_stamp()}.zip"
     log.info(f"Writing backup {archive}")
 
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-        for root, dirs, files in os.walk(repo):
-            root_path = Path(root)
-            rel_root = root_path.relative_to(repo)
-            dirs[:] = [name for name in dirs if not excluded_from_backup(rel_root / name)]
-            for name in files:
-                path = root_path / name
-                rel = path.relative_to(repo)
-                if excluded_from_backup(rel):
-                    continue
-                bundle.write(path, rel.as_posix())
+    try:
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+            for root, dirs, files in os.walk(repo, followlinks=False):
+                root_path = Path(root)
+                rel_root = root_path.relative_to(repo)
+                kept_dirs = []
+                for name in dirs:
+                    rel_dir = rel_root / name
+                    dir_path = root_path / name
+                    if excluded_from_backup(rel_dir):
+                        continue
+                    if dir_path.is_symlink() and not symlink_is_readable(dir_path, log):
+                        continue
+                    kept_dirs.append(name)
+                dirs[:] = kept_dirs
+                for name in files:
+                    path = root_path / name
+                    rel = path.relative_to(repo)
+                    if excluded_from_backup(rel):
+                        continue
+                    if path.is_symlink() and not symlink_is_readable(path, log):
+                        continue
+                    try:
+                        bundle.write(path, rel.as_posix())
+                    except OSError as error:
+                        log.warn(f"Skipped unreadable path {rel.as_posix()}: {error}")
+    except Exception:
+        if archive.exists():
+            archive.unlink()
+            log.warn(f"Removed incomplete backup {archive.name}")
+        raise
 
     archives = sorted(backup_dir.glob("repo-*.zip"))
     stale = archives[:-keep] if keep > 0 else archives
@@ -234,14 +254,37 @@ def do_backup(repo: Path, keep: int, log: Logger) -> Path:
     return archive
 
 
+BACKUP_EXCLUDE_NAMES = {
+    ".git",
+    ".cache",
+    ".next",
+    ".turbo",
+    "backups",
+    "build",
+    "coverage",
+    "dist",
+    "logs",
+    "node_modules",
+}
+
+
 def excluded_from_backup(rel: Path) -> bool:
     parts = rel.parts
     if not parts or parts == (".",):
         return False
-    posix = rel.as_posix()
-    if parts[0] in {"logs", "backups", ".git", "node_modules", ".next", "dist", "coverage", ".turbo"}:
+    if any(part in BACKUP_EXCLUDE_NAMES for part in parts):
         return True
-    return posix == ".yarn/cache" or posix.startswith(".yarn/cache/")
+    posix = rel.as_posix()
+    return posix == ".yarn/cache" or posix.startswith(".yarn/cache/") or "/.yarn/cache/" in f"/{posix}/"
+
+
+def symlink_is_readable(path: Path, log: Logger) -> bool:
+    try:
+        path.stat()
+        return True
+    except OSError as error:
+        log.warn(f"Skipped broken symlink {path}: {error}")
+        return False
 
 
 def do_pull(repo: Path, remote: str, branch: str, log: Logger) -> None:
