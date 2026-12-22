@@ -202,11 +202,7 @@ def commit_local_changes(repo: Path, message: str, log: Logger) -> bool:
 
     log.info("Local changes: " + ", ".join(files))
     run_git(repo, ["add", "-A"])
-    run_git(
-        repo,
-        ["reset", "-q", "--", "logs", "backups", ":(glob)**/__pycache__/**"],
-        check=False,
-    )
+    run_git(repo, ["reset", "-q", "--", "logs", "backups"], check=False)
     staged = run_git(repo, ["diff", "--cached", "--name-only"]).stdout.strip()
     if not staged:
         log.info("Nothing staged after applying ignore rules")
