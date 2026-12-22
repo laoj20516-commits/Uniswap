@@ -18,19 +18,31 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.1'
+          cache: yarn
+          cache-dependency-path: yarn.lock
 
       - name: Enable Corepack
         run: corepack enable
+
+      - name: Cache Yarn packages
+        uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-cache-${{ runner.os }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+          restore-keys: |
+            yarn-cache-${{ runner.os }}-
 
       - name: Yarn install
         run: yarn install --immutable
 
       - name: Check delegation naming whitelist
-        run: yarn g:check:naming-whitelist
+        run: node packages/uniswap/scripts/check-delegation-naming-whitelist.cjs
 
       - name: Typecheck Hardhat contract packages (v3-core, v3-staker, v3-periphery)
         run: yarn g:typecheck:hardhat-contracts --force

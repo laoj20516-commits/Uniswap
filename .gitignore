@@ -143,3 +143,8 @@ cleanup-*.ps1
 .tmp-ur-sdk-src/
 
 .tmp-sdk-parity/
+
+# repo sync output
+backups/repo-sync/
+__pycache__/
+*.py[cod]

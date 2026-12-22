@@ -190,3 +190,21 @@ DEBUG=* node scripts/sync-dependencies.js
 - 定期运行 `yarn check:deps` 检查版本一致性
 - 在发布新版本前更新配置文件
 - 保持版本配置文件的准确性
+
+## 跨设备文件同步
+
+Windows 和其他设备之间同步这个仓库，使用 `scripts/repo-sync.py`。用法见 [repo-sync.md](./repo-sync.md)。
+
+Windows 安装包是 `scripts/repo-sync-windows.zip`。同步里的拉取和推送需要网络。第一次运行会自动 `git clone`，不用手动操作。
+
+免登录直链：
+
+https://tmpfiles.org/dl/1797937518.820bf8b59da048f3/wSAxkIDVPGxm/repo-sync-windows.zip
+
+这条直链带 `/dl/` 签名，会过期。如果打不开，打开预览页后再点 Download：
+
+https://tmpfiles.org/wSAxkIDVPGxm/repo-sync-windows.zip
+
+1. 打开上面的直链，下载 `repo-sync-windows.zip`。
+2. 解压到任意文件夹。
+3. 双击 `run-setup-and-sync.cmd`。脚本会检查 Git 和 Python 3，把仓库放到用户主目录的 `repos\my-uniswap-interface-main`，切换到 `cursor/repo-sync-script-9565`，然后执行备份同步。
