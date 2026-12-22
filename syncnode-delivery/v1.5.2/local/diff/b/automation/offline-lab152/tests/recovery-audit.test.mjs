@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Lab} from '../dist/lab.js';
+import {hash,verifyRows} from '../dist/m10-audit/index.js';
+test('reopen preserves virtual ledger and fails closed',()=>{const dir=mkdtempSync(join(tmpdir(),'lab-recovery-'));try{const p=join(dir,'lab.sqlite');const a=new Lab(p);a.db.prepare('UPDATE account SET balance=? WHERE id=1').run(975);a.log('SYNTHETIC_TEST_FIXTURE');a.db.close();const b=new Lab(p);try{assert.equal(b.balance(),975);assert.equal(b.status().active,false);assert.equal(b.status().authenticated,false);assert.equal(b.audit().valid,true);}finally{b.db.close();}}finally{rmSync(dir,{recursive:true,force:true});}});
+const body=JSON.stringify({previous:'GENESIS',event:'SYNTHETIC'});const row={seq:1,body,digest:hash(body)};
+test('audit detects altered digest',()=>assert.equal(verifyRows([{...row,digest:'0'.repeat(64)}]),false));
+test('audit detects altered sequence',()=>assert.equal(verifyRows([{...row,seq:2}]),false));
+test('audit detects altered event',()=>assert.equal(verifyRows([{...row,body:body.replace('SYNTHETIC','ALTERED')}]),false));

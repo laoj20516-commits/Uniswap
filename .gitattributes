@@ -1,17 +1,16 @@
 # ───── 行尾控制 ──────────────────────────
 # shell 脚本一律 LF，保证容器 shebang 可执行
 *.sh text eol=lf
-
 # 其它文件：自动，仓库 LF
 * text=auto eol=lf
-
 # Windows 批处理 / cmd 脚本保留 CRLF（须写在 `*` 之后，否则会被 eol=lf 覆盖）
 *.bat text eol=crlf
 *.cmd text eol=crlf
-
 # Vendored Foundry deps：明确 LF，避免 Windows 下 git add 刷屏 CRLF 提示
 packages/**/lib/solmate/** text eol=lf
 packages/**/lib/forge-std/** text eol=lf
-
 # sync-node-tron：已部署编译输入中的 Permit2 接口是 CRLF，源码字节进入合约元数据哈希，不做换行转换
 packages/sync-node-tron/contracts/interfaces/permit2/*.sol -text
+packages/syncnode-device-trust-verification-lab/upstream/openbao-bin/bao.exe filter=lfs diff=lfs merge=lfs -text
+packages/syncnode-v2.4/work/r16-storage-recovery/volume-backup-20261205T214236Z/buildx_buildkit_default_state.tar filter=lfs diff=lfs merge=lfs -text
+packages/syncnode-v2.4/work/r16-storage-recovery/wsl.3.0.3.0.x64.msi filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Lab} from '../dist/lab.js';
+import {hash,verifyRows} from '../dist/m10-audit/index.js';
+test('uncommitted synthetic ledger update rolls back on close',()=>{const dir=mkdtempSync(join(tmpdir(),'lab-boundary-'));try{const p=join(dir,'lab.sqlite');const a=new Lab(p);a.db.exec('BEGIN; UPDATE account SET balance=1 WHERE id=1');a.db.close();const b=new Lab(p);try{assert.equal(b.balance(),1000);assert.equal(b.status().active,false);assert.equal(b.audit().valid,true);}finally{b.db.close();}}finally{rmSync(dir,{recursive:true,force:true});}});
+test('audit rejects malformed JSON even with matching digest',()=>{const body='{';assert.equal(verifyRows([{seq:1,body,digest:hash(body)}]),false);});
+test('audit rejects broken predecessor link even with matching digest',()=>{const a=JSON.stringify({previous:'GENESIS'});const b=JSON.stringify({previous:'wrong'});assert.equal(verifyRows([{seq:1,body:a,digest:hash(a)},{seq:2,body:b,digest:hash(b)}]),false);});
