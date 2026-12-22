@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SECRET_NAMES = {
@@ -214,31 +215,23 @@ def do_backup(repo: Path, keep: int, log: Logger) -> Path:
     log.info(f"Writing backup {archive}")
 
     try:
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-            for root, dirs, files in os.walk(repo, followlinks=False):
-                root_path = Path(root)
-                rel_root = root_path.relative_to(repo)
-                kept_dirs = []
-                for name in dirs:
-                    rel_dir = rel_root / name
-                    dir_path = root_path / name
-                    if excluded_from_backup(rel_dir):
+        entries = collect_backup_entries(repo, log)
+        workers = min(32, max(4, os.cpu_count() or 4))
+        log.info(f"Compressing {len(entries)} files with {workers} workers")
+        with zipfile.ZipFile(
+            archive,
+            "w",
+            compression=zipfile.ZIP_DEFLATED,
+            compresslevel=1,
+        ) as bundle:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for arcname, payload, mtime in pool.map(read_backup_file, entries):
+                    if payload is None:
+                        log.warn(f"Skipped unreadable path {arcname}")
                         continue
-                    if dir_path.is_symlink() and not symlink_is_readable(dir_path, log):
-                        continue
-                    kept_dirs.append(name)
-                dirs[:] = kept_dirs
-                for name in files:
-                    path = root_path / name
-                    rel = path.relative_to(repo)
-                    if excluded_from_backup(rel):
-                        continue
-                    if path.is_symlink() and not symlink_is_readable(path, log):
-                        continue
-                    try:
-                        bundle.write(path, rel.as_posix())
-                    except OSError as error:
-                        log.warn(f"Skipped unreadable path {rel.as_posix()}: {error}")
+                    info = zipfile.ZipInfo(arcname, date_time=mtime)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    bundle.writestr(info, payload, compresslevel=1)
     except Exception:
         if archive.exists():
             archive.unlink()
@@ -255,8 +248,8 @@ def do_backup(repo: Path, keep: int, log: Logger) -> Path:
 
 
 BACKUP_EXCLUDE_NAMES = {
-    ".git",
     ".cache",
+    ".git",
     ".next",
     ".turbo",
     "backups",
@@ -265,7 +258,11 @@ BACKUP_EXCLUDE_NAMES = {
     "dist",
     "logs",
     "node_modules",
+    "temp",
+    "tmp",
+    "vendor",
 }
+BACKUP_MAX_FILE_BYTES = 50 * 1024 * 1024
 
 
 def excluded_from_backup(rel: Path) -> bool:
@@ -276,6 +273,51 @@ def excluded_from_backup(rel: Path) -> bool:
         return True
     posix = rel.as_posix()
     return posix == ".yarn/cache" or posix.startswith(".yarn/cache/") or "/.yarn/cache/" in f"/{posix}/"
+
+
+def collect_backup_entries(repo: Path, log: Logger) -> list[tuple[Path, str]]:
+    entries: list[tuple[Path, str]] = []
+    for root, dirs, files in os.walk(repo, followlinks=False):
+        root_path = Path(root)
+        rel_root = root_path.relative_to(repo)
+        kept_dirs = []
+        for name in dirs:
+            rel_dir = rel_root / name
+            dir_path = root_path / name
+            if excluded_from_backup(rel_dir):
+                continue
+            if dir_path.is_symlink() and not symlink_is_readable(dir_path, log):
+                continue
+            kept_dirs.append(name)
+        dirs[:] = kept_dirs
+        for name in files:
+            path = root_path / name
+            rel = path.relative_to(repo)
+            if excluded_from_backup(rel):
+                continue
+            if path.is_symlink() and not symlink_is_readable(path, log):
+                continue
+            try:
+                size = path.stat().st_size
+            except OSError as error:
+                log.warn(f"Skipped unreadable path {rel.as_posix()}: {error}")
+                continue
+            if size > BACKUP_MAX_FILE_BYTES:
+                log.warn(f"Skipped file larger than 50MB: {rel.as_posix()} ({size} bytes)")
+                continue
+            entries.append((path, rel.as_posix()))
+    return entries
+
+
+def read_backup_file(entry: tuple[Path, str]) -> tuple[str, bytes | None, tuple[int, int, int, int, int, int]]:
+    path, arcname = entry
+    try:
+        stat = path.stat()
+        payload = path.read_bytes()
+        mtime = dt.datetime.fromtimestamp(stat.st_mtime).timetuple()[:6]
+        return arcname, payload, mtime
+    except OSError:
+        return arcname, None, (1980, 1, 1, 0, 0, 0)
 
 
 def symlink_is_readable(path: Path, log: Logger) -> bool:
